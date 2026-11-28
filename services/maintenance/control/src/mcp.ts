@@ -4,7 +4,7 @@ import {describeRecipe, findRecipes} from './recipe-guide.ts';
 import {fromJsonSchema} from '@modelcontextprotocol/server';
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
 import {platformServer} from '../../../../packages/shared/src/platform.ts';
-import {taskSkills} from '../../../../packages/shared/src/skills.ts';
+import {skillFile, taskSkills} from '../../../../packages/shared/src/skills.ts';
 import type {D1Database} from './d1.ts';
 import {
   GitHubError,
@@ -21,6 +21,8 @@ import {
   CONTROL_INSTRUCTIONS,
   DECISION_REF_MAX,
   FIELD_DESCRIPTIONS,
+  GUIDANCE_VERSION,
+  SKILL_NAMES,
   TOOL_DESCRIPTIONS,
 } from './guidance.ts';
 import {CONTROL_SKILLS} from './skills.ts';
@@ -474,6 +476,33 @@ async function controlTaskTool(
   );
 }
 
+type GuidanceTopic = keyof typeof SKILL_NAMES | 'all';
+
+const guidanceTool = {
+  description:
+    'Read a Control skill without using MCP resources. Set topic to the skill name, or use all for the server instructions and skill list. This tool only returns guidance text.',
+  inputSchema: fromJsonSchema<{topic?: GuidanceTopic}>({
+    type: 'object',
+    additionalProperties: false,
+    properties: {topic: {enum: [...Object.keys(SKILL_NAMES), 'all']}},
+  }),
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+};
+
+function getGuidance({topic = 'all'}: {topic?: GuidanceTopic}) {
+  const skill = CONTROL_SKILLS.find(skill => skill.name === topic);
+  return reply('Maintenance Control guidance.', {
+    version: GUIDANCE_VERSION,
+    topic,
+    text: skill ? skillFile(skill) : CONTROL_INSTRUCTIONS,
+  });
+}
+
 const serveTaskSkills = taskSkills('control', CONTROL_SKILLS);
 
 /** The single Maintenance MCP server for one authenticated request: the task tools and the skill
@@ -492,6 +521,9 @@ export async function controlServer(
     return requester;
   };
   const tools: Tools = {db, owner, github, objects};
+  server.registerTool('get_guidance', guidanceTool, async args =>
+    getGuidance(args),
+  );
   server.registerTool(
     'request_task',
     {

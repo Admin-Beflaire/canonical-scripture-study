@@ -4,7 +4,12 @@ import {describeRecipe, findRecipes} from './recipe-guide.ts';
 import {fromJsonSchema} from '@modelcontextprotocol/server';
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
 import {platformServer} from '../../../../packages/shared/src/platform.ts';
-import {skillFile, taskSkills} from '../../../../packages/shared/src/skills.ts';
+import {
+  guidanceInputSchema,
+  READ_ONLY_ANNOTATIONS,
+  skillFile,
+  taskSkills,
+} from '../../../../packages/shared/src/skills.ts';
 import type {D1Database} from './d1.ts';
 import {
   GitHubError,
@@ -476,25 +481,14 @@ async function controlTaskTool(
   );
 }
 
-type GuidanceTopic = keyof typeof SKILL_NAMES | 'all';
-
 const guidanceTool = {
   description:
     'Read a Control skill without using MCP resources. Set topic to the skill name, or use all for the server instructions and skill list. This tool only returns guidance text.',
-  inputSchema: fromJsonSchema<{topic?: GuidanceTopic}>({
-    type: 'object',
-    additionalProperties: false,
-    properties: {topic: {enum: [...Object.keys(SKILL_NAMES), 'all']}},
-  }),
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    openWorldHint: false,
-  },
+  inputSchema: guidanceInputSchema(Object.keys(SKILL_NAMES)),
+  annotations: READ_ONLY_ANNOTATIONS,
 };
 
-function getGuidance({topic = 'all'}: {topic?: GuidanceTopic}) {
+function getGuidance({topic = 'all'}: {topic?: string}) {
   const skill = CONTROL_SKILLS.find(skill => skill.name === topic);
   return reply('Maintenance Control guidance.', {
     version: GUIDANCE_VERSION,

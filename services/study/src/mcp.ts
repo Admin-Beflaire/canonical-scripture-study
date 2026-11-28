@@ -1,6 +1,10 @@
 import {fromJsonSchema} from '@modelcontextprotocol/server';
 import {platformServer} from '../../../packages/shared/src/platform.ts';
-import {taskSkills} from '../../../packages/shared/src/skills.ts';
+import {
+  guidanceInputSchema,
+  READ_ONLY_ANNOTATIONS,
+  taskSkills,
+} from '../../../packages/shared/src/skills.ts';
 import {
   MODES,
   DEPTHS,
@@ -132,13 +136,6 @@ export const STUDY_SCHEMA = {
   },
 } as const;
 
-const readOnly = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
-
 const reply = (data: unknown) => {
   const isError =
     !!data &&
@@ -178,7 +175,7 @@ export async function studyServer(
       inputSchema: fromJsonSchema<ToolRequest>(
         STUDY_SCHEMA as unknown as Record<string, unknown>,
       ),
-      annotations: readOnly,
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({skill_code, ...request}: ToolRequest) => {
       const needed = skillNeeded(request.mode, skill_code);
@@ -203,12 +200,8 @@ export async function studyServer(
     {
       title: 'Study skills',
       description: `Reads a Study skill: the whole way of working for one kind of question, ending with the skill_code the study tool requires. The same text a host loads as a skill. Topics: ${Object.keys(GUIDANCE_TOPICS).join(', ')}; all (default) lists the skills and the data offered.`,
-      inputSchema: fromJsonSchema<{topic?: string}>({
-        type: 'object',
-        additionalProperties: false,
-        properties: {topic: {enum: [...Object.keys(GUIDANCE_TOPICS), 'all']}},
-      }),
-      annotations: readOnly,
+      inputSchema: guidanceInputSchema(Object.keys(GUIDANCE_TOPICS)),
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({topic}: {topic?: string}) => ({
       content: [{type: 'text' as const, text: JSON.stringify(guidance(topic))}],

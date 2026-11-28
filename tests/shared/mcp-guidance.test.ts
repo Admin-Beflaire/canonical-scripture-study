@@ -41,16 +41,53 @@ async function controlSkills() {
   return skills;
 }
 
-test('Control: exactly four skills with digests, named within what hosts keep', async () => {
-  const names = (await controlSkills()).map(skill => skill.name);
+test('Control: opening rules and four skills arrive within host limits', async () => {
+  const skills = await controlSkills();
+  const names = skills.map(skill => skill.name);
   assert.deepEqual(names.sort(), [
     'add-source',
     'follow-tasks',
     'remove-source',
     'restore-data',
   ]);
+  for (const skill of skills)
+    assert.ok(skill.file.includes(rules.OWNER_INSTRUCTION), skill.name);
   const {instructions} = await delivered(control);
-  within(instructions, NEEDED, names);
+  within(instructions, 512, [
+    rules.OWNER_INSTRUCTION,
+    rules.RECIPE_FIRST,
+    rules.NEVER_INVENT,
+    rules.ADMISSION_RULE,
+    rules.ASK_LISTED,
+  ]);
+  within(instructions, NEEDED, [...names, rules.REPORT]);
+});
+
+test('Control: tool descriptions carry their skill guidance and scope of authority', async () => {
+  const {tools} = await delivered(control);
+  const skillsByTool = {
+    request_task: [
+      'add-source',
+      'remove-source',
+      'restore-data',
+      'follow-tasks',
+    ],
+    get_task: ['follow-tasks', 'add-source'],
+    get_recipe: ['add-source', 'remove-source'],
+    control_task: ['follow-tasks'],
+    tidy_releases: ['follow-tasks'],
+  };
+  for (const [name, skills] of Object.entries(skillsByTool)) {
+    const tool = tools.find(tool => tool.name === name);
+    assert.ok(tool, name);
+    if (['request_task', 'control_task', 'tidy_releases'].includes(name))
+      assert.ok(tool.description.startsWith(rules.OWNER_INSTRUCTION), name);
+    within(tool.description, 512, [
+      'resources/read',
+      'skill://<name>/SKILL.md',
+      ...skills,
+    ]);
+  }
 });
 
 test('Control: each kind of request has its way in exactly one skill', async () => {

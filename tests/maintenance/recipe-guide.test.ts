@@ -229,7 +229,11 @@ test('the recipes of one book are named together, reader references first; equal
   const twice = (await w.ask({recipe: 'stepbible-tahot-sng'})).data;
   assert.deepEqual(twice.alternatives, ['stepbible-tahot-sng-other']);
   assert.deepEqual(twice.run_order, order);
-  assert.ok(twice.notes.some((note: string) => note.includes('which one')));
+  assert.ok(
+    twice.notes.some((note: string) =>
+      note.includes('ask only if it is missing'),
+    ),
+  );
   await w.handler.close();
 });
 

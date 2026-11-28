@@ -259,10 +259,7 @@ async function requestTaskTool(tools: Tools, request: TaskRequest) {
     objects,
   });
   if (result.status === 'needs_information')
-    return reply(
-      'More information is needed from the owner before this task can start.',
-      result,
-    );
+    return reply('Required information is missing from this request.', result);
   if (result.status === 'conflict') return reply(result.message, result, true);
   if (request.supersedes) await tidyReleases(db, objects);
   const attempt = await progressSafely('advance', result.task.id, () =>

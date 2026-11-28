@@ -10,18 +10,18 @@ export const DECISION_REF_MAX = 200;
 export const GUIDANCE_VERSION = 'control-guidance/2';
 
 export const ADMISSION_RULE =
-  'A general instruction to run a task is not an admission; when no admission is recorded, ask the owner.';
+  'An instruction to run a task alone does not admit a source. Ask if admission is missing.';
 
 /** The rules that the instructions, the descriptions, the answers and the skills share, each
  *  said once. */
 export const OWNER_INSTRUCTION =
-  "The owner's instruction authorizes every step needed within its scope.";
+  "Use Control only on the owner's instruction. It covers every step in scope.";
 export const RECIPE_FIRST =
   'For a fetch, analysis or build, start with get_recipe and send its requests to request_task.';
 export const NEVER_INVENT =
-  'Never guess an ID or value, and never create an approval: admission, exclusion and statement approvals are decision references the owner gives.';
+  "Never guess IDs or values and never create an approval. Use the owner's decision references.";
 export const ASK_LISTED =
-  'If a result is "needs_information", ask exactly the listed questions.';
+  'For needs_information, ask only for listed answers missing from the instruction or approved plan.';
 export const REPORT =
   'Report to the owner plainly and separately: received, prepared, quality-checked, scope-checked, partial or current.';
 
@@ -56,7 +56,7 @@ export const REPLACE_PART =
   'Part of a revision cannot be replaced, nor can a language aid, whose records do not show which content a new version keeps: send nothing with replaces and say so. Adding the new version beside the old one and removing data are separate instructions that only the owner gives.';
 
 export const REMOVE =
-  'To remove a source, call get_recipe with find, confirm with the owner which current source revisions he means, then send request_task with steps ["remove"] and those source revisions as inputs.';
+  'To remove a source, use get_recipe with find to match current revisions to the instruction or approved plan. Ask only if the target is unclear. Send request_task with steps ["remove"] and those source revisions as inputs.';
 export const EXCLUDE =
   'Add an exclusion decision only when the owner decided to keep the source out, one per source revision.';
 export const ROLLBACK =
@@ -81,7 +81,7 @@ export const TURN =
 export const ALREADY_OBTAINED =
   'Already obtained: the original is kept and its recorded admission still applies, so there is nothing to send.';
 export const ASK_FIRST =
-  'Ask the owner every question in owner_decisions before you send anything.';
+  'Resolve owner_decisions from the instruction or approved plan before sending. Ask only for missing decisions.';
 export const admissionQuestion = (id: string, why: string) =>
   `Does the owner admit ${id}? ${why[0].toUpperCase()}${why.slice(1)}. His decision goes in decision_refs: kind "admission", subject "${id}".`;
 export const exclusionQuestion = (id: string) =>
@@ -115,7 +115,7 @@ export function nextAction(
   return [
     ...(alternatives.length
       ? [
-          `First ask the owner whether to run ${recipe} or ${alternatives.join(', ')}; go on with this answer only if he chooses ${recipe}.`,
+          `Use the owner's choice of ${recipe} or ${alternatives.join(', ')} from the instruction or approved plan. Ask only if the choice is missing. Use this answer only for ${recipe}.`,
         ]
       : []),
     ...(earlier.length
@@ -123,13 +123,7 @@ export function nextAction(
           `Before this recipe, ${first} must be done for this instruction (get_task shows ${done}). Where that is not so, call get_recipe for ${first}${mode} and run it, then call get_recipe for ${recipe}${mode} again and go by that newer answer.`,
         ]
       : []),
-    ...(found.owner_decisions.length
-      ? [
-          earlier.length
-            ? 'Only then ask the owner every question in owner_decisions.'
-            : ASK_FIRST,
-        ]
-      : []),
+    ...(found.owner_decisions.length ? [ASK_FIRST] : []),
     `${earlier.length ? 'Then send' : 'Send'} ${what} to request_task.`,
   ].join(' ');
 }
@@ -140,7 +134,7 @@ export const unlistedNote = (kind: string, id: string) =>
 export const runOrderNote = (names: string[]) =>
   `These recipes read the same original over the same extent and give other capabilities: ${names.join(', ')}. Adding or refreshing the source runs each, in this order, with get_recipe for each.`;
 export const alternativesNote = (id: string, others: string[]) =>
-  `${others.join(', ')} gives the same capabilities over the same extent as ${id}: ask the owner which one to run.`;
+  `${others.join(', ')} gives the same capabilities over the same extent as ${id}: use the choice in the instruction or approved plan and ask only if it is missing.`;
 
 /** The skills, one for each kind of request; skills.ts holds their texts. */
 export const SKILL_NAMES = {
@@ -164,7 +158,7 @@ const ESSENTIALS = `Canonical Scripture Study — Maintenance Control. ${OWNER_I
 ${SKILL_ROUTES}
 
 Tools (each tool and field description holds its rules; read them before the call):
-- get_recipe (read only): lists recipes and current sources, or gives one recipe's requests in order, with exact input IDs and the decisions to ask first. Do not read code, designs or the repository for this.
+- get_recipe (read only): lists recipes and current sources, or gives one recipe's requests in order, with exact input IDs and required owner decisions. Do not read code, designs or the repository for this.
 - request_task: starts a task; one request_key per instruction.
 - get_task: the task list, or one task's state, checks and progress.
 - control_task: pause, cancel or resume.
@@ -186,7 +180,7 @@ export const CONTROL_INSTRUCTIONS = `${ESSENTIALS}\n\n${BACKGROUND}\n\nGuidance:
 export const TOOL_DESCRIPTIONS = {
   request_task: `${OWNER_INSTRUCTION} ${RECIPE_FIRST} Skill: add-source for fetch, analysis, build or selection; remove-source for removal; restore-data for rollback or restore validation; follow-tasks for changing an unfinished task. ${READ_SKILL} Start a Maintenance task from the owner's instruction, or return the existing task for a repeated request key. Add request_key, the instruction and the owner's decision references to each request. Select, remove, rollback and validate_restore on their own have no recipe. Returns the task ID and state, or the information still needed. ${NEVER_INVENT} ${ASK_LISTED} ${STATEMENT_NEEDS} ${CANDIDATE} ${REMOVE} ${ROLLBACK} ${VALIDATE}`,
   get_task: `Skill: follow-tasks for status or changing an unfinished task; add-source for an analysis report or selecting a prepared build. ${READ_SKILL} ${FOLLOW} Without task_id: open and recent tasks (newest first, bounded pages; pass the returned cursor for the next page). With task_id: requested, completed and remaining scope, jobs, checks, selection, limitations and whether data became current; it also reconciles interrupted work. For a completed analysis, returns a bounded analysis_report page. ${ANALYSIS_REPORT} ${REPORT}`,
-  get_recipe: `Read only. Skill: add-source for fetching, analysing, building or replacing a source; remove-source when looking up what to remove. ${READ_SKILL} Without recipe: list recipe IDs, optionally filtered by a word (such as a book or source name). With find, also page through matching current source revisions with their capabilities and extent. With recipe: whether it fetches, analyses or builds, requests (the request_task fields to send: steps, constraints, extent, capabilities, exact input IDs) and owner_decisions (what to ask first). A build's requests fetch each original that is not kept, build and select; with prepare_only none selects. With analyse: true use a fetch recipe. ${EMPTY_LIST} ${ASK_FIRST} ${TURN} ${SEND_IN_ORDER} ${DONE} ${BELONGING} ${PREPARE} ${NO_RECIPE}`,
+  get_recipe: `Read only. Skill: add-source for fetching, analysing, building or replacing a source; remove-source when looking up what to remove. ${READ_SKILL} Without recipe: list recipe IDs, optionally filtered by a word (such as a book or source name). With find, also page through matching current source revisions with their capabilities and extent. With recipe: whether it fetches, analyses or builds, requests (the request_task fields to send: steps, constraints, extent, capabilities, exact input IDs) and owner_decisions (decisions needed before sending). A build's requests fetch each original that is not kept, build and select; with prepare_only none selects. With analyse: true use a fetch recipe. ${EMPTY_LIST} ${ASK_FIRST} ${TURN} ${SEND_IN_ORDER} ${DONE} ${BELONGING} ${PREPARE} ${NO_RECIPE}`,
   tidy_releases: `${OWNER_INSTRUCTION} Skill: follow-tasks. ${READ_SKILL} Remove what no kept release and no open task needs: the membership of old releases, then unused saved outputs with their stored objects. It also runs when a task ends. Each call does a bounded part. ${TIDY} Skipped outputs are blocked by another output and are left. Changes no task and no selection.`,
   control_task: `${OWNER_INSTRUCTION} Skill: follow-tasks. ${READ_SKILL} ${CONTROL_RULE} Pause stops new units and promotion; cancel also stops running ones; resume continues only unfinished units. Saved outputs are kept.`,
 };

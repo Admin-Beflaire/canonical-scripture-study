@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tahot-hag-lookup",
+  "revision": "stepbible-tahot-hag-lookup/100d14b1124f",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tahot-hag/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tahot-hag-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 38
+    }
+  },
+  "native_extent": {
+    "book": "Hag",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tahot:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Hag.1.1", "Hag.1.2", "Hag.1.3", "Hag.1.4", "Hag.1.5", "Hag.1.6", "Hag.1.7", "Hag.1.8", "Hag.1.9", "Hag.1.10", "Hag.1.11", "Hag.1.12", "Hag.1.13", "Hag.1.14", "Hag.1.15", "Hag.2.1", "Hag.2.2", "Hag.2.3", "Hag.2.4", "Hag.2.5", "Hag.2.6", "Hag.2.7", "Hag.2.8", "Hag.2.9", "Hag.2.10", "Hag.2.11", "Hag.2.12", "Hag.2.13", "Hag.2.14", "Hag.2.15", "Hag.2.16", "Hag.2.17", "Hag.2.18", "Hag.2.19", "Hag.2.20", "Hag.2.21", "Hag.2.22", "Hag.2.23"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Hag.1.1", "Hag.1.2", "Hag.1.3", "Hag.1.4", "Hag.1.5", "Hag.1.6", "Hag.1.7", "Hag.1.8", "Hag.1.9", "Hag.1.10", "Hag.1.11", "Hag.1.12", "Hag.1.13", "Hag.1.14", "Hag.1.15", "Hag.2.1", "Hag.2.2", "Hag.2.3", "Hag.2.4", "Hag.2.5", "Hag.2.6", "Hag.2.7", "Hag.2.8", "Hag.2.9", "Hag.2.10", "Hag.2.11", "Hag.2.12", "Hag.2.13", "Hag.2.14", "Hag.2.15", "Hag.2.16", "Hag.2.17", "Hag.2.18", "Hag.2.19", "Hag.2.20", "Hag.2.21", "Hag.2.22", "Hag.2.23"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

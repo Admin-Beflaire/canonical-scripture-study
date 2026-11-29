@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import cache
 import hashlib
 import json
 
@@ -21,10 +22,15 @@ READER_REFERENCE = "reader_reference"
 Anchor = tuple[str, int, int]
 
 
-def reader_catalogue(book: str) -> tuple[dict, dict]:
-    catalogue = json.loads(
+@cache
+def _catalogue() -> dict:
+    return json.loads(
         (SCHEMAS / "reader-references/nrsva-1.json").read_text(encoding="utf-8")
     )
+
+
+def reader_catalogue(book: str) -> tuple[dict, dict]:
+    catalogue = _catalogue()
     books = [
         row
         for row in catalogue["books"]
@@ -33,6 +39,57 @@ def reader_catalogue(book: str) -> tuple[dict, dict]:
     if len(books) != 1:
         raise RecordError(f"Book {book} does not identify one NRSVA catalogue book")
     return catalogue, books[0]
+
+
+def chapter_anchors(book: dict) -> list[list[str]]:
+    """The reader anchors of one catalogue book, chapter by chapter, in catalogue order."""
+    overrides = book.get("first_verse_overrides", {})
+    return [
+        [
+            f"{book['book_id']}.{chapter}.{verse}"
+            for verse in range(overrides.get(str(chapter), 1), last + 1)
+        ]
+        for chapter, last in enumerate(book["last_verses"], start=1)
+    ]
+
+
+@cache
+def reader_orders() -> dict[str, int]:
+    """Reader order: each anchor's position in the whole catalogue (books, chapters and
+    verses in catalogue order, from 0). A passage is a run of consecutive values."""
+    anchors = (
+        anchor
+        for book in _catalogue()["books"]
+        for chapter in chapter_anchors(book)
+        for anchor in chapter
+    )
+    return {anchor: order for order, anchor in enumerate(anchors)}
+
+
+def add_manifest(
+    records: RecordSet, revision_id: str, output_id: str, name: str, manifest: dict
+) -> str:
+    """Register an output's manifest as a JSON artifact (Control discovers outputs through
+    their artifacts, also outputs with no wording); returns its artifact ID."""
+    payload = json.dumps(
+        manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    digest = hashlib.sha256(payload).hexdigest()
+    artifact_id = f"{output_id}:{name}"
+    records.add(
+        "artifact",
+        {
+            "id": artifact_id,
+            "source_revision_id": revision_id,
+            "output_id": output_id,
+            "sha256": digest,
+            "byte_count": len(payload),
+            "format": "application/json",
+            "registered_locator": f"prepared/{digest}.json",
+        },
+    )
+    records.add_blob(artifact_id, payload)
+    return artifact_id
 
 
 def checked_ranges(anchors: list[Anchor]) -> list[dict]:
@@ -106,8 +163,6 @@ def build_reader_output(
                 span_id=span_id(output_id, key) if has_span else None,
             ),
         )
-    # Control discovers prepared outputs through artifact refs, including
-    # baseline-only outputs with no wording artifact.
     link_rows = records.rows("reader_reference_link")
     manifest = {
         "version": "reader-reference-manifest/1",
@@ -134,24 +189,9 @@ def build_reader_output(
             }
         ),
     }
-    payload = json.dumps(
-        manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
-    digest = hashlib.sha256(payload).hexdigest()
-    artifact_id = f"{output_id}:reader-manifest"
-    records.add(
-        "artifact",
-        {
-            "id": artifact_id,
-            "source_revision_id": identity.revision.id,
-            "output_id": output_id,
-            "sha256": digest,
-            "byte_count": len(payload),
-            "format": "application/json",
-            "registered_locator": f"prepared/{digest}.json",
-        },
+    artifact_id = add_manifest(
+        records, identity.revision.id, output_id, "reader-manifest", manifest
     )
-    records.add_blob(artifact_id, payload)
     # An explicit gap counts as a classified reference. Source wording coverage
     # remains a separate capability.
     records.add(

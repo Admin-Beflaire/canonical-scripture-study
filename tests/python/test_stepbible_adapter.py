@@ -51,6 +51,15 @@ WIRE = json.loads(
 RUN_ID = "987654321"
 
 
+def _book_recipe_files():
+    """STEPBible text and reader recipes; lookup recipes read these and are not book recipes."""
+    return [
+        path
+        for path in sorted((ROOT / "collection/recipes").glob("stepbible-t*.json"))
+        if not path.stem.endswith("-lookup")
+    ]
+
+
 class FormatTest(unittest.TestCase):
     def test_reads_only_word_rows_with_native_references(self):
         words = list(read_words(fixture.tahot_lines(), "hebrew"))
@@ -385,19 +394,14 @@ class RecipeTest(unittest.TestCase):
 
     def test_committed_recipes_resolve_and_fit_control_limits(self):
         recipes = load_recipes()
-        mappings = [
+        books = [
             revision.rsplit("/", 1)[0]
-            for revision, recipe in recipes.items()
-            if revision.startswith("stepbible-")
-            and recipe.read_reader_references is not None
+            for revision in recipes
+            if revision.startswith("stepbible-t")
+            and not revision.split("/")[0].endswith("-lookup")
         ]
-        base = {
-            revision.rsplit("/", 1)[0]
-            for revision, recipe in recipes.items()
-            if revision.startswith("stepbible-")
-            and not revision.startswith("stepbible-fetch-")
-            and recipe.read_reader_references is None
-        }
+        mappings = [item for item in books if item.split("/")[0].endswith("-reader")]
+        base = {item for item in books if item not in mappings}
         self.assertEqual(len(base), 66)
         self.assertCountEqual(
             mappings,
@@ -410,7 +414,7 @@ class RecipeTest(unittest.TestCase):
             (ROOT / "collection/manifests/stepbible-data-5de0a47f35f0.json").read_text()
         )
         pinned = {item["component"]: item for item in manifest["components"]}
-        for path in sorted((ROOT / "collection/recipes").glob("stepbible-t*.json")):
+        for path in _book_recipe_files():
             with self.subTest(recipe=path.stem):
                 value = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(path.read_text(encoding="utf-8"), dumps(value))
@@ -503,7 +507,7 @@ class RecipeTest(unittest.TestCase):
                 )
                 fetches[component.component] = (pins, value["task_inputs"])
         # Every file a book recipe reads is fetched by exactly one recipe with the same pin.
-        for path in sorted((ROOT / "collection/recipes").glob("stepbible-t*.json")):
+        for path in _book_recipe_files():
             value = json.loads(path.read_text(encoding="utf-8"))
             book = value["parameters"]
             self.assertEqual(

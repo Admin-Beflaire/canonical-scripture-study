@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tagnt-tit-lookup",
+  "revision": "stepbible-tagnt-tit-lookup/95dcaa52f25f",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tagnt-tit/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tagnt-tit-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 46
+    }
+  },
+  "native_extent": {
+    "book": "Tit",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tagnt:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Titus.1.1", "Titus.1.2", "Titus.1.3", "Titus.1.4", "Titus.1.5", "Titus.1.6", "Titus.1.7", "Titus.1.8", "Titus.1.9", "Titus.1.10", "Titus.1.11", "Titus.1.12", "Titus.1.13", "Titus.1.14", "Titus.1.15", "Titus.1.16", "Titus.2.1", "Titus.2.2", "Titus.2.3", "Titus.2.4", "Titus.2.5", "Titus.2.6", "Titus.2.7", "Titus.2.8", "Titus.2.9", "Titus.2.10", "Titus.2.11", "Titus.2.12", "Titus.2.13", "Titus.2.14", "Titus.2.15", "Titus.3.1", "Titus.3.2", "Titus.3.3", "Titus.3.4", "Titus.3.5", "Titus.3.6", "Titus.3.7", "Titus.3.8", "Titus.3.9", "Titus.3.10", "Titus.3.11", "Titus.3.12", "Titus.3.13", "Titus.3.14", "Titus.3.15"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Titus.1.1", "Titus.1.2", "Titus.1.3", "Titus.1.4", "Titus.1.5", "Titus.1.6", "Titus.1.7", "Titus.1.8", "Titus.1.9", "Titus.1.10", "Titus.1.11", "Titus.1.12", "Titus.1.13", "Titus.1.14", "Titus.1.15", "Titus.1.16", "Titus.2.1", "Titus.2.2", "Titus.2.3", "Titus.2.4", "Titus.2.5", "Titus.2.6", "Titus.2.7", "Titus.2.8", "Titus.2.9", "Titus.2.10", "Titus.2.11", "Titus.2.12", "Titus.2.13", "Titus.2.14", "Titus.2.15", "Titus.3.1", "Titus.3.2", "Titus.3.3", "Titus.3.4", "Titus.3.5", "Titus.3.6", "Titus.3.7", "Titus.3.8", "Titus.3.9", "Titus.3.10", "Titus.3.11", "Titus.3.12", "Titus.3.13", "Titus.3.14", "Titus.3.15"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

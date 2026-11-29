@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tagnt-2pe-lookup",
+  "revision": "stepbible-tagnt-2pe-lookup/6aeabf7a0d92",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tagnt-2pe/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tagnt-2pe-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 61
+    }
+  },
+  "native_extent": {
+    "book": "2Pe",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tagnt:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["2Pet.1.1", "2Pet.1.2", "2Pet.1.3", "2Pet.1.4", "2Pet.1.5", "2Pet.1.6", "2Pet.1.7", "2Pet.1.8", "2Pet.1.9", "2Pet.1.10", "2Pet.1.11", "2Pet.1.12", "2Pet.1.13", "2Pet.1.14", "2Pet.1.15", "2Pet.1.16", "2Pet.1.17", "2Pet.1.18", "2Pet.1.19", "2Pet.1.20", "2Pet.1.21", "2Pet.2.1", "2Pet.2.2", "2Pet.2.3", "2Pet.2.4", "2Pet.2.5", "2Pet.2.6", "2Pet.2.7", "2Pet.2.8", "2Pet.2.9", "2Pet.2.10", "2Pet.2.11", "2Pet.2.12", "2Pet.2.13", "2Pet.2.14", "2Pet.2.15", "2Pet.2.16", "2Pet.2.17", "2Pet.2.18", "2Pet.2.19", "2Pet.2.20", "2Pet.2.21", "2Pet.2.22", "2Pet.3.1", "2Pet.3.2", "2Pet.3.3", "2Pet.3.4", "2Pet.3.5", "2Pet.3.6", "2Pet.3.7", "2Pet.3.8", "2Pet.3.9", "2Pet.3.10", "2Pet.3.11", "2Pet.3.12", "2Pet.3.13", "2Pet.3.14", "2Pet.3.15", "2Pet.3.16", "2Pet.3.17", "2Pet.3.18"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["2Pet.1.1", "2Pet.1.2", "2Pet.1.3", "2Pet.1.4", "2Pet.1.5", "2Pet.1.6", "2Pet.1.7", "2Pet.1.8", "2Pet.1.9", "2Pet.1.10", "2Pet.1.11", "2Pet.1.12", "2Pet.1.13", "2Pet.1.14", "2Pet.1.15", "2Pet.1.16", "2Pet.1.17", "2Pet.1.18", "2Pet.1.19", "2Pet.1.20", "2Pet.1.21", "2Pet.2.1", "2Pet.2.2", "2Pet.2.3", "2Pet.2.4", "2Pet.2.5", "2Pet.2.6", "2Pet.2.7", "2Pet.2.8", "2Pet.2.9", "2Pet.2.10", "2Pet.2.11", "2Pet.2.12", "2Pet.2.13", "2Pet.2.14", "2Pet.2.15", "2Pet.2.16", "2Pet.2.17", "2Pet.2.18", "2Pet.2.19", "2Pet.2.20", "2Pet.2.21", "2Pet.2.22", "2Pet.3.1", "2Pet.3.2", "2Pet.3.3", "2Pet.3.4", "2Pet.3.5", "2Pet.3.6", "2Pet.3.7", "2Pet.3.8", "2Pet.3.9", "2Pet.3.10", "2Pet.3.11", "2Pet.3.12", "2Pet.3.13", "2Pet.3.14", "2Pet.3.15", "2Pet.3.16", "2Pet.3.17", "2Pet.3.18"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

@@ -166,7 +166,7 @@ class PreparationTest(unittest.TestCase):
             read_blob=blobs.__getitem__,
             read_source=lambda revision: reader.read_source(revision, store),
             **(
-                {"read_aid_entries": lambda job: reader.read_aid_entries(job, store)}
+                {"rebuild": lambda job: reader.read_aid_entries(job, store)}
                 if verified
                 else {}
             ),

@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tahot-jon-lookup",
+  "revision": "stepbible-tahot-jon-lookup/d81ba0842085",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tahot-jon/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tahot-jon-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 48
+    }
+  },
+  "native_extent": {
+    "book": "Jon",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tahot:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Jonah.1.1", "Jonah.1.2", "Jonah.1.3", "Jonah.1.4", "Jonah.1.5", "Jonah.1.6", "Jonah.1.7", "Jonah.1.8", "Jonah.1.9", "Jonah.1.10", "Jonah.1.11", "Jonah.1.12", "Jonah.1.13", "Jonah.1.14", "Jonah.1.15", "Jonah.1.16", "Jonah.1.17", "Jonah.2.1", "Jonah.2.2", "Jonah.2.3", "Jonah.2.4", "Jonah.2.5", "Jonah.2.6", "Jonah.2.7", "Jonah.2.8", "Jonah.2.9", "Jonah.2.10", "Jonah.3.1", "Jonah.3.2", "Jonah.3.3", "Jonah.3.4", "Jonah.3.5", "Jonah.3.6", "Jonah.3.7", "Jonah.3.8", "Jonah.3.9", "Jonah.3.10", "Jonah.4.1", "Jonah.4.2", "Jonah.4.3", "Jonah.4.4", "Jonah.4.5", "Jonah.4.6", "Jonah.4.7", "Jonah.4.8", "Jonah.4.9", "Jonah.4.10", "Jonah.4.11"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Jonah.1.1", "Jonah.1.2", "Jonah.1.3", "Jonah.1.4", "Jonah.1.5", "Jonah.1.6", "Jonah.1.7", "Jonah.1.8", "Jonah.1.9", "Jonah.1.10", "Jonah.1.11", "Jonah.1.12", "Jonah.1.13", "Jonah.1.14", "Jonah.1.15", "Jonah.1.16", "Jonah.1.17", "Jonah.2.1", "Jonah.2.2", "Jonah.2.3", "Jonah.2.4", "Jonah.2.5", "Jonah.2.6", "Jonah.2.7", "Jonah.2.8", "Jonah.2.9", "Jonah.2.10", "Jonah.3.1", "Jonah.3.2", "Jonah.3.3", "Jonah.3.4", "Jonah.3.5", "Jonah.3.6", "Jonah.3.7", "Jonah.3.8", "Jonah.3.9", "Jonah.3.10", "Jonah.4.1", "Jonah.4.2", "Jonah.4.3", "Jonah.4.4", "Jonah.4.5", "Jonah.4.6", "Jonah.4.7", "Jonah.4.8", "Jonah.4.9", "Jonah.4.10", "Jonah.4.11"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

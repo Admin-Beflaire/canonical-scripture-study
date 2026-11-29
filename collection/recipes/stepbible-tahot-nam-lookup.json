@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tahot-nam-lookup",
+  "revision": "stepbible-tahot-nam-lookup/6e0ea1d8a374",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tahot-nam/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tahot-nam-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 47
+    }
+  },
+  "native_extent": {
+    "book": "Nam",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tahot:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Nah.1.1", "Nah.1.2", "Nah.1.3", "Nah.1.4", "Nah.1.5", "Nah.1.6", "Nah.1.7", "Nah.1.8", "Nah.1.9", "Nah.1.10", "Nah.1.11", "Nah.1.12", "Nah.1.13", "Nah.1.14", "Nah.1.15", "Nah.2.1", "Nah.2.2", "Nah.2.3", "Nah.2.4", "Nah.2.5", "Nah.2.6", "Nah.2.7", "Nah.2.8", "Nah.2.9", "Nah.2.10", "Nah.2.11", "Nah.2.12", "Nah.2.13", "Nah.3.1", "Nah.3.2", "Nah.3.3", "Nah.3.4", "Nah.3.5", "Nah.3.6", "Nah.3.7", "Nah.3.8", "Nah.3.9", "Nah.3.10", "Nah.3.11", "Nah.3.12", "Nah.3.13", "Nah.3.14", "Nah.3.15", "Nah.3.16", "Nah.3.17", "Nah.3.18", "Nah.3.19"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Nah.1.1", "Nah.1.2", "Nah.1.3", "Nah.1.4", "Nah.1.5", "Nah.1.6", "Nah.1.7", "Nah.1.8", "Nah.1.9", "Nah.1.10", "Nah.1.11", "Nah.1.12", "Nah.1.13", "Nah.1.14", "Nah.1.15", "Nah.2.1", "Nah.2.2", "Nah.2.3", "Nah.2.4", "Nah.2.5", "Nah.2.6", "Nah.2.7", "Nah.2.8", "Nah.2.9", "Nah.2.10", "Nah.2.11", "Nah.2.12", "Nah.2.13", "Nah.3.1", "Nah.3.2", "Nah.3.3", "Nah.3.4", "Nah.3.5", "Nah.3.6", "Nah.3.7", "Nah.3.8", "Nah.3.9", "Nah.3.10", "Nah.3.11", "Nah.3.12", "Nah.3.13", "Nah.3.14", "Nah.3.15", "Nah.3.16", "Nah.3.17", "Nah.3.18", "Nah.3.19"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

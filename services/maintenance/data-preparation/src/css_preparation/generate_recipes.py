@@ -14,6 +14,7 @@ from .adapters.usfm.source import book_units, preparation_basis
 from .recipe_source import COLLECTION, DIRECTORY, read_json
 from .recipe_templates import (
     fetch_template,
+    lookup_template,
     native_units,
     reader_template,
     text_template,
@@ -45,16 +46,18 @@ def _step_recipes(source: dict[str, Any]) -> Iterator[dict[str, Any]]:
     for book, config in source["books"].items():
         component = components[config["component"]]
         units = native_units(book, config["chapters"])
-        yield book_recipe(
+        text = book_recipe(
             component, book, units, revision=config.get("revision", revision)
         )
-        yield book_recipe(
+        reader = book_recipe(
             component,
             book,
             units,
             revision=config.get("reader_revision", revision),
             joins=config.get("reader_join_groups", []),
         )
+        rows = config.get("lookup_rows", {})
+        yield from (text, reader, lookup_template(text, reader, rows))
 
 
 def _usfm_book(

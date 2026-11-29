@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tagnt-jud-lookup",
+  "revision": "stepbible-tagnt-jud-lookup/46201a496430",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tagnt-jud/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tagnt-jud-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 25
+    }
+  },
+  "native_extent": {
+    "book": "Jud",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tagnt:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Jude.1.1", "Jude.1.2", "Jude.1.3", "Jude.1.4", "Jude.1.5", "Jude.1.6", "Jude.1.7", "Jude.1.8", "Jude.1.9", "Jude.1.10", "Jude.1.11", "Jude.1.12", "Jude.1.13", "Jude.1.14", "Jude.1.15", "Jude.1.16", "Jude.1.17", "Jude.1.18", "Jude.1.19", "Jude.1.20", "Jude.1.21", "Jude.1.22", "Jude.1.23", "Jude.1.24", "Jude.1.25"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Jude.1.1", "Jude.1.2", "Jude.1.3", "Jude.1.4", "Jude.1.5", "Jude.1.6", "Jude.1.7", "Jude.1.8", "Jude.1.9", "Jude.1.10", "Jude.1.11", "Jude.1.12", "Jude.1.13", "Jude.1.14", "Jude.1.15", "Jude.1.16", "Jude.1.17", "Jude.1.18", "Jude.1.19", "Jude.1.20", "Jude.1.21", "Jude.1.22", "Jude.1.23", "Jude.1.24", "Jude.1.25"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

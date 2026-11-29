@@ -20,6 +20,7 @@ from .prepare import (
     book_verses,
     prepare_unit,
     read_component,
+    unit_evidence,
 )
 from .reader_references import READER_REFERENCE, prepare_reader_reference_unit
 from .source import Component
@@ -133,28 +134,46 @@ class BookRecipe:
                 "Reader-reference job does not match a reviewed recipe unit"
             )
 
-    def read_reader_references(self, job: Mapping[str, Any], storage: Any) -> RecordSet:
-        """Rebuild expected mappings from pinned input and the reviewed prepare partition."""
-        self.component.check_inputs(job)
-        self._check_mapping_unit(job)
-        partition = [
+    def _partition(self) -> list[list[str]]:
+        return [
             unit["native_extent"]["unit_ids"]
             for unit in self.recipe["units"]
             if unit["kind"] == "prepare"
         ]
-        unit_ids = [unit_id for group in partition for unit_id in group]
+
+    def rebuild_evidence(self, storage: Any) -> RecordSet:
+        """The evidence outputs of every reviewed prepare unit, rebuilt in memory from the
+        pinned input: verse spans and notes, or reader mappings. No indexes."""
+        data = self._original(storage)
+        records = RecordSet()
+        if self.maps_reader_references:
+            for group in self._partition():
+                records.merge(
+                    prepare_reader_reference_unit(
+                        data, self.component, self.book, group
+                    )
+                )
+            return records
+        verses = book_verses(
+            read_component(data, self.component), self.component, self.book
+        )
+        for group in self._partition():
+            records.merge(
+                unit_evidence(verses, self.component, self.book, group).records
+            )
+        return records
+
+    def read_reader_references(self, job: Mapping[str, Any], storage: Any) -> RecordSet:
+        """Rebuild expected mappings from pinned input and the reviewed prepare partition."""
+        self.component.check_inputs(job)
+        self._check_mapping_unit(job)
+        unit_ids = [unit_id for group in self._partition() for unit_id in group]
         wanted = job["native_extent"]["unit_ids"]
         if len(set(unit_ids)) != len(unit_ids) or set(unit_ids) != set(wanted):
             raise RecordError(
                 "Reader-reference partition does not match the quality extent"
             )
-        data = self._original(storage)
-        records = RecordSet()
-        for group in partition:
-            records.merge(
-                prepare_reader_reference_unit(data, self.component, self.book, group)
-            )
-        return records
+        return self.rebuild_evidence(storage)
 
     def read_source(self, revision: str, storage: Any) -> NativeText:
         if revision != self.component.revision_id:

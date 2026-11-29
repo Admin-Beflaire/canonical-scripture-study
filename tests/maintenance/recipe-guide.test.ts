@@ -5,6 +5,7 @@ import {canonicalJson} from '../../services/maintenance/control/src/d1.ts';
 import {
   ADMISSION_RULE,
   ALREADY_OBTAINED,
+  READS_CURRENT,
   SEND_IN_ORDER,
 } from '../../services/maintenance/control/src/guidance.ts';
 import {controlServer} from '../../services/maintenance/control/src/mcp.ts';
@@ -254,6 +255,27 @@ test('preparing two recipes of one book waits for checked, keeps prepare_only an
         'Before this recipe, stepbible-tahot-sng-reader must be done for this instruction (get_task shows checked, with quality and scope passed). Where that is not so, call get_recipe for stepbible-tahot-sng-reader with prepare_only and run it, then call get_recipe for stepbible-tahot-sng with prepare_only again and go by that newer answer. Then send the request below to request_task.',
       ),
     text,
+  );
+  await w.handler.close();
+});
+
+test('a lookup prepared on its own needs the recipes before it current', async () => {
+  const w = world(...SNG, 'stepbible-tahot-sng-lookup');
+  fetched(w.db, w.stored, w.files, 'stepbible-fetch-tahot-job-sng');
+  const {text, data} = await w.ask({
+    recipe: 'stepbible-tahot-sng-lookup',
+    prepare_only: true,
+  });
+  assert.deepEqual(data.requests[0].steps, ['build']);
+  assert.deepEqual(data.run_order, [
+    'stepbible-tahot-sng-reader',
+    'stepbible-tahot-sng',
+    'stepbible-tahot-sng-lookup',
+  ]);
+  assert.ok(data.notes.includes(READS_CURRENT));
+  assert.match(
+    text,
+    /stepbible-tahot-sng-reader and stepbible-tahot-sng must be done for this instruction \(get_task shows completed\)\. Where that is not so, call get_recipe for stepbible-tahot-sng-reader and stepbible-tahot-sng and run it/,
   );
   await w.handler.close();
 });

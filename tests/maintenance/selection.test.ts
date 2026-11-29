@@ -875,6 +875,16 @@ test('membership keeps unrelated outputs, replaces overlapping ones and refuses 
   assert.deepEqual(followed.ids, ['e2', 'e3', 'i3', 'x1']);
   assert.deepEqual(followed.followers, ['l1']);
   assert.deepEqual(followed.problems, []);
+  // A prepared build that removed e1 takes along a lookup selected since (deferred selection).
+  const deferred = membership(
+    [...base, lookup],
+    [],
+    new Set(),
+    new Set(),
+    new Set(['e1']),
+  );
+  assert.deepEqual(deferred.followers, ['l1']);
+  assert.ok(!deferred.ids.includes('e1'));
   const ranged = (id: string, range: [number, number]) => ({
     ...output(id, 'passage_lookup', 'r', ['Bk.1.1'], [], ['e1']),
     extent: {

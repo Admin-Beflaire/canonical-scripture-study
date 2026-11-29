@@ -34,7 +34,7 @@ export const ANALYSIS_JUDGEMENT =
 export const BELONGING =
   'Adding, refreshing or correcting a source runs every build recipe that belongs to it: call get_recipe for each one the notes name, in the stated order.';
 export const PREPARE =
-  'When the owner wants a build prepared without making it current, give get_recipe prepare_only, on every get_recipe call for that instruction, and add no select.';
+  'When the owner wants a build prepared without making it current, give get_recipe prepare_only, on every get_recipe call for that instruction except for the recipes a passage lookup reads, and add no select.';
 export const EMPTY_LIST =
   'An empty requests list means there is nothing to send: tell the owner what the notes say.';
 export const NO_RECIPE =
@@ -96,6 +96,7 @@ export function nextAction(
     owner_decisions: unknown[];
     run_order?: string[];
     alternatives?: string[];
+    reads_current?: boolean;
   },
   prepareOnly: boolean,
 ) {
@@ -104,10 +105,10 @@ export function nextAction(
   const {recipe, run_order = [], alternatives = []} = found;
   const earlier = run_order.slice(0, Math.max(0, run_order.indexOf(recipe)));
   const first = earlier.join(' and ');
-  const mode = prepareOnly ? ' with prepare_only' : '';
-  const done = prepareOnly
-    ? 'checked, with quality and scope passed'
-    : 'completed';
+  // A recipe that reads current outputs needs the recipes before it made current.
+  const staged = prepareOnly && !found.reads_current;
+  const mode = staged ? ' with prepare_only' : '';
+  const done = staged ? 'checked, with quality and scope passed' : 'completed';
   const what =
     count === 1
       ? 'the request below'
@@ -135,6 +136,8 @@ export const runOrderNote = (names: string[]) =>
   `These recipes read the same original for the same part and give other capabilities: ${names.join(', ')}. Adding, refreshing or correcting the source runs each, in this order, with get_recipe for each.`;
 export const LOOKUP_LAST =
   "A build that replaces a book's text or reader references takes that book's passage lookup out of the release; the lookup recipe comes last in the book's run_order, so finish the run order to prepare it again.";
+export const READS_CURRENT =
+  "A passage lookup reads the book's current text and reader outputs: the recipes before it in run_order must be current (completed with select) before it is built, also when the lookup itself is only prepared. Call get_recipe for them without prepare_only.";
 export const lookupNote = (id: string) =>
   `Passage lookup ${id} left the release because an output it relies on was replaced; run the book's lookup recipe, last in its run_order.`;
 export const alternativesNote = (id: string, others: string[]) =>

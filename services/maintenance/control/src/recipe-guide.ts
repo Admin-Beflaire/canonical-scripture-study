@@ -11,6 +11,7 @@ import {
   alternativesNote,
   exclusionQuestion,
   runOrderNote,
+  READS_CURRENT,
   STATEMENT_QUESTION,
   unlistedNote,
 } from './guidance.ts';
@@ -150,6 +151,9 @@ const readsAndCovers = (recipe: Recipe) => {
 };
 const gives = (recipe: Recipe) =>
   canonicalJson([...(recipe.capabilities ?? [])].sort());
+/** A passage lookup reads outputs that must already be current. */
+const readsCurrent = (recipe: Recipe) =>
+  !!recipe.capabilities?.includes('passage_lookup');
 /** Reader references first, so a new book is not selected for reader lookup without them; the
  *  passage lookup last, because it reads what the others prepare. */
 const runPlace = (recipe: Recipe) =>
@@ -320,11 +324,13 @@ async function describeBuild(
     requests,
     owner_decisions: decisions,
     ...(runOrder.length > 1 ? {run_order: runOrder} : {}),
+    ...(readsCurrent(recipe) ? {reads_current: true} : {}),
     ...(alternatives.length ? {alternatives} : {}),
     notes: [
       ...unlisted.map(input => unlistedNote(input.kind, input.id)),
       ...(requests.length > 1 ? [SEND_IN_ORDER] : []),
       ...(runOrder.length > 1 ? [runOrderNote(runOrder)] : []),
+      ...(readsCurrent(recipe) ? [READS_CURRENT] : []),
       ...(alternatives.length ? [alternativesNote(id, alternatives)] : []),
       ...(admissions.length ? [ADMISSION_RULE] : []),
     ],

@@ -824,23 +824,25 @@ test('restore validation blocks restored open work and selects a restored releas
   );
 });
 
+/** A release member for the membership and lookup tests. */
+const output = (
+  id: string,
+  kind: string,
+  revision: string,
+  units: string[],
+  dependencies: string[] = [],
+  reliesOn: string[] = [],
+) => ({
+  id,
+  kind,
+  revisions: [revision],
+  extent: {coordinate_version: C, unit_ids: units},
+  dependencies,
+  reliesOn,
+  carriesUnits: false,
+});
+
 test('membership keeps unrelated outputs, replaces overlapping ones and refuses orphaned dependants', () => {
-  const output = (
-    id: string,
-    kind: string,
-    revision: string,
-    units: string[],
-    dependencies: string[] = [],
-    reliesOn: string[] = [],
-  ) => ({
-    id,
-    kind,
-    revisions: [revision],
-    extent: {coordinate_version: C, unit_ids: units},
-    dependencies,
-    reliesOn,
-    carriesUnits: false,
-  });
   const base = [
     output('e1', 'evidence', 'r', ['a', 'b']),
     output('i1', 'source_search', 'r', ['a', 'b'], ['e1']),
@@ -862,6 +864,19 @@ test('membership keeps unrelated outputs, replaces overlapping ones and refuses 
   );
   // e4 replaces e1, but the kept index i1 still depends on e1: refused.
   assert.ok(orphan.problems.some(text => text.includes('i1')));
+});
+
+test('a passage lookup leaves with a replaced output it relies on, also in a deferred selection, and is guarded', () => {
+  const base = [
+    output('e1', 'evidence', 'r', ['a', 'b']),
+    output('i1', 'source_search', 'r', ['a', 'b'], ['e1']),
+    output('e2', 'evidence', 'r', ['c']),
+    output('x1', 'evidence', 'other', ['a']),
+  ];
+  const fresh = [
+    output('e3', 'evidence', 'r', ['b']),
+    output('i3', 'source_search', 'r', ['b'], ['e3']),
+  ];
   // A book's passage lookup that relies on a replaced output leaves with it, to be prepared again.
   const lookup = output(
     'l1',

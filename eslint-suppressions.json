@@ -65,10 +65,5 @@
     "complexity": {
       "count": 1
     }
-  },
-  "tests/study/fixture.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    }
   }
 }

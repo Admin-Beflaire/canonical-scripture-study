@@ -183,7 +183,10 @@ class DeploymentTests(unittest.TestCase):
         db.execute(
             "UPDATE release_selection SET current_release_id='r1' WHERE singleton_id=1"
         )
-        query = lambda sql: [dict(row) for row in db.execute(sql)]  # noqa: E731
+
+        def query(sql):
+            return [dict(row) for row in db.execute(sql)]
+
         supported = json.loads(
             (ROOT / "infrastructure/github/deployment/compatibility.json").read_text()
         )
@@ -424,9 +427,10 @@ class DeploymentTests(unittest.TestCase):
                     "schema_versions_json": json.dumps(versions),
                 }
             ]
-            query = lambda sql, rows=rows: (  # noqa: E731
-                rows if "release_selection s" in sql else [{"name": "x"}]
-            )
+
+            def query(sql, rows=rows):
+                return rows if "release_selection s" in sql else [{"name": "x"}]
+
             with self.subTest(versions=versions):
                 if ok:
                     self.assertEqual(d.selection(query, supported), "r1")

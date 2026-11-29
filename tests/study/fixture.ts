@@ -222,6 +222,36 @@ function pack(
   return {body: Buffer.concat(chunks), pages};
 }
 
+function packIndexPages(rows: Posting[], postingsId: string, pageCap: number) {
+  const sorted = [...rows].sort(
+    (x, y) =>
+      byteOrder(x.search_key, y.search_key) ||
+      x.native_order - y.native_order ||
+      byteOrder(x.occurrence_id, y.occurrence_id),
+  );
+  const postings = pack(
+    sorted.map(row => ({
+      first: row.search_key,
+      last: row.search_key,
+      bytes: enc.encode(JSON.stringify(row) + '\n'),
+    })),
+    pageCap,
+  );
+  const entries = postings.pages.map(page => ({
+    postings_artifact_id: postingsId,
+    ...page,
+  }));
+  const directory = pack(
+    entries.map(e => ({
+      first: e.first_key,
+      last: e.last_key,
+      bytes: enc.encode(JSON.stringify(e) + '\n'),
+    })),
+    pageCap,
+  );
+  return {postings, directory};
+}
+
 /** Builds an index in the Data Indexes v2 format: sorted NDJSON postings pages, a paged directory
  *  naming them by artifact ID, and a manifest (within the cap) listing the directory pages. */
 export function buildIndex(
@@ -237,33 +267,8 @@ export function buildIndex(
   },
   orderRange: [number, number] = [0, 9999],
 ): BuiltIndex {
-  const sorted = [...rows].sort(
-    (x, y) =>
-      byteOrder(x.search_key, y.search_key) ||
-      x.native_order - y.native_order ||
-      byteOrder(x.occurrence_id, y.occurrence_id),
-  );
-  const postings = pack(
-    sorted.map(row => ({
-      first: row.search_key,
-      last: row.search_key,
-      bytes: enc.encode(JSON.stringify(row) + '\n'),
-    })),
-    pageCap,
-  );
   const postingsId = `${output}:postings`;
-  const entries = postings.pages.map(page => ({
-    postings_artifact_id: postingsId,
-    ...page,
-  }));
-  const directory = pack(
-    entries.map(e => ({
-      first: e.first_key,
-      last: e.last_key,
-      bytes: enc.encode(JSON.stringify(e) + '\n'),
-    })),
-    pageCap,
-  );
+  const {postings, directory} = packIndexPages(rows, postingsId, pageCap);
   const directoryId = `${output}:directory`;
   const capabilities =
     kind === 'source_text'
@@ -359,25 +364,9 @@ const jsonColumns = (row: Record<string, unknown>) =>
     ]),
   );
 
-/** Builds two releases. `rel-2` is current unless `select` changes it.
- *  `pageCap` controls how many pages a common key spans. */
-export function buildFixture({
-  pageCap = 2048,
-  commonCount = 24,
-  wordPageCap = 2048,
-  strongLemmas = {} as Record<string, string>,
-} = {}): Fixture {
-  const db = localD1();
-  const bucket = new MemoryBucket();
-  const insert = (table: string, row: Record<string, unknown>) => {
-    const r = jsonColumns(row);
-    const cols = Object.keys(r);
-    db.sqlite
-      .prepare(
-        `INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
-      )
-      .run(...(Object.values(r) as (string | number | null)[]));
-  };
+type InsertRow = (table: string, row: Record<string, unknown>) => void;
+
+function seedSourcesAndOutputs(insert: InsertRow) {
   for (const [prefix, name] of [
     ['syn:a', 'Synthetic source A'],
     ['syn:b', 'Synthetic source B'],
@@ -426,62 +415,13 @@ export function buildFixture({
     ['syn-ev-b', 'evidence'],
   ])
     output(id, kind);
+}
 
-  const payload = (text: string) => {
-    const id = sha(text);
-    db.sqlite
-      .prepare('INSERT OR IGNORE INTO text_payloads VALUES (?, ?)')
-      .run(id, text);
-    return id;
-  };
-  const span = (row: Record<string, unknown>) =>
-    insert('native_spans', {
-      parent_id: null,
-      coordinate_version: COORD,
-      basis_json: {receipt: 'syn'},
-      body_ranges_json: [],
-      content_id: null,
-      reading_kind: 'preserved',
-      ...row,
-    });
-  span({
-    id: 'a-u1',
-    output_id: 'syn-ev',
-    source_revision_id: A,
-    kind: 'verse',
-    label: 'A 1',
-    native_order: 0,
-    segments_json: [
-      {unit_id: 'u1', start: 0, end: Array.from(UNITS.u1).length},
-    ],
-    content_id: payload(UNITS.u1),
-  });
-  span({
-    id: 'a-u2',
-    output_id: 'syn-ev',
-    source_revision_id: A,
-    kind: 'verse',
-    label: 'A 2',
-    native_order: 1,
-    segments_json: [
-      {unit_id: 'u2', start: 0, end: Array.from(UNITS.u2).length},
-    ],
-    content_id: payload(UNITS.u2),
-  });
-  span({
-    id: 'a-unit',
-    output_id: 'syn-ev',
-    source_revision_id: A,
-    kind: 'literary_unit',
-    label: 'A unit',
-    native_order: 2,
-    segments_json: [
-      {unit_id: 'u1', start: 0, end: 5},
-      {unit_id: 'u2', start: 0, end: 5},
-    ],
-    content_id: payload('alphaalpha'),
-    basis_json: {receipt: 'syn', disputed: true},
-  });
+function seedCommentary(
+  insert: InsertRow,
+  span: (row: Record<string, unknown>) => void,
+  bucket: MemoryBucket,
+) {
   const body = enc.encode(BODY);
   const bodyId = 'syn-body';
   const [s0, s1] = [
@@ -508,6 +448,73 @@ export function buildFixture({
       sha256: sha(body.subarray(start, end)),
     })),
   });
+  insert('artifacts', {
+    id: bodyId,
+    source_revision_id: A,
+    output_id: 'syn-ev',
+    sha256: sha(body),
+    byte_count: body.length,
+    format: 'text/utf-8',
+    registered_locator: 'synthetic/body/syn-body',
+  });
+  bucket.objects.set('synthetic/body/syn-body', body);
+}
+
+function storeTextPayload(db: Fixture['db'], text: string) {
+  const id = sha(text);
+  db.sqlite
+    .prepare('INSERT OR IGNORE INTO text_payloads VALUES (?, ?)')
+    .run(id, text);
+  return id;
+}
+
+function seedNativeSpans(
+  insert: InsertRow,
+  db: Fixture['db'],
+  bucket: MemoryBucket,
+) {
+  const span = (row: Record<string, unknown>) =>
+    insert('native_spans', {
+      parent_id: null,
+      coordinate_version: COORD,
+      basis_json: {receipt: 'syn'},
+      body_ranges_json: [],
+      content_id: null,
+      reading_kind: 'preserved',
+      ...row,
+    });
+  for (const [unit, label, native_order] of [
+    ['u1', 'A 1', 0],
+    ['u2', 'A 2', 1],
+  ] as const) {
+    span({
+      id: `a-${unit}`,
+      output_id: 'syn-ev',
+      source_revision_id: A,
+      kind: 'verse',
+      label,
+      native_order,
+      segments_json: [
+        {unit_id: unit, start: 0, end: Array.from(UNITS[unit]).length},
+      ],
+      content_id: storeTextPayload(db, UNITS[unit]),
+    });
+  }
+  span({
+    id: 'a-unit',
+    output_id: 'syn-ev',
+    source_revision_id: A,
+    kind: 'literary_unit',
+    label: 'A unit',
+    native_order: 2,
+    segments_json: [
+      {unit_id: 'u1', start: 0, end: 5},
+      {unit_id: 'u2', start: 0, end: 5},
+    ],
+    content_id: storeTextPayload(db, 'alphaalpha'),
+    basis_json: {receipt: 'syn', disputed: true},
+  });
+  seedCommentary(insert, span, bucket);
   span({
     id: 'a-gap',
     output_id: 'syn-ev',
@@ -526,7 +533,7 @@ export function buildFixture({
     label: 'A 1 (old wording)',
     native_order: 0,
     segments_json: [{unit_id: 'u1', start: 0, end: 5}],
-    content_id: payload('OLD wording'),
+    content_id: storeTextPayload(db, 'OLD wording'),
   });
   span({
     id: 'b-1',
@@ -536,18 +543,11 @@ export function buildFixture({
     label: 'B 1',
     native_order: 0,
     segments_json: [{unit_id: 'b1', start: 0, end: 11}],
-    content_id: payload(UNITS.b1),
+    content_id: storeTextPayload(db, UNITS.b1),
   });
-  insert('artifacts', {
-    id: bodyId,
-    source_revision_id: A,
-    output_id: 'syn-ev',
-    sha256: sha(body),
-    byte_count: body.length,
-    format: 'text/utf-8',
-    registered_locator: 'synthetic/body/syn-body',
-  });
-  bucket.objects.set('synthetic/body/syn-body', body);
+}
+
+function seedStudyMetadata(insert: InsertRow) {
   for (const [spanId, kind, start, end] of [
     ['a-u1', 'verse', 0, 6],
     ['a-u2', 'verse', 7, 10],
@@ -621,7 +621,9 @@ export function buildFixture({
     wording: 'Synthetic statement wording.',
     owner_approval_ref: 'private:approval-ref',
   });
+}
 
+function fixtureIndexStore(insert: InsertRow, bucket: MemoryBucket) {
   const indexes: Record<string, BuiltIndex> = {};
   const postings: Record<string, Posting[]> = {};
   const addIndex = (
@@ -663,6 +665,23 @@ export function buildFixture({
         limitation,
       });
   };
+  return {indexes, postings, addIndex};
+}
+
+type FixtureOptions = {
+  pageCap: number;
+  commonCount: number;
+  wordPageCap: number;
+  strongLemmas: Record<string, string>;
+};
+
+function seedIndexes(
+  insert: InsertRow,
+  bucket: MemoryBucket,
+  options: FixtureOptions,
+) {
+  const {pageCap, commonCount, wordPageCap, strongLemmas} = options;
+  const {indexes, postings, addIndex} = fixtureIndexStore(insert, bucket);
   const astral = '\u{10900}'; // above U+FFFF: UTF-16 and UTF-8 orders disagree with U+FB00
   const p1 = sourcePostings(A, ['u1'], () => 'a-u1', [
     ['common', commonCount],
@@ -727,7 +746,10 @@ export function buildFixture({
     ['u1', 'u2'],
     pw,
   );
+  return {indexes, postings};
+}
 
+function seedReleases(insert: InsertRow) {
   for (const [id, members] of [
     ['rel-1', ['syn-ev-old', 'syn-src-old']],
     [
@@ -756,6 +778,37 @@ export function buildFixture({
     for (const output_id of members)
       insert('release_outputs', {release_id: id, output_id});
   }
+}
+
+/** Builds two releases. `rel-2` is current unless `select` changes it.
+ *  `pageCap` controls how many pages a common key spans. */
+export function buildFixture({
+  pageCap = 2048,
+  commonCount = 24,
+  wordPageCap = 2048,
+  strongLemmas = {},
+}: Partial<FixtureOptions> = {}): Fixture {
+  const db = localD1();
+  const bucket = new MemoryBucket();
+  const insert = (table: string, row: Record<string, unknown>) => {
+    const r = jsonColumns(row);
+    const cols = Object.keys(r);
+    db.sqlite
+      .prepare(
+        `INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
+      )
+      .run(...(Object.values(r) as (string | number | null)[]));
+  };
+  seedSourcesAndOutputs(insert);
+  seedNativeSpans(insert, db, bucket);
+  seedStudyMetadata(insert);
+  const {indexes, postings} = seedIndexes(insert, bucket, {
+    pageCap,
+    commonCount,
+    wordPageCap,
+    strongLemmas,
+  });
+  seedReleases(insert);
   const select = (current: string | null, previous: string | null = null) =>
     db.sqlite
       .prepare(

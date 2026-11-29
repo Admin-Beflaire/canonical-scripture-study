@@ -151,7 +151,8 @@ class PassageLookupContractsTests(unittest.TestCase):
             "SELECT source_revision_id, outputs_json FROM release_index_summary WHERE capability = 'passage_lookup'"
         ).fetchall()
         self.assertEqual(
-            summary, [("source", '[{"id":"lookup","first":10,"last":20}]')]
+            [tuple(row) for row in summary],
+            [("source", '[{"id":"lookup","first":10,"last":20}]')],
         )
         with self.assertRaises(sqlite3.DatabaseError):
             self.db.execute("DELETE FROM passage_lookup WHERE output_id = 'lookup'")

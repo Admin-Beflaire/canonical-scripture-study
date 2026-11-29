@@ -4,7 +4,8 @@
 -- prepared_outputs row has kind 'passage_lookup' and a native_extent_json with that
 -- source_revision_id and reader_order_range [first, last]; every row lies inside that range. Text and notes stay where they are: span_id is always the complete native
 -- verse, the key for its text and notes; mapped_span_id is the span the checked mapping names
--- (the mapped part's own span for a part-verse, otherwise equal to span_id).
+-- (always the mapped part's own span for a part-verse; for a whole verse the verse itself or
+-- the mapping's own span).
 CREATE TABLE passage_lookup (
   output_id TEXT NOT NULL REFERENCES prepared_outputs(id),
   source_revision_id TEXT NOT NULL REFERENCES source_nodes(id),
@@ -37,8 +38,9 @@ CREATE TABLE passage_lookup (
           AND native_ref IS NOT NULL AND span_id IS NOT NULL AND mapped_span_id IS NOT NULL AND notes_state IS NOT NULL
           AND (text_content_id IS NULL) <> (text_ranges_json IS NULL))),
   CHECK ((notes_state = 'present') = (notes_output_id IS NOT NULL)),
-  -- A part-verse row names the mapped part's own span; a whole-verse row names the verse itself.
-  CHECK ((part_start IS NULL) = (mapped_span_id IS span_id)),
+  -- A part-verse row names the mapped part's own span; a whole-verse row may name the verse or
+  -- a span of its own (an explicit mapping such as a renumbering).
+  CHECK (part_start IS NULL OR mapped_span_id IS NOT span_id),
   FOREIGN KEY(span_id, source_revision_id) REFERENCES native_spans(id, source_revision_id),
   FOREIGN KEY(mapped_span_id, source_revision_id) REFERENCES native_spans(id, source_revision_id),
   PRIMARY KEY(output_id, reader_order, role, ordinal)

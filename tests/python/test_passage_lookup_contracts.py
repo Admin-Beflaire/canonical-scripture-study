@@ -130,6 +130,8 @@ class PassageLookupContractsTests(unittest.TestCase):
             text_content_id=None,
             notes_state=None,
         )
+        # A whole-verse mapping may carry its own span key, as a renumbering does.
+        self.row(reader_order=17, mapped_span_id="body")
         for invalid in (
             {
                 "reader_order": 12,

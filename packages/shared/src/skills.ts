@@ -1,10 +1,25 @@
-import type {McpServer} from '@modelcontextprotocol/server';
+import {fromJsonSchema, type McpServer} from '@modelcontextprotocol/server';
 import {
   memorySkillFiles,
   SkillCatalog,
 } from '@modelcontextprotocol/server/ext/skills';
 import {reportError} from './error-record.ts';
 import type {ApplicationRole} from './platform.ts';
+
+export const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
+export function guidanceInputSchema(topics: readonly string[]) {
+  return fromJsonSchema<{topic?: string}>({
+    type: 'object',
+    additionalProperties: false,
+    properties: {topic: {enum: [...topics, 'all']}},
+  });
+}
 
 /** One task text an application offers as a skill. */
 export interface TaskSkill {

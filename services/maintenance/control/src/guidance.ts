@@ -7,7 +7,7 @@
 
 /** The longest decision reference request_task accepts; the guidance quotes the same number. */
 export const DECISION_REF_MAX = 200;
-export const GUIDANCE_VERSION = 'control-guidance/2';
+export const GUIDANCE_VERSION = 'control-guidance/3';
 
 export const ADMISSION_RULE =
   'An instruction to run a task alone does not admit a source. Ask if admission is missing.';
@@ -145,7 +145,7 @@ export const SKILL_NAMES = {
   'follow-tasks': 'status, pause, cancel, resume, change, clean up',
 } as const;
 const READ_SKILL =
-  'Read the applicable skill first if available via skills or resources/read (skill://<name>/SKILL.md). Otherwise follow the tool and field descriptions and results.';
+  'Load the skill first via skills, resources/read (skill://<name>/SKILL.md), or get_guidance with topic set to its name. Tool and field descriptions also give the rules.';
 const SKILL_ROUTES = `Each request belongs to one skill. ${READ_SKILL} ${Object.entries(
   SKILL_NAMES,
 )
@@ -158,6 +158,7 @@ const ESSENTIALS = `Canonical Scripture Study — Maintenance Control. ${OWNER_I
 ${SKILL_ROUTES}
 
 Tools (each tool and field description holds its rules; read them before the call):
+- get_guidance: reads instructions or a skill.
 - get_recipe (read only): lists recipes and current sources, or gives one recipe's requests in order, with exact input IDs and required owner decisions. Do not read code, designs or the repository for this.
 - request_task: starts a task; one request_key per instruction.
 - get_task: the task list, or one task's state, checks and progress.

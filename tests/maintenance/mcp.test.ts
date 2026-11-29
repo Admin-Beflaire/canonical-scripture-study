@@ -9,12 +9,13 @@ import {prepareGenesis} from './requests.ts';
 
 const owner = 'owner@example.invalid';
 const control = () => controlServer(localD1(), owner, false);
-test('Control sends its usage guidance on initialize and lists exactly the five tools on the baseline protocol', async () => {
+test('Control sends its usage guidance on initialize and lists exactly the six tools on the baseline protocol', async () => {
   const {instructions, tools} = await delivered(control);
   assert.equal(instructions, CONTROL_INSTRUCTIONS);
   assert.match(instructions, /never create an approval/);
   assert.deepEqual(tools.map(t => t.name).sort(), [
     'control_task',
+    'get_guidance',
     'get_recipe',
     'get_task',
     'request_task',

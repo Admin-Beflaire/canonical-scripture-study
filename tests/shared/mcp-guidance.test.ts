@@ -6,7 +6,7 @@ import {protocolHandler} from '../../packages/shared/src/platform.ts';
 import {studyServer} from '../../services/study/src/mcp.ts';
 import {localD1} from '../maintenance/d1.ts';
 import {buildPassageFixture} from '../study/passage-fixture.ts';
-import {delivered, fieldDescriptions} from './mcp-call.ts';
+import {callTool, delivered, fieldDescriptions} from './mcp-call.ts';
 import {readSkills} from './mcp-skills.ts';
 const NEEDED = 2048;
 const MOST = 4096;
@@ -84,10 +84,30 @@ test('Control: tool descriptions carry their skill guidance and scope of authori
       assert.ok(tool.description.startsWith(rules.OWNER_INSTRUCTION), name);
     within(tool.description, 512, [
       'resources/read',
+      'get_guidance',
       'skill://<name>/SKILL.md',
       ...skills,
     ]);
   }
+});
+
+test('Control: get_guidance reads the same instructions and skill files without resources', async () => {
+  const handler = protocolHandler(control, false);
+  const {data: overview} = await callTool(handler, 'get_guidance', {});
+  assert.deepEqual(overview, {
+    version: rules.GUIDANCE_VERSION,
+    topic: 'all',
+    text: rules.CONTROL_INSTRUCTIONS,
+  });
+  for (const {name, file} of await controlSkills()) {
+    const {data} = await callTool(handler, 'get_guidance', {topic: name});
+    assert.deepEqual(data, {
+      version: rules.GUIDANCE_VERSION,
+      topic: name,
+      text: file,
+    });
+  }
+  await handler.close();
 });
 
 test('Control: each kind of request has its way in exactly one skill', async () => {

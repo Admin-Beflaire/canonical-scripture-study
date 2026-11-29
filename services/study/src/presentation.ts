@@ -95,9 +95,9 @@ ${LEVEL}
 
 What a level changes
 - A level changes only how much you write. The research, the check against God's character and the parts the question needs are the same at every level.
-- Concise: the working translation at the standard level, with its footnotes. Then each of parts 2 to 6 in a few sentences. Part 5 gives only the two or three interpretations that matter most, yours included; a rejected one gets one line with its reason and the Bible texts against it.
+- Concise: each part the question needs, in a few sentences. A working translation, when the answer has one, is at the standard level with its footnotes. Part 5 gives only the two or three interpretations that matter most, yours included; a rejected one gets one line with its reason and the Bible texts against it.
 - Standard (the default): as described above.
-- Full: the working translation at the full level. Part 2 writes out more of the background layers: other writings of the same author or kind, the testament, the whole Bible and the ancient setting. Part 3 says more at each verse. Part 5 also gives the less known interpretations that matter, with the arguments of those who hold them.`;
+- Full: a working translation, when the answer has one, at the full level. Part 2 writes out more of the background layers: other writings of the same author or kind, the testament, the whole Bible and the ancient setting. Part 3 says more at each verse. Part 5 also gives the less known interpretations that matter, with the arguments of those who hold them.`;
 
 const COMPARISON_ANSWER = `Presenting witnesses
 - Present named manuscript readings in order of verified coverage and label gaps or uncertain coverage. The base edition organizes the evidence.

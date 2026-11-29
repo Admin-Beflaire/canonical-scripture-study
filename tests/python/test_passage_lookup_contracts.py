@@ -1,11 +1,11 @@
 """Synthetic passage-lookup schema, guard and release-summary checks (P13a)."""
 
 import json
-from pathlib import Path
 import sqlite3
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+from preparation_fixture import database
+
 PAYLOAD = "a" * 64
 EXTENT = {
     "source_revision_id": "source",
@@ -16,11 +16,8 @@ EXTENT = {
 
 class PassageLookupContractsTests(unittest.TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(":memory:")
+        self.db = database()
         self.addCleanup(self.db.close)
-        self.db.execute("PRAGMA foreign_keys=ON")
-        for path in sorted((ROOT / "schemas/migrations").glob("*.sql")):
-            self.db.executescript(path.read_text())
         self.db.executemany(
             "INSERT INTO source_nodes VALUES (?, ?, ?, ?, 'synthetic', 'fixture', '{}')",
             [

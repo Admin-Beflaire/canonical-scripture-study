@@ -7,7 +7,7 @@
 
 /** The longest decision reference request_task accepts; the guidance quotes the same number. */
 export const DECISION_REF_MAX = 200;
-export const GUIDANCE_VERSION = 'control-guidance/3';
+export const GUIDANCE_VERSION = 'control-guidance/4';
 
 export const ADMISSION_RULE =
   'An instruction to run a task alone does not admit a source. Ask if admission is missing.';
@@ -132,7 +132,11 @@ export const STATEMENT_QUESTION =
 export const unlistedNote = (kind: string, id: string) =>
   `No fetch recipe on main lists ${kind} ${id}; ask the owner how that original is obtained.`;
 export const runOrderNote = (names: string[]) =>
-  `These recipes read the same original over the same extent and give other capabilities: ${names.join(', ')}. Adding or refreshing the source runs each, in this order, with get_recipe for each.`;
+  `These recipes read the same original for the same part and give other capabilities: ${names.join(', ')}. Adding, refreshing or correcting the source runs each, in this order, with get_recipe for each.`;
+export const LOOKUP_LAST =
+  "A build that replaces a book's text or reader references takes that book's passage lookup out of the release; the lookup recipe comes last in the book's run_order, so finish the run order to prepare it again.";
+export const lookupNote = (id: string) =>
+  `Passage lookup ${id} left the release because an output it relies on was replaced; run the book's lookup recipe, last in its run_order.`;
 export const alternativesNote = (id: string, others: string[]) =>
   `${others.join(', ')} gives the same capabilities over the same extent as ${id}: use the choice in the instruction or approved plan and ask only if it is missing.`;
 

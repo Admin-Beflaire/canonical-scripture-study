@@ -7,6 +7,7 @@ import {
   ANALYSIS_REPORT,
   ANALYSE_SOURCE,
   BELONGING,
+  LOOKUP_LAST,
   CANDIDATE,
   CONTROL_RULE,
   DONE,
@@ -74,6 +75,7 @@ export const CONTROL_SKILLS: readonly TaskSkill[] = Object.freeze([
     section('Fetching and building', [
       RECIPE_FIRST,
       BELONGING,
+      LOOKUP_LAST,
       PREPARE,
       ASK_FIRST,
       TURN,

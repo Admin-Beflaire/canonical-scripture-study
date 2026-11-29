@@ -136,24 +136,34 @@ async function neededFetches(sources: GuideSources, recipe: Recipe) {
   return {fetches, unlisted};
 }
 
-const readsAndCovers = (recipe: Recipe) =>
-  canonicalJson([
+/** The original a recipe reads and the part it covers, in any coordinates: a book's passage
+ *  lookup counts its book in reader coordinates and belongs with the book's text recipes. */
+const readsAndCovers = (recipe: Recipe) => {
+  const part: Record<string, unknown> = {...(recipe.native_extent ?? {})};
+  delete part.coordinate_version;
+  return canonicalJson([
     originals(recipeInputs(recipe))
       .map(input => `${input.kind} ${input.id}`)
       .sort(),
-    recipe.native_extent ?? {},
+    part,
   ]);
+};
 const gives = (recipe: Recipe) =>
   canonicalJson([...(recipe.capabilities ?? [])].sort());
-/** Reader references first, so a new book is not selected for reader lookup without them. */
-const readerFirst = (recipe: Recipe) =>
-  recipe.capabilities?.includes('reader_reference') ? 0 : 1;
+/** Reader references first, so a new book is not selected for reader lookup without them; the
+ *  passage lookup last, because it reads what the others prepare. */
+const runPlace = (recipe: Recipe) =>
+  recipe.capabilities?.includes('reader_reference')
+    ? 0
+    : recipe.capabilities?.includes('passage_lookup')
+      ? 2
+      : 1;
 
 /** The build recipes over the same original and extent. Candidates are the IDs that start with
  *  this recipe's name; only their own files make them belong. Other capabilities are run in
  *  order; the same capabilities are alternatives. */
 async function relatedRecipes(github: RecipeFiles, id: string, recipe: Recipe) {
-  const stem = id.replace(/-reader$/, '');
+  const stem = id.replace(/-(reader|lookup)$/, '');
   const names = (await github.listRecipes())
     .filter(
       name => name !== id && (name === stem || name.startsWith(`${stem}-`)),
@@ -176,8 +186,7 @@ async function relatedRecipes(github: RecipeFiles, id: string, recipe: Recipe) {
   const runOrder = together
     .sort(
       (a, b) =>
-        readerFirst(a.recipe) - readerFirst(b.recipe) ||
-        a.id.localeCompare(b.id),
+        runPlace(a.recipe) - runPlace(b.recipe) || a.id.localeCompare(b.id),
     )
     .map(item => item.id);
   return {runOrder, alternatives};

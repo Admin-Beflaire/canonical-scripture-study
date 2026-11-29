@@ -1,0 +1,174 @@
+"""Synthetic passage-lookup schema, guard and release-summary checks (P13a)."""
+
+import json
+from pathlib import Path
+import sqlite3
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+PAYLOAD = "a" * 64
+EXTENT = {
+    "source_revision_id": "source",
+    "book_id": "Ps",
+    "reader_order_range": [10, 20],
+}
+
+
+class PassageLookupContractsTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.execute("PRAGMA foreign_keys=ON")
+        for path in sorted((ROOT / "schemas/migrations").glob("*.sql")):
+            self.db.executescript(path.read_text())
+        self.db.executemany(
+            "INSERT INTO source_nodes VALUES (?, ?, ?, ?, 'synthetic', 'fixture', '{}')",
+            [
+                ("work", "work", None, "work"),
+                ("edition", "edition", "work", "edition"),
+                ("representation", "representation", "edition", "representation"),
+                ("source", "source_revision", "representation", "source"),
+            ],
+        )
+        self.db.executemany(
+            "INSERT INTO prepared_outputs VALUES (?, ?, '[\"source\"]', 'fixture/1', '{}', ?, '{}')",
+            [
+                ("text", "native_text", "{}"),
+                ("lookup", "passage_lookup", json.dumps(EXTENT)),
+            ],
+        )
+        self.db.execute("INSERT INTO text_payloads VALUES (?, 'TitleBody')", (PAYLOAD,))
+        self.db.executemany(
+            """INSERT INTO native_spans VALUES
+            (?, 'text', 'source', NULL, ?, ?, ?, 'native/1', ?, '{}', ?, '[]', 'preserved')""",
+            [
+                (
+                    "verse",
+                    "verse",
+                    "Ps.11.1",
+                    0,
+                    '[{"unit_id":"Ps.11.1","start":0,"end":9}]',
+                    PAYLOAD,
+                ),
+                (
+                    "title",
+                    "superscription",
+                    "Ps.11.1 title",
+                    1,
+                    '[{"unit_id":"Ps.11.1","start":0,"end":5}]',
+                    PAYLOAD,
+                ),
+            ],
+        )
+
+    def row(self, **changes):
+        row = {
+            "output_id": "lookup",
+            "source_revision_id": "source",
+            "reader_scheme_version": "nrsva/1",
+            "reader_order": 10,
+            "role": "numbered_text",
+            "ordinal": 0,
+            "reader_ref": "Ps.11.1",
+            "native_ref": "Ps.11.1",
+            "span_id": "verse",
+            "mapped_span_id": "verse",
+            "status": "exact",
+            "gap_reason": None,
+            "basis_json": "{}",
+            "part_start": None,
+            "part_end": None,
+            "text_content_id": PAYLOAD,
+            "text_ranges_json": None,
+            "notes_state": "empty",
+            "notes_output_id": None,
+            "units_json": "[]",
+        }
+        row.update(changes)
+        names = ", ".join(row)
+        self.db.execute(
+            f"INSERT INTO passage_lookup ({names}) VALUES ({', '.join('?' * len(row))})",
+            tuple(row.values()),
+        )
+
+    def test_rows_keep_whole_verse_and_mapped_part_and_reject_invalid_shapes(self):
+        # Psalm 11: heading and numbered text share one native verse; each row keys the whole verse.
+        self.row(
+            role="superscription",
+            mapped_span_id="title",
+            part_start=0,
+            part_end=5,
+            status="partial",
+        )
+        self.row(ordinal=1, part_start=5, part_end=9, status="partial")
+        self.row(
+            reader_order=11,
+            reader_ref="Ps.11.2",
+            native_ref=None,
+            span_id=None,
+            mapped_span_id=None,
+            status="missing",
+            gap_reason="no native counterpart",
+            text_content_id=None,
+            notes_state=None,
+        )
+        for invalid in (
+            {
+                "reader_order": 12,
+                "status": "missing",
+                "gap_reason": "x",
+            },  # gap with native fields
+            {
+                "reader_order": 13,
+                "notes_state": "present",
+            },  # present notes without their output
+            {"reader_order": 21},  # outside the output's reader-order range
+            {
+                "reader_order": 14,
+                "role": "superscription",
+            },  # heading must map to a heading span
+        ):
+            with (
+                self.subTest(invalid=invalid),
+                self.assertRaises(sqlite3.DatabaseError),
+            ):
+                self.row(**invalid)
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.db.execute("UPDATE passage_lookup SET units_json = '[]'")
+
+    def test_selection_summarises_lookup_outputs_and_protects_their_rows(self):
+        self.row()
+        self.db.execute(
+            "INSERT INTO releases VALUES ('r1', 'm', 'r', ?, 'c', 'q', 's')",
+            (
+                json.dumps(
+                    {"evidence_records": "1", "reader_scheme_version": "nrsva/1"}
+                ),
+            ),
+        )
+        self.db.executemany(
+            "INSERT INTO release_outputs VALUES ('r1', ?)", [("text",), ("lookup",)]
+        )
+        self.db.execute("UPDATE release_selection SET current_release_id = 'r1'")
+        summary = self.db.execute(
+            "SELECT source_revision_id, outputs_json FROM release_index_summary WHERE capability = 'passage_lookup'"
+        ).fetchall()
+        self.assertEqual(
+            summary, [("source", '[{"id":"lookup","first":10,"last":20}]')]
+        )
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.db.execute("DELETE FROM passage_lookup WHERE output_id = 'lookup'")
+        self.db.execute(
+            "INSERT INTO releases VALUES ('r2', 'm', 'r', ?, 'c', 'q', 's')",
+            (
+                json.dumps(
+                    {"evidence_records": "1", "reader_scheme_version": "nrsva/2"}
+                ),
+            ),
+        )
+        with self.assertRaises(sqlite3.DatabaseError):
+            self.db.execute("INSERT INTO release_outputs VALUES ('r2', 'lookup')")
+
+
+if __name__ == "__main__":
+    unittest.main()

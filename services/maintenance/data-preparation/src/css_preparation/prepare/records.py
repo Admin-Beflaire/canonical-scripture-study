@@ -21,21 +21,24 @@ _SEGMENTS = SchemaSubset("indexes/span-segment.v1.schema.json")
 _READER_REFERENCES = SchemaSubset("reader-references/records.v1.schema.json")
 _AID_ENTRIES = SchemaSubset("aid-entries/records.v1.schema.json")
 _INDEX_ROUTES = SchemaSubset("indexes/route-records.v1.schema.json")
+_PASSAGE_LOOKUP = SchemaSubset("passage-lookup/records.v1.schema.json")
 _MANIFEST = json.loads(
     (SCHEMAS / "evidence.v1.manifest.json").read_text(encoding="utf-8")
 )
 _READER_TABLES = _MANIFEST["reader_references"]["record_tables"]
 _AID_TABLES = _MANIFEST["aid_entries"]["record_tables"]
 _INDEX_ROUTE_TABLES = _MANIFEST["index_routes"]["record_tables"]
+_LOOKUP_TABLES = _MANIFEST["passage_lookup"]["record_tables"]
 TABLES: dict[str, str] = {
     **_MANIFEST["record_tables"],
     **_READER_TABLES,
     **_AID_TABLES,
     **_INDEX_ROUTE_TABLES,
+    **_LOOKUP_TABLES,
     "span_segment": "span_segments",
     "index_route_key": "index_route_key_records",
 }
-# Place reader links after the native spans they reference.
+# Place reader links after the native spans they reference, and lookup rows last.
 ORDER = (
     "source_node",
     "admission",
@@ -53,6 +56,7 @@ ORDER = (
     "study_package",
     "character_statement",
     *_READER_TABLES,
+    *_LOOKUP_TABLES,
 )
 KEYS: dict[str, tuple[str, ...]] = {
     "source_node": ("id",),
@@ -72,6 +76,7 @@ KEYS: dict[str, tuple[str, ...]] = {
     "study_package": ("id",),
     "character_statement": ("id",),
     **{kind: ("id",) for kind in _READER_TABLES},
+    "passage_lookup": ("output_id", "reader_order", "role", "ordinal"),
 }
 # Shared immutable identities may already be saved; an identical row is kept, a different one fails.
 # A component's admission record is the same for every task that acquires it.
@@ -98,7 +103,7 @@ class ReaderBoundaryError(RecordError):
 
 
 def _sql_value(name: str, value: Any) -> Any:
-    if name.endswith("_json"):
+    if name.endswith("_json") and value is not None:
         return json.dumps(
             value, ensure_ascii=False, separators=(",", ":"), allow_nan=False
         )
@@ -122,16 +127,7 @@ class RecordSet:
         if kind == "span_segment":
             errors = _SEGMENTS.document_errors(row)
         else:
-            schema = (
-                _READER_REFERENCES
-                if kind in _READER_TABLES
-                else _AID_ENTRIES
-                if kind in _AID_TABLES
-                else _INDEX_ROUTES
-                if kind in _INDEX_ROUTE_TABLES
-                else _RECORDS
-            )
-            errors = schema.errors(kind, row)
+            errors = _SCHEMAS.get(kind, _RECORDS).errors(kind, row)
         if errors:
             raise RecordError(f"Invalid {kind}: " + "; ".join(errors[:5]))
         key = tuple(row[name] for name in KEYS[kind])
@@ -244,7 +240,14 @@ _BY_OUTPUT = (
     "character_statement",
     *_READER_TABLES,
     *_AID_TABLES,
+    *_LOOKUP_TABLES,
 )
+_SCHEMAS = {
+    **dict.fromkeys(_READER_TABLES, _READER_REFERENCES),
+    **dict.fromkeys(_AID_TABLES, _AID_ENTRIES),
+    **dict.fromkeys(_INDEX_ROUTE_TABLES, _INDEX_ROUTES),
+    **dict.fromkeys(_LOOKUP_TABLES, _PASSAGE_LOOKUP),
+}
 
 
 def comparable(kind: str, row: dict[str, Any]) -> dict[str, Any]:

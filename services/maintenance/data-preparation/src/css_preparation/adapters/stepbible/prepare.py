@@ -289,21 +289,29 @@ def _observations(
     return result
 
 
-def prepare_unit(
-    data: bytes, component: Component, book: str, unit_ids: Sequence[str]
-) -> RecordSet:
-    """All candidate records for one prepare unit: evidence, then source and word indexes."""
+@dataclass(frozen=True)
+class UnitEvidence:
+    """The native evidence output of one prepare unit, with the text and verses it came from."""
+
+    text: NativeText
+    verses: list[Verse]
+    basis: OutputBasis
+    records: RecordSet
+
+
+def unit_evidence(
+    verses: Sequence[Verse], component: Component, book: str, unit_ids: Sequence[str]
+) -> UnitEvidence:
+    """The evidence output of one prepare unit: verse spans, word spans and notes."""
     if not unit_ids or len(set(unit_ids)) != len(unit_ids):
         raise RecordError("A prepare unit needs distinct native verses")
-    verses = book_verses(read_component(data, component), component, book)
     text = book_text(verses, component, book, unit_ids)
     chosen = [verse for verse in verses if verse.unit_id in set(unit_ids)]
-    revision = component.revision_id
     extent = {"coordinate_version": text.coordinate_version, "unit_ids": list(unit_ids)}
     spans, notes = evidence_specs(chosen, component)
-    evidence_basis = OutputBasis(
+    basis = OutputBasis(
         "evidence",
-        (revision,),
+        (component.revision_id,),
         METHOD_VERSION,
         {
             "d1_body_max_bytes": 0,
@@ -312,14 +320,31 @@ def prepare_unit(
         },
         extent,
     )
-    evidence = build_evidence(
+    records = build_evidence(
         component.identity(),
         text,
         spans,
-        evidence_basis,
+        basis,
         d1_body_max_bytes=0,
         annotations=notes,
     )
+    return UnitEvidence(text, chosen, basis, records)
+
+
+def prepare_unit(
+    data: bytes, component: Component, book: str, unit_ids: Sequence[str]
+) -> RecordSet:
+    """All candidate records for one prepare unit: evidence, then source and word indexes."""
+    verses = book_verses(read_component(data, component), component, book)
+    unit = unit_evidence(verses, component, book, unit_ids)
+    text, chosen, evidence_basis, evidence = (
+        unit.text,
+        unit.verses,
+        unit.basis,
+        unit.records,
+    )
+    revision = component.revision_id
+    extent = evidence_basis.extent
     rules = RULES[component.source.language]
     rule_names = {
         "tokenizer_version": rules.tokenizer_version,

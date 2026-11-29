@@ -841,18 +841,19 @@ const output = (
   reliesOn,
   carriesUnits: false,
 });
+/** Members of the base release, and a build over part of them. */
+const base = [
+  output('e1', 'evidence', 'r', ['a', 'b']),
+  output('i1', 'source_search', 'r', ['a', 'b'], ['e1']),
+  output('e2', 'evidence', 'r', ['c']),
+  output('x1', 'evidence', 'other', ['a']),
+];
+const fresh = [
+  output('e3', 'evidence', 'r', ['b']),
+  output('i3', 'source_search', 'r', ['b'], ['e3']),
+];
 
 test('membership keeps unrelated outputs, replaces overlapping ones and refuses orphaned dependants', () => {
-  const base = [
-    output('e1', 'evidence', 'r', ['a', 'b']),
-    output('i1', 'source_search', 'r', ['a', 'b'], ['e1']),
-    output('e2', 'evidence', 'r', ['c']),
-    output('x1', 'evidence', 'other', ['a']),
-  ];
-  const fresh = [
-    output('e3', 'evidence', 'r', ['b']),
-    output('i3', 'source_search', 'r', ['b'], ['e3']),
-  ];
   const built = membership(base, fresh, new Set(), new Set());
   assert.deepEqual(built.ids, ['e2', 'e3', 'i3', 'x1']);
   assert.deepEqual(built.problems, []);
@@ -867,16 +868,6 @@ test('membership keeps unrelated outputs, replaces overlapping ones and refuses 
 });
 
 test('a passage lookup leaves with a replaced output it relies on, also in a deferred selection, and is guarded', () => {
-  const base = [
-    output('e1', 'evidence', 'r', ['a', 'b']),
-    output('i1', 'source_search', 'r', ['a', 'b'], ['e1']),
-    output('e2', 'evidence', 'r', ['c']),
-    output('x1', 'evidence', 'other', ['a']),
-  ];
-  const fresh = [
-    output('e3', 'evidence', 'r', ['b']),
-    output('i3', 'source_search', 'r', ['b'], ['e3']),
-  ];
   // A book's passage lookup that relies on a replaced output leaves with it, to be prepared again.
   const lookup = output(
     'l1',

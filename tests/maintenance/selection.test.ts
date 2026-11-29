@@ -11,6 +11,7 @@ import {
   READABLE_VERSIONS,
   unreadable,
 } from '../../services/maintenance/control/src/selection.ts';
+import {lookupProblems} from '../../services/maintenance/control/src/release-check.ts';
 import {SUPPORTED_SCHEMA_VERSIONS} from '../../services/study/src/read/session.ts';
 import compatibility from '../../infrastructure/github/deployment/compatibility.json' with {type: 'json'};
 import {
@@ -823,30 +824,36 @@ test('restore validation blocks restored open work and selects a restored releas
   );
 });
 
+/** A release member for the membership and lookup tests. */
+const output = (
+  id: string,
+  kind: string,
+  revision: string,
+  units: string[],
+  dependencies: string[] = [],
+  reliesOn: string[] = [],
+) => ({
+  id,
+  kind,
+  revisions: [revision],
+  extent: {coordinate_version: C, unit_ids: units},
+  dependencies,
+  reliesOn,
+  carriesUnits: false,
+});
+/** Members of the base release, and a build over part of them. */
+const base = [
+  output('e1', 'evidence', 'r', ['a', 'b']),
+  output('i1', 'source_search', 'r', ['a', 'b'], ['e1']),
+  output('e2', 'evidence', 'r', ['c']),
+  output('x1', 'evidence', 'other', ['a']),
+];
+const fresh = [
+  output('e3', 'evidence', 'r', ['b']),
+  output('i3', 'source_search', 'r', ['b'], ['e3']),
+];
+
 test('membership keeps unrelated outputs, replaces overlapping ones and refuses orphaned dependants', () => {
-  const output = (
-    id: string,
-    kind: string,
-    revision: string,
-    units: string[],
-    dependencies: string[] = [],
-  ) => ({
-    id,
-    kind,
-    revisions: [revision],
-    extent: {coordinate_version: C, unit_ids: units},
-    dependencies,
-  });
-  const base = [
-    output('e1', 'evidence', 'r', ['a', 'b']),
-    output('i1', 'source_search', 'r', ['a', 'b'], ['e1']),
-    output('e2', 'evidence', 'r', ['c']),
-    output('x1', 'evidence', 'other', ['a']),
-  ];
-  const fresh = [
-    output('e3', 'evidence', 'r', ['b']),
-    output('i3', 'source_search', 'r', ['b'], ['e3']),
-  ];
   const built = membership(base, fresh, new Set(), new Set());
   assert.deepEqual(built.ids, ['e2', 'e3', 'i3', 'x1']);
   assert.deepEqual(built.problems, []);
@@ -858,6 +865,57 @@ test('membership keeps unrelated outputs, replaces overlapping ones and refuses 
   );
   // e4 replaces e1, but the kept index i1 still depends on e1: refused.
   assert.ok(orphan.problems.some(text => text.includes('i1')));
+});
+
+test('a passage lookup leaves with a replaced output it relies on, also in a deferred selection, and is guarded', () => {
+  // A book's passage lookup that relies on a replaced output leaves with it, to be prepared again.
+  const lookup = output(
+    'l1',
+    'passage_lookup',
+    'r',
+    ['Bk.1.1'],
+    [],
+    ['e1', 'x1'],
+  );
+  const followed = membership([...base, lookup], fresh, new Set(), new Set());
+  assert.deepEqual(followed.ids, ['e2', 'e3', 'i3', 'x1']);
+  assert.deepEqual(followed.followers, ['l1']);
+  assert.deepEqual(followed.problems, []);
+  // A prepared build that removed e1 takes along a lookup selected since (deferred selection).
+  const deferred = membership(
+    [...base, lookup],
+    [],
+    new Set(),
+    new Set(),
+    new Set(['e1']),
+  );
+  assert.deepEqual(deferred.followers, ['l1']);
+  assert.ok(!deferred.ids.includes('e1'));
+  const ranged = (id: string, range: [number, number]) => ({
+    ...output(id, 'passage_lookup', 'r', ['Bk.1.1'], [], ['e1']),
+    extent: {
+      coordinate_version: C,
+      unit_ids: ['Bk.1.1'],
+      reader_order_range: range,
+    },
+  });
+  const holder = {
+    ...output('u1', 'reader_reference', 'r', ['a']),
+    carriesUnits: true,
+  };
+  assert.deepEqual(
+    lookupProblems([
+      base[0],
+      ranged('l2', [1, 5]),
+      ranged('l3', [5, 9]),
+      holder,
+    ]),
+    [
+      'passage lookups l2 and l3 cover the same reader verses',
+      'passage lookup l2 does not include the literary units of u1; prepare its lookup again',
+      'passage lookup l3 does not include the literary units of u1; prepare its lookup again',
+    ],
+  );
   assert.deepEqual(membership(base, [], new Set(), new Set(['r'])).ids, ['x1']);
 });
 
@@ -874,6 +932,8 @@ test('an aid output replaces the evidence output that held the same aids, and on
     revisions: [revision],
     extent: {coordinate_version: coordinate, unit_ids: units},
     dependencies: [],
+    reliesOn: [],
+    carriesUnits: false,
   });
   const base = [
     output('old-aid', 'evidence', 'lex', ['p000']),

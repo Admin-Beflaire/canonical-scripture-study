@@ -10,6 +10,7 @@ import {
   type Output,
   type Stored,
 } from './release-check.ts';
+import {lookupNote} from './guidance.ts';
 import {membership, overlaps} from './release-members.ts';
 import {replacementProblems} from './release-replace.ts';
 import {
@@ -97,12 +98,14 @@ async function rebase(
     )
   )
     return 'A newer release changed the same source extent; prepare this change again.';
-  const removedIds = new Set(removed.map(item => item.id));
+  // The same rule as a direct selection: a lookup selected since, which relies on an output
+  // the build removes, leaves with it.
   const combined = membership(
-    current.filter(item => !removedIds.has(item.id)),
+    current,
     added,
     new Set(),
     new Set(),
+    new Set(removed.map(item => item.id)),
   );
   if (combined.problems.length)
     return `The combined release cannot be selected: ${combined.problems[0]}`;
@@ -250,7 +253,11 @@ async function releasePlan(
     outcome: {
       ...outcome,
       checks: built.checks,
-      limitations: [...outcome.limitations, ...check.notes],
+      limitations: [
+        ...outcome.limitations,
+        ...check.notes,
+        ...rebased.combined.followers.map(lookupNote),
+      ],
       selection: {current_release_id: next.target, became_current: true},
     },
     staged: {

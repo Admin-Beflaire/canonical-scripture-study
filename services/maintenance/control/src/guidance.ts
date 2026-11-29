@@ -7,7 +7,7 @@
 
 /** The longest decision reference request_task accepts; the guidance quotes the same number. */
 export const DECISION_REF_MAX = 200;
-export const GUIDANCE_VERSION = 'control-guidance/3';
+export const GUIDANCE_VERSION = 'control-guidance/4';
 
 export const ADMISSION_RULE =
   'An instruction to run a task alone does not admit a source. Ask if admission is missing.';
@@ -86,6 +86,30 @@ export const admissionQuestion = (id: string, why: string) =>
   `Does the owner admit ${id}? ${why[0].toUpperCase()}${why.slice(1)}. His decision goes in decision_refs: kind "admission", subject "${id}".`;
 export const exclusionQuestion = (id: string) =>
   `The owner excluded ${id}, which covers a source of this build. Does he lift that exclusion? Only his decision in decision_refs (kind "exclusion", subject "${id}") on the request lifts it.`;
+/** What the recipes earlier in run_order mean for this one. A recipe that reads current outputs
+ *  cannot use earlier builds that are only prepared, and preparing never makes anything current. */
+function beforeThis(
+  recipe: string,
+  earlier: string[],
+  prepareOnly: boolean,
+  readsCurrent: boolean,
+) {
+  if (!earlier.length) return null;
+  const names = earlier.join(' and ');
+  if (prepareOnly && readsCurrent)
+    return {
+      first: false,
+      text: `The outputs of ${names} must already be current; this request makes nothing current. If its task is blocked because one is not, tell the owner what is missing.`,
+    };
+  const mode = prepareOnly ? ' with prepare_only' : '';
+  const done = prepareOnly
+    ? 'checked, with quality and scope passed'
+    : 'completed';
+  return {
+    first: true,
+    text: `Before this recipe, ${names} must be done for this instruction (get_task shows ${done}). Where that is not so, call get_recipe for ${names}${mode} and run it, then call get_recipe for ${recipe}${mode} again and go by that newer answer.`,
+  };
+}
 /** What to do with the requests of one recipe, in agreement with its run_order and
  *  alternatives: what has to happen first, then what to ask and send. A later recipe is asked
  *  about only once the earlier ones are done, since they change what is left to ask. */
@@ -96,6 +120,7 @@ export function nextAction(
     owner_decisions: unknown[];
     run_order?: string[];
     alternatives?: string[];
+    reads_current?: boolean;
   },
   prepareOnly: boolean,
 ) {
@@ -103,11 +128,12 @@ export function nextAction(
   if (!count) return 'There is nothing to send; read the notes.';
   const {recipe, run_order = [], alternatives = []} = found;
   const earlier = run_order.slice(0, Math.max(0, run_order.indexOf(recipe)));
-  const first = earlier.join(' and ');
-  const mode = prepareOnly ? ' with prepare_only' : '';
-  const done = prepareOnly
-    ? 'checked, with quality and scope passed'
-    : 'completed';
+  const before = beforeThis(
+    recipe,
+    earlier,
+    prepareOnly,
+    !!found.reads_current,
+  );
   const what =
     count === 1
       ? 'the request below'
@@ -118,13 +144,9 @@ export function nextAction(
           `Use the owner's choice of ${recipe} or ${alternatives.join(', ')} from the instruction or approved plan. Ask only if the choice is missing. Use this answer only for ${recipe}.`,
         ]
       : []),
-    ...(earlier.length
-      ? [
-          `Before this recipe, ${first} must be done for this instruction (get_task shows ${done}). Where that is not so, call get_recipe for ${first}${mode} and run it, then call get_recipe for ${recipe}${mode} again and go by that newer answer.`,
-        ]
-      : []),
+    ...(before ? [before.text] : []),
     ...(found.owner_decisions.length ? [ASK_FIRST] : []),
-    `${earlier.length ? 'Then send' : 'Send'} ${what} to request_task.`,
+    `${before?.first ? 'Then send' : 'Send'} ${what} to request_task.`,
   ].join(' ');
 }
 export const STATEMENT_QUESTION =
@@ -132,7 +154,13 @@ export const STATEMENT_QUESTION =
 export const unlistedNote = (kind: string, id: string) =>
   `No fetch recipe on main lists ${kind} ${id}; ask the owner how that original is obtained.`;
 export const runOrderNote = (names: string[]) =>
-  `These recipes read the same original over the same extent and give other capabilities: ${names.join(', ')}. Adding or refreshing the source runs each, in this order, with get_recipe for each.`;
+  `These recipes read the same original for the same part and give other capabilities: ${names.join(', ')}. Adding, refreshing or correcting the source runs each, in this order, with get_recipe for each.`;
+export const LOOKUP_LAST =
+  "A build that replaces a book's text or reader references takes that book's passage lookup out of the release; the lookup recipe comes last in the book's run_order, so finish the run order to prepare it again.";
+export const READS_CURRENT =
+  "A passage lookup reads the book's current text and reader outputs: the recipes before it in run_order must already be current when it is built. With prepare_only, send the lookup alone and make nothing current; if its task is blocked because one of them is not current, tell the owner what is missing. Only his instruction or decision makes them current.";
+export const lookupNote = (id: string) =>
+  `Passage lookup ${id} left the release because an output it relies on was replaced; run the book's lookup recipe, last in its run_order.`;
 export const alternativesNote = (id: string, others: string[]) =>
   `${others.join(', ')} gives the same capabilities over the same extent as ${id}: use the choice in the instruction or approved plan and ask only if it is missing.`;
 

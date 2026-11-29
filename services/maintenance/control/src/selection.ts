@@ -10,6 +10,7 @@ import {
   type Output,
   type Stored,
 } from './release-check.ts';
+import {lookupNote} from './guidance.ts';
 import {membership} from './release-members.ts';
 import {replacementProblems} from './release-replace.ts';
 import {scopeCheck} from './release-scope.ts';
@@ -125,7 +126,7 @@ async function wholeRelease(
     base_release_id: currentId,
     members: whole.ids.length,
     dropped: whole.dropped,
-    notes: validation.notes,
+    notes: [...validation.notes, ...whole.followers.map(lookupNote)],
     problems,
   };
   return {whole, validation, problems, report};

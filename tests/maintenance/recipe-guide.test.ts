@@ -5,6 +5,7 @@ import {canonicalJson} from '../../services/maintenance/control/src/d1.ts';
 import {
   ADMISSION_RULE,
   ALREADY_OBTAINED,
+  READS_CURRENT,
   SEND_IN_ORDER,
 } from '../../services/maintenance/control/src/guidance.ts';
 import {controlServer} from '../../services/maintenance/control/src/mcp.ts';
@@ -258,6 +259,27 @@ test('preparing two recipes of one book waits for checked, keeps prepare_only an
   await w.handler.close();
 });
 
+test('a lookup prepared on its own makes nothing current and reports what is missing', async () => {
+  const w = world(...SNG, 'stepbible-tahot-sng-lookup');
+  fetched(w.db, w.stored, w.files, 'stepbible-fetch-tahot-job-sng');
+  const {text, data} = await w.ask({
+    recipe: 'stepbible-tahot-sng-lookup',
+    prepare_only: true,
+  });
+  assert.deepEqual(data.requests[0].steps, ['build']);
+  assert.deepEqual(data.run_order, [
+    'stepbible-tahot-sng-reader',
+    'stepbible-tahot-sng',
+    'stepbible-tahot-sng-lookup',
+  ]);
+  assert.ok(data.notes.includes(READS_CURRENT));
+  assert.match(
+    text,
+    /The outputs of stepbible-tahot-sng-reader and stepbible-tahot-sng must already be current; this request makes nothing current\. If its task is blocked because one is not, tell the owner what is missing\. Send the request below to request_task\./,
+  );
+  await w.handler.close();
+});
+
 test('an exclusion over a source of the build is listed, and the release check agrees', async () => {
   const w = world(...SNG);
   const source = fetched(
@@ -281,6 +303,8 @@ test('an exclusion over a source of the build is listed, and the release check a
     revisions: [source.revision],
     extent: {},
     dependencies: [],
+    reliesOn: [],
+    carriesUnits: false,
   };
   const excluded = async (lifted = new Set<string>()) =>
     (
@@ -313,9 +337,12 @@ function families(files: Files, names: string[]) {
     if (recipe.units.every(unit => unit.kind === 'acquire')) continue;
     const inputs = recipeInputs(recipe);
     const read = inputs.filter(input => input.kind === 'acquisition');
+    // The part a recipe covers, in any coordinates: a book's lookup belongs with its text.
+    const part: Record<string, unknown> = {...(recipe.native_extent ?? {})};
+    delete part.coordinate_version;
     const key = canonicalJson([
       (read.length ? read : inputs).map(input => input.id).sort(),
-      recipe.native_extent ?? {},
+      part,
     ]);
     groups.set(key, [...(groups.get(key) ?? []), name]);
   }

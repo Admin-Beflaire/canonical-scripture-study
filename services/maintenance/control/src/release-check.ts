@@ -1,4 +1,5 @@
 import {type D1Database} from './d1.ts';
+import {partOf, units} from './release-members.ts';
 import type {DecisionRef} from './tasks.ts';
 import readerCatalogue from '../../../../schemas/reader-references/nrsva-1.json' with {type: 'json'};
 
@@ -58,6 +59,7 @@ interface OutputRow {
   id: string;
   kind: string;
   input_revisions_json: string;
+  parameters_json: string;
   native_extent_json: string;
   validation_basis_json: string;
 }
@@ -66,7 +68,12 @@ export interface Output {
   kind: string;
   revisions: string[];
   extent: Record<string, unknown>;
+  /** Outputs built in the same task that this one needs. */
   dependencies: string[];
+  /** Outputs of earlier builds whose rows this one points at (a passage lookup's `relies_on`). */
+  reliesOn: string[];
+  /** Holds literary units (a non-empty `literary_units` parameter). */
+  carriesUnits: boolean;
 }
 export interface ArtifactRow {
   id: string;
@@ -80,15 +87,27 @@ export type Check = {problems: string[]; notes: string[]};
 /** Stored object sizes, or why they could not be read. */
 export type Stored = Map<string, number> | 'no_binding' | 'too_many';
 
-const parseOutput = (row: OutputRow): Output => ({
-  id: row.id,
-  kind: row.kind,
-  revisions: JSON.parse(row.input_revisions_json) as string[],
-  extent: JSON.parse(row.native_extent_json) as Record<string, unknown>,
-  dependencies:
-    (JSON.parse(row.validation_basis_json) as {dependencies?: string[]})
-      .dependencies ?? [],
-});
+const parseOutput = (row: OutputRow): Output => {
+  const parameters = JSON.parse(row.parameters_json) as {
+    relies_on?: unknown;
+    literary_units?: unknown;
+  };
+  return {
+    id: row.id,
+    kind: row.kind,
+    revisions: JSON.parse(row.input_revisions_json) as string[],
+    extent: JSON.parse(row.native_extent_json) as Record<string, unknown>,
+    dependencies:
+      (JSON.parse(row.validation_basis_json) as {dependencies?: string[]})
+        .dependencies ?? [],
+    reliesOn: Array.isArray(parameters.relies_on)
+      ? (parameters.relies_on as string[])
+      : [],
+    carriesUnits:
+      Array.isArray(parameters.literary_units) &&
+      parameters.literary_units.length > 0,
+  };
+};
 const hasReaderMappings = (items: Output[]) =>
   items.some(item => item.kind === 'reader_reference');
 export const releaseVersions = (items: Output[]) =>
@@ -127,8 +146,8 @@ export async function outputs(
   return (
     await inChunks<OutputRow>(
       db,
-      marks => `SELECT id, kind, input_revisions_json, native_extent_json, validation_basis_json
-    FROM prepared_outputs WHERE id IN (${marks})`,
+      marks => `SELECT id, kind, input_revisions_json, parameters_json, native_extent_json,
+      validation_basis_json FROM prepared_outputs WHERE id IN (${marks})`,
       ids,
     )
   ).map(parseOutput);
@@ -142,8 +161,9 @@ export async function members(
   return (
     await db
       .prepare(
-        `SELECT po.id, po.kind, po.input_revisions_json, po.native_extent_json, po.validation_basis_json
-    FROM release_outputs ro JOIN prepared_outputs po ON po.id = ro.output_id WHERE ro.release_id = ?`,
+        `SELECT po.id, po.kind, po.input_revisions_json, po.parameters_json, po.native_extent_json,
+      po.validation_basis_json FROM release_outputs ro JOIN prepared_outputs po ON po.id = ro.output_id
+    WHERE ro.release_id = ?`,
       )
       .bind(releaseId)
       .all<OutputRow>()
@@ -230,6 +250,7 @@ export async function validateMembers(
   return {
     problems: [
       ...(await savedAndClosed(db, items)),
+      ...lookupProblems(items),
       ...indexProblems(items, artifacts, options),
       ...artifactProblems(artifacts, stored),
       ...statementProblems(statements, options),
@@ -249,13 +270,55 @@ async function savedAndClosed(db: D1Database, items: Output[]) {
     if (!found.has(id)) problems.push(`output ${id} is not saved`);
   const memberIds = new Set(ids);
   for (const item of items)
-    for (const dependency of item.dependencies)
+    for (const dependency of [...item.dependencies, ...item.reliesOn])
       if (!memberIds.has(dependency))
         problems.push(
           `output ${item.id} depends on ${dependency}, which is not in the release`,
         );
   return problems;
 }
+
+/** Passage lookups of one source revision may not cover the same reader verse twice, and a
+ *  lookup must rely on every member holding literary units in its book: until then its unit
+ *  pointers are incomplete, and its book's lookup must be prepared again. */
+export function lookupProblems(items: Output[]) {
+  const problems: string[] = [];
+  const lookups = items.filter(item => item.kind === 'passage_lookup');
+  const byId = new Map(items.map(item => [item.id, item]));
+  for (const [at, item] of lookups.entries()) {
+    const [first, last] = readerRange(item);
+    for (const other of lookups.slice(at + 1)) {
+      const [otherFirst, otherLast] = readerRange(other);
+      if (
+        other.revisions[0] === item.revisions[0] &&
+        first <= otherLast &&
+        otherFirst <= last
+      )
+        problems.push(
+          `passage lookups ${item.id} and ${other.id} cover the same reader verses`,
+        );
+    }
+    const books = new Set(
+      item.reliesOn.flatMap(id =>
+        (units(byId.get(id)?.extent ?? {}) ?? []).map(partOf),
+      ),
+    );
+    for (const holder of items)
+      if (
+        holder.carriesUnits &&
+        holder.revisions[0] === item.revisions[0] &&
+        !item.reliesOn.includes(holder.id) &&
+        (units(holder.extent) ?? []).some(unit => books.has(partOf(unit)))
+      )
+        problems.push(
+          `passage lookup ${item.id} does not include the literary units of ${holder.id}; prepare its lookup again`,
+        );
+  }
+  return problems;
+}
+
+const readerRange = (item: Output) =>
+  (item.extent.reader_order_range as [number, number] | undefined) ?? [0, -1];
 
 /** Index outputs live only in their stored files: each needs its postings and its manifest.
  *  Evidence may keep its wording in D1, so it needs no artifact. */

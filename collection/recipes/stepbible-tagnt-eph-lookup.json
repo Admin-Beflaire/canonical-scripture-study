@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tagnt-eph-lookup",
-  "revision": "stepbible-tagnt-eph-lookup/16d7f3053f4b",
+  "revision": "stepbible-tagnt-eph-lookup/195be6830f07",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tagnt-eph/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tagnt-eph-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tagnt-eph-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 155
+    }
   },
   "native_extent": {
     "book": "Eph",

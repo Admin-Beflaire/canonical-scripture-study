@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tahot-jon-lookup",
-  "revision": "stepbible-tahot-jon-lookup/4229f95366f2",
+  "revision": "stepbible-tahot-jon-lookup/d81ba0842085",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tahot-jon/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tahot-jon-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tahot-jon-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 48
+    }
   },
   "native_extent": {
     "book": "Jon",

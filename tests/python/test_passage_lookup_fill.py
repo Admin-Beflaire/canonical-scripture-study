@@ -13,7 +13,12 @@ from css_preparation.adapters.stepbible.reader_references import (
 from css_preparation.prepare.evidence import OutputBasis
 from css_preparation.prepare.passage_lookup import build_lookup_output
 from css_preparation.prepare.reader_references import chapter_anchors, reader_catalogue
-from css_preparation.prepare.records import RecordError, decoded, scoped_query
+from css_preparation.prepare.records import (
+    RecordError,
+    RecordSet,
+    decoded,
+    scoped_query,
+)
 from css_preparation.validate.saved import CandidateInventory
 from css_preparation.validate.semantic import check_saved_semantics
 from preparation_fixture import database, save
@@ -121,6 +126,9 @@ class PassageLookupFillTest(unittest.TestCase):
             sorted({*text.output_ids(), *readers.output_ids()}),
         )
 
+        # The rebuild holds the lookup and the outputs its rows rely on.
+        expected = RecordSet().merge(text).merge(readers).merge(lookup)
+
         def check():
             return check_saved_semantics(
                 {
@@ -138,18 +146,23 @@ class PassageLookupFillTest(unittest.TestCase):
                     db.execute(*scoped_query(kind, ids)).fetchall()
                 ),
                 read_blob={
-                    r["registered_locator"]: lookup.blobs[r["id"]]
-                    for r in lookup.rows("artifact")
+                    r["registered_locator"]: expected.blobs[r["id"]]
+                    for r in expected.rows("artifact")
                 }.__getitem__,
                 read_source=lambda _: None,
-                rebuild=lambda _: lookup,
+                rebuild=lambda _: expected,
             )
 
         self.assertEqual(check().capabilities, ("passage_lookup",))
-        with db:
-            db.execute("DELETE FROM passage_lookup WHERE reader_ref = 'Ps.13.1'")
-        with self.assertRaisesRegex(RecordError, "Saved passage_lookup differs"):
-            check()
+        for table, kind in (
+            ("reader_reference_links", "reader_reference_link"),  # a relied-on record
+            ("passage_lookup", "passage_lookup"),  # a lookup row
+        ):
+            with self.subTest(changed=table):
+                with db:
+                    db.execute(f"DELETE FROM {table} WHERE reader_ref = 'Ps.13.1'")
+                with self.assertRaisesRegex(RecordError, f"Saved {kind} differs"):
+                    check()
 
 
 if __name__ == "__main__":

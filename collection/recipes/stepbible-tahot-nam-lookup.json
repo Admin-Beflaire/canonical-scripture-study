@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tahot-nam-lookup",
-  "revision": "stepbible-tahot-nam-lookup/352a19ed0eb6",
+  "revision": "stepbible-tahot-nam-lookup/6e0ea1d8a374",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tahot-nam/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tahot-nam-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tahot-nam-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 47
+    }
   },
   "native_extent": {
     "book": "Nam",

@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tagnt-rev-lookup",
-  "revision": "stepbible-tagnt-rev-lookup/b9b99653fb5f",
+  "revision": "stepbible-tagnt-rev-lookup/ca4c49e75fa3",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tagnt-rev/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tagnt-rev-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tagnt-rev-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 405
+    }
   },
   "native_extent": {
     "book": "Rev",

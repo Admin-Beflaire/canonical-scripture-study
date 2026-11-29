@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tahot-rut-lookup",
-  "revision": "stepbible-tahot-rut-lookup/a2afea763f6c",
+  "revision": "stepbible-tahot-rut-lookup/58ece3a28325",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tahot-rut/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tahot-rut-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tahot-rut-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 85
+    }
   },
   "native_extent": {
     "book": "Rut",

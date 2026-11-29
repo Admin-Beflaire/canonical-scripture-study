@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tahot-ezr-lookup",
-  "revision": "stepbible-tahot-ezr-lookup/121d175f0a53",
+  "revision": "stepbible-tahot-ezr-lookup/1db871b0a5ef",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tahot-ezr/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tahot-ezr-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tahot-ezr-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 280
+    }
   },
   "native_extent": {
     "book": "Ezr",

@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tahot-1ki-lookup",
-  "revision": "stepbible-tahot-1ki-lookup/66f70d8e2a5f",
+  "revision": "stepbible-tahot-1ki-lookup/cba2abd0f8d6",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tahot-1ki/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tahot-1ki-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tahot-1ki-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 820
+    }
   },
   "native_extent": {
     "book": "1Ki",

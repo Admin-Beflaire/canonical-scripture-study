@@ -18,6 +18,8 @@ from .records import D1_BATCH_LIMIT, RecordError, RecordSet
 
 PASSAGE_LOOKUP = "passage_lookup"
 METHOD_VERSION = "passage-lookup/1"
+# Statements a lookup unit writes besides its rows: its output, manifest artifact and coverage.
+REGISTRATION_STATEMENTS = 3
 _TEXT = "numbered_text"
 
 

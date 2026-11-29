@@ -51,8 +51,12 @@ explicitly. Standalone recipes remain managed here.
 Each STEPBible book also gets a passage lookup recipe `…-lookup` (P13). It names
 the book's text and reader recipe revisions, reads what they prepare from the same
 retained original, and writes the prepared passage lookup rows. Its extent and units
-are in reader coordinates (`nrsva/1`); a unit is whole reader chapters, at most 900
-anchors, so it stays within one D1 batch. The template is the same for every source.
+are in reader coordinates (`nrsva/1`). A unit is whole reader chapters, sized so all
+its statements fit one D1 batch: a chapter has one row per anchor unless the source
+variables give its row count in `lookup_rows` (superscriptions, composite verses,
+anchors without a checked mapping). Each unit declares its rows in `unit_rows`, and
+the fill refuses a unit that writes another number. The template is the same for
+every source.
 
 Reader recipes keep every reader anchor's native contributors in one prepare
 unit. If a balanced boundary splits contributors, move it to the beginning of

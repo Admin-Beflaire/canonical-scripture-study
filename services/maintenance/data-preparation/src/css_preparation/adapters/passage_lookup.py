@@ -20,7 +20,7 @@ DECLARATION = AdapterDeclaration(
     METHOD_VERSION,
     frozenset({INPUT_FORMAT}),
     frozenset({PASSAGE_LOOKUP}),
-    frozenset({"text_recipe", "reader_recipe"}),
+    frozenset({"text_recipe", "reader_recipe", "unit_rows"}),
     (
         "Rows exist only for reader anchors with a checked mapping",
         "Literary-unit pointers stay empty until unit outputs exist",
@@ -65,24 +65,33 @@ class LookupRecipe:
         ):
             raise RecordError("Lookup job does not match a reviewed recipe unit")
 
-    def _units(self, storage: Any, groups: list[list[str]]) -> RecordSet:
-        text, reader = self.text(storage), self.reader(storage)
+    def _unit(self, text: RecordSet, reader: RecordSet, unit: Mapping) -> RecordSet:
+        """One unit's lookup output, refused unless it writes the rows its recipe declares,
+        so the unit boundaries are known to fit one D1 batch."""
         book = self.recipe["native_extent"]["book"]
-        records = RecordSet()
-        for anchors in groups:
-            records.merge(build_lookup_output(text, reader, anchors, book))
+        records = build_lookup_output(
+            text, reader, unit["native_extent"]["unit_ids"], book
+        )
+        written = len(records.rows(PASSAGE_LOOKUP))
+        declared = self.recipe["parameters"]["unit_rows"].get(unit["unit_id"])
+        if written != declared:
+            raise RecordError(
+                f"Lookup unit {unit['unit_id']} writes {written} rows; its recipe declares "
+                f"{declared}. Correct the row counts in the source variables"
+            )
         return records
 
     def prepare(self, job: Mapping[str, Any], storage: Any) -> RecordSet:
         self._check_job(job)
-        return self._units(storage, [job["native_extent"]["unit_ids"]])
+        return self._unit(self.text(storage), self.reader(storage), job)
 
     def read_expected(self, job: Mapping[str, Any], storage: Any) -> RecordSet:
-        """Rebuild every lookup output of the reviewed partition, for the quality check."""
+        """For the quality check: every lookup output of the reviewed partition, and the
+        text and reader outputs its rows rely on, rebuilt from the original."""
         self._check_job(job)
-        groups = [
-            unit["native_extent"]["unit_ids"]
-            for unit in self.recipe["units"]
-            if unit["kind"] == "prepare"
-        ]
-        return self._units(storage, groups)
+        text, reader = self.text(storage), self.reader(storage)
+        records = RecordSet().merge(text).merge(reader)
+        for unit in self.recipe["units"]:
+            if unit["kind"] == "prepare":
+                records.merge(self._unit(text, reader, unit))
+        return records

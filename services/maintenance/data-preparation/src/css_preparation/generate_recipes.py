@@ -56,7 +56,8 @@ def _step_recipes(source: dict[str, Any]) -> Iterator[dict[str, Any]]:
             revision=config.get("reader_revision", revision),
             joins=config.get("reader_join_groups", []),
         )
-        yield from (text, reader, lookup_template(text, reader))
+        rows = config.get("lookup_rows", {})
+        yield from (text, reader, lookup_template(text, reader, rows))
 
 
 def _usfm_book(

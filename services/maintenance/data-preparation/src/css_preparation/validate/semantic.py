@@ -100,7 +100,17 @@ REBUILT = {
 }
 
 
-def _check_rebuilt_outputs(job, inventory, included, rows, rebuild) -> set[str]:
+def _check_relied_on(relied, expected, read_rows, read_blob) -> None:
+    """The saved outputs that candidate rows rely on (`relies_on`, from earlier builds)
+    still equal their rebuild, and their stored bytes still match their digests."""
+    saved = {kind: [dict(r) for r in read_rows(kind, sorted(relied))] for kind in ORDER}
+    _same_as_expected(saved, expected, "relied-on outputs")
+    _read_artifact_blobs({row["id"]: row for row in saved["artifact"]}, read_blob)
+
+
+def _check_rebuilt_outputs(
+    job, inventory, included, rows, rebuild, read_rows, read_blob
+) -> set[str]:
     """Saved outputs of a rebuilt kind equal what the registered source rebuilds, and such
     outputs never pass without that rebuild; returns the reader-reference gaps."""
     kinds = {
@@ -117,14 +127,18 @@ def _check_rebuilt_outputs(job, inventory, included, rows, rebuild) -> set[str]:
             raise RecordError(f"No registered verification for saved {what}")
         return set()
     expected = rebuild(job)
-    ids = {
-        basis.output_id
-        for basis in (*inventory.added, *inventory.reused)
-        if basis.kind in kinds
+    bases = (*inventory.added, *inventory.reused)
+    ids = {basis.output_id for basis in bases if basis.kind in kinds}
+    relied = {
+        output for basis in bases for output in basis.parameters.get("relies_on", ())
     }
-    if ids != included or set(expected.output_ids()) != included:
+    if ids != included or set(expected.output_ids()) != included | relied:
         raise RecordError(f"Saved {what} outputs differ from the reviewed recipe")
-    _same_as_expected(rows, expected, what)
+    _same_as_expected(rows, expected.without_outputs(relied), what)
+    if relied:
+        _check_relied_on(
+            relied, expected.without_outputs(included), read_rows, read_blob
+        )
     return {
         f"{row['reader_ref']} ({row['role']}): {row['gap_reason']}"
         for row in rows["reader_reference_link"]
@@ -377,7 +391,9 @@ def check_saved_semantics(
     rows = {
         kind: [dict(row) for row in read_rows(kind, saved.output_ids)] for kind in ORDER
     }
-    gaps = _check_rebuilt_outputs(job, inventory, included, rows, rebuild)
+    gaps = _check_rebuilt_outputs(
+        job, inventory, included, rows, rebuild, read_rows, read_blob
+    )
     artifacts = {r["id"]: r for r in rows["artifact"] if r["output_id"] in included}
     blobs = _read_artifact_blobs(artifacts, read_blob)
     source = _cached_source(read_source)

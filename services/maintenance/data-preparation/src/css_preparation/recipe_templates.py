@@ -1,19 +1,16 @@
 """Development-time templates for the generated recipe kinds."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from .adapters.passage_lookup import DECLARATION as LOOKUP, INPUT_FORMAT as LOOKUP_INPUT
 from .prepare.evidence import canonical_digest
-from .prepare.passage_lookup import PASSAGE_LOOKUP
+from .prepare.passage_lookup import PASSAGE_LOOKUP, REGISTRATION_STATEMENTS
 from .prepare.reader_references import chapter_anchors, reader_catalogue
+from .prepare.records import D1_BATCH_LIMIT
 
 MAX_VERSES = 300
 MAX_PREPARE_UNITS = 12  # Keep the quality job below its dependency reference limit.
-# Reader anchors per lookup unit. A unit writes about one row per anchor, more for composite
-# verses and superscriptions, plus its registration; 900 leaves room within one D1 batch.
-MAX_LOOKUP_ANCHORS = 900
-LOOKUP_TEMPLATE = 1  # Raise when the lookup template changes what a recipe holds.
 
 
 def native_units(book: str, chapters: dict[str, str]) -> list[str]:
@@ -138,24 +135,37 @@ def reader_template(
     )
 
 
-def _chapter_groups(chapters: Sequence[Sequence[str]]) -> list[list[str]]:
-    """Whole chapters, in order, as few groups as fit MAX_LOOKUP_ANCHORS each."""
+def _chapter_groups(
+    chapters: Sequence[Sequence[str]], rows: Mapping[str, int]
+) -> tuple[list[list[str]], list[int]]:
+    """Whole chapters, in order, as few groups as fit one D1 batch with every statement
+    counted; returns the groups and each group's row count. `rows` gives a chapter's row
+    count where it differs from its number of anchors."""
+    room = D1_BATCH_LIMIT - REGISTRATION_STATEMENTS
     groups: list[list[str]] = []
-    for chapter in chapters:
-        if len(chapter) > MAX_LOOKUP_ANCHORS:
-            raise ValueError("A reader chapter exceeds the lookup unit limit")
-        if groups and len(groups[-1]) + len(chapter) <= MAX_LOOKUP_ANCHORS:
+    counts: list[int] = []
+    for number, chapter in enumerate(chapters, start=1):
+        count = rows.get(str(number), len(chapter))
+        if count > room:
+            raise ValueError("A reader chapter exceeds one lookup unit")
+        if groups and counts[-1] + count <= room:
             groups[-1].extend(chapter)
+            counts[-1] += count
         else:
             groups.append(list(chapter))
-    return groups
+            counts.append(count)
+    return groups, counts
 
 
-def lookup_template(text: dict[str, Any], reader: dict[str, Any]) -> dict[str, Any]:
+def lookup_template(
+    text: dict[str, Any], reader: dict[str, Any], rows: Mapping[str, int]
+) -> dict[str, Any]:
     """The passage lookup recipe of one book, from its text and reader recipes.
 
     It reads what those recipes prepare from the same original; its extent and units are in
-    reader coordinates (whole reader chapters), and it keeps the native book code.
+    reader coordinates (whole reader chapters), and it keeps the native book code. `rows` is
+    the source variables' row count per chapter where it differs from the chapter's anchors;
+    each unit declares its row count, and the fill refuses a unit that writes another.
     """
     book = text["native_extent"]["book"]
     if reader["native_extent"] != text["native_extent"]:
@@ -163,22 +173,26 @@ def lookup_template(text: dict[str, Any], reader: dict[str, Any]) -> dict[str, A
     catalogue, entry = reader_catalogue(book)
     scheme = catalogue["reader_scheme_version"]
     recipe_id = f"{text['id']}-lookup"
-    revisions = [text["revision"], reader["revision"], LOOKUP_TEMPLATE]
-    groups = _chapter_groups(chapter_anchors(entry))
+    groups, counts = _chapter_groups(chapter_anchors(entry), rows)
+    units = _units(scheme, groups, [PASSAGE_LOOKUP])
+    parameters = {
+        "text_recipe": text["revision"],
+        "reader_recipe": reader["revision"],
+        "unit_rows": {
+            unit["unit_id"]: count for unit, count in zip(units, counts, strict=False)
+        },
+    }
     return {
         "recipe_version": "preparation-recipe/1",
         "id": recipe_id,
-        "revision": f"{recipe_id}/{canonical_digest(revisions)[:12]}",
+        "revision": f"{recipe_id}/{canonical_digest([parameters, units])[:12]}",
         "adapter": {"name": LOOKUP.name, "method_version": LOOKUP.method_version},
         "input_format": LOOKUP_INPUT,
-        "parameters": {
-            "text_recipe": text["revision"],
-            "reader_recipe": reader["revision"],
-        },
+        "parameters": parameters,
         "native_extent": {"book": book, "coordinate_version": scheme},
         "capabilities": [PASSAGE_LOOKUP],
         "dependencies": list(text["dependencies"]),
         "task_inputs": list(text["task_inputs"]),
         "manifest_revision": text["manifest_revision"],
-        "units": _units(scheme, groups, [PASSAGE_LOOKUP]),
+        "units": units,
     }

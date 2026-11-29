@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tahot-zec-lookup",
-  "revision": "stepbible-tahot-zec-lookup/4b6b5667049a",
+  "revision": "stepbible-tahot-zec-lookup/37de72fa51de",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tahot-zec/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tahot-zec-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tahot-zec-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 211
+    }
   },
   "native_extent": {
     "book": "Zec",

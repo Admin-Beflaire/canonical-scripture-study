@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tagnt-heb-lookup",
-  "revision": "stepbible-tagnt-heb-lookup/9e7ccc8f4549",
+  "revision": "stepbible-tagnt-heb-lookup/e600f99113c6",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tagnt-heb/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tagnt-heb-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tagnt-heb-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 303
+    }
   },
   "native_extent": {
     "book": "Heb",

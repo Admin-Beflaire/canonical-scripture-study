@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tagnt-rom-lookup",
-  "revision": "stepbible-tagnt-rom-lookup/31be90cc41ab",
+  "revision": "stepbible-tagnt-rom-lookup/e990b67fdcb2",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tagnt-rom/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tagnt-rom-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tagnt-rom-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 434
+    }
   },
   "native_extent": {
     "book": "Rom",

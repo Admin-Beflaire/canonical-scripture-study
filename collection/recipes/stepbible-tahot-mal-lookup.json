@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-tahot-mal-lookup",
-  "revision": "stepbible-tahot-mal-lookup/e4724518a89c",
+  "revision": "stepbible-tahot-mal-lookup/acf201b9d3a9",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
@@ -9,7 +9,10 @@
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
     "text_recipe": "stepbible-tahot-mal/5de0a47f35f0/3",
-    "reader_recipe": "stepbible-tahot-mal-reader/5de0a47f35f0/3"
+    "reader_recipe": "stepbible-tahot-mal-reader/5de0a47f35f0/3",
+    "unit_rows": {
+      "prepare-01": 55
+    }
   },
   "native_extent": {
     "book": "Mal",

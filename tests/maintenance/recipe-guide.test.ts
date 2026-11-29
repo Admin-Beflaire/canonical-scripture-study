@@ -259,7 +259,7 @@ test('preparing two recipes of one book waits for checked, keeps prepare_only an
   await w.handler.close();
 });
 
-test('a lookup prepared on its own needs the recipes before it current', async () => {
+test('a lookup prepared on its own makes nothing current and reports what is missing', async () => {
   const w = world(...SNG, 'stepbible-tahot-sng-lookup');
   fetched(w.db, w.stored, w.files, 'stepbible-fetch-tahot-job-sng');
   const {text, data} = await w.ask({
@@ -275,7 +275,7 @@ test('a lookup prepared on its own needs the recipes before it current', async (
   assert.ok(data.notes.includes(READS_CURRENT));
   assert.match(
     text,
-    /stepbible-tahot-sng-reader and stepbible-tahot-sng must be done for this instruction \(get_task shows completed\)\. Where that is not so, call get_recipe for stepbible-tahot-sng-reader and stepbible-tahot-sng and run it/,
+    /The outputs of stepbible-tahot-sng-reader and stepbible-tahot-sng must already be current; this request makes nothing current\. If its task is blocked because one is not, tell the owner what is missing\. Send the request below to request_task\./,
   );
   await w.handler.close();
 });

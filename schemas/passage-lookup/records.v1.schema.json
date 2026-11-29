@@ -164,7 +164,18 @@
               "type": "array",
               "minItems": 1,
               "items": {
-                "type": "object"
+                "allOf": [
+                  {
+                    "$ref": "urn:css:evidence-records:1#/$defs/body_range"
+                  },
+                  {
+                    "properties": {
+                      "byte_length": {
+                        "minimum": 1
+                      }
+                    }
+                  }
+                ]
               }
             },
             {

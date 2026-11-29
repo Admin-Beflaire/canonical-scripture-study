@@ -7,6 +7,17 @@ import unittest
 from preparation_fixture import database
 
 PAYLOAD = "a" * 64
+RANGE_OF_LENGTH_ZERO = json.dumps(
+    [
+        {
+            "segment_ordinal": 0,
+            "artifact_id": "a",
+            "byte_offset": 0,
+            "byte_length": 0,
+            "sha256": "b" * 64,
+        }
+    ]
+)
 EXTENT = {
     "source_revision_id": "source",
     "book_id": "Ps",
@@ -55,6 +66,14 @@ class PassageLookupContractsTests(unittest.TestCase):
                     '[{"unit_id":"Ps.11.1","start":0,"end":5}]',
                     PAYLOAD,
                 ),
+                (
+                    "body",
+                    "verse_part",
+                    "Ps.11.1 text",
+                    2,
+                    '[{"unit_id":"Ps.11.1","start":5,"end":9}]',
+                    PAYLOAD,
+                ),
             ],
         )
 
@@ -97,7 +116,9 @@ class PassageLookupContractsTests(unittest.TestCase):
             part_end=5,
             status="partial",
         )
-        self.row(ordinal=1, part_start=5, part_end=9, status="partial")
+        self.row(
+            ordinal=1, mapped_span_id="body", part_start=5, part_end=9, status="partial"
+        )
         self.row(
             reader_order=11,
             reader_ref="Ps.11.2",
@@ -124,6 +145,16 @@ class PassageLookupContractsTests(unittest.TestCase):
                 "reader_order": 14,
                 "role": "superscription",
             },  # heading must map to a heading span
+            {
+                "reader_order": 15,
+                "part_start": 5,
+                "part_end": 9,
+            },  # a part must name its own span
+            {
+                "reader_order": 16,
+                "text_content_id": None,
+                "text_ranges_json": RANGE_OF_LENGTH_ZERO,
+            },  # text location other than the verse span's, and an empty range
         ):
             with (
                 self.subTest(invalid=invalid),

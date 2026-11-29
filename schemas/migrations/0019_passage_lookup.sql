@@ -37,6 +37,8 @@ CREATE TABLE passage_lookup (
           AND native_ref IS NOT NULL AND span_id IS NOT NULL AND mapped_span_id IS NOT NULL AND notes_state IS NOT NULL
           AND (text_content_id IS NULL) <> (text_ranges_json IS NULL))),
   CHECK ((notes_state = 'present') = (notes_output_id IS NOT NULL)),
+  -- A part-verse row names the mapped part's own span; a whole-verse row names the verse itself.
+  CHECK ((part_start IS NULL) = (mapped_span_id IS span_id)),
   FOREIGN KEY(span_id, source_revision_id) REFERENCES native_spans(id, source_revision_id),
   FOREIGN KEY(mapped_span_id, source_revision_id) REFERENCES native_spans(id, source_revision_id),
   PRIMARY KEY(output_id, reader_order, role, ordinal)
@@ -52,6 +54,15 @@ WHEN NOT EXISTS (
   OR EXISTS (SELECT 1 FROM release_outputs WHERE output_id = NEW.output_id)
   OR (NEW.role = 'superscription' AND NEW.mapped_span_id IS NOT NULL AND
       (SELECT kind FROM native_spans WHERE id = NEW.mapped_span_id) IS NOT 'superscription')
+  -- The text location is the verse span's own, and every R2 range is complete with a positive length.
+  OR (NEW.span_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM native_spans s WHERE s.id = NEW.span_id AND s.content_id IS NEW.text_content_id
+      AND (s.body_ranges_json = NEW.text_ranges_json OR (NEW.text_ranges_json IS NULL AND json_array_length(s.body_ranges_json) = 0))))
+  OR EXISTS (
+    SELECT 1 FROM json_each(NEW.text_ranges_json) r
+    WHERE json_type(r.value, '$.segment_ordinal') IS NOT 'integer' OR json_type(r.value, '$.artifact_id') IS NOT 'text'
+      OR json_type(r.value, '$.byte_offset') IS NOT 'integer' OR json_type(r.value, '$.byte_length') IS NOT 'integer'
+      OR json_extract(r.value, '$.byte_length') < 1 OR length(json_extract(r.value, '$.sha256')) IS NOT 64)
 BEGIN SELECT RAISE(ABORT, 'Invalid passage lookup row or output already belongs to a release'); END;
 
 CREATE TRIGGER passage_lookup_immutable BEFORE UPDATE ON passage_lookup

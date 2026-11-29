@@ -13,7 +13,7 @@
   },
   "native_extent": {
     "book": "2Pe",
-    "coordinate_version": "stepbible-tagnt:nestle-aland-verses/1"
+    "coordinate_version": "nrsva/1"
   },
   "capabilities": [
     "passage_lookup"

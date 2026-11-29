@@ -13,7 +13,7 @@
   },
   "native_extent": {
     "book": "Zec",
-    "coordinate_version": "stepbible-tahot:hebrew-verses/1"
+    "coordinate_version": "nrsva/1"
   },
   "capabilities": [
     "passage_lookup"

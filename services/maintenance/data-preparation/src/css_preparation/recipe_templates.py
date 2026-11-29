@@ -154,8 +154,8 @@ def _chapter_groups(chapters: Sequence[Sequence[str]]) -> list[list[str]]:
 def lookup_template(text: dict[str, Any], reader: dict[str, Any]) -> dict[str, Any]:
     """The passage lookup recipe of one book, from its text and reader recipes.
 
-    It reads what those recipes prepare, over the same original and native book; its units
-    are whole reader chapters in reader coordinates.
+    It reads what those recipes prepare from the same original; its extent and units are in
+    reader coordinates (whole reader chapters), and it keeps the native book code.
     """
     book = text["native_extent"]["book"]
     if reader["native_extent"] != text["native_extent"]:
@@ -175,7 +175,7 @@ def lookup_template(text: dict[str, Any], reader: dict[str, Any]) -> dict[str, A
             "text_recipe": text["revision"],
             "reader_recipe": reader["revision"],
         },
-        "native_extent": dict(text["native_extent"]),
+        "native_extent": {"book": book, "coordinate_version": scheme},
         "capabilities": [PASSAGE_LOOKUP],
         "dependencies": list(text["dependencies"]),
         "task_inputs": list(text["task_inputs"]),

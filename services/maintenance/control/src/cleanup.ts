@@ -56,6 +56,7 @@ const UNUSED_OUTPUTS = `SELECT po.id FROM prepared_outputs po
 
 /** The D1 rows of one saved output, children first. */
 export const OUTPUT_ROWS = [
+  `DELETE FROM passage_lookup WHERE output_id = ?`,
   `DELETE FROM span_segments WHERE span_id IN (SELECT id FROM native_spans WHERE output_id = ?)`,
   `DELETE FROM relation_members WHERE relationship_id IN (SELECT id FROM relationships WHERE output_id = ?)`,
   `DELETE FROM annotation_rows WHERE output_id = ?`,

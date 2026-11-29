@@ -41,7 +41,16 @@
   "index_routes": {
     "record_schema": "indexes/route-records.v1.schema.json",
     "migration": "migrations/0014_index_routes.sql",
-    "record_tables": {"index_route": "index_routes"}
+    "record_tables": {
+      "index_route": "index_routes"
+    }
+  },
+  "passage_lookup": {
+    "record_schema": "passage-lookup/records.v1.schema.json",
+    "migration": "migrations/0019_passage_lookup.sql",
+    "record_tables": {
+      "passage_lookup": "passage_lookup"
+    }
   },
   "json_columns": "Fields ending in _json contain decoded JSON in contracts and UTF-8 JSON text in SQL.",
   "booleans": "Contracts use JSON booleans; SQL stores 0 or 1.",

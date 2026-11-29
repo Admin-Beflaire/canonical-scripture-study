@@ -85,3 +85,10 @@ reads it. Earlier builds ignore it.
 `0018_source_analysis_jobs.sql` adds the `analyse` job kind and preserves existing
 job rows, result receipts and integrity triggers. Analysis reports are private
 objects referenced by the job result and are outside release data.
+
+`0019_passage_lookup.sql` adds the prepared passage lookup (P13): the immutable
+`passage_lookup` rows of `passage_lookup` outputs, their guards, and a second
+selection trigger that lists the selected lookup outputs with their reader-order
+ranges in `release_index_summary` under capability `passage_lookup`. It changes no
+existing table or row. Apply it with either deployment; no build writes or reads
+the table until the Data Preparation and Study packages that use it.

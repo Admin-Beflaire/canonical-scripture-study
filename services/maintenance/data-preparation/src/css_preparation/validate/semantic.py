@@ -86,60 +86,50 @@ def _check_index_routes(
         raise RecordError("Saved indexed routing pairs differ from posting keys")
 
 
-def _check_rebuilt(job, inventory, included, rows, read, kind, table, what) -> None:
-    """Saved outputs of one rebuilt kind equal what the registered source rebuilds, and
-    such outputs never pass without that rebuild."""
+# Output kinds whose rows a recipe rebuilds from the registered source: their own tables, how
+# a message names them, and the receipt check name.
+REBUILT = {
+    "reader_reference": (
+        ("reader_reference_base", "reader_reference_link"),
+        "reader references",
+        "reader_references",
+    ),
+    "aid_entries": (("aid_entry",), "language-aid entries", "aid_entries"),
+    "character_statement": (("character_statement",), "statements", "statements"),
+    "passage_lookup": (("passage_lookup",), "passage lookup", "passage_lookup"),
+}
+
+
+def _check_rebuilt_outputs(job, inventory, included, rows, rebuild) -> set[str]:
+    """Saved outputs of a rebuilt kind equal what the registered source rebuilds, and such
+    outputs never pass without that rebuild; returns the reader-reference gaps."""
+    kinds = {
+        basis.kind
+        for basis in (*inventory.added, *inventory.reused)
+        if basis.kind in REBUILT
+    }
+    kinds |= {
+        kind for kind, (tables, _, _) in REBUILT.items() if any(rows[t] for t in tables)
+    }
+    what = ", ".join(REBUILT[kind][1] for kind in sorted(kinds)) or "rebuilt"
+    if rebuild is None:
+        if kinds:
+            raise RecordError(f"No registered verification for saved {what}")
+        return set()
+    expected = rebuild(job)
     ids = {
         basis.output_id
         for basis in (*inventory.added, *inventory.reused)
-        if basis.kind == kind
+        if basis.kind in kinds
     }
-    if read is not None:
-        expected = read(job)
-        if ids != included or set(expected.output_ids()) != included:
-            raise RecordError(f"Saved {what} outputs differ from the reviewed recipe")
-        _same_as_expected(rows, expected, what)
-    elif ids or rows[table]:
-        raise RecordError(f"No registered verification for saved {what}")
-
-
-def _check_expected_outputs(
-    job,
-    inventory,
-    included,
-    rows,
-    read_reader_references,
-    read_aid_entries,
-    read_statements,
-) -> set[str]:
-    """Reader-reference, language-aid and statement rows equal what the registered source
-    rebuilds; returns the gaps."""
-    mapping_ids = {
-        basis.output_id
-        for basis in (*inventory.added, *inventory.reused)
-        if basis.kind == "reader_reference"
+    if ids != included or set(expected.output_ids()) != included:
+        raise RecordError(f"Saved {what} outputs differ from the reviewed recipe")
+    _same_as_expected(rows, expected, what)
+    return {
+        f"{row['reader_ref']} ({row['role']}): {row['gap_reason']}"
+        for row in rows["reader_reference_link"]
+        if row["status"] == "missing"
     }
-    gaps = set()
-    if read_reader_references is not None:
-        expected = read_reader_references(job)
-        if mapping_ids != included or set(expected.output_ids()) != included:
-            raise RecordError(
-                "Saved reader-reference outputs differ from the reviewed partition"
-            )
-        _same_as_expected(rows, expected, "reader references")
-        gaps = {
-            f"{row['reader_ref']} ({row['role']}): {row['gap_reason']}"
-            for row in rows["reader_reference_link"]
-            if row["status"] == "missing"
-        }
-    elif mapping_ids or rows["reader_reference_base"] or rows["reader_reference_link"]:
-        raise RecordError("No registered verification for saved reader references")
-    for read, kind, table, what in (
-        (read_aid_entries, "aid_entries", "aid_entry", "language-aid entries"),
-        (read_statements, "character_statement", "character_statement", "statements"),
-    ):
-        _check_rebuilt(job, inventory, included, rows, read, kind, table, what)
-    return gaps
 
 
 def _read_artifact_blobs(artifacts, read_blob) -> dict[str, bytes]:
@@ -364,9 +354,7 @@ def check_saved_semantics(
     read_blob: Callable[[str], bytes],
     read_source: Callable[[str], NativeText],
     max_page_bytes: int = PAGE_CAP,
-    read_reader_references: Rebuild = None,
-    read_aid_entries: Rebuild = None,
-    read_statements: Rebuild = None,
+    rebuild: Rebuild = None,
 ) -> SemanticEvidence:
     """Never substitute a builder's success flag for saved candidate evidence."""
     saved = verify_candidate_inventory(
@@ -389,15 +377,7 @@ def check_saved_semantics(
     rows = {
         kind: [dict(row) for row in read_rows(kind, saved.output_ids)] for kind in ORDER
     }
-    gaps = _check_expected_outputs(
-        job,
-        inventory,
-        included,
-        rows,
-        read_reader_references,
-        read_aid_entries,
-        read_statements,
-    )
+    gaps = _check_rebuilt_outputs(job, inventory, included, rows, rebuild)
     artifacts = {r["id"]: r for r in rows["artifact"] if r["output_id"] in included}
     blobs = _read_artifact_blobs(artifacts, read_blob)
     source = _cached_source(read_source)

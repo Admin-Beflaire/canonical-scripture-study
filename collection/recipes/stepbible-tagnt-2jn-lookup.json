@@ -1,0 +1,60 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tagnt-2jn-lookup",
+  "revision": "stepbible-tagnt-2jn-lookup/2aa5592482f6",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tagnt-2jn/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tagnt-2jn-reader/5de0a47f35f0/3"
+  },
+  "native_extent": {
+    "book": "2Jn",
+    "coordinate_version": "stepbible-tagnt:nestle-aland-verses/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tagnt:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["2John.1.1", "2John.1.2", "2John.1.3", "2John.1.4", "2John.1.5", "2John.1.6", "2John.1.7", "2John.1.8", "2John.1.9", "2John.1.10", "2John.1.11", "2John.1.12", "2John.1.13"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["2John.1.1", "2John.1.2", "2John.1.3", "2John.1.4", "2John.1.5", "2John.1.6", "2John.1.7", "2John.1.8", "2John.1.9", "2John.1.10", "2John.1.11", "2John.1.12", "2John.1.13"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

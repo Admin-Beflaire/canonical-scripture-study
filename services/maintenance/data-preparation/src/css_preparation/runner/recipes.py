@@ -23,6 +23,7 @@ from ..adapters.character_statement import (
     DECLARATION as CHARACTER_STATEMENT,
     StatementRecipe,
 )
+from ..adapters.passage_lookup import DECLARATION as PASSAGE_LOOKUP, LookupRecipe
 from ..prepare.evidence import NativeText
 from ..prepare.records import RecordSet
 from ..validation import SCHEMAS
@@ -36,15 +37,18 @@ class Recipe:
 
     `declares(reference, kind)` is a fetch recipe's own inputs that are not saved: its
     acquisition route, and the source revision its acquire unit creates.
+    `read_expected(job, storage)` rebuilds, for the quality check, the rows a recipe's outputs
+    must hold (reader references, language-aid entries, statements, passage lookup).
+    `rebuild_evidence(storage)` rebuilds a book recipe's evidence outputs in memory, for a
+    recipe that reads them.
     """
 
     acquire: Callable[[dict[str, Any], Any], RecordSet] | None = None
     prepare: Callable[[dict[str, Any], Any], RecordSet] | None = None
     read_source: Callable[[str, Any], NativeText] | None = None
     declares: Callable[[Mapping[str, Any], str], bool] | None = None
-    read_reader_references: Callable[[Mapping[str, Any], Any], RecordSet] | None = None
-    read_aid_entries: Callable[[Mapping[str, Any], Any], RecordSet] | None = None
-    read_statements: Callable[[Mapping[str, Any], Any], RecordSet] | None = None
+    read_expected: Callable[[Mapping[str, Any], Any], RecordSet] | None = None
+    rebuild_evidence: Callable[[Any], RecordSet] | None = None
     read_original: Callable[[Mapping[str, Any], Any], tuple[bytes, str]] | None = None
 
 
@@ -53,9 +57,10 @@ def _step_book(value: Mapping[str, Any]) -> Recipe:
     return Recipe(
         prepare=book.prepare,
         read_source=book.read_source,
-        read_reader_references=book.read_reader_references
+        read_expected=book.read_reader_references
         if book.maps_reader_references
         else None,
+        rebuild_evidence=book.rebuild_evidence,
     )
 
 
@@ -64,7 +69,7 @@ def _usfm_book(value: Mapping[str, Any]) -> Recipe:
     return Recipe(
         prepare=book.prepare,
         read_source=book.read_source,
-        read_reader_references=book.read_reader_references if book.reader else None,
+        read_expected=book.read_reader_references if book.reader else None,
     )
 
 
@@ -81,7 +86,7 @@ def _aid(value: Mapping[str, Any]) -> Recipe:
     return Recipe(
         prepare=source.prepare,
         read_source=source.read_source,
-        read_aid_entries=source.read_aid_entries,
+        read_expected=source.read_aid_entries,
     )
 
 
@@ -90,7 +95,24 @@ def _statement(value: Mapping[str, Any]) -> Recipe:
     return Recipe(
         prepare=statement.prepare,
         read_source=statement.read_source,
-        read_statements=statement.read_statements,
+        read_expected=statement.read_statements,
+    )
+
+
+def _lookup(value: Mapping[str, Any], recipes: Mapping[str, Recipe]) -> Recipe:
+    text, reader = (
+        recipes.get(value["parameters"][key])
+        for key in ("text_recipe", "reader_recipe")
+    )
+    lookup = LookupRecipe.from_recipe(
+        value,
+        text and text.rebuild_evidence,
+        reader and reader.rebuild_evidence,
+    )
+    return Recipe(
+        prepare=lookup.prepare,
+        read_source=text.read_source,
+        read_expected=lookup.read_expected,
     )
 
 
@@ -106,10 +128,14 @@ ADAPTERS = {
     _key(CHARACTER_STATEMENT): _statement,
     _key(USFM): _usfm_book,
 }
+# Recipes that read what other recipes prepare; they are bound after those.
+DERIVED = {_key(PASSAGE_LOOKUP): _lookup}
 
 
 def load_recipes(directory: Path = RECIPE_DIRECTORY) -> dict[str, Recipe]:
     recipes: dict[str, Recipe] = {}
+    derived = []
+    seen: set[str] = set()
     for path in sorted(directory.glob("*.json")):
         value = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(value, dict) or path.stem != value.get("id"):
@@ -118,12 +144,18 @@ def load_recipes(directory: Path = RECIPE_DIRECTORY) -> dict[str, Recipe]:
             )
         adapter = value.get("adapter", {})
         identity = (adapter.get("name"), adapter.get("method_version"))
-        if value["revision"] in recipes:
+        if value["revision"] in seen:
             raise ValueError(f"Recipe revision {value['revision']} is declared twice")
+        seen.add(value["revision"])
+        if identity in DERIVED:
+            derived.append((DERIVED[identity], value))
+            continue
         bind = ADAPTERS.get(identity)
         if bind is None:
             raise ValueError(f"Recipe {path.stem} names no registered adapter")
         recipes[value["revision"]] = bind(value)
+    for bind_derived, value in derived:
+        recipes[value["revision"]] = bind_derived(value, recipes)
     return recipes
 
 

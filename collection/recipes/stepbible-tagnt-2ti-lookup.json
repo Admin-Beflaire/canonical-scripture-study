@@ -1,0 +1,60 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tagnt-2ti-lookup",
+  "revision": "stepbible-tagnt-2ti-lookup/7b32c6c00cfa",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tagnt-2ti/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tagnt-2ti-reader/5de0a47f35f0/3"
+  },
+  "native_extent": {
+    "book": "2Ti",
+    "coordinate_version": "stepbible-tagnt:nestle-aland-verses/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tagnt:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["2Tim.1.1", "2Tim.1.2", "2Tim.1.3", "2Tim.1.4", "2Tim.1.5", "2Tim.1.6", "2Tim.1.7", "2Tim.1.8", "2Tim.1.9", "2Tim.1.10", "2Tim.1.11", "2Tim.1.12", "2Tim.1.13", "2Tim.1.14", "2Tim.1.15", "2Tim.1.16", "2Tim.1.17", "2Tim.1.18", "2Tim.2.1", "2Tim.2.2", "2Tim.2.3", "2Tim.2.4", "2Tim.2.5", "2Tim.2.6", "2Tim.2.7", "2Tim.2.8", "2Tim.2.9", "2Tim.2.10", "2Tim.2.11", "2Tim.2.12", "2Tim.2.13", "2Tim.2.14", "2Tim.2.15", "2Tim.2.16", "2Tim.2.17", "2Tim.2.18", "2Tim.2.19", "2Tim.2.20", "2Tim.2.21", "2Tim.2.22", "2Tim.2.23", "2Tim.2.24", "2Tim.2.25", "2Tim.2.26", "2Tim.3.1", "2Tim.3.2", "2Tim.3.3", "2Tim.3.4", "2Tim.3.5", "2Tim.3.6", "2Tim.3.7", "2Tim.3.8", "2Tim.3.9", "2Tim.3.10", "2Tim.3.11", "2Tim.3.12", "2Tim.3.13", "2Tim.3.14", "2Tim.3.15", "2Tim.3.16", "2Tim.3.17", "2Tim.4.1", "2Tim.4.2", "2Tim.4.3", "2Tim.4.4", "2Tim.4.5", "2Tim.4.6", "2Tim.4.7", "2Tim.4.8", "2Tim.4.9", "2Tim.4.10", "2Tim.4.11", "2Tim.4.12", "2Tim.4.13", "2Tim.4.14", "2Tim.4.15", "2Tim.4.16", "2Tim.4.17", "2Tim.4.18", "2Tim.4.19", "2Tim.4.20", "2Tim.4.21", "2Tim.4.22"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["2Tim.1.1", "2Tim.1.2", "2Tim.1.3", "2Tim.1.4", "2Tim.1.5", "2Tim.1.6", "2Tim.1.7", "2Tim.1.8", "2Tim.1.9", "2Tim.1.10", "2Tim.1.11", "2Tim.1.12", "2Tim.1.13", "2Tim.1.14", "2Tim.1.15", "2Tim.1.16", "2Tim.1.17", "2Tim.1.18", "2Tim.2.1", "2Tim.2.2", "2Tim.2.3", "2Tim.2.4", "2Tim.2.5", "2Tim.2.6", "2Tim.2.7", "2Tim.2.8", "2Tim.2.9", "2Tim.2.10", "2Tim.2.11", "2Tim.2.12", "2Tim.2.13", "2Tim.2.14", "2Tim.2.15", "2Tim.2.16", "2Tim.2.17", "2Tim.2.18", "2Tim.2.19", "2Tim.2.20", "2Tim.2.21", "2Tim.2.22", "2Tim.2.23", "2Tim.2.24", "2Tim.2.25", "2Tim.2.26", "2Tim.3.1", "2Tim.3.2", "2Tim.3.3", "2Tim.3.4", "2Tim.3.5", "2Tim.3.6", "2Tim.3.7", "2Tim.3.8", "2Tim.3.9", "2Tim.3.10", "2Tim.3.11", "2Tim.3.12", "2Tim.3.13", "2Tim.3.14", "2Tim.3.15", "2Tim.3.16", "2Tim.3.17", "2Tim.4.1", "2Tim.4.2", "2Tim.4.3", "2Tim.4.4", "2Tim.4.5", "2Tim.4.6", "2Tim.4.7", "2Tim.4.8", "2Tim.4.9", "2Tim.4.10", "2Tim.4.11", "2Tim.4.12", "2Tim.4.13", "2Tim.4.14", "2Tim.4.15", "2Tim.4.16", "2Tim.4.17", "2Tim.4.18", "2Tim.4.19", "2Tim.4.20", "2Tim.4.21", "2Tim.4.22"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tahot-est-lookup",
+  "revision": "stepbible-tahot-est-lookup/6a8c12a8e10b",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tahot-est/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tahot-est-reader/5de0a47f35f0/3"
+  },
+  "native_extent": {
+    "book": "Est",
+    "coordinate_version": "stepbible-tahot:hebrew-verses/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tahot-jos-est"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tahot-jos-est"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tahot:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Esth.1.1", "Esth.1.2", "Esth.1.3", "Esth.1.4", "Esth.1.5", "Esth.1.6", "Esth.1.7", "Esth.1.8", "Esth.1.9", "Esth.1.10", "Esth.1.11", "Esth.1.12", "Esth.1.13", "Esth.1.14", "Esth.1.15", "Esth.1.16", "Esth.1.17", "Esth.1.18", "Esth.1.19", "Esth.1.20", "Esth.1.21", "Esth.1.22", "Esth.2.1", "Esth.2.2", "Esth.2.3", "Esth.2.4", "Esth.2.5", "Esth.2.6", "Esth.2.7", "Esth.2.8", "Esth.2.9", "Esth.2.10", "Esth.2.11", "Esth.2.12", "Esth.2.13", "Esth.2.14", "Esth.2.15", "Esth.2.16", "Esth.2.17", "Esth.2.18", "Esth.2.19", "Esth.2.20", "Esth.2.21", "Esth.2.22", "Esth.2.23", "Esth.3.1", "Esth.3.2", "Esth.3.3", "Esth.3.4", "Esth.3.5", "Esth.3.6", "Esth.3.7", "Esth.3.8", "Esth.3.9", "Esth.3.10", "Esth.3.11", "Esth.3.12", "Esth.3.13", "Esth.3.14", "Esth.3.15", "Esth.4.1", "Esth.4.2", "Esth.4.3", "Esth.4.4", "Esth.4.5", "Esth.4.6", "Esth.4.7", "Esth.4.8", "Esth.4.9", "Esth.4.10", "Esth.4.11", "Esth.4.12", "Esth.4.13", "Esth.4.14", "Esth.4.15", "Esth.4.16", "Esth.4.17", "Esth.5.1", "Esth.5.2", "Esth.5.3", "Esth.5.4", "Esth.5.5", "Esth.5.6", "Esth.5.7", "Esth.5.8", "Esth.5.9", "Esth.5.10", "Esth.5.11", "Esth.5.12", "Esth.5.13", "Esth.5.14", "Esth.6.1", "Esth.6.2", "Esth.6.3", "Esth.6.4", "Esth.6.5", "Esth.6.6", "Esth.6.7", "Esth.6.8", "Esth.6.9", "Esth.6.10", "Esth.6.11", "Esth.6.12", "Esth.6.13", "Esth.6.14", "Esth.7.1", "Esth.7.2", "Esth.7.3", "Esth.7.4", "Esth.7.5", "Esth.7.6", "Esth.7.7", "Esth.7.8", "Esth.7.9", "Esth.7.10", "Esth.8.1", "Esth.8.2", "Esth.8.3", "Esth.8.4", "Esth.8.5", "Esth.8.6", "Esth.8.7", "Esth.8.8", "Esth.8.9", "Esth.8.10", "Esth.8.11", "Esth.8.12", "Esth.8.13", "Esth.8.14", "Esth.8.15", "Esth.8.16", "Esth.8.17", "Esth.9.1", "Esth.9.2", "Esth.9.3", "Esth.9.4", "Esth.9.5", "Esth.9.6", "Esth.9.7", "Esth.9.8", "Esth.9.9", "Esth.9.10", "Esth.9.11", "Esth.9.12", "Esth.9.13", "Esth.9.14", "Esth.9.15", "Esth.9.16", "Esth.9.17", "Esth.9.18", "Esth.9.19", "Esth.9.20", "Esth.9.21", "Esth.9.22", "Esth.9.23", "Esth.9.24", "Esth.9.25", "Esth.9.26", "Esth.9.27", "Esth.9.28", "Esth.9.29", "Esth.9.30", "Esth.9.31", "Esth.9.32", "Esth.10.1", "Esth.10.2", "Esth.10.3"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Esth.1.1", "Esth.1.2", "Esth.1.3", "Esth.1.4", "Esth.1.5", "Esth.1.6", "Esth.1.7", "Esth.1.8", "Esth.1.9", "Esth.1.10", "Esth.1.11", "Esth.1.12", "Esth.1.13", "Esth.1.14", "Esth.1.15", "Esth.1.16", "Esth.1.17", "Esth.1.18", "Esth.1.19", "Esth.1.20", "Esth.1.21", "Esth.1.22", "Esth.2.1", "Esth.2.2", "Esth.2.3", "Esth.2.4", "Esth.2.5", "Esth.2.6", "Esth.2.7", "Esth.2.8", "Esth.2.9", "Esth.2.10", "Esth.2.11", "Esth.2.12", "Esth.2.13", "Esth.2.14", "Esth.2.15", "Esth.2.16", "Esth.2.17", "Esth.2.18", "Esth.2.19", "Esth.2.20", "Esth.2.21", "Esth.2.22", "Esth.2.23", "Esth.3.1", "Esth.3.2", "Esth.3.3", "Esth.3.4", "Esth.3.5", "Esth.3.6", "Esth.3.7", "Esth.3.8", "Esth.3.9", "Esth.3.10", "Esth.3.11", "Esth.3.12", "Esth.3.13", "Esth.3.14", "Esth.3.15", "Esth.4.1", "Esth.4.2", "Esth.4.3", "Esth.4.4", "Esth.4.5", "Esth.4.6", "Esth.4.7", "Esth.4.8", "Esth.4.9", "Esth.4.10", "Esth.4.11", "Esth.4.12", "Esth.4.13", "Esth.4.14", "Esth.4.15", "Esth.4.16", "Esth.4.17", "Esth.5.1", "Esth.5.2", "Esth.5.3", "Esth.5.4", "Esth.5.5", "Esth.5.6", "Esth.5.7", "Esth.5.8", "Esth.5.9", "Esth.5.10", "Esth.5.11", "Esth.5.12", "Esth.5.13", "Esth.5.14", "Esth.6.1", "Esth.6.2", "Esth.6.3", "Esth.6.4", "Esth.6.5", "Esth.6.6", "Esth.6.7", "Esth.6.8", "Esth.6.9", "Esth.6.10", "Esth.6.11", "Esth.6.12", "Esth.6.13", "Esth.6.14", "Esth.7.1", "Esth.7.2", "Esth.7.3", "Esth.7.4", "Esth.7.5", "Esth.7.6", "Esth.7.7", "Esth.7.8", "Esth.7.9", "Esth.7.10", "Esth.8.1", "Esth.8.2", "Esth.8.3", "Esth.8.4", "Esth.8.5", "Esth.8.6", "Esth.8.7", "Esth.8.8", "Esth.8.9", "Esth.8.10", "Esth.8.11", "Esth.8.12", "Esth.8.13", "Esth.8.14", "Esth.8.15", "Esth.8.16", "Esth.8.17", "Esth.9.1", "Esth.9.2", "Esth.9.3", "Esth.9.4", "Esth.9.5", "Esth.9.6", "Esth.9.7", "Esth.9.8", "Esth.9.9", "Esth.9.10", "Esth.9.11", "Esth.9.12", "Esth.9.13", "Esth.9.14", "Esth.9.15", "Esth.9.16", "Esth.9.17", "Esth.9.18", "Esth.9.19", "Esth.9.20", "Esth.9.21", "Esth.9.22", "Esth.9.23", "Esth.9.24", "Esth.9.25", "Esth.9.26", "Esth.9.27", "Esth.9.28", "Esth.9.29", "Esth.9.30", "Esth.9.31", "Esth.9.32", "Esth.10.1", "Esth.10.2", "Esth.10.3"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

@@ -138,7 +138,7 @@ class UsfmPreparationTest(unittest.TestCase):
             ),
             read_blob=blobs.__getitem__,
             read_source=lambda _: text,
-            read_reader_references=rebuild,
+            rebuild=rebuild,
         )
         self.assertEqual(set(result.capabilities), set(capabilities))
         return result

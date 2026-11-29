@@ -48,6 +48,12 @@ when changing pinned STEPBible book order, base edition or provider. The initial
 profiles keep the old output identities. Remove retired generated recipes
 explicitly. Standalone recipes remain managed here.
 
+Each STEPBible book also gets a passage lookup recipe `…-lookup` (P13). It names
+the book's text and reader recipe revisions, reads what they prepare from the same
+retained original, and writes the prepared passage lookup rows. Its units are whole
+reader chapters in reader coordinates (`nrsva/1`), at most 900 anchors each, so a
+unit stays within one D1 batch; the template is the same for every source.
+
 Reader recipes keep every reader anchor's native contributors in one prepare
 unit. If a balanced boundary splits contributors, move it to the beginning of
 their chapter and check the resulting limits. The 1 Chronicles text recipe starts

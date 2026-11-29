@@ -1,10 +1,19 @@
-"""Development-time templates for the three generated recipe kinds."""
+"""Development-time templates for the generated recipe kinds."""
 
 from collections.abc import Sequence
 from typing import Any
 
+from .adapters.passage_lookup import DECLARATION as LOOKUP, INPUT_FORMAT as LOOKUP_INPUT
+from .prepare.evidence import canonical_digest
+from .prepare.passage_lookup import PASSAGE_LOOKUP
+from .prepare.reader_references import chapter_anchors, reader_catalogue
+
 MAX_VERSES = 300
 MAX_PREPARE_UNITS = 12  # Keep the quality job below its dependency reference limit.
+# Reader anchors per lookup unit. A unit writes about one row per anchor, more for composite
+# verses and superscriptions, plus its registration; 900 leaves room within one D1 batch.
+MAX_LOOKUP_ANCHORS = 900
+LOOKUP_TEMPLATE = 1  # Raise when the lookup template changes what a recipe holds.
 
 
 def native_units(book: str, chapters: dict[str, str]) -> list[str]:
@@ -77,10 +86,10 @@ def fetch_template(recipe: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _book_template(
-    recipe: dict[str, Any], units: list[str], joins: Sequence[Sequence[str]]
-) -> dict[str, Any]:
-    coordinate = recipe["native_extent"]["coordinate_version"]
+def _units(
+    coordinate: str, groups: list[list[str]], capabilities: list[str]
+) -> list[dict[str, Any]]:
+    """Prepare units over the groups, in order, then a quality unit over all of them."""
     prepare = [
         {
             "unit_id": f"prepare-{index:02d}",
@@ -88,21 +97,32 @@ def _book_template(
             "native_extent": {"coordinate_version": coordinate, "unit_ids": group},
             "depends_on": [],
         }
-        for index, group in enumerate(_partition(units, joins), start=1)
+        for index, group in enumerate(groups, start=1)
     ]
+    return [
+        *prepare,
+        {
+            "unit_id": "quality",
+            "kind": "quality",
+            "native_extent": {
+                "coordinate_version": coordinate,
+                "unit_ids": [unit for group in groups for unit in group],
+            },
+            "depends_on": [unit["unit_id"] for unit in prepare],
+            "required_capabilities": capabilities,
+        },
+    ]
+
+
+def _book_template(
+    recipe: dict[str, Any], units: list[str], joins: Sequence[Sequence[str]]
+) -> dict[str, Any]:
+    coordinate = recipe["native_extent"]["coordinate_version"]
+    groups = _partition(units, joins)
     return {
         "recipe_version": "preparation-recipe/1",
         **recipe,
-        "units": [
-            *prepare,
-            {
-                "unit_id": "quality",
-                "kind": "quality",
-                "native_extent": {"coordinate_version": coordinate, "unit_ids": units},
-                "depends_on": [unit["unit_id"] for unit in prepare],
-                "required_capabilities": recipe["capabilities"],
-            },
-        ],
+        "units": _units(coordinate, groups, recipe["capabilities"]),
     }
 
 
@@ -116,3 +136,49 @@ def reader_template(
     return _book_template(
         {**recipe, "capabilities": ["reader_reference"]}, units, joins
     )
+
+
+def _chapter_groups(chapters: Sequence[Sequence[str]]) -> list[list[str]]:
+    """Whole chapters, in order, as few groups as fit MAX_LOOKUP_ANCHORS each."""
+    groups: list[list[str]] = []
+    for chapter in chapters:
+        if len(chapter) > MAX_LOOKUP_ANCHORS:
+            raise ValueError("A reader chapter exceeds the lookup unit limit")
+        if groups and len(groups[-1]) + len(chapter) <= MAX_LOOKUP_ANCHORS:
+            groups[-1].extend(chapter)
+        else:
+            groups.append(list(chapter))
+    return groups
+
+
+def lookup_template(text: dict[str, Any], reader: dict[str, Any]) -> dict[str, Any]:
+    """The passage lookup recipe of one book, from its text and reader recipes.
+
+    It reads what those recipes prepare, over the same original and native book; its units
+    are whole reader chapters in reader coordinates.
+    """
+    book = text["native_extent"]["book"]
+    if reader["native_extent"] != text["native_extent"]:
+        raise ValueError("Text and reader recipes of a lookup cover different books")
+    catalogue, entry = reader_catalogue(book)
+    scheme = catalogue["reader_scheme_version"]
+    recipe_id = f"{text['id']}-lookup"
+    revisions = [text["revision"], reader["revision"], LOOKUP_TEMPLATE]
+    groups = _chapter_groups(chapter_anchors(entry))
+    return {
+        "recipe_version": "preparation-recipe/1",
+        "id": recipe_id,
+        "revision": f"{recipe_id}/{canonical_digest(revisions)[:12]}",
+        "adapter": {"name": LOOKUP.name, "method_version": LOOKUP.method_version},
+        "input_format": LOOKUP_INPUT,
+        "parameters": {
+            "text_recipe": text["revision"],
+            "reader_recipe": reader["revision"],
+        },
+        "native_extent": dict(text["native_extent"]),
+        "capabilities": [PASSAGE_LOOKUP],
+        "dependencies": list(text["dependencies"]),
+        "task_inputs": list(text["task_inputs"]),
+        "manifest_revision": text["manifest_revision"],
+        "units": _units(scheme, groups, [PASSAGE_LOOKUP]),
+    }

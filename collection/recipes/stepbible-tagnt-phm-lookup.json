@@ -1,0 +1,60 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-tagnt-phm-lookup",
+  "revision": "stepbible-tagnt-phm-lookup/624e05c15499",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-tagnt-phm/5de0a47f35f0/3",
+    "reader_recipe": "stepbible-tagnt-phm-reader/5de0a47f35f0/3"
+  },
+  "native_extent": {
+    "book": "Phm",
+    "coordinate_version": "stepbible-tagnt:nestle-aland-verses/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tagnt:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Phlm.1.1", "Phlm.1.2", "Phlm.1.3", "Phlm.1.4", "Phlm.1.5", "Phlm.1.6", "Phlm.1.7", "Phlm.1.8", "Phlm.1.9", "Phlm.1.10", "Phlm.1.11", "Phlm.1.12", "Phlm.1.13", "Phlm.1.14", "Phlm.1.15", "Phlm.1.16", "Phlm.1.17", "Phlm.1.18", "Phlm.1.19", "Phlm.1.20", "Phlm.1.21", "Phlm.1.22", "Phlm.1.23", "Phlm.1.24", "Phlm.1.25"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Phlm.1.1", "Phlm.1.2", "Phlm.1.3", "Phlm.1.4", "Phlm.1.5", "Phlm.1.6", "Phlm.1.7", "Phlm.1.8", "Phlm.1.9", "Phlm.1.10", "Phlm.1.11", "Phlm.1.12", "Phlm.1.13", "Phlm.1.14", "Phlm.1.15", "Phlm.1.16", "Phlm.1.17", "Phlm.1.18", "Phlm.1.19", "Phlm.1.20", "Phlm.1.21", "Phlm.1.22", "Phlm.1.23", "Phlm.1.24", "Phlm.1.25"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

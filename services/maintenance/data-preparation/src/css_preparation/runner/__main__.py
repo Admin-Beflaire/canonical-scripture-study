@@ -212,9 +212,7 @@ def run_job(
                     "failed",
                     diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
                 )
-            read_mappings = recipe.read_reader_references
-            read_aids = recipe.read_aid_entries
-            read_stated = recipe.read_statements
+            read_expected = recipe.read_expected
             return check_candidate_quality(
                 job_json,
                 **gate,
@@ -223,14 +221,8 @@ def run_job(
                 read_blob=storage.read_blob,
                 read_source=lambda revision: recipe.read_source(revision, storage),
                 receipts=storage.receipt_store(),
-                read_reader_references=(lambda job: read_mappings(job, storage))
-                if read_mappings
-                else None,
-                read_aid_entries=(lambda job: read_aids(job, storage))
-                if read_aids
-                else None,
-                read_statements=(lambda job: read_stated(job, storage))
-                if read_stated
+                rebuild=(lambda job: read_expected(job, storage))
+                if read_expected
                 else None,
             )
         module = getattr(recipe, kind)

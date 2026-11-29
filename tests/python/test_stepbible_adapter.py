@@ -385,19 +385,14 @@ class RecipeTest(unittest.TestCase):
 
     def test_committed_recipes_resolve_and_fit_control_limits(self):
         recipes = load_recipes()
-        mappings = [
+        books = [
             revision.rsplit("/", 1)[0]
-            for revision, recipe in recipes.items()
-            if revision.startswith("stepbible-")
-            and recipe.read_reader_references is not None
+            for revision in recipes
+            if revision.startswith("stepbible-t")
+            and not revision.split("/")[0].endswith("-lookup")
         ]
-        base = {
-            revision.rsplit("/", 1)[0]
-            for revision, recipe in recipes.items()
-            if revision.startswith("stepbible-")
-            and not revision.startswith("stepbible-fetch-")
-            and recipe.read_reader_references is None
-        }
+        mappings = [item for item in books if item.split("/")[0].endswith("-reader")]
+        base = {item for item in books if item not in mappings}
         self.assertEqual(len(base), 66)
         self.assertCountEqual(
             mappings,
@@ -411,6 +406,8 @@ class RecipeTest(unittest.TestCase):
         )
         pinned = {item["component"]: item for item in manifest["components"]}
         for path in sorted((ROOT / "collection/recipes").glob("stepbible-t*.json")):
+            if path.stem.endswith("-lookup"):
+                continue  # Lookup recipes read these book recipes; their own test checks them.
             with self.subTest(recipe=path.stem):
                 value = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(path.read_text(encoding="utf-8"), dumps(value))

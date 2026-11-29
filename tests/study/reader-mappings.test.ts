@@ -6,6 +6,7 @@ import {study} from '../../services/study/src/coordinator.ts';
 import {createHash} from 'node:crypto';
 import {QUERIES} from '../../services/study/src/read/queries.ts';
 import {passageBatch} from '../../services/study/src/operators/passage.ts';
+import {readerOrder} from '../../packages/shared/src/reader-order.ts';
 
 async function mappedPassage(
   env: ReturnType<typeof buildPassageFixture>['env'],
@@ -1221,6 +1222,10 @@ test('full-corpus baseline fixture uses indexed source, mapping and verse seeks'
   );
   assert.match(plan, /SEARCH n USING INDEX native_spans_verse_unit/);
   assert.match(plan, /SEARCH used USING INDEX reader_reference_links_span/);
+  assert.match(
+    plan,
+    /SEARCH l USING PRIMARY KEY \(output_id=\? AND reader_order=\?\)/,
+  );
   assert.doesNotMatch(
     plan,
     /SEARCH ro USING COVERING INDEX sqlite_autoindex_release_outputs_1 \(release_id=\?\)\n/,
@@ -1310,7 +1315,8 @@ test('multi-source mapped chapters continue without losing or repeating a mappin
     assert.ok(found.includes(`Gen.1.${verse}:${GRK}`));
 });
 
-test('Malachi reader chapter 4 resolves to native chapter 3 in a synthetic release', async () => {
+/** A release where reader Malachi 4:1-6 maps to native 3:19-24 by explicit links. */
+function malachiRelease() {
   const {env, db} = mappedFixture();
   const prepared = db.sqlite.prepare(
     `INSERT INTO prepared_outputs VALUES (?, ?, ?, 'fixture/1','{}','{}','{}')`,
@@ -1353,10 +1359,110 @@ test('Malachi reader chapter 4 resolves to native chapter 3 in a synthetic relea
   db.sqlite.exec(
     `UPDATE release_selection SET current_release_id='rel-mal' WHERE singleton_id=1`,
   );
+  return {env, db};
+}
+
+test('Malachi reader chapter 4 resolves to native chapter 3 in a synthetic release', async () => {
+  const {env} = malachiRelease();
   const result = await mappedPassage(env, 'Mal 4:1-6');
   assert.deepEqual(
     result.evidence.map(e => [e.reader_reference, e.span.segments[0].unit_id]),
     Array.from({length: 6}, (_, i) => [`Mal.4.${i + 1}`, `Mal.3.${i + 19}`]),
+  );
+});
+
+/** Select a release that adds a passage lookup for Malachi 4: every verse but 4:3, and a
+ *  second target row for 4:6. */
+function selectMalachiLookup(db: ReturnType<typeof malachiRelease>['db']) {
+  const orders = [1, 6].map(verse => readerOrder(`Mal.4.${verse}`)!);
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('mal-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
+    )
+    .run(
+      JSON.stringify([HEB]),
+      JSON.stringify({source_revision_id: HEB, reader_order_range: orders}),
+    );
+  const row = db.sqlite.prepare(
+    `INSERT INTO passage_lookup VALUES ('mal-lookup', ?, 'nrsva/1', ?, 'numbered_text', ?, ?, ?, ?, ?, 'exact',
+      NULL, ?, NULL, NULL, ?, NULL, 'empty', NULL, '[]')`,
+  );
+  for (const [verse, ordinal] of [
+    [1, 0],
+    [2, 0],
+    [4, 0],
+    [5, 0],
+    [6, 0],
+    [6, 1],
+  ]) {
+    const span = `mal-span-${verse}`;
+    const content = db.sqlite
+      .prepare('SELECT content_id FROM native_spans WHERE id = ?')
+      .get(span)!.content_id;
+    const basis = {
+      mapping_id: `mal-link-${verse}`,
+      mapping_kind: 'link',
+      evidence: {via: 'lookup'},
+    };
+    row.run(
+      HEB,
+      orders[0] + verse - 1,
+      ordinal,
+      `Mal.4.${verse}`,
+      `Mal.3.${verse + 18}`,
+      span,
+      span,
+      JSON.stringify(basis),
+      content,
+    );
+  }
+  db.sqlite
+    .prepare(
+      `INSERT INTO releases VALUES ('rel-mal-lookup','m','r',?,'c','q','s')`,
+    )
+    .run(
+      JSON.stringify({evidence_records: '1', reader_scheme_version: 'nrsva/1'}),
+    );
+  db.sqlite.exec(
+    `INSERT INTO release_outputs SELECT 'rel-mal-lookup', output_id FROM release_outputs WHERE release_id='rel-mal'`,
+  );
+  db.sqlite.exec(
+    `INSERT INTO release_outputs VALUES ('rel-mal-lookup', 'mal-lookup')`,
+  );
+  db.sqlite.exec(
+    `UPDATE release_selection SET current_release_id='rel-mal-lookup' WHERE singleton_id=1`,
+  );
+}
+
+test('a selected passage lookup answers Malachi 4 by key in the same shape, falling back per verse', async () => {
+  const {env, db} = malachiRelease();
+  const result = await mappedPassage(env, 'Mal 4:1-6');
+  // A selected passage lookup answers the same verses by key, in the same shape. Malachi 4:3
+  // has no row and keeps the checked-mapping path; a second target row of 4:6 appears once.
+  selectMalachiLookup(db);
+  const looked = (await study(env, {
+    mode: 'passage',
+    depth: 'focused',
+    references: ['Mal 4:1-6'],
+    sources: [HEB],
+  })) as {evidence: Record<string, unknown>[]};
+  assert.deepEqual(
+    looked.evidence.map(e => [e.reader_reference, e.mapping_basis]),
+    Array.from({length: 6}, (_, i) => [
+      `Mal.4.${i + 1}`,
+      i === 2 ? {} : {via: 'lookup'},
+    ]),
+  );
+  // Everything else equals the checked-mapping answer above.
+  const stripped = (evidence: Record<string, unknown>[]) =>
+    evidence.map(item => {
+      const copy = {...item};
+      delete copy.mapping_basis;
+      return copy;
+    });
+  assert.deepEqual(
+    stripped(looked.evidence),
+    stripped(result.evidence as unknown as Record<string, unknown>[]),
   );
 });
 

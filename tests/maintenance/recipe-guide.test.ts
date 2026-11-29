@@ -281,6 +281,8 @@ test('an exclusion over a source of the build is listed, and the release check a
     revisions: [source.revision],
     extent: {},
     dependencies: [],
+    reliesOn: [],
+    carriesUnits: false,
   };
   const excluded = async (lifted = new Set<string>()) =>
     (
@@ -313,9 +315,12 @@ function families(files: Files, names: string[]) {
     if (recipe.units.every(unit => unit.kind === 'acquire')) continue;
     const inputs = recipeInputs(recipe);
     const read = inputs.filter(input => input.kind === 'acquisition');
+    // The part a recipe covers, in any coordinates: a book's lookup belongs with its text.
+    const part: Record<string, unknown> = {...(recipe.native_extent ?? {})};
+    delete part.coordinate_version;
     const key = canonicalJson([
       (read.length ? read : inputs).map(input => input.id).sort(),
-      recipe.native_extent ?? {},
+      part,
     ]);
     groups.set(key, [...(groups.get(key) ?? []), name]);
   }

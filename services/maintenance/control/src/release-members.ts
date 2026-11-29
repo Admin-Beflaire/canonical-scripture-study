@@ -38,7 +38,9 @@ export const overlaps = (a: Output, b: Output) => {
 
 /** Base members kept, plus the candidate. Same-kind outputs of the same source revision over
  *  overlapping native units are replaced; `replaces` and `removes` drop whole source revisions.
- *  A kept output that depends on a dropped one is a problem: it would point at nothing. */
+ *  A kept output that relies on a dropped one from an earlier build (a book's passage lookup) is
+ *  dropped too: its recipe comes last in the book's run order and prepares it again. A kept
+ *  output that depends on a dropped one built with it is a problem: it would point at nothing. */
 export function membership(
   base: Output[],
   candidate: Output[],
@@ -54,6 +56,13 @@ export function membership(
         candidate.some(next => overlaps(item, next))),
   );
   const droppedIds = new Set(dropped.map(item => item.id));
+  const followers = base.filter(
+    item =>
+      !candidateIds.has(item.id) &&
+      !droppedIds.has(item.id) &&
+      item.reliesOn.some(id => droppedIds.has(id)),
+  );
+  for (const item of followers) droppedIds.add(item.id);
   const kept = base.filter(item => !droppedIds.has(item.id));
   const all = [
     ...kept,
@@ -68,6 +77,7 @@ export function membership(
     ids: all.map(item => item.id).sort(),
     all,
     dropped: [...droppedIds].sort(),
+    followers: followers.map(item => item.id).sort(),
     problems,
   };
 }

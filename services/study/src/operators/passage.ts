@@ -476,7 +476,8 @@ function nativeUnits(ref: PassageRequest, units: string[]): string[] {
   if (units.length > MAX_UNITS)
     throw new ReadError('invalid_request', 'Too many native verse candidates');
   const book = readerBook(ref.book);
-  const codes = [...new Set([ref.book, ...(book ? nativeBookCodes(book) : [])])];
+  const codes = book ? nativeBookCodes(book) : [];
+  if (!codes.includes(ref.book)) codes.push(ref.book);
   return units.flatMap(unit =>
     codes.map(code => code + unit.slice(ref.book.length)),
   );

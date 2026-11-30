@@ -1,7 +1,7 @@
 import {readerOrder} from '../../../../packages/shared/src/reader-order.ts';
 import {isObject} from '../read/evidence.ts';
 import type {ReaderMappingInput} from '../read/queries.ts';
-import type {ReadSession} from '../read/session.ts';
+import type {QueryResult, ReadSession} from '../read/session.ts';
 import type {PassageAnnotation} from '../results/batch.ts';
 
 /** Position in a reader passage page: reference position, source, role order (superscription
@@ -41,7 +41,7 @@ interface Looked {
 
 /** The prepared lookup rows (P13) for the page's verses, in the mapping-row shape: a composite
  *  target once, as its mapped span, with the recorded mapping ID and evidence, and the notes
- *  the rows name. Only outputs the current release selects are asked for. */
+ *  the rows name. Only rows of outputs the current release selects are used. */
 async function lookupRows(
   session: ReadSession,
   window: Reference[],
@@ -55,19 +55,51 @@ async function lookupRows(
     positions.set(order, [...(positions.get(order) ?? []), first + at]);
   });
   const orders = [...positions.keys()].sort((a, b) => a - b);
-  // The current-release read lists the selected lookup outputs; no further read is needed.
-  const outputs = session.release.lookups.filter(
-    output => !sources || sources.includes(output.source),
-  );
-  const keys: [string, number][] = orders.flatMap(order =>
-    outputs
-      .filter(output => order >= output.first && order <= output.last)
-      .map(output => [output.id, order] as [string, number]),
-  );
-  if (!keys.length) return empty;
-  // A verse whose rows are not returned (allowance or row limit) keeps the checked mapping.
-  const found = await session.queryByKey('lookup_rows', keys);
-  return found === null ? null : grouped(found, positions);
+  if (!orders.length || !session.release.lookups) return empty;
+  // Keys kept across releases are only confirmed; the rest are read in the same call. A page
+  // this release already read whole needs no call.
+  const held = orders
+    .flatMap(order => session.heldKeys('lookup_rows', order) as LookupKey[])
+    .slice(0, 100);
+  const found =
+    session.cached('lookup_rows', {orders, sources, held: []}) ??
+    (await session.queryIfAvailable('lookup_rows', {orders, sources, held}));
+  return found === null ? null : grouped(keptRows(session, found), positions);
+}
+
+type LookupKey = [string, number];
+
+/** The page's lookup rows: kept rows for confirmed keys, read rows for the others (then kept).
+ *  Past the row limit only keys before the last row's key are complete; a key not returned
+ *  leaves its verse to the checked mapping. */
+function keptRows(
+  session: ReadSession,
+  found: QueryResult,
+): Record<string, unknown>[] {
+  const byKey = new Map<
+    string,
+    {key: LookupKey; rows: Record<string, unknown>[]}
+  >();
+  for (const row of found.rows) {
+    const key: LookupKey = [String(row.output_id), Number(row.reader_order)];
+    const id = JSON.stringify(key);
+    const entry = byKey.get(id) ?? {key, rows: []};
+    if (row.held !== 1) entry.rows.push(row);
+    byKey.set(id, entry);
+  }
+  const last = found.rows.at(-1);
+  if (found.more && last)
+    byKey.delete(
+      JSON.stringify([String(last.output_id), Number(last.reader_order)]),
+    );
+  const rows: Record<string, unknown>[] = [];
+  for (const {key, rows: read} of byKey.values()) {
+    if (read.length) {
+      session.keepRows('lookup_rows', key[1], key, read);
+      rows.push(...read);
+    } else rows.push(...(session.heldRows('lookup_rows', key) ?? []));
+  }
+  return rows;
 }
 
 function grouped(

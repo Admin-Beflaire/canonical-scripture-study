@@ -1175,6 +1175,23 @@ test('a warm mapped passage remains available with only the current-release D1 c
   );
 });
 
+/** The query plan of one allowlisted statement for release `rel-scale`. */
+function planOf(
+  db: ReturnType<typeof buildPassageFixture>['db'],
+  name: 'lookup_rows',
+  input: Parameters<(typeof QUERIES)['lookup_rows']['params']>[0],
+): string {
+  return db.sqlite
+    .prepare(`EXPLAIN QUERY PLAN ${QUERIES[name].sql}`)
+    .all(
+      ...(['rel-scale', ...QUERIES[name].params(input), 51] as (
+        string | number | null
+      )[]),
+    )
+    .map(row => String(row.detail))
+    .join('\n');
+}
+
 test('full-corpus baseline fixture uses indexed source, mapping and verse seeks', async () => {
   const {env, db} = mappedFixture();
   db.sqlite
@@ -1227,16 +1244,15 @@ test('full-corpus baseline fixture uses indexed source, mapping and verse seeks'
   );
   assert.match(plan, /SEARCH n USING INDEX native_spans_verse_unit/);
   assert.match(plan, /SEARCH used USING INDEX reader_reference_links_span/);
-  const keys = {keys: [['any-output', 1]] as [string, number][]};
-  const lookupPlan = db.sqlite
-    .prepare(`EXPLAIN QUERY PLAN ${QUERIES.lookup_rows.sql}`)
-    .all(
-      ...(['rel-scale', ...QUERIES.lookup_rows.params(keys), 51] as (
-        string | number
-      )[]),
-    )
-    .map(row => String(row.detail))
-    .join('\n');
+  const lookupPlan = planOf(db, 'lookup_rows', {
+    orders: [1],
+    sources: null,
+    held: [['any-output', 1]],
+  });
+  assert.match(
+    lookupPlan,
+    /SEARCH l USING COVERING INDEX passage_lookup_order \(reader_order=\?\)/,
+  );
   assert.match(
     lookupPlan,
     /SEARCH l USING PRIMARY KEY \(output_id=\? AND reader_order=\?\)/,
@@ -1696,24 +1712,29 @@ test('a part verse with notes gives the same evidence through the lookup, beside
   }
 });
 
-test('named sources the lookup answers for every verse need no checked-mapping read', async () => {
+test('named sources the lookup answers for every verse need no checked-mapping read, and warm only the current read', async () => {
   const {env, db, verse} = partVerseRelease();
   selectPartLookup(db, verse);
   let calls = 0;
-  const answer = (await study(
-    env,
-    {
-      mode: 'passage',
-      depth: 'focused',
-      references: ['Gen 1:2'],
-      sources: [HEB],
-    },
-    usage => {
-      calls = usage.d1Calls;
-    },
-  )) as Answer;
+  const ask = () =>
+    study(
+      env,
+      {
+        mode: 'passage',
+        depth: 'focused',
+        references: ['Gen 1:2'],
+        sources: [HEB],
+      },
+      usage => {
+        calls = usage.d1Calls;
+      },
+    ) as Promise<Answer>;
+  const answer = await ask();
   assert.equal(answer.evidence.length, 1);
   assert.equal(calls, 3, 'current, lookup rows with notes, spans');
+  env.MAX_D1_CALLS = 1;
+  assert.deepEqual(await ask(), answer);
+  assert.equal(calls, 1, 'the page read whole in this release is cached');
 });
 
 test('a lookup output the release drops stops answering, and an unchanged one comes from cache', async () => {
@@ -1738,10 +1759,22 @@ test('a lookup output the release drops stops answering, and an unchanged one co
   selectWith(db, 'rel-gap', ['gap-lookup']);
   assert.notDeepEqual((await askGenesis(env)).evidence, checked.evidence);
   selectWith(db, 'rel-dropped', [], ['gap-lookup']);
-  let hits = -1;
-  const dropped = await askGenesis(env, usage => {
-    hits = usage.d1CacheHits;
+  assert.deepEqual((await askGenesis(env)).evidence, checked.evidence);
+  // The kept key of the unchanged output is only confirmed, not read again; the dropped
+  // output's key is not returned.
+  const order = readerOrder('Gen.1.2')!;
+  const confirmed = await (
+    await ReadSession.open(env)
+  ).query('lookup_rows', {
+    orders: [0, order],
+    sources: [HEB],
+    held: [
+      ['part-lookup', order],
+      ['gap-lookup', 0],
+    ],
   });
-  assert.deepEqual(dropped.evidence, checked.evidence);
-  assert.equal(hits, 1, "the unchanged output's lookup rows");
+  assert.deepEqual(
+    confirmed.rows.map(row => [row.output_id, row.reader_order, row.held]),
+    [['part-lookup', order, 1]],
+  );
 });

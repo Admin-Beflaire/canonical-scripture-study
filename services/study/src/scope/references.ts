@@ -58,11 +58,7 @@ export function parseReference(text: string): PassageRequest {
   const bad = [c1, c2, v1 ?? 1, v2 ?? 1].some(
     n => !Number.isSafeInteger(n) || n < 1 || n > 999,
   );
-  if (
-    bad ||
-    c2 < c1 ||
-    (c2 === c1 && v1 !== null && v2 !== null && v2 < v1)
-  )
+  if (bad || c2 < c1 || (c2 === c1 && v1 !== null && v2 !== null && v2 < v1))
     throw new ReadError(
       'invalid_request',
       `The range in "${text}" is not in reading order`,

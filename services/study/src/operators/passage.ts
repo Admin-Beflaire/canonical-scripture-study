@@ -13,7 +13,11 @@ import {
   type RegisteredArtifact,
 } from '../read/objects.ts';
 import type {ReadSession} from '../read/session.ts';
-import type {AnnotationsInput, UnitSpansInput} from '../read/queries.ts';
+import {
+  MAX_UNITS,
+  type AnnotationsInput,
+  type UnitSpansInput,
+} from '../read/queries.ts';
 import {ReadError, limitation, type Limitation} from '../read/states.ts';
 import {
   assembleBatch,
@@ -34,6 +38,7 @@ import {
   type PassageRequest,
 } from '../scope/references.ts';
 import {
+  nativeBookCodes,
   readerAlias,
   readerBook,
   readerNumberingNotes,
@@ -466,6 +471,18 @@ function batchEnd(
   };
 }
 
+/** Expand only the book code of native candidates, not their verse numbers. */
+function nativeUnits(ref: PassageRequest, units: string[]): string[] {
+  if (units.length > MAX_UNITS)
+    throw new ReadError('invalid_request', 'Too many native verse candidates');
+  const book = readerBook(ref.book);
+  const codes = book ? nativeBookCodes(book) : [];
+  if (!codes.includes(ref.book)) codes.push(ref.book);
+  return units.flatMap(unit =>
+    codes.map(code => code + unit.slice(ref.book.length)),
+  );
+}
+
 /** One bounded batch of passage evidence: the requested verses, and (with context) the rest of
  *  their chapters, in each source's native order. Continues across batches without narrowing. */
 export async function passageBatch(
@@ -567,8 +584,10 @@ export async function passageBatch(
     )
       break;
     const ref: PassageRequest = refs[next.ref];
-    const requested = new Set(candidateUnits(ref));
-    const units: string[] = w.context ? contextUnits(ref) : [...requested];
+    const requested = new Set(nativeUnits(ref, candidateUnits(ref)));
+    const units = w.context
+      ? nativeUnits(ref, contextUnits(ref))
+      : [...requested];
     if (next.source === '' && next.order === -1) {
       // At the start of a reference: which asked verses each source has, so gaps are reported.
       const input = {units: [...requested], sources: w.sources};
@@ -799,9 +818,7 @@ async function readerPassageBatch(
         `Reference ${ref.text} is outside the NRSVA catalogue`,
       );
     }
-    const aliases = [book.book_id, ...book.aliases].filter(alias =>
-      /^[1-4]?[A-Za-z][A-Za-z0-9]*$/.test(alias),
-    );
+    const aliases = nativeBookCodes(book);
     return verses.map(reader_ref => {
       const [, chapter, verse] = reader_ref.split('.');
       return {
@@ -809,9 +826,7 @@ async function readerPassageBatch(
         book: book.book_id,
         chapter: Number(chapter),
         verse: Number(verse),
-        native_units: [
-          ...new Set(aliases.map(alias => `${alias}.${chapter}.${verse}`)),
-        ],
+        native_units: aliases.map(alias => `${alias}.${chapter}.${verse}`),
       };
     });
   });

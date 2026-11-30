@@ -1156,7 +1156,7 @@ test('a warm mapped passage remains available with only the current-release D1 c
   const first = await study(env, request, usage => {
     cold = usage.d1Calls;
   });
-  assert.equal(cold, 4, 'current, mapping, spans and notes');
+  assert.equal(cold, 5, 'current, lookup outputs, mapping, spans and notes');
   env.MAX_D1_CALLS = 1;
   let warm = 0;
   const again = await study(env, request, usage => {
@@ -1222,8 +1222,18 @@ test('full-corpus baseline fixture uses indexed source, mapping and verse seeks'
   );
   assert.match(plan, /SEARCH n USING INDEX native_spans_verse_unit/);
   assert.match(plan, /SEARCH used USING INDEX reader_reference_links_span/);
+  const keys = {keys: [['any-output', 1]] as [string, number][]};
+  const lookupPlan = db.sqlite
+    .prepare(`EXPLAIN QUERY PLAN ${QUERIES.lookup_rows.sql}`)
+    .all(
+      ...(['rel-scale', ...QUERIES.lookup_rows.params(keys), 51] as (
+        string | number
+      )[]),
+    )
+    .map(row => String(row.detail))
+    .join('\n');
   assert.match(
-    plan,
+    lookupPlan,
     /SEARCH l USING PRIMARY KEY \(output_id=\? AND reader_order=\?\)/,
   );
   assert.doesNotMatch(
@@ -1519,4 +1529,144 @@ test('an extracted mapping slice retains the selected native verse notes with th
     result.evidence[0].annotations[0].native_span_id,
     'evidence:heb1#Gen.1.2',
   );
+});
+
+/** Select a new release over the current one plus `outputs`, with the reader catalogue. */
+function selectWith(
+  db: ReturnType<typeof buildPassageFixture>['db'],
+  id: string,
+  outputs: string[],
+) {
+  const current = String(
+    db.sqlite
+      .prepare('SELECT current_release_id AS id FROM release_selection')
+      .get()!.id,
+  );
+  db.sqlite
+    .prepare(`INSERT INTO releases VALUES (?,'m','r',?,'c','q','s')`)
+    .run(
+      id,
+      JSON.stringify({evidence_records: '1', reader_scheme_version: 'nrsva/1'}),
+    );
+  db.sqlite
+    .prepare(
+      `INSERT INTO release_outputs SELECT ?, output_id FROM release_outputs WHERE release_id = ?`,
+    )
+    .run(id, current);
+  for (const output of outputs)
+    db.sqlite
+      .prepare('INSERT INTO release_outputs VALUES (?, ?)')
+      .run(id, output);
+  db.sqlite
+    .prepare(
+      'UPDATE release_selection SET current_release_id = ? WHERE singleton_id = 1',
+    )
+    .run(id);
+}
+
+/** Reader Gen 1:2 maps to part of native Gen 1:2, which carries a textual note. */
+function partVerseRelease() {
+  const {env, db} = buildPassageFixture(false);
+  const verse = db.sqlite
+    .prepare(
+      `SELECT id, coordinate_version, content_id, body_ranges_json FROM native_spans WHERE id = 'evidence:heb1#Gen.1.2'`,
+    )
+    .get()!;
+  const text = 'syn';
+  const digest = createHash('sha256').update(text).digest('hex');
+  db.sqlite
+    .prepare('INSERT INTO text_payloads VALUES (?, ?)')
+    .run(digest, text);
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('part-map','reader_reference',?,'fixture/1','{}','{}','{}')`,
+    )
+    .run(JSON.stringify([HEB]));
+  db.sqlite
+    .prepare(
+      `INSERT INTO native_spans VALUES ('part-map#Gen.1.2', 'part-map', ?, NULL, 'numbered_text', 'Gen.1.2', 0, ?, ?, '{}', ?, '[]', 'extracted')`,
+    )
+    .run(
+      HEB,
+      verse.coordinate_version,
+      JSON.stringify([{unit_id: 'Gen.1.2', start: 0, end: 3}]),
+      digest,
+    );
+  db.sqlite
+    .prepare(
+      `INSERT INTO reader_reference_links VALUES ('part-link','part-map',?,'nrsva/1','Gen.1.2','part-map#Gen.1.2','numbered_text',0,'exact','{}',NULL)`,
+    )
+    .run(HEB);
+  selectWith(db, 'rel-part', ['part-map']);
+  return {env, db, verse};
+}
+
+/** Add a lookup output for reader Gen 1:2 with the part row, in a new selected release. */
+function selectPartLookup(
+  db: ReturnType<typeof buildPassageFixture>['db'],
+  verse: Record<string, unknown>,
+) {
+  const order = readerOrder('Gen.1.2')!;
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('part-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
+    )
+    .run(
+      JSON.stringify([HEB]),
+      JSON.stringify({
+        source_revision_id: HEB,
+        reader_order_range: [order, order],
+      }),
+    );
+  const ranges = String(verse.body_ranges_json);
+  db.sqlite
+    .prepare(
+      `INSERT INTO passage_lookup VALUES ('part-lookup', ?, 'nrsva/1', ?, 'numbered_text', 0, 'Gen.1.2', 'Gen.1.2',
+        'evidence:heb1#Gen.1.2', 'part-map#Gen.1.2', 'exact', NULL, ?, 0, 3, ?, ?, 'present', 'evidence:heb1', '[]')`,
+    )
+    .run(
+      HEB,
+      order,
+      JSON.stringify({
+        mapping_id: 'part-link',
+        mapping_kind: 'link',
+        evidence: {},
+      }),
+      (verse.content_id as string | null) ?? null,
+      ranges === '[]' ? null : ranges,
+    );
+  selectWith(db, 'rel-part-lookup', ['part-lookup']);
+}
+
+test('a part verse with notes gives the same evidence through the lookup and the checked mapping', async () => {
+  const {env, db, verse} = partVerseRelease();
+  const ask = () =>
+    study(env, {
+      mode: 'passage',
+      depth: 'focused',
+      references: ['Gen 1:2'],
+      sources: [HEB],
+    }) as Promise<{evidence: Record<string, unknown>[]}>;
+  const checked = await ask();
+  selectPartLookup(db, verse);
+  const looked = await ask();
+  assert.deepEqual(looked.evidence, checked.evidence);
+  assert.deepEqual(
+    (looked.evidence[0].annotations as {native_span_id?: string}[]).map(
+      note => note.native_span_id,
+    ),
+    ['evidence:heb1#Gen.1.2'],
+  );
+  // Lookup rows of an unchanged output are kept across a release switch (decision 0022).
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('unrelated','evidence',?,'fixture/1','{}','{}','{}')`,
+    )
+    .run(JSON.stringify([GRK]));
+  selectWith(db, 'rel-later', ['unrelated']);
+  const session = await ReadSession.open(env);
+  await session.query('lookup_rows', {
+    keys: [['part-lookup', readerOrder('Gen.1.2')!]],
+  });
+  assert.equal(session.budget.usage().d1CacheMisses, 0);
 });

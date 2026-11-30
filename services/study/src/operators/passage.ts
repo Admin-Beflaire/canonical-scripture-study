@@ -8,6 +8,7 @@ import { assembleBatch, ENVELOPE_RESERVE, type Batch, type EvidenceItem, type Pa
 import { encodeContinuation, resumeContinuation, type PositionCheck } from '../results/continuation.ts';
 import { candidateUnits, contextUnits, parseReference, type PassageRequest } from '../scope/references.ts';
 import { readerAlias, readerBook, readerNumberingNotes, readerVerses } from '../../../../packages/shared/src/reader-catalogue.ts';
+import { mappingKey, mappingPage, type MappingKey } from './passage-lookup.ts';
 
 /** The passage part of a Study workload: references in each source's own numbering, the
  *  sources to read (all selected sources when null) and whether to add the surrounding chapter. */
@@ -315,9 +316,6 @@ export async function passageBatch(session: ReadSession, workload: PassageWorklo
   return batch;
 }
 
-type MappingKey = [number, string, number, number, string, string];
-const mappingKey = (row: Record<string, unknown>): MappingKey => [Number(row.position), String(row.source_revision_id), Number(row.role_order), Number(row.ordinal), String(row.mapping_id), row.span_id == null ? '' : String(row.span_id)];
-
 /** Unmapped same-number native text is returned only as an explicitly unverified candidate. */
 async function readerPassageBatch(session: ReadSession, w: PassageWorkload, continuation: string | null, guidanceVersion: string,
                                   notes: Limitation[], rules: readonly string[] | null, reserve = true): Promise<Batch> {
@@ -483,7 +481,7 @@ async function readerPassageBatch(session: ReadSession, w: PassageWorkload, cont
     }
     if (!state) notes.push(limitation('missing_evidence', 'literary_unit', 'No selected literary-unit boundary matched the requested text; the mapped chapter supplies context'));
   }
-  const page = await session.queryIfAvailable('reader_mappings', { references, scheme: 'nrsva/1', sources: w.sources, after: start });
+  const page = await mappingPage(session, references, w.sources, start);
   if (!page) throw new ReadError('budget', 'Reader mapping lookup could not be read within this request');
   const limits: Limitation[] = [...notes];
   if (!page.rows.length && start[0] === -1) limits.push(limitation('unresolved_mapping', w.references.join(', '), 'No checked reader mappings are available for these references and sources'));
@@ -496,7 +494,9 @@ async function readerPassageBatch(session: ReadSession, w: PassageWorkload, cont
     catch (error) { if (error instanceof ReadError) limits.push(limitation(error.state, String(row.id), error.message)); else throw error; }
   }
   const pending = await fillBodies(session, ids.map(id => rows.get(id)).filter((row): row is Row => row !== undefined), limits);
-  const annotations = rows.size ? await annotationsFor(session, [...rows.values()], true) : new Map<string, PassageAnnotation[]>();
+  const others = [...rows.values()].filter(row => !page.looked.has(row.evidence.span_id));
+  const checked = others.length ? await annotationsFor(session, others, true) : new Map<string, PassageAnnotation[]>();
+  const annotations = checked && page.notes ? new Map([...checked, ...page.notes]) : null;
   if (annotations === null) limits.push(limitation('budget', 'annotations', 'Textual notes were not supplied'));
   const items: { item: EvidenceItem; key: MappingKey }[] = [];
   const mappingLimits: { index: number; limit: Limitation }[] = [];

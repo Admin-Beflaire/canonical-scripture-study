@@ -1,13 +1,16 @@
 import {isIdentifier, isSafeCount} from './bytes.ts';
 import {ReadError} from './states.ts';
-import {readerOrder} from '../../../../packages/shared/src/reader-order.ts';
 
 /** The only D1 statements Study runs. Every statement is a fixed SELECT whose first
  *  parameter is the current release ID and which reaches evidence rows only through
  *  `release_outputs` membership, or through the release's own stored index summary. Hosts never supply SQL, table names or object keys.
+ *  One exception: `lookup_rows` reads rows of outputs the release's summary named, by key, and
+ *  is cached across releases because those rows never change.
  *  The final parameter is always the row limit (one more than returned, to detect more). */
 interface Declaration<I> {
   sql: string;
+  /** Rows never change for the same parameters: cached without the release (see above). */
+  acrossReleases?: boolean;
   params(input: I): unknown[];
 }
 
@@ -55,6 +58,15 @@ const key = (value: unknown): string => {
     throw new ReadError('invalid_request', 'Invalid search key');
   return value;
 };
+export interface LookupOutputsInput {
+  sources?: string[] | null;
+  first: number;
+  last: number;
+}
+export interface LookupRowsInput {
+  /** [output_id, reader_order] pairs. */
+  keys: [string, number][];
+}
 export interface SpansInput {
   ids: string[];
 }
@@ -103,6 +115,8 @@ export interface ReaderMappingInput {
     chapter: number;
     verse: number;
     native_units: string[];
+    /** Sources a prepared passage lookup already answers for this verse. */
+    skip?: string[];
   }[];
   scheme: string;
   sources: string[] | null;
@@ -366,15 +380,14 @@ LIMIT ?4`;
 /** One page of explicit links and checked identity ranges. Both the mapping and its target
  * must be selected in the same release. The native candidate names are catalogue aliases;
  * identity is allowed only where a checked source-specific range explicitly permits it.
- * Where a selected passage lookup (P13) has a numbered-text row for a reader verse of a source,
- * its rows answer that verse by key, in the same shape (a composite target once, as its mapped
- * span); every other verse and source keeps the checked-mapping path. That path finds a native
- * verse first, so a source without the verse never scans its identity ranges. */
+ * A reference's `skip` lists the sources its prepared passage lookup already answers (P13).
+ * Identity is found from a native verse first, so a source without the verse never scans its
+ * identity ranges. */
 const READER_MAPPINGS = `WITH requested AS (
   SELECT CAST(j.key AS INTEGER) AS position, json_extract(j.value, '$.ref') AS reader_ref,
     json_extract(j.value, '$.book') AS book, json_extract(j.value, '$.chapter') AS chapter,
     json_extract(j.value, '$.verse') AS verse, json_extract(j.value, '$.native_units') AS native_units,
-    json_extract(j.value, '$.order') AS reader_order
+    json_extract(j.value, '$.skip') AS skip
   FROM json_each(?2) j WHERE CAST(j.key AS INTEGER) >= ?5
 ), scope_sources AS (
   SELECT s.id AS source_revision_id FROM source_nodes s
@@ -382,23 +395,9 @@ const READER_MAPPINGS = `WITH requested AS (
     AND EXISTS (SELECT 1 FROM coverage c INDEXED BY coverage_source
       CROSS JOIN release_outputs ro ON ro.output_id = c.output_id AND ro.release_id = ?1
       WHERE c.source_revision_id = s.id AND c.capability = 'source_context')
-), lookups AS (
-  SELECT s.source_revision_id, json_extract(o.value, '$.id') AS output_id,
-    json_extract(o.value, '$.first') AS first_order, json_extract(o.value, '$.last') AS last_order
-  FROM release_index_summary s CROSS JOIN json_each(s.outputs_json) o
-  WHERE s.release_id = ?1 AND s.capability = 'passage_lookup'
-    AND s.source_revision_id IN (SELECT source_revision_id FROM scope_sources)
-), looked AS (
-  SELECT q.position, q.reader_ref, k.source_revision_id, l.role, l.ordinal, l.status, l.basis_json,
-    l.gap_reason, l.mapped_span_id
-  FROM requested q CROSS JOIN lookups k ON q.reader_order BETWEEN k.first_order AND k.last_order
-  CROSS JOIN passage_lookup l ON l.output_id = k.output_id AND l.reader_order = q.reader_order
-), answered AS (
-  SELECT DISTINCT position, source_revision_id FROM looked WHERE role = 'numbered_text'
 ), pairs AS (
   SELECT q.*, s.source_revision_id FROM requested q CROSS JOIN scope_sources s
-  WHERE NOT EXISTS (SELECT 1 FROM answered a
-    WHERE a.position = q.position AND a.source_revision_id = s.source_revision_id)
+  WHERE s.source_revision_id NOT IN (SELECT value FROM json_each(COALESCE(q.skip, '[]')))
 ), mappings AS (
   SELECT q.position, q.reader_ref, l.source_revision_id, l.role, l.ordinal, l.id AS mapping_id,
     l.status, l.basis_json, l.gap_reason,
@@ -429,13 +428,6 @@ const READER_MAPPINGS = `WITH requested AS (
 ), all_mappings AS (
   SELECT * FROM mappings
   UNION ALL
-  SELECT k.position, k.reader_ref, k.source_revision_id, k.role, MIN(k.ordinal),
-    json_extract(k.basis_json, '$.mapping_id'), k.status, json_extract(k.basis_json, '$.evidence'),
-    k.gap_reason, k.mapped_span_id, CASE WHEN k.role = 'superscription' THEN 0 ELSE 1 END
-  FROM looked k JOIN answered a ON a.position = k.position AND a.source_revision_id = k.source_revision_id
-  GROUP BY k.position, k.source_revision_id, k.role, json_extract(k.basis_json, '$.mapping_id'),
-    COALESCE(k.mapped_span_id, '')
-  UNION ALL
   SELECT q.position, q.reader_ref, q.source_revision_id, 'numbered_text', 0, '',
     'uncovered', '{}', 'No checked mapping with selected native evidence is available', NULL, 1
   FROM pairs q
@@ -464,6 +456,27 @@ const READER_MAPPINGS = `WITH requested AS (
 )
 SELECT * FROM all_mappings WHERE (position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '')) > (?5, ?6, ?7, ?8, ?9, ?10)
 ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '') LIMIT ?11`;
+
+/** The release's prepared passage lookup outputs (P13) for the sources in scope whose reader-order
+ *  range meets ?3..?4, from its stored summary: one row per source and release. */
+const LOOKUP_OUTPUTS = `SELECT s.source_revision_id, json_extract(j.value, '$.id') AS output_id,
+  json_extract(j.value, '$.first') AS first_order, json_extract(j.value, '$.last') AS last_order
+FROM release_index_summary s CROSS JOIN json_each(s.outputs_json) j
+WHERE s.release_id = ?1 AND s.capability = 'passage_lookup'
+  AND (?2 IS NULL OR s.source_revision_id IN (SELECT value FROM json_each(?2)))
+  AND json_extract(j.value, '$.last') >= ?3 AND json_extract(j.value, '$.first') <= ?4
+ORDER BY s.source_revision_id, first_order LIMIT ?5`;
+
+/** Prepared passage lookup rows by primary key. The outputs come from the current release's
+ *  summary (LOOKUP_OUTPUTS); an output's rows never change, so this one statement does not use
+ *  ?1 and its results are kept across releases (decision 0022). */
+const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
+  l.native_ref, l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.part_start, l.part_end,
+  l.text_content_id, l.text_ranges_json, l.notes_state, l.notes_output_id
+FROM json_each(?2) k
+CROSS JOIN passage_lookup l
+  ON l.output_id = json_extract(k.value, '$[0]') AND l.reader_order = json_extract(k.value, '$[1]')
+ORDER BY l.reader_order, l.source_revision_id, l.role, l.ordinal LIMIT ?3`;
 
 /** Resolve overlapping units from the same checked targets; seek units independently of
  * reader-mapping pages so a unit spanning several pages is returned only once. */
@@ -497,7 +510,8 @@ function readerParams(i: ReaderMappingInput): unknown[] {
         !isIdentifier(r.book) ||
         !isSafeCount(r.chapter) ||
         !isSafeCount(r.verse) ||
-        readerOrder(r.ref) === undefined ||
+        (r.skip !== undefined &&
+          (!Array.isArray(r.skip) || r.skip.some(v => !isIdentifier(v)))) ||
         !Array.isArray(r.native_units) ||
         !r.native_units.length ||
         r.native_units.length > 20 ||
@@ -506,8 +520,7 @@ function readerParams(i: ReaderMappingInput): unknown[] {
   )
     throw new ReadError('invalid_request', 'Invalid reader references');
   return [
-    // Each verse with its reader order, the key of the prepared passage lookup.
-    JSON.stringify(i.references.map(r => ({...r, order: readerOrder(r.ref)}))),
+    JSON.stringify(i.references),
     id(i.scheme),
     i.sources == null ? null : JSON.stringify(list(i.sources)),
     ...(optionalAfter(i.after, 6) ?? [-1, '', -1, -1, '', '']),
@@ -610,6 +623,34 @@ FROM json_each(?2) wanted WHERE EXISTS (
     ],
   },
   reader_mappings: {sql: READER_MAPPINGS, params: readerParams},
+  lookup_outputs: {
+    sql: LOOKUP_OUTPUTS,
+    params: (i: LookupOutputsInput) => {
+      if (!isSafeCount(i.first) || !isSafeCount(i.last) || i.last < i.first)
+        throw new ReadError('invalid_request', 'Invalid reader-order range');
+      return [
+        i.sources == null ? null : JSON.stringify(list(i.sources)),
+        i.first,
+        i.last,
+      ];
+    },
+  },
+  lookup_rows: {
+    sql: LOOKUP_ROWS,
+    acrossReleases: true,
+    params: (i: LookupRowsInput) => {
+      if (
+        !Array.isArray(i.keys) ||
+        !i.keys.length ||
+        i.keys.length > 100 ||
+        i.keys.some(
+          ([output, order]) => !isIdentifier(output) || !isSafeCount(order),
+        )
+      )
+        throw new ReadError('invalid_request', 'Invalid lookup keys');
+      return [JSON.stringify(i.keys)];
+    },
+  },
   literary_contexts: {
     sql: LITERARY_CONTEXTS,
     params: (i: LiteraryContextInput) => [

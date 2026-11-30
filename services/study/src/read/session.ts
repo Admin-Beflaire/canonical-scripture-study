@@ -31,15 +31,16 @@ export interface CurrentRelease {
   /** The release stores its index summary (migration 0015); an older release keeps the full scan. */
   index_summary: boolean;
 }
-type QueryResult = {rows: Record<string, unknown>[]; more: boolean};
+export type QueryResult = {rows: Record<string, unknown>[]; more: boolean};
 
 const MAX_CACHED_QUERIES = 32;
 const CACHE_ENTRY_BYTES = 64 * 1024;
-/** Each binding keeps the last observed release's immutable results in this Worker instance.
+/** Each binding keeps the last observed release's immutable results in this Worker instance,
+ *  and results that hold across releases (rows of an unchanged output) in `stable`.
  *  Store serialized results so a caller cannot mutate a later request's evidence. */
 const READ_CACHES = new WeakMap<
   D1ReadDatabase,
-  {releaseId: string; results: Map<string, string>}
+  {releaseId: string; results: Map<string, string>; stable: Map<string, string>}
 >();
 
 const CURRENT = `SELECT s.current_release_id AS release_id, r.schema_versions_json,
@@ -114,6 +115,7 @@ async function run<T>(
 export class ReadSession {
   readonly #db: D1ReadDatabase;
   readonly #cache: Map<string, string>;
+  readonly #stable: Map<string, string>;
   readonly objects: R2ReadBucket;
   readonly budget: RequestBudget;
   readonly release: CurrentRelease;
@@ -129,8 +131,13 @@ export class ReadSession {
     this.release = release;
     const cached = READ_CACHES.get(db);
     this.#cache = cached?.releaseId === release.id ? cached.results : new Map();
+    this.#stable = cached?.stable ?? new Map();
     if (cached?.releaseId !== release.id)
-      READ_CACHES.set(db, {releaseId: release.id, results: this.#cache});
+      READ_CACHES.set(db, {
+        releaseId: release.id,
+        results: this.#cache,
+        stable: this.#stable,
+      });
   }
 
   /** Reads `release_selection.current_release_id` once. Never falls back to previous. */
@@ -183,6 +190,7 @@ export class ReadSession {
       throw new ReadError('invalid_request', 'Unknown query');
     const declaration = QUERIES[name] as {
       sql: string;
+      acrossReleases?: boolean;
       params(input: unknown): unknown[];
     };
     // One mapping page must also fit the bounded span lookup used to fetch its targets.
@@ -197,11 +205,16 @@ export class ReadSession {
       ...declaration.params(input ?? {}),
       limit + 1,
     ];
-    const key = JSON.stringify([name, ...values]);
-    const cached = this.#cache.get(key);
+    // A statement whose rows never change is keyed without the release and kept across releases.
+    const cache = declaration.acrossReleases ? this.#stable : this.#cache;
+    const key = JSON.stringify([
+      name,
+      ...(declaration.acrossReleases ? values.slice(1) : values),
+    ]);
+    const cached = cache.get(key);
     if (cached !== undefined) {
-      this.#cache.delete(key);
-      this.#cache.set(key, cached);
+      cache.delete(key);
+      cache.set(key, cached);
       this.budget.recordCache(true);
       return JSON.parse(cached) as QueryResult;
     }
@@ -220,10 +233,10 @@ export class ReadSession {
       key.length + body.length <= CACHE_ENTRY_BYTES &&
       utf8Length(key) + utf8Length(body) <= CACHE_ENTRY_BYTES
     ) {
-      this.#cache.delete(key);
-      if (this.#cache.size >= MAX_CACHED_QUERIES)
-        this.#cache.delete(this.#cache.keys().next().value!);
-      this.#cache.set(key, body);
+      cache.delete(key);
+      if (cache.size >= MAX_CACHED_QUERIES)
+        cache.delete(cache.keys().next().value!);
+      cache.set(key, body);
     }
     return result;
   }

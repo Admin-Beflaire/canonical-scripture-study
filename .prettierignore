@@ -14,6 +14,7 @@ services/study/src/results/continuation.ts
 services/study/src/results/index.ts
 services/study/src/scope/books.ts
 services/study/src/scope/keys.ts
+services/study/src/scope/references.ts
 tools/build.mjs
 tools/check-boundaries.mjs
 tools/cloudflare/study-fit-fixture.ts

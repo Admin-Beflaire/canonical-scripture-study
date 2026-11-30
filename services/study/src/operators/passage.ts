@@ -13,7 +13,11 @@ import {
   type RegisteredArtifact,
 } from '../read/objects.ts';
 import type {ReadSession} from '../read/session.ts';
-import type {AnnotationsInput, UnitSpansInput} from '../read/queries.ts';
+import {
+  MAX_UNITS,
+  type AnnotationsInput,
+  type UnitSpansInput,
+} from '../read/queries.ts';
 import {ReadError, limitation, type Limitation} from '../read/states.ts';
 import {
   assembleBatch,
@@ -467,6 +471,17 @@ function batchEnd(
   };
 }
 
+/** Expand only the book code of native candidates, not their verse numbers. */
+function nativeUnits(ref: PassageRequest, units: string[]): string[] {
+  if (units.length > MAX_UNITS)
+    throw new ReadError('invalid_request', 'Too many native verse candidates');
+  const book = readerBook(ref.book);
+  const codes = book ? nativeBookCodes(book) : [ref.book];
+  return units.flatMap(unit =>
+    codes.map(code => code + unit.slice(ref.book.length)),
+  );
+}
+
 /** One bounded batch of passage evidence: the requested verses, and (with context) the rest of
  *  their chapters, in each source's native order. Continues across batches without narrowing. */
 export async function passageBatch(
@@ -568,10 +583,10 @@ export async function passageBatch(
     )
       break;
     const ref: PassageRequest = refs[next.ref];
-    const book = readerBook(ref.book);
-    const codes = book ? nativeBookCodes(book) : [ref.book];
-    const requested = new Set(candidateUnits(ref, codes));
-    const units = w.context ? contextUnits(ref, codes) : [...requested];
+    const requested = new Set(nativeUnits(ref, candidateUnits(ref)));
+    const units = w.context
+      ? nativeUnits(ref, contextUnits(ref))
+      : [...requested];
     if (next.source === '' && next.order === -1) {
       // At the start of a reference: which asked verses each source has, so gaps are reported.
       const input = {units: [...requested], sources: w.sources};

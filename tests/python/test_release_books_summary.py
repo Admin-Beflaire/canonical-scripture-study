@@ -12,7 +12,7 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
     def setUp(self):
         self.db = database()
         self.addCleanup(self.db.close)
-        source_tree(self.db, "ot", "nt")
+        source_tree(self.db, "ot", "nt", "bare")
 
     def output(self, output_id, source, kind="native_text"):
         self.db.execute(
@@ -77,9 +77,20 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
         )
         self.text("nt-heb", "nt", ["Heb.1.1"])
         self.text("nt-rev", "nt", ["Rev.1.1"])
+        # Selected text that names no book still gets a list, an empty one.
+        self.text("bare-text", "bare", [])
         self.release("old", ["ot-psa", "nt-heb"])
         self.release(
-            "new", ["ot-psa", "ot-job", "ot-ranges", "ot-links", "nt-heb", "nt-rev"]
+            "new",
+            [
+                "ot-psa",
+                "ot-job",
+                "ot-ranges",
+                "ot-links",
+                "nt-heb",
+                "nt-rev",
+                "bare-text",
+            ],
         )
         self.release("unselected", ["nt-rev"])
 
@@ -93,6 +104,7 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
             {
                 ("new", "ot"): ["Job", "Mal", "Ps", "Psa"],
                 ("new", "nt"): ["Heb", "Rev"],
+                ("new", "bare"): [],
                 ("old", "ot"): ["Psa"],
                 ("old", "nt"): ["Heb"],
             },

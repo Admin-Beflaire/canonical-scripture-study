@@ -7,7 +7,9 @@
 --     reader mapping is listed;
 --   - the reader-scheme book IDs its selected reader-reference records name (the book_id of
 --     each checked identity range, and the book part of each explicit link's reader_ref).
--- A source without a 'books' row in a release is read as before.
+-- Every source with selected text ('source_context' coverage) gets a row, an empty list when
+-- neither place names a book, so in a release with lists the lists name every source a
+-- passage can be read from. A source without a 'books' row is read as before.
 -- The index lets a read find one capability's rows of a release (the 'books' and
 -- 'passage_lookup' rows) without visiting every source's summary rows.
 CREATE INDEX release_index_summary_capability ON release_index_summary(release_id, capability);
@@ -15,11 +17,17 @@ CREATE INDEX release_index_summary_capability ON release_index_summary(release_i
 CREATE TRIGGER release_books_summary_on_selection AFTER UPDATE OF current_release_id, previous_release_id ON release_selection
 BEGIN
   INSERT OR IGNORE INTO release_index_summary(release_id, source_revision_id, capability, has_routing, outputs_json)
-  SELECT release_id, source_revision_id, 'books', 0, json_group_array(book)
+  SELECT release_id, source_revision_id, 'books', 0,
+    json_group_array(book) FILTER (WHERE book IS NOT NULL)
   FROM (
     SELECT release_id, source_revision_id, book FROM (
+      SELECT ro.release_id, c.source_revision_id, NULL AS book
+      FROM release_outputs ro
+      JOIN coverage c ON c.output_id = ro.output_id AND c.capability = 'source_context'
+      WHERE ro.release_id IN (NEW.current_release_id, NEW.previous_release_id)
+      UNION
       SELECT ro.release_id, c.source_revision_id,
-        CASE WHEN instr(u.value, '.') > 0 THEN substr(u.value, 1, instr(u.value, '.') - 1) ELSE u.value END AS book
+        CASE WHEN instr(u.value, '.') > 0 THEN substr(u.value, 1, instr(u.value, '.') - 1) ELSE u.value END
       FROM release_outputs ro
       JOIN coverage c ON c.output_id = ro.output_id AND c.capability = 'source_context'
       CROSS JOIN json_each(c.native_extent_json, '$.unit_ids') u
@@ -37,7 +45,7 @@ BEGIN
       JOIN reader_reference_links l ON l.output_id = ro.output_id
       WHERE ro.release_id IN (NEW.current_release_id, NEW.previous_release_id)
     )
-    WHERE typeof(book) = 'text' AND length(book) > 0
+    WHERE book IS NULL OR (typeof(book) = 'text' AND length(book) > 0)
     ORDER BY release_id, source_revision_id, book
   )
   GROUP BY release_id, source_revision_id;

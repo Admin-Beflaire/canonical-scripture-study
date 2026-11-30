@@ -4,6 +4,7 @@ import {
   readerBook,
   readerVerses,
 } from '../../packages/shared/src/reader-catalogue.ts';
+import {readerOrder} from '../../packages/shared/src/reader-order.ts';
 import {bookCode} from '../../services/study/src/scope/books.ts';
 import {parseReference} from '../../services/study/src/scope/references.ts';
 
@@ -48,5 +49,13 @@ test('Isaiah and First Samuel remain distinct in reader and native lookups', () 
       {chapter: 53, verse: 1},
     )[0],
     'Isa.53.1',
+  );
+});
+
+test('reader order counts the whole catalogue as Data Preparation numbers the lookup', () => {
+  // The same values as reader_orders() in prepare/reader_references.py.
+  assert.deepEqual(
+    ['Gen.1.1', 'Ps.3.1', 'Matt.17.21', 'Mal.4.1', 'Mal.4.7'].map(readerOrder),
+    [0, 13958, 30407, 23139, undefined],
   );
 });

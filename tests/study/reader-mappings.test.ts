@@ -6,6 +6,8 @@ import {study} from '../../services/study/src/coordinator.ts';
 import {createHash} from 'node:crypto';
 import {QUERIES} from '../../services/study/src/read/queries.ts';
 import {passageBatch} from '../../services/study/src/operators/passage.ts';
+import {readerOrder} from '../../packages/shared/src/reader-order.ts';
+import type {BudgetUsage} from '../../services/study/src/read/budget.ts';
 
 async function mappedPassage(
   env: ReturnType<typeof buildPassageFixture>['env'],
@@ -1155,7 +1157,11 @@ test('a warm mapped passage remains available with only the current-release D1 c
   const first = await study(env, request, usage => {
     cold = usage.d1Calls;
   });
-  assert.equal(cold, 4, 'current, mapping, spans and notes');
+  assert.equal(
+    cold,
+    4,
+    'current (with the lookup outputs), mapping, spans and notes',
+  );
   env.MAX_D1_CALLS = 1;
   let warm = 0;
   const again = await study(env, request, usage => {
@@ -1221,6 +1227,20 @@ test('full-corpus baseline fixture uses indexed source, mapping and verse seeks'
   );
   assert.match(plan, /SEARCH n USING INDEX native_spans_verse_unit/);
   assert.match(plan, /SEARCH used USING INDEX reader_reference_links_span/);
+  const keys = {keys: [['any-output', 1]] as [string, number][]};
+  const lookupPlan = db.sqlite
+    .prepare(`EXPLAIN QUERY PLAN ${QUERIES.lookup_rows.sql}`)
+    .all(
+      ...(['rel-scale', ...QUERIES.lookup_rows.params(keys), 51] as (
+        string | number
+      )[]),
+    )
+    .map(row => String(row.detail))
+    .join('\n');
+  assert.match(
+    lookupPlan,
+    /SEARCH l USING PRIMARY KEY \(output_id=\? AND reader_order=\?\)/,
+  );
   assert.doesNotMatch(
     plan,
     /SEARCH ro USING COVERING INDEX sqlite_autoindex_release_outputs_1 \(release_id=\?\)\n/,
@@ -1310,7 +1330,8 @@ test('multi-source mapped chapters continue without losing or repeating a mappin
     assert.ok(found.includes(`Gen.1.${verse}:${GRK}`));
 });
 
-test('Malachi reader chapter 4 resolves to native chapter 3 in a synthetic release', async () => {
+/** A release where reader Malachi 4:1-6 maps to native 3:19-24 by explicit links. */
+function malachiRelease() {
   const {env, db} = mappedFixture();
   const prepared = db.sqlite.prepare(
     `INSERT INTO prepared_outputs VALUES (?, ?, ?, 'fixture/1','{}','{}','{}')`,
@@ -1353,10 +1374,110 @@ test('Malachi reader chapter 4 resolves to native chapter 3 in a synthetic relea
   db.sqlite.exec(
     `UPDATE release_selection SET current_release_id='rel-mal' WHERE singleton_id=1`,
   );
+  return {env, db};
+}
+
+test('Malachi reader chapter 4 resolves to native chapter 3 in a synthetic release', async () => {
+  const {env} = malachiRelease();
   const result = await mappedPassage(env, 'Mal 4:1-6');
   assert.deepEqual(
     result.evidence.map(e => [e.reader_reference, e.span.segments[0].unit_id]),
     Array.from({length: 6}, (_, i) => [`Mal.4.${i + 1}`, `Mal.3.${i + 19}`]),
+  );
+});
+
+/** Select a release that adds a passage lookup for Malachi 4: every verse but 4:3, and a
+ *  second target row for 4:6. */
+function selectMalachiLookup(db: ReturnType<typeof malachiRelease>['db']) {
+  const orders = [1, 6].map(verse => readerOrder(`Mal.4.${verse}`)!);
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('mal-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
+    )
+    .run(
+      JSON.stringify([HEB]),
+      JSON.stringify({source_revision_id: HEB, reader_order_range: orders}),
+    );
+  const row = db.sqlite.prepare(
+    `INSERT INTO passage_lookup VALUES ('mal-lookup', ?, 'nrsva/1', ?, 'numbered_text', ?, ?, ?, ?, ?, 'exact',
+      NULL, ?, NULL, NULL, ?, NULL, 'empty', NULL, '[]')`,
+  );
+  for (const [verse, ordinal] of [
+    [1, 0],
+    [2, 0],
+    [4, 0],
+    [5, 0],
+    [6, 0],
+    [6, 1],
+  ]) {
+    const span = `mal-span-${verse}`;
+    const content = db.sqlite
+      .prepare('SELECT content_id FROM native_spans WHERE id = ?')
+      .get(span)!.content_id;
+    const basis = {
+      mapping_id: `mal-link-${verse}`,
+      mapping_kind: 'link',
+      evidence: {via: 'lookup'},
+    };
+    row.run(
+      HEB,
+      orders[0] + verse - 1,
+      ordinal,
+      `Mal.4.${verse}`,
+      `Mal.3.${verse + 18}`,
+      span,
+      span,
+      JSON.stringify(basis),
+      content,
+    );
+  }
+  db.sqlite
+    .prepare(
+      `INSERT INTO releases VALUES ('rel-mal-lookup','m','r',?,'c','q','s')`,
+    )
+    .run(
+      JSON.stringify({evidence_records: '1', reader_scheme_version: 'nrsva/1'}),
+    );
+  db.sqlite.exec(
+    `INSERT INTO release_outputs SELECT 'rel-mal-lookup', output_id FROM release_outputs WHERE release_id='rel-mal'`,
+  );
+  db.sqlite.exec(
+    `INSERT INTO release_outputs VALUES ('rel-mal-lookup', 'mal-lookup')`,
+  );
+  db.sqlite.exec(
+    `UPDATE release_selection SET current_release_id='rel-mal-lookup' WHERE singleton_id=1`,
+  );
+}
+
+test('a selected passage lookup answers Malachi 4 by key in the same shape, falling back per verse', async () => {
+  const {env, db} = malachiRelease();
+  const result = await mappedPassage(env, 'Mal 4:1-6');
+  // A selected passage lookup answers the same verses by key, in the same shape. Malachi 4:3
+  // has no row and keeps the checked-mapping path; a second target row of 4:6 appears once.
+  selectMalachiLookup(db);
+  const looked = (await study(env, {
+    mode: 'passage',
+    depth: 'focused',
+    references: ['Mal 4:1-6'],
+    sources: [HEB],
+  })) as {evidence: Record<string, unknown>[]};
+  assert.deepEqual(
+    looked.evidence.map(e => [e.reader_reference, e.mapping_basis]),
+    Array.from({length: 6}, (_, i) => [
+      `Mal.4.${i + 1}`,
+      i === 2 ? {} : {via: 'lookup'},
+    ]),
+  );
+  // Everything else equals the checked-mapping answer above.
+  const stripped = (evidence: Record<string, unknown>[]) =>
+    evidence.map(item => {
+      const copy = {...item};
+      delete copy.mapping_basis;
+      return copy;
+    });
+  assert.deepEqual(
+    stripped(looked.evidence),
+    stripped(result.evidence as unknown as Record<string, unknown>[]),
   );
 });
 
@@ -1413,4 +1534,194 @@ test('an extracted mapping slice retains the selected native verse notes with th
     result.evidence[0].annotations[0].native_span_id,
     'evidence:heb1#Gen.1.2',
   );
+});
+
+/** Select a new release over the current one plus `outputs`, less `drop`, with the reader catalogue. */
+function selectWith(
+  db: ReturnType<typeof buildPassageFixture>['db'],
+  id: string,
+  outputs: string[],
+  drop: string[] = [],
+) {
+  const current = String(
+    db.sqlite
+      .prepare('SELECT current_release_id AS id FROM release_selection')
+      .get()!.id,
+  );
+  db.sqlite
+    .prepare(`INSERT INTO releases VALUES (?,'m','r',?,'c','q','s')`)
+    .run(
+      id,
+      JSON.stringify({evidence_records: '1', reader_scheme_version: 'nrsva/1'}),
+    );
+  db.sqlite
+    .prepare(
+      `INSERT INTO release_outputs SELECT ?, output_id FROM release_outputs
+        WHERE release_id = ? AND output_id NOT IN (SELECT value FROM json_each(?))`,
+    )
+    .run(id, current, JSON.stringify(drop));
+  for (const output of outputs)
+    db.sqlite
+      .prepare('INSERT INTO release_outputs VALUES (?, ?)')
+      .run(id, output);
+  db.sqlite
+    .prepare(
+      'UPDATE release_selection SET current_release_id = ? WHERE singleton_id = 1',
+    )
+    .run(id);
+}
+
+/** Reader Gen 1:2 maps to part of native Gen 1:2, which carries a textual note. */
+function partVerseRelease() {
+  const {env, db} = buildPassageFixture(false);
+  const verse = db.sqlite
+    .prepare(
+      `SELECT id, coordinate_version, content_id, body_ranges_json FROM native_spans WHERE id = 'evidence:heb1#Gen.1.2'`,
+    )
+    .get()!;
+  const text = 'syn';
+  const digest = createHash('sha256').update(text).digest('hex');
+  db.sqlite
+    .prepare('INSERT INTO text_payloads VALUES (?, ?)')
+    .run(digest, text);
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('part-map','reader_reference',?,'fixture/1','{}','{}','{}')`,
+    )
+    .run(JSON.stringify([HEB]));
+  db.sqlite
+    .prepare(
+      `INSERT INTO native_spans VALUES ('part-map#Gen.1.2', 'part-map', ?, NULL, 'numbered_text', 'Gen.1.2', 0, ?, ?, '{}', ?, '[]', 'extracted')`,
+    )
+    .run(
+      HEB,
+      verse.coordinate_version,
+      JSON.stringify([{unit_id: 'Gen.1.2', start: 0, end: 3}]),
+      digest,
+    );
+  db.sqlite
+    .prepare(
+      `INSERT INTO reader_reference_links VALUES ('part-link','part-map',?,'nrsva/1','Gen.1.2','part-map#Gen.1.2','numbered_text',0,'exact','{}',NULL)`,
+    )
+    .run(HEB);
+  selectWith(db, 'rel-part', ['part-map']);
+  return {env, db, verse};
+}
+
+/** Add a lookup output for reader Gen 1:2 with the part row, in a new selected release. */
+function selectPartLookup(
+  db: ReturnType<typeof buildPassageFixture>['db'],
+  verse: Record<string, unknown>,
+) {
+  const order = readerOrder('Gen.1.2')!;
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('part-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
+    )
+    .run(
+      JSON.stringify([HEB]),
+      JSON.stringify({
+        source_revision_id: HEB,
+        reader_order_range: [order, order],
+      }),
+    );
+  const ranges = String(verse.body_ranges_json);
+  db.sqlite
+    .prepare(
+      `INSERT INTO passage_lookup VALUES ('part-lookup', ?, 'nrsva/1', ?, 'numbered_text', 0, 'Gen.1.2', 'Gen.1.2',
+        'evidence:heb1#Gen.1.2', 'part-map#Gen.1.2', 'exact', NULL, ?, 0, 3, ?, ?, 'present', 'evidence:heb1', '[]')`,
+    )
+    .run(
+      HEB,
+      order,
+      JSON.stringify({
+        mapping_id: 'part-link',
+        mapping_kind: 'link',
+        evidence: {},
+      }),
+      (verse.content_id as string | null) ?? null,
+      ranges === '[]' ? null : ranges,
+    );
+  selectWith(db, 'rel-part-lookup', ['part-lookup']);
+}
+
+type Answer = {evidence: Record<string, unknown>[]};
+const askGenesis = (
+  env: ReturnType<typeof partVerseRelease>['env'],
+  onUsage?: (usage: BudgetUsage) => void,
+  depth = 'focused',
+) =>
+  study(
+    env,
+    {
+      mode: 'passage',
+      depth,
+      references: ['Gen 1:1', 'Gen 1:2'],
+      sources: [HEB],
+    },
+    onUsage,
+  ) as Promise<Answer>;
+
+test('a part verse with notes gives the same evidence through the lookup, beside a checked-mapping verse, within the D1 allowance', async () => {
+  // Standard and comprehensive also look for a literary unit first; this fixture has none.
+  for (const [depth, expected] of [
+    ['focused', 5],
+    ['standard', 6],
+    ['comprehensive', 6],
+  ] as const) {
+    const {env, db, verse} = partVerseRelease();
+    env.MAX_D1_CALLS = 6;
+    const checked = await askGenesis(env, undefined, depth);
+    selectPartLookup(db, verse);
+    let calls = 0;
+    const looked = await askGenesis(
+      env,
+      usage => {
+        calls = usage.d1Calls;
+      },
+      depth,
+    );
+    assert.deepEqual(looked.evidence, checked.evidence, depth);
+    assert.equal(calls, expected, depth);
+    const part = looked.evidence.find(
+      item => (item.span as {span_id: string}).span_id === 'part-map#Gen.1.2',
+    );
+    assert.deepEqual(
+      (part?.annotations as {native_span_id?: string}[]).map(
+        note => note.native_span_id,
+      ),
+      ['evidence:heb1#Gen.1.2'],
+      depth,
+    );
+  }
+});
+
+test('a lookup output the release drops stops answering, and an unchanged one comes from cache', async () => {
+  const {env, db, verse} = partVerseRelease();
+  const checked = await askGenesis(env);
+  selectPartLookup(db, verse);
+  // A second lookup output records Gen 1:1 as a gap, so its answer differs while selected.
+  db.sqlite
+    .prepare(
+      `INSERT INTO prepared_outputs VALUES ('gap-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
+    )
+    .run(
+      JSON.stringify([HEB]),
+      JSON.stringify({source_revision_id: HEB, reader_order_range: [0, 0]}),
+    );
+  db.sqlite
+    .prepare(
+      `INSERT INTO passage_lookup VALUES ('gap-lookup', ?, 'nrsva/1', 0, 'numbered_text', 0, 'Gen.1.1', NULL,
+        NULL, NULL, 'missing', 'fixture gap', ?, NULL, NULL, NULL, NULL, NULL, NULL, '[]')`,
+    )
+    .run(HEB, JSON.stringify({mapping_id: 'gap', evidence: {}}));
+  selectWith(db, 'rel-gap', ['gap-lookup']);
+  assert.notDeepEqual((await askGenesis(env)).evidence, checked.evidence);
+  selectWith(db, 'rel-dropped', [], ['gap-lookup']);
+  let hits = -1;
+  const dropped = await askGenesis(env, usage => {
+    hits = usage.d1CacheHits;
+  });
+  assert.deepEqual(dropped.evidence, checked.evidence);
+  assert.equal(hits, 1, "the unchanged output's lookup rows");
 });

@@ -1696,6 +1696,26 @@ test('a part verse with notes gives the same evidence through the lookup, beside
   }
 });
 
+test('named sources the lookup answers for every verse need no checked-mapping read', async () => {
+  const {env, db, verse} = partVerseRelease();
+  selectPartLookup(db, verse);
+  let calls = 0;
+  const answer = (await study(
+    env,
+    {
+      mode: 'passage',
+      depth: 'focused',
+      references: ['Gen 1:2'],
+      sources: [HEB],
+    },
+    usage => {
+      calls = usage.d1Calls;
+    },
+  )) as Answer;
+  assert.equal(answer.evidence.length, 1);
+  assert.equal(calls, 3, 'current, lookup rows with notes, spans');
+});
+
 test('a lookup output the release drops stops answering, and an unchanged one comes from cache', async () => {
   const {env, db, verse} = partVerseRelease();
   const checked = await askGenesis(env);

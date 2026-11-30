@@ -389,13 +389,13 @@ const READER_MAPPINGS = `WITH requested AS (
     json_extract(j.value, '$.verse') AS verse, json_extract(j.value, '$.native_units') AS native_units,
     json_extract(j.value, '$.skip') AS skip
   FROM json_each(?2) j WHERE CAST(j.key AS INTEGER) >= ?5
-), scope_sources AS (
+), scope_sources AS MATERIALIZED (
   SELECT s.id AS source_revision_id FROM source_nodes s
   WHERE s.kind = 'source_revision' AND (?4 IS NULL OR s.id IN (SELECT value FROM json_each(?4)))
     AND EXISTS (SELECT 1 FROM coverage c INDEXED BY coverage_source
       CROSS JOIN release_outputs ro ON ro.output_id = c.output_id AND ro.release_id = ?1
       WHERE c.source_revision_id = s.id AND c.capability = 'source_context')
-), pairs AS (
+), pairs AS MATERIALIZED (
   SELECT q.*, s.source_revision_id FROM requested q CROSS JOIN scope_sources s
   WHERE s.source_revision_id NOT IN (SELECT value FROM json_each(COALESCE(q.skip, '[]')))
 ), mappings AS (

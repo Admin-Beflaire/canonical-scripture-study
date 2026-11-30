@@ -937,26 +937,27 @@ export class PagedIndexSearch implements SearchAdapter {
         length: entry.byte_length,
         sha256: entry.sha256,
       };
-      let text: string;
+      let stop: 'budget' | 'withheld' | null;
       try {
-        text = await readPostingsPage(session, manifest, ref);
+        const text = await readPostingsPage(session, manifest, ref);
+        stop = await this.scanPostings(
+          session,
+          group,
+          manifest,
+          key,
+          text,
+          ref,
+          dir,
+          e,
+          resume,
+          state,
+          result,
+        );
       } catch (error) {
-        if (!(error instanceof ReadError)) throw error;
+        if (!(error instanceof ReadError) || error.state === 'invalid_request')
+          throw error;
         return withholdIndex(result, group, error.state, error.message);
       }
-      const stop = await this.scanPostings(
-        session,
-        group,
-        manifest,
-        key,
-        text,
-        ref,
-        dir,
-        e,
-        resume,
-        state,
-        result,
-      );
       if (stop === 'budget') return stopAt(state, dir, e);
       if (stop === 'withheld') return stop;
     }
@@ -990,26 +991,21 @@ export class PagedIndexSearch implements SearchAdapter {
         return withholdIndex(result, group, 'corrupt', 'Unreadable posting');
       }
       if (posting.search_key !== key) continue;
-      let hit = checkPosting(posting, group.source, manifest);
+      const hit = checkPosting(posting, group.source, manifest);
       if (!hit)
         return withholdIndex(result, group, 'corrupt', 'Inconsistent posting');
       const position: [number, string] = [hit.native_order, hit.occurrence_id];
       if (skipResumedPosting(position, anchorPage, state, marker)) continue;
-      if (state.last && notAfter(position, state.last))
-        return withholdIndex(result, group, 'corrupt', 'Postings out of order');
-      if (hit.coordinate_version === EDITION_COORDINATES) {
-        try {
-          hit = await resolveEditionHit(session, hit, editions);
-          if (!hit) return 'budget';
-        } catch (error) {
-          if (!(error instanceof ReadError)) throw error;
-          return withholdIndex(result, group, error.state, error.message);
-        }
-      }
-      const bytes = hitBytes(hit);
+      requireForwardOrder(state.last, position);
+      const delivered =
+        hit.coordinate_version === EDITION_COORDINATES
+          ? await resolveEditionHit(session, hit, editions)
+          : hit;
+      if (!delivered) return 'budget';
+      const bytes = hitBytes(delivered);
       if (!session.budget.canReturn(bytes)) return 'budget';
       session.budget.spendResult(bytes);
-      result.hits.push(hit);
+      result.hits.push(delivered);
       state.last = position;
       state.lastPage = ref;
       result.resume_after.push({
@@ -1206,6 +1202,14 @@ function checkPosting(
 const notAfter = (order: [number, string], than: [number, string]) =>
   order[0] < than[0] ||
   (order[0] === than[0] && compareUtf8(order[1], than[1]) <= 0);
+
+function requireForwardOrder(
+  previous: [number, string] | null,
+  current: [number, string],
+): void {
+  if (previous && notAfter(current, previous))
+    throw new ReadError('corrupt', 'Postings out of order');
+}
 
 /** The size a hit adds to the batch, as the batch layer wraps it. One owner charges it. */
 export function hitBytes(hit: SearchHit): number {

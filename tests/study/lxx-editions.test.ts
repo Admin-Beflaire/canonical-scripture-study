@@ -76,21 +76,14 @@ function selectedFixture() {
   };
 }
 
-test('Study keeps printed editions, native word order and kaige evidence through preparation', async t => {
-  const {env, source, close} = selectedFixture();
-  t.after(close);
-  const batch = (await study(env, {
-    mode: 'comparison',
-    depth: 'focused',
-    sources: [source],
-    references: ['2 Sam 11:1-4'],
-  })) as Batch;
+function checkComparison(batch: Batch) {
   const passages = batch.evidence.filter(item => item.kind === 'source_text');
   const first = passages.find(item => item.reader_reference === '2Sam.11.1');
   const second = passages.find(item => item.reader_reference === '2Sam.11.2');
   const shifted = passages.find(item => item.reader_reference === '2Sam.11.4');
-  assert.deepEqual(first?.span.text, ['Λόγος']);
-  const shared = first?.annotations?.find(
+  assert.ok(first && second && shifted);
+  assert.deepEqual(first.span.text, ['Λόγος']);
+  const shared = first.annotations?.find(
     note => note.kind === 'textual_variants',
   );
   assert.ok(shared);
@@ -98,16 +91,16 @@ test('Study keeps printed editions, native word order and kaige evidence through
     (shared.details.editions as {edition: string}[]).map(item => item.edition),
     ['Rahlfs', 'Swete'],
   );
-  assert.deepEqual(second?.span.text, ['φωνή']);
-  assert.deepEqual(shifted?.span.text, ['γραφή']);
-  assert.equal(shifted?.span.segments[0].unit_id, '2Sam.11.3');
+  assert.deepEqual(second.span.text, ['φωνή']);
+  assert.deepEqual(shifted.span.text, ['γραφή']);
+  assert.equal(shifted.span.segments[0].unit_id, '2Sam.11.3');
   assert.ok(!passages.some(item => item.reader_reference === '2Sam.11.3'));
   assert.ok(
     batch.limitations.some(note =>
       note.detail.includes('synthetic checked gap'),
     ),
   );
-  const variants = second?.annotations?.find(
+  const variants = second.annotations?.find(
     note => note.kind === 'textual_variants',
   );
   assert.ok(variants);
@@ -139,6 +132,30 @@ test('Study keeps printed editions, native word order and kaige evidence through
     {status: 'operative', basis: 'synthetic operative range'},
   ]);
 
+  const onlyGreek = shifted.annotations?.find(
+    note => note.kind === 'textual_variants',
+  );
+  assert.ok(onlyGreek);
+  assert.deepEqual(
+    (onlyGreek.details.editions as typeof editions).map(item => [
+      item.edition,
+      item.words[0].kaige,
+    ]),
+    [['Rahlfs', [{status: 'operative', basis: 'synthetic operative range'}]]],
+  );
+}
+
+test('Study keeps printed editions, native word order and kaige evidence through preparation', async t => {
+  const {env, source, close} = selectedFixture();
+  t.after(close);
+  const batch = (await study(env, {
+    mode: 'comparison',
+    depth: 'focused',
+    sources: [source],
+    references: ['2 Sam 11:1-4'],
+  })) as Batch;
+  checkComparison(batch);
+
   const lookup = (await study(env, {
     mode: 'word_study',
     sources: [source],
@@ -153,15 +170,4 @@ test('Study keeps printed editions, native word order and kaige evidence through
     {state: 'checked', first: '2Kgdms.11.8', last: '2Kgdms.11.8'},
   ]);
   assert.equal(hit?.edition?.evidence, 'synthetic:l:2Kgdms:2');
-  const onlyGreek = shifted?.annotations?.find(
-    note => note.kind === 'textual_variants',
-  );
-  assert.ok(onlyGreek);
-  assert.deepEqual(
-    (onlyGreek.details.editions as typeof editions).map(item => [
-      item.edition,
-      item.words[0].kaige,
-    ]),
-    [['Rahlfs', [{status: 'operative', basis: 'synthetic operative range'}]]],
-  );
 });

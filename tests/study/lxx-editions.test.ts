@@ -29,6 +29,12 @@ function selectedFixture() {
   ) as ProducedEditionFixture;
   const db = localD1();
   const bucket = new MemoryBucket();
+  let editionQueries = 0;
+  const prepare = db.prepare;
+  db.prepare = sql => {
+    if (sql.includes('AS edition_details_json')) editionQueries++;
+    return prepare(sql);
+  };
   for (const [sql, values] of produced.statements)
     db.sqlite.prepare(sql).run(...values);
   for (const [key, value] of Object.entries(produced.blobs))
@@ -73,6 +79,7 @@ function selectedFixture() {
     },
     source: produced.revision,
     close: () => db.sqlite.close(),
+    editionQueries: () => editionQueries,
   };
 }
 
@@ -91,7 +98,7 @@ function checkComparison(batch: Batch) {
     (shared.details.editions as {edition: string}[]).map(item => item.edition),
     ['Rahlfs', 'Swete'],
   );
-  assert.deepEqual(second.span.text, ['φωνή']);
+  assert.deepEqual(second.span.text, ['φωνή λόγος']);
   assert.deepEqual(shifted.span.text, ['γραφή']);
   assert.equal(shifted.span.segments[0].unit_id, '2Sam.11.3');
   assert.ok(!passages.some(item => item.reader_reference === '2Sam.11.3'));
@@ -106,43 +113,56 @@ function checkComparison(batch: Batch) {
   assert.ok(variants);
   const editions = variants.details.editions as {
     edition: string;
-    words: {
-      form: string;
+    wording?: string;
+    words?: {
+      start: number;
+      end: number;
       native_order: number;
       manuscripts?: unknown[];
-      kaige?: unknown[];
     }[];
+    kaige?: unknown[];
+    kaige_ranges?: unknown[];
   }[];
   assert.deepEqual(
     editions.map(e => e.edition),
     ['Rahlfs', 'Lagarde'],
   );
+  const [rahlfs, lagarde] = editions;
+  assert.equal(lagarde.wording, 'ἀρχή ῥῆμα');
+  const words = lagarde.words!;
   assert.deepEqual(
-    editions[1].words.map(word => [word.form, word.native_order]),
+    words.map(word => [
+      Array.from(lagarde.wording!).slice(word.start, word.end).join(''),
+      word.native_order,
+    ]),
     [
       ['ἀρχή', 1],
       ['ῥῆμα', 2],
     ],
   );
-  assert.equal(editions[1].words[0].manuscripts, undefined);
-  assert.deepEqual(editions[1].words[1].manuscripts, [
+  assert.equal(words[0].manuscripts, undefined);
+  assert.deepEqual(words[1].manuscripts, [
     {id: 'synthetic-ms', evidence: 'synthetic scan check'},
   ]);
-  assert.deepEqual(editions[0].words[0].kaige, [
-    {status: 'operative', basis: 'synthetic operative range'},
+  assert.equal(rahlfs.words, undefined);
+  assert.deepEqual(rahlfs.kaige_ranges, [
+    {
+      start: 0,
+      end: 4,
+      labels: [{status: 'operative', basis: 'synthetic operative range'}],
+    },
   ]);
 
   const onlyGreek = shifted.annotations?.find(
     note => note.kind === 'textual_variants',
   );
   assert.ok(onlyGreek);
-  assert.deepEqual(
-    (onlyGreek.details.editions as typeof editions).map(item => [
-      item.edition,
-      item.words[0].kaige,
-    ]),
-    [['Rahlfs', [{status: 'operative', basis: 'synthetic operative range'}]]],
-  );
+  const sole = onlyGreek.details.editions as typeof editions;
+  assert.equal(sole.length, 1);
+  assert.equal(sole[0].edition, 'Rahlfs');
+  assert.deepEqual(sole[0].kaige, [
+    {status: 'operative', basis: 'synthetic operative range'},
+  ]);
 }
 
 test('Study keeps printed editions, native word order and kaige evidence through preparation', async t => {
@@ -170,4 +190,28 @@ test('Study keeps printed editions, native word order and kaige evidence through
     {state: 'checked', first: '2Kgdms.11.8', last: '2Kgdms.11.8'},
   ]);
   assert.equal(hit?.edition?.evidence, 'synthetic:l:2Kgdms:2');
+});
+
+test('Study resolves an edition postings page with one D1 query and reconstructs ordinary word citations', async t => {
+  const {env, source, close, editionQueries} = selectedFixture();
+  t.after(close);
+  const batch = (await study(env, {
+    mode: 'word_study',
+    sources: [source],
+    search_leads: [{lookup: 'word', key: 'λόγος'}],
+  })) as Batch;
+  const hits = batch.evidence
+    .filter(item => item.kind === 'search_hit')
+    .map(item => item.hit);
+  assert.equal(editionQueries(), 1);
+  const rahlfs = hits.filter(hit => hit.edition?.edition === 'Rahlfs');
+  assert.deepEqual(
+    rahlfs.map(hit => hit.edition?.evidence),
+    ['tf/1935/word.tf#node-100', 'tf/1935/word.tf#node-102'],
+  );
+  assert.deepEqual(
+    rahlfs.map(hit => hit.edition?.kaige),
+    [[{status: 'boundary', basis: 'synthetic debated range'}], undefined],
+  );
+  assert.equal(hits.length, 3);
 });

@@ -110,7 +110,7 @@ export const COMPARISON = `Comparison:
 
 Weighing witnesses
 - Cite the evidence for each judgment, and keep a judgment about a range apart from a judgment about a single reading.
-- For an edition-tagged Septuagint source, give the edition, recension where supplied, native reference, order and checked coverage for each reading. Treat unaudited or missing coverage as unavailable. Preserve the distinction between an attributed manuscript and the edition that reports its reading.
+- For an edition-tagged Septuagint source, give the edition, recension where supplied, native reference, order and checked coverage for each reading. Treat unaudited or missing coverage as unavailable. Preserve the distinction between an attributed manuscript and the edition that reports its reading. The base wording is the returned verse text. An alternate edition supplies its own wording or marks agreement. Word-specific evidence uses zero-based Unicode-scalar offsets in that edition’s wording, with the end excluded.
 - An editorial comparison is no manuscript witness: it stays outside the manuscript stream, the attestation counts, the witness grades and the witness coverage.
 ${WITNESS_POINTS}`;
 

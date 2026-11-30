@@ -14,27 +14,12 @@ CAPABILITIES = frozenset(
 )
 
 
-def _linguistic_words(book: Book, units: list[str]) -> dict:
-    words = {}
-    for unit in units:
-        for edition in book.notes[unit][0].details["editions"]:
-            for word in edition["words"]:
-                if word.get("tag_origin") and (
-                    word.get("lemma") or word.get("strongs")
-                ):
-                    words[(unit, word["start"], word["end"])] = word
-    return words
-
-
-def _observations(
-    book: Book, units: list[str], parts, analysis: str
-) -> list[WordObservation]:
-    tagged = _linguistic_words(book, units)
+def _observations(book: Book, parts, analysis: str) -> list[WordObservation]:
     observations = []
     for part in parts:
         for posting in part.postings:
             [segment] = posting["native_reference"]["segments"]
-            word = tagged.get((segment["unit_id"], segment["start"], segment["end"]))
+            word = book.tags.get((segment["unit_id"], segment["start"], segment["end"]))
             if word is None:
                 continue
             occurrence = posting["occurrence_id"]
@@ -89,7 +74,7 @@ def _indexes(
         max_occurrences=200_000,
     )
     analysis = f"{revision}:tags"
-    observations = _observations(book, basis.extent["unit_ids"], parts, analysis)
+    observations = _observations(book, parts, analysis)
     word_parts = ()
     if observations:
         word_basis = OutputBasis(

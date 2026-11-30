@@ -32,11 +32,22 @@ def _book_rows():
     band = [{"status": "boundary", "basis": "synthetic debated range"}]
     active = [{"status": "operative", "basis": "synthetic operative range"}]
     a = [
-        reading(BASE, "Λόγος", first, 1, kaige=band),
+        reading(
+            BASE, "Λόγος", first, 1, kaige=band, evidence="tf/1935/word.tf#node-100"
+        ),
         reading(SWETE, "λόγος", first, 1),
     ]
-    b = [reading(BASE, "φωνή", second, 2, kaige=active)]
-    c = [reading(BASE, "γραφή", third, 3, kaige=active)]
+    b = [
+        reading(
+            BASE, "φωνή", second, 2, kaige=active, evidence="tf/1935/word.tf#node-101"
+        )
+    ]
+    common = [reading(BASE, "λόγος", second, 3, evidence="tf/1935/word.tf#node-102")]
+    c = [
+        reading(
+            BASE, "γραφή", third, 4, kaige=active, evidence="tf/1935/word.tf#node-103"
+        )
+    ]
     lagarde = [
         reading(
             LAGARDE,
@@ -47,12 +58,14 @@ def _book_rows():
         )
     ]
     reconstruction = [reading(LAGARDE, "ἀρχή", "2Kgdms.11.8", 1)]
+    a_id, b_id, common_id, c_id = (f"{BASE}:{node}" for node in range(100, 104))
     return [
-        ("a", "a", "λογοσ", a, "λόγος", "N.NSM", "G3056", "rahlfs"),
-        ("b", "b", "φωνη", b, "φωνή", "N.NSF", "G5456", "rahlfs"),
-        ("d", "b", "ρημα", lagarde, "", "", "", ""),
-        ("e", "b", "αρχη", reconstruction, "", "", "", ""),
-        ("c", "c", "γραφη", c, "γραφή", "N.NSF", "G1124", "rahlfs"),
+        (a_id, a_id, "λογοσ", a, "λόγος", "N.NSM", "G3056", "rahlfs"),
+        (b_id, b_id, "φωνη", b, "φωνή", "N.NSF", "G5456", "rahlfs"),
+        ("d", b_id, "ρημα", lagarde, "", "", "", ""),
+        ("e", b_id, "αρχη", reconstruction, "", "", "", ""),
+        (common_id, common_id, "λογοσ", common, "λόγος", "N.NSM", "G3056", "rahlfs"),
+        (c_id, c_id, "γραφη", c, "γραφή", "N.NSF", "G1124", "rahlfs"),
     ]
 
 
@@ -115,7 +128,11 @@ def _book_tsv():
                     "role": "numbered_text",
                     "status": "exact",
                     "spans": [
-                        {"native_ref": third, "first_word_id": "c", "last_word_id": "c"}
+                        {
+                            "native_ref": third,
+                            "first_word_id": f"{BASE}:103",
+                            "last_word_id": f"{BASE}:103",
+                        }
                     ],
                     "evidence": "synthetic shifted native verse",
                 },

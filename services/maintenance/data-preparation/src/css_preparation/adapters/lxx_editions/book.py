@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import groupby
 import json
 
 from ...prepare.evidence import AnnotationSpec, NativeText, SpanSpec
@@ -41,6 +42,7 @@ class Book:
     spans: dict[str, list[SpanSpec]]
     notes: dict[str, list[AnnotationSpec]]
     word_spans: dict[tuple[str, str], tuple[str, int, int]]
+    tags: dict[tuple[str, int, int], dict]
 
     def select(self, unit_ids: list[str]) -> NativeText:
         units = set(unit_ids)
@@ -192,30 +194,115 @@ def _word_entries(
     return words
 
 
+def _rahlfs_node(word: dict) -> int | None:
+    stream = word["stream_key"]
+    prefix = f"{stream}:"
+    if not stream.startswith("ra:") or not word["word_id"].startswith(prefix):
+        return None
+    node = word["word_id"][len(prefix) :]
+    if not node.isascii() or not node.isdecimal():
+        return None
+    if word["evidence"] != f"tf/1935/word.tf#node-{node}":
+        return None
+    return int(node)
+
+
+def _kaige_evidence(words: list[dict], offset: int) -> dict:
+    runs = []
+    for labels, group in groupby(words, lambda word: word.get("kaige", [])):
+        group = list(group)
+        runs.append(
+            {
+                "start": group[0]["start"] - offset,
+                "end": group[-1]["end"] - offset,
+                "labels": labels,
+            }
+        )
+    if len(runs) == 1:
+        return {"kaige": runs[0]["labels"]} if runs[0]["labels"] else {}
+    return {"kaige_ranges": [run for run in runs if run["labels"]]}
+
+
+def _word_evidence(
+    words: list[dict], first_node: int | None, shared_spelling: set[str]
+) -> list[dict]:
+    """Keep exceptional word evidence; regular Rahlfs citations follow the verse's first node."""
+    offset = words[0]["start"]
+    first_order = words[0]["native_order"]
+    entries = []
+    for i, word in enumerate(words):
+        special = {key: word[key] for key in ("manuscripts", "subverse") if key in word}
+        regular_node = first_node is not None and _rahlfs_node(word) == first_node + i
+        if not regular_node:
+            special.update(word_id=word["word_id"], evidence=word["evidence"])
+        if word["anchor_id"] != word["word_id"] or word["word_id"] in shared_spelling:
+            special.update(anchor_id=word["anchor_id"], word_id=word["word_id"])
+        if word["native_order"] != first_order + i:
+            special["native_order"] = word["native_order"]
+        if special:
+            entries.append(
+                {
+                    "start": word["start"] - offset,
+                    "end": word["end"] - offset,
+                    "native_order": word["native_order"],
+                    **special,
+                }
+            )
+    return entries
+
+
+def _edition_note(
+    edition: dict,
+    words: list[dict],
+    shared_spelling: set[str],
+) -> dict:
+    first_node = _rahlfs_node(words[0])
+    entries = _word_evidence(words, first_node, shared_spelling)
+    return {
+        **edition,
+        "first_word_order": words[0]["native_order"],
+        **({"first_word_node": first_node} if first_node is not None else {}),
+        **_kaige_evidence(words, words[0]["start"]),
+        **({"words": entries} if entries else {}),
+    }
+
+
 def _verse(
     unit: str,
     rows: list[Row],
     metadata: dict,
     base: str,
     offsets: dict,
+    tags: dict,
 ) -> tuple[str, list[SpanSpec], list[AnnotationSpec]]:
     readings = _streams(rows)
     main = readings.pop((base, unit), [])
     if not main:
         raise RecordError("Base edition verse has no wording")
+    spelling_variants = {
+        row.word_id for row in rows if len({word["form"] for word in row.readings}) > 1
+    }
     bodies, spans, editions = [], [], []
     offset = 0
     for (stream, ref), words in [((base, unit), main), *readings.items()]:
         text = " ".join(entry["form"] for _, _, entry in words)
-        edition = {
+        details = {
             **metadata["inputs"][stream],
             "stream_key": stream,
             "native_ref": ref,
             "coverage": metadata["coverage"][stream],
         }
         entries = _word_entries(unit, offset, words, offsets)
-        editions.append({**edition, "words": entries})
+        for word in entries:
+            if word.get("tag_origin") and (word.get("lemma") or word.get("strongs")):
+                tags[(unit, word["start"], word["end"])] = word
+        note = _edition_note(details, entries, spelling_variants)
         is_base = stream == base
+        if not is_base:
+            if text == bodies[0]:
+                note["agrees_with_base"] = True
+            else:
+                note["wording"] = text
         spans.append(
             SpanSpec(
                 unit if is_base else f"{unit}:{stream}:{ref}",
@@ -223,20 +310,11 @@ def _verse(
                 ref,
                 ((unit, offset, offset + len(text)),),
                 "extracted",
-                {
-                    "edition": edition,
-                    "word_evidence": {
-                        str(word["start"]): {
-                            key: word[key]
-                            for key in ("word_id", "evidence", "kaige", "manuscripts")
-                            if key in word
-                        }
-                        for word in entries
-                    },
-                },
+                {"edition_index": len(editions)},
                 None if is_base else unit,
             )
         )
+        editions.append(note)
         offset += len(text) + 1
         bodies.append(text)
     absences = [
@@ -244,6 +322,7 @@ def _verse(
         for row in rows
         for absence in row.absences
     ]
+    absent_streams = set(metadata["inputs"]) - {note["stream_key"] for note in editions}
     notes = [
         AnnotationSpec(
             f"{unit}:editions",
@@ -253,8 +332,20 @@ def _verse(
             {"format": FORMAT},
             {
                 "editions": editions,
-                "absences": absences,
-                "coverage": metadata["coverage"],
+                **({"absences": absences} if absences else {}),
+                **(
+                    {
+                        "unavailable_editions": {
+                            stream: {
+                                **metadata["inputs"][stream],
+                                "coverage": metadata["coverage"][stream],
+                            }
+                            for stream in sorted(absent_streams)
+                        }
+                    }
+                    if absent_streams
+                    else {}
+                ),
             },
         )
     ]
@@ -282,10 +373,10 @@ def read_book(data: bytes, book: str, base_stream: str) -> Book:
     ):
         raise RecordError("Edition book identity or coverage differs from its recipe")
     anchors = _base_units(rows, base_stream, book)
-    spans, notes, offsets, units = {}, {}, {}, []
+    spans, notes, offsets, tags, units = {}, {}, {}, {}, []
     for unit, words in _by_verse(rows, anchors).items():
         body, spans[unit], notes[unit] = _verse(
-            unit, words, metadata, base_stream, offsets
+            unit, words, metadata, base_stream, offsets, tags
         )
         units.append((unit, body))
     return Book(
@@ -295,4 +386,5 @@ def read_book(data: bytes, book: str, base_stream: str) -> Book:
         spans,
         notes,
         offsets,
+        tags,
     )

@@ -11,28 +11,13 @@ from css_preparation.adapters.usfm.reader import prepare_reader
 from css_preparation.adapters.usfm.text import read_book
 from css_preparation.prepare.evidence import (
     NativeText,
-    OutputBasis,
     canonical_digest,
     span_wording,
 )
 from css_preparation.prepare.records import RecordError, decoded, scoped_query
 from css_preparation.validate.saved import CandidateInventory
 from css_preparation.validate.semantic import check_saved_semantics
-from preparation_fixture import database, identity, save
-
-
-def _bases(records):
-    return tuple(
-        OutputBasis(
-            row["kind"],
-            tuple(row["input_revisions_json"]),
-            row["method_version"],
-            row["parameters_json"],
-            row["native_extent_json"],
-            tuple(row["validation_basis_json"]["dependencies"]),
-        )
-        for row in records.rows("prepared_output")
-    )
+from preparation_fixture import database, identity, output_bases, save
 
 
 class UsfmPreparationTest(unittest.TestCase):
@@ -132,7 +117,7 @@ class UsfmPreparationTest(unittest.TestCase):
                 },
                 "required_capabilities": capabilities,
             },
-            CandidateInventory(added=_bases(records)),
+            CandidateInventory(added=output_bases(records)),
             read_rows=lambda kind, ids: decoded(
                 db.execute(*scoped_query(kind, ids)).fetchall()
             ),

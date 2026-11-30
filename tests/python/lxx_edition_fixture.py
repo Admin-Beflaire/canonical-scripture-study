@@ -6,8 +6,12 @@ import json
 
 from css_preparation.adapters.lxx_editions.book import COLUMN_NAMES, COORDINATES, FORMAT
 from css_preparation.executor.basis import check_unit_records
+from css_preparation.prepare.records import decoded, scoped_query
 from css_preparation.runner.recipes import ADAPTERS
+from css_preparation.validate.saved import CandidateInventory
+from css_preparation.validate.semantic import check_saved_semantics
 from css_preparation.validation import SCHEMAS
+from preparation_fixture import database, output_bases
 
 BASE = "ra:2Sam"
 SWETE = "swete:2Kgdms"
@@ -226,6 +230,35 @@ def _recipe(digest):
     }
 
 
+def _check_combined_candidate(bound, storage, job, records):
+    """The saved text, indexes and reader references share one quality job."""
+    db = database()
+    try:
+        for sql, params in records.statements():
+            db.execute(sql, params)
+        blobs = {
+            row["registered_locator"]: records.blobs[row["id"]]
+            for row in records.rows("artifact")
+        }
+
+        def read_rows(kind, ids):
+            sql, params = scoped_query(kind, ids)
+            return decoded(db.execute(sql, params))
+
+        checked = check_saved_semantics(
+            job,
+            CandidateInventory(added=output_bases(records)),
+            read_rows=read_rows,
+            read_blob=blobs.__getitem__,
+            read_source=lambda revision: bound.read_source(revision, storage),
+            rebuild=lambda quality: bound.read_expected(quality, storage),
+        )
+        assert set(checked.saved.output_ids) == set(records.output_ids())
+        assert set(job["required_capabilities"]) <= set(checked.capabilities)
+    finally:
+        db.close()
+
+
 def fixture():
     storage = FixtureStorage()
     recipe = _recipe(storage.digest)
@@ -237,11 +270,12 @@ def fixture():
     }
     records = bound.prepare(job, storage)
     check_unit_records(job, records)
-    quality = {**recipe["units"][1], "input_refs": recipe["task_inputs"]}
-    rebuilt = bound.read_expected(quality, storage)
-    assert records.rows("reader_reference_link") == rebuilt.rows(
-        "reader_reference_link"
-    )
+    quality = {
+        **recipe["units"][1],
+        "input_refs": recipe["task_inputs"],
+        "required_capabilities": recipe["capabilities"],
+    }
+    _check_combined_candidate(bound, storage, quality, records)
     return {
         "revision": REVISION,
         "statements": records.statements(),

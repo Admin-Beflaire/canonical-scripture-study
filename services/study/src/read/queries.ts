@@ -452,7 +452,7 @@ ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE
 /** The selected prepared passage lookup rows (P13) of the page's reader orders, found by the
  *  reader-order index and kept only when their output is in the release, each with the notes
  *  its row names (the whole verse's notes in its notes output, by notes_output_id and span_id).
- *  Cached per release like every other read (decision 0051). */
+ *  Cached per release like every other read (decision 0053). */
 const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
   l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.notes_state,
   CASE WHEN l.notes_state = 'present' THEN (

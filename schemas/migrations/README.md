@@ -101,6 +101,7 @@ index seek checked against release membership. It changes no table or row.
 release and source, the sorted list of the books the source holds in
 `release_index_summary` under capability `books`: the native book codes of its selected
 text outputs and the reader book IDs of its selected reader-reference ranges and links. The
-migration fills the lists of the releases selected now. It changes no table or existing
-row. Apply it with either deployment before the matching Study deployment; a Study build
+migration fills the lists of the releases selected now, and indexes the table by release
+and capability, so a read finds one capability's rows directly. It changes no table or
+existing row. Apply it with either deployment before the matching Study deployment; a Study build
 without P14 ignores the rows, and a release without them is read as before.

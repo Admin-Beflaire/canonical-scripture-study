@@ -8,6 +8,10 @@
 --   - the reader-scheme book IDs its selected reader-reference records name (the book_id of
 --     each checked identity range, and the book part of each explicit link's reader_ref).
 -- A source without a 'books' row in a release is read as before.
+-- The index lets a read find one capability's rows of a release (the 'books' and
+-- 'passage_lookup' rows) without visiting every source's summary rows.
+CREATE INDEX release_index_summary_capability ON release_index_summary(release_id, capability);
+
 CREATE TRIGGER release_books_summary_on_selection AFTER UPDATE OF current_release_id, previous_release_id ON release_selection
 BEGIN
   INSERT OR IGNORE INTO release_index_summary(release_id, source_revision_id, capability, has_routing, outputs_json)

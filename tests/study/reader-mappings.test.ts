@@ -1244,12 +1244,25 @@ test('full-corpus baseline fixture uses indexed source, mapping and verse seeks'
   );
   assert.match(plan, /SEARCH n USING INDEX native_spans_verse_unit/);
   assert.match(plan, /SEARCH used USING INDEX reader_reference_links_span/);
+  // A mixed request: one verse with its sources known seeks both index columns (P14), one
+  // without seeks the reader order alone; each row is checked against release membership.
   const lookupPlan = planOf(db, 'lookup_rows', {
-    orders: [{order: 1, sources: null}],
+    orders: [
+      {order: 1, sources: [HEB]},
+      {order: 2, sources: null},
+    ],
   });
   assert.match(
     lookupPlan,
-    /SEARCH l USING INDEX passage_lookup_order \(reader_order=\?\)\n(.*\n)*SEARCH ro USING COVERING INDEX sqlite_autoindex_release_outputs_1 \(release_id=\? AND output_id=\?\)/,
+    /SEARCH l USING INDEX passage_lookup_order \(reader_order=\? AND source_revision_id=\?\)/,
+  );
+  assert.match(
+    lookupPlan,
+    /SEARCH l USING INDEX passage_lookup_order \(reader_order=\?\)\n/,
+  );
+  assert.match(
+    lookupPlan,
+    /SEARCH ro USING COVERING INDEX sqlite_autoindex_release_outputs_1 \(release_id=\? AND output_id=\?\)/,
   );
   assert.doesNotMatch(
     plan,

@@ -311,21 +311,34 @@ function readerChecks(
 }
 
 /** A named source whose book list lacks a reference's book is not read for it (P14): one
- *  limitation per reference and source, given with the first batch. */
+ *  limitation per reference and source, given with the first batch. Without named sources, a
+ *  reference no selected source holds is reported once the same way. */
 function booksNotHeld(
   session: ReadSession,
   w: PassageWorkload,
   asked: AskedBook[],
 ): Limitation[] {
-  return asked.flatMap(({book, codes}, i) =>
-    leftOut(session.release.books, codes, w.sources).map(source =>
+  const {books} = session.release;
+  return asked.flatMap(({book, codes}, i) => {
+    const text = w.references[i];
+    if (!w.sources)
+      return books && readFrom(books, codes, null)?.length === 0
+        ? [
+            limitation(
+              'missing_evidence',
+              text,
+              `No selected source holds ${book} in the current release`,
+            ),
+          ]
+        : [];
+    return leftOut(books, codes, w.sources).map(source =>
       limitation(
         'missing_evidence',
-        w.references[i],
+        text,
         `${source} does not hold ${book}; it is not read for this reference`,
       ),
-    ),
-  );
+    );
+  });
 }
 
 /** The asked verses whose literary units are looked up, each skipping the sources left out for

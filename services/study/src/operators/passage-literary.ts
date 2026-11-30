@@ -260,6 +260,18 @@ async function unitRow(session: ReadSession, at: UnitAt): Promise<Row> {
   return row;
 }
 
+/** The opening fields of a literary batch: it consulted the unit's source. */
+const unitHeader = (
+  session: ReadSession,
+  ctx: LiteraryContext,
+  at: UnitAt,
+) => ({
+  release_id: session.release.id,
+  mode: ctx.w.mode,
+  depth: ctx.w.depth,
+  delivered_scope: deliveredScope(ctx.w, ctx.numberingNotes, [at.source]),
+});
+
 /** One piece of the unit's part from `within`: as much wording as fits the batch. */
 async function unitPiece(
   session: ReadSession,
@@ -314,10 +326,7 @@ async function pieceBatch(
   };
   const {batch, deferred} = assembleBatch(
     {
-      release_id: session.release.id,
-      mode: ctx.w.mode,
-      depth: ctx.w.depth,
-      delivered_scope: deliveredScope(ctx.w, ctx.numberingNotes, [at.source]),
+      ...unitHeader(session, ctx, at),
       context_scope: {
         literary_unit: {
           source_revision_id: at.source,
@@ -368,10 +377,7 @@ async function withheldBatch(
 ): Promise<Batch> {
   const {batch} = assembleBatch(
     {
-      release_id: session.release.id,
-      mode: ctx.w.mode,
-      depth: ctx.w.depth,
-      delivered_scope: deliveredScope(ctx.w, ctx.numberingNotes, [at.source]),
+      ...unitHeader(session, ctx, at),
       context_scope: {},
       evidence: [],
       ...batchEnd(

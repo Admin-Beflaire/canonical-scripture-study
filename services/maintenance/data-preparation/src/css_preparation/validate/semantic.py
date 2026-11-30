@@ -132,13 +132,24 @@ def _check_rebuilt_outputs(
     relied = {
         output for basis in bases for output in basis.parameters.get("relies_on", ())
     }
-    if ids != included or set(expected.output_ids()) != included | relied:
+    if not ids or not ids <= included or set(expected.output_ids()) != ids | relied:
         raise RecordError(f"Saved {what} outputs differ from the reviewed recipe")
-    _same_as_expected(rows, expected.without_outputs(relied), what)
+    checked = rows
+    if ids != included:
+        # A combined recipe may rebuild reader references while the ordinary
+        # wording and index checks validate its other outputs below.
+        if any(
+            row["output_id"] not in ids
+            for kind in kinds
+            for table in REBUILT[kind][0]
+            for row in rows[table]
+        ):
+            raise RecordError(f"Saved {what} rows belong to an unexpected output")
+        scope = sorted(ids)
+        checked = {kind: read_rows(kind, scope) for kind in ORDER if kind not in SHARED}
+    _same_as_expected(checked, expected.without_outputs(relied), what)
     if relied:
-        _check_relied_on(
-            relied, expected.without_outputs(included), read_rows, read_blob
-        )
+        _check_relied_on(relied, expected.without_outputs(ids), read_rows, read_blob)
     return {
         f"{row['reader_ref']} ({row['role']}): {row['gap_reason']}"
         for row in rows["reader_reference_link"]

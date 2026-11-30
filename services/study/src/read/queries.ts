@@ -122,9 +122,18 @@ export interface LiteraryContextInput extends Omit<
   include_current?: boolean;
 }
 
-const SPANS = `SELECT n.id, n.output_id, n.source_revision_id, n.parent_id, n.kind, n.label, n.native_order,
+const spanQuery = (
+  editionEvidence = false,
+) => `SELECT n.id, n.output_id, n.source_revision_id, n.parent_id, n.kind, n.label, n.native_order,
   n.coordinate_version, n.segments_json, n.basis_json, n.content_id, n.body_ranges_json, n.reading_kind,
   p.exact_text, s.name AS source_name, s.attribution AS source_attribution,
+  ${
+    editionEvidence
+      ? `(SELECT a.details_json FROM annotations a
+    WHERE a.span_id = COALESCE(n.parent_id, n.id) AND a.output_id = n.output_id
+      AND a.kind = 'textual_variants') AS edition_details_json,`
+      : ''
+  }
   (SELECT json_group_array(json_object('id', a.id, 'sha256', a.sha256, 'byte_count', a.byte_count,
       'format', a.format, 'registered_locator', a.registered_locator))
     FROM artifacts a CROSS JOIN release_outputs ra ON ra.output_id = a.output_id AND ra.release_id = ?1
@@ -569,7 +578,16 @@ FROM json_each(?2) wanted WHERE EXISTS (
     sql: languageAidQuery('grammar_expansion', 'lookup_key'),
     params: aidParams,
   },
-  spans: {sql: SPANS, params: (i: SpansInput) => [JSON.stringify(list(i.ids))]},
+  spans: {
+    sql: spanQuery(),
+    params: (i: SpansInput) => [JSON.stringify(list(i.ids))],
+  },
+  // An encoded 16 KiB edition postings page holds fewer than 50 source
+  // postings (even the shortest includes over 327 bytes of fixed fields).
+  edition_spans: {
+    sql: spanQuery(true),
+    params: (i: SpansInput) => [JSON.stringify(list(i.ids, 50))],
+  },
   annotations: {
     sql: ANNOTATIONS,
     params: (i: AnnotationsInput) => [

@@ -1,0 +1,36 @@
+{
+  "manifest_revision": "lxx-rahlfs-2sam-fetch/1",
+  "source_revision": "lxx-rahlfs-2sam:df0924cf6771",
+  "provider": "Septuagint (Rahlfs 1935), 2 Samuel",
+  "origin": "https://github.com/CenterBLC/LXX",
+  "version": "Rahlfs 1935, 2 Samuel, 6fbaa744d1b3",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6fbaa744d1b3bc5b6adc2e0206943099afc98469/tagging/rahlfs-centerblc/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, 2 Samuel. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). This edition TSV is a converted representation.",
+      "https://github.com/CenterBLC/LXX/tree/4829f3746c84d75576702498e75a68856358f289/tf/1935"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6fbaa744d1b3bc5b6adc2e0206943099afc98469/output/2Sam.tsv",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 5304042,
+  "byte_count": 5304042,
+  "expected_sha256": "df0924cf6771b2e03388acd1a1835020e315a6e7d1c4df81b217461051f57f1a",
+  "admission": "Owner decision in the Maintenance Control task"
+}

@@ -6,6 +6,11 @@ import {
   utf8Length,
 } from './bytes.ts';
 import {
+  EDITION_COORDINATES,
+  loadEditionPage,
+  resolveEditionHit,
+} from './edition-hit.ts';
+import {
   candidateDirectoryPages,
   checkManifest,
   directoryEntries,
@@ -78,6 +83,7 @@ export interface SearchHit {
     segments: {unit_id: string; start: number; end: number}[];
   };
   form?: string;
+  edition?: Record<string, unknown>;
   analyses?: unknown[];
   /** Selected evidence shared by occurrences with the same lemma and morphology. */
   aid_matches?: Array<{
@@ -934,33 +940,34 @@ export class PagedIndexSearch implements SearchAdapter {
         length: entry.byte_length,
         sha256: entry.sha256,
       };
-      let text: string;
+      let stop: 'budget' | 'withheld' | null;
       try {
-        text = await readPostingsPage(session, manifest, ref);
+        const text = await readPostingsPage(session, manifest, ref);
+        stop = await this.scanPostings(
+          session,
+          group,
+          manifest,
+          key,
+          text,
+          ref,
+          dir,
+          e,
+          resume,
+          state,
+          result,
+        );
       } catch (error) {
-        if (!(error instanceof ReadError)) throw error;
+        if (!(error instanceof ReadError) || error.state === 'invalid_request')
+          throw error;
         return withholdIndex(result, group, error.state, error.message);
       }
-      const stop = this.scanPostings(
-        session,
-        group,
-        manifest,
-        key,
-        text,
-        ref,
-        dir,
-        e,
-        resume,
-        state,
-        result,
-      );
       if (stop === 'budget') return stopAt(state, dir, e);
       if (stop === 'withheld') return stop;
     }
     return null;
   }
 
-  private scanPostings(
+  private async scanPostings(
     session: ReadSession,
     group: Group,
     manifest: IndexManifest,
@@ -972,31 +979,32 @@ export class PagedIndexSearch implements SearchAdapter {
     resume: SearchPosition | null,
     state: ScanState,
     result: SearchResult,
-  ): 'budget' | 'withheld' | null {
+  ): Promise<'budget' | 'withheld' | null> {
     const marker = {seen: false};
     const anchorPage =
       state.skipThrough !== null &&
       dir === resume?.dir &&
       entry === state.resumeEntry;
-    for (const line of text.slice(0, -1).split('\n')) {
-      let posting: Record<string, unknown>;
-      try {
-        posting = JSON.parse(line);
-      } catch {
-        return withholdIndex(result, group, 'corrupt', 'Unreadable posting');
-      }
-      if (posting.search_key !== key) continue;
-      const hit = checkPosting(posting, group.source, manifest);
-      if (!hit)
-        return withholdIndex(result, group, 'corrupt', 'Inconsistent posting');
+    const prepared = await loadMatchingPostings(
+      session,
+      matchingPostings(text, key, group.source, manifest),
+      manifest,
+      anchorPage ? state.skipThrough : null,
+    );
+    if (!prepared) return 'budget';
+    const {hits, page} = prepared;
+    for (const hit of hits) {
       const position: [number, string] = [hit.native_order, hit.occurrence_id];
       if (skipResumedPosting(position, anchorPage, state, marker)) continue;
-      if (state.last && notAfter(position, state.last))
-        return withholdIndex(result, group, 'corrupt', 'Postings out of order');
-      const bytes = hitBytes(hit);
+      requireForwardOrder(state.last, position);
+      const delivered = page
+        ? await resolveEditionHit(session, hit, page)
+        : hit;
+      if (!delivered) return 'budget';
+      const bytes = hitBytes(delivered);
       if (!session.budget.canReturn(bytes)) return 'budget';
       session.budget.spendResult(bytes);
-      result.hits.push(hit);
+      result.hits.push(delivered);
       state.last = position;
       state.lastPage = ref;
       result.resume_after.push({
@@ -1193,6 +1201,59 @@ function checkPosting(
 const notAfter = (order: [number, string], than: [number, string]) =>
   order[0] < than[0] ||
   (order[0] === than[0] && compareUtf8(order[1], than[1]) <= 0);
+
+function* matchingPostings(
+  text: string,
+  key: string,
+  source: string,
+  manifest: IndexManifest,
+): Generator<SearchHit> {
+  for (const line of text.slice(0, -1).split('\n')) {
+    let posting: Record<string, unknown>;
+    try {
+      posting = JSON.parse(line);
+    } catch {
+      throw new ReadError('corrupt', 'Unreadable posting');
+    }
+    if (posting.search_key !== key) continue;
+    const hit = checkPosting(posting, source, manifest);
+    if (!hit) throw new ReadError('corrupt', 'Inconsistent posting');
+    yield hit;
+  }
+}
+
+async function loadMatchingPostings(
+  session: ReadSession,
+  matching: Iterable<SearchHit>,
+  manifest: IndexManifest,
+  after: [number, string] | null,
+) {
+  if (manifest.coordinate_version !== EDITION_COORDINATES)
+    return {hits: matching, page: null};
+  const hits = [...matching];
+  const page = await loadEditionPage(session, pageSpanIds(hits, after));
+  return page ? {hits, page} : null;
+}
+
+function pageSpanIds(
+  hits: Iterable<SearchHit>,
+  after: [number, string] | null,
+): string[] {
+  const ids = new Set<string>();
+  for (const hit of hits) {
+    if (!after || !notAfter([hit.native_order, hit.occurrence_id], after))
+      ids.add(hit.span_id);
+  }
+  return [...ids];
+}
+
+function requireForwardOrder(
+  previous: [number, string] | null,
+  current: [number, string],
+): void {
+  if (previous && notAfter(current, previous))
+    throw new ReadError('corrupt', 'Postings out of order');
+}
 
 /** The size a hit adds to the batch, as the batch layer wraps it. One owner charges it. */
 export function hitBytes(hit: SearchHit): number {

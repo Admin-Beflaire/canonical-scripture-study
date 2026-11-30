@@ -25,13 +25,13 @@
     "reader_reference"
   ],
   "dependencies": [
-    "lxx-rahlfs-2sam-artifact/1"
+    "lxx-rahlfs-2sam-fetch/1"
   ],
-  "manifest_revision": "lxx-rahlfs-2sam-artifact/1",
+  "manifest_revision": "lxx-rahlfs-2sam-fetch/1",
   "task_inputs": [
     {
       "kind": "acquisition",
-      "id": "lxx-rahlfs-2sam-artifact/1"
+      "id": "lxx-rahlfs-2sam-fetch/1"
     },
     {
       "kind": "source_revision",

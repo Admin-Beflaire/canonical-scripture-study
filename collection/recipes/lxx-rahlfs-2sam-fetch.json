@@ -15,9 +15,9 @@
   },
   "capabilities": [],
   "dependencies": [
-    "lxx-rahlfs-2sam-artifact/1"
+    "lxx-rahlfs-2sam-fetch/1"
   ],
-  "manifest_revision": "lxx-rahlfs-2sam-artifact/1",
+  "manifest_revision": "lxx-rahlfs-2sam-fetch/1",
   "units": [
     {
       "unit_id": "acquire",

@@ -1,3 +1,4 @@
+import {MAX_UNITS} from '../read/queries.ts';
 import type {ReadSession} from '../read/session.ts';
 import {ReadError, limitation, type Limitation} from '../read/states.ts';
 import {
@@ -12,6 +13,10 @@ import {
   resumeContinuation,
   type PositionCheck,
 } from '../results/continuation.ts';
+import {
+  nativeBookCodes,
+  readerBook,
+} from '../../../../packages/shared/src/reader-catalogue.ts';
 import {
   candidateUnits,
   contextUnits,
@@ -92,6 +97,18 @@ export function missingRanges(ref: PassageRequest, found: string[]): string[] {
   if (ref.to.verse !== null && pc === ref.to.chapter && pv < ref.to.verse)
     range(pc, pv + 1, pc, ref.to.verse);
   return out;
+}
+
+/** Expand only the book code of native candidates, not their verse numbers. */
+function nativeUnits(ref: PassageRequest, units: string[]): string[] {
+  if (units.length > MAX_UNITS)
+    throw new ReadError('invalid_request', 'Too many native verse candidates');
+  const book = readerBook(ref.book);
+  const codes = book ? nativeBookCodes(book) : [];
+  if (!codes.includes(ref.book)) codes.push(ref.book);
+  return units.flatMap(unit =>
+    codes.map(code => code + unit.slice(ref.book.length)),
+  );
 }
 
 /** At the start of a reference: which asked verses each source has, so gaps are reported.
@@ -221,8 +238,10 @@ async function readStep(
   limitations: Limitation[],
 ): Promise<Step> {
   const ref: PassageRequest = refs[next.ref];
-  const requested = new Set(candidateUnits(ref));
-  const units: string[] = w.context ? contextUnits(ref) : [...requested];
+  const requested = new Set(nativeUnits(ref, candidateUnits(ref)));
+  const units = w.context
+    ? nativeUnits(ref, contextUnits(ref))
+    : [...requested];
   if (
     next.source === '' &&
     next.order === -1 &&

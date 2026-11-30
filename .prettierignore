@@ -5,7 +5,6 @@ dist/
 infrastructure/github/deployment/smoke.mjs
 packages/shared/src/book-names.ts
 packages/shared/src/platform.ts
-packages/shared/src/reader-catalogue.ts
 packages/shared/src/references.ts
 packages/shared/src/versification.ts
 services/study/src/index.ts

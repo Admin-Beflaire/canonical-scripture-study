@@ -14,6 +14,7 @@ import {
 } from '../results/continuation.ts';
 import {parseReference} from '../scope/references.ts';
 import {
+  nativeBookCodes,
   readerAlias,
   readerBook,
   readerNumberingNotes,
@@ -183,18 +184,14 @@ function readerReference(
   book: NonNullable<ReturnType<typeof readerBook>>,
   readerRef: string,
 ): Reference {
-  const aliases = [book.book_id, ...book.aliases].filter(alias =>
-    /^[1-4]?[A-Za-z][A-Za-z0-9]*$/.test(alias),
-  );
+  const aliases = nativeBookCodes(book);
   const [, chapter, verse] = readerRef.split('.');
   return {
     ref: readerRef,
     book: book.book_id,
     chapter: Number(chapter),
     verse: Number(verse),
-    native_units: [
-      ...new Set(aliases.map(alias => `${alias}.${chapter}.${verse}`)),
-    ],
+    native_units: aliases.map(alias => `${alias}.${chapter}.${verse}`),
   };
 }
 

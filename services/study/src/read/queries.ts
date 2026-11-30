@@ -1,5 +1,6 @@
 import {isIdentifier, isSafeCount} from './bytes.ts';
 import {ReadError} from './states.ts';
+import {MAX_NATIVE_BOOK_CODES} from '../../../../packages/shared/src/reader-catalogue.ts';
 
 /** The only D1 statements Study runs. Every statement is a fixed SELECT whose first
  *  parameter is the current release ID and which reaches evidence rows only through
@@ -13,6 +14,7 @@ interface Declaration<I> {
 const MAX_LIST = 20;
 /** Candidate verse units for one passage read: three chapters of candidates. */
 export const MAX_UNITS = 540;
+const MAX_NATIVE_UNITS = MAX_UNITS * (MAX_NATIVE_BOOK_CODES + 1);
 const list = (value: unknown, max = MAX_LIST): string[] => {
   if (
     !Array.isArray(value) ||
@@ -617,14 +619,14 @@ FROM json_each(?2) wanted WHERE EXISTS (
   unit_presence: {
     sql: UNIT_PRESENCE,
     params: (i: UnitPresenceInput) => [
-      JSON.stringify(list(i.units, MAX_UNITS)),
+      JSON.stringify(list(i.units, MAX_NATIVE_UNITS)),
       i.sources == null ? null : JSON.stringify(list(i.sources)),
     ],
   },
   unit_spans: {
     sql: UNIT_SPANS,
     params: (i: UnitSpansInput) => [
-      JSON.stringify(list(i.units, MAX_UNITS)),
+      JSON.stringify(list(i.units, MAX_NATIVE_UNITS)),
       i.sources == null ? null : JSON.stringify(list(i.sources)),
       ...(optionalAfter(i.after, 2) ?? ['', -1]),
     ],

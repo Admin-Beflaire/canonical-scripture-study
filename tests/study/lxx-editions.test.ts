@@ -192,6 +192,29 @@ test('Study keeps printed editions, native word order and kaige evidence through
   assert.equal(hit?.edition?.evidence, 'synthetic:l:2Kgdms:2');
 });
 
+test('Study inspects edition-native verses without applying reader numbering', async t => {
+  const {env, source, close} = selectedFixture();
+  t.after(close);
+  const batch = (await study(env, {
+    mode: 'inspect_source',
+    depth: 'focused',
+    sources: [source],
+    references: ['2Sa 11:2-3'],
+  })) as Batch;
+  const passages = batch.evidence.filter(item => item.kind === 'source_text');
+  assert.deepEqual(
+    passages.map(item => [item.span.segments[0].unit_id, item.span.text]),
+    [
+      ['2Sam.11.2', ['φωνή λόγος']],
+      ['2Sam.11.3', ['γραφή']],
+    ],
+  );
+  assert.ok(passages.every(item => item.role === 'requested'));
+  assert.ok(passages.every(item => item.reader_reference === undefined));
+  assert.ok(passages.every(item => item.annotations?.length));
+  assert.deepEqual(batch.limitations, []);
+});
+
 test('Study resolves an edition postings page with one D1 query and reconstructs ordinary word citations', async t => {
   const {env, source, close, editionQueries} = selectedFixture();
   t.after(close);

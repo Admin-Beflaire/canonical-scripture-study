@@ -28,6 +28,19 @@ def database():
     return db
 
 
+def source_tree(db, *revisions):
+    """A work, edition and representation with the given source revisions under it."""
+    db.executemany(
+        "INSERT INTO source_nodes VALUES (?, ?, ?, ?, 'synthetic', 'fixture', '{}')",
+        [
+            ("work", "work", None, "work"),
+            ("edition", "edition", "work", "edition"),
+            ("representation", "representation", "edition", "representation"),
+        ]
+        + [(r, "source_revision", "representation", r) for r in revisions],
+    )
+
+
 def save(records, db):
     """Local SQLite stand-in for the executor's D1 write: one transaction, same statements."""
     with db:

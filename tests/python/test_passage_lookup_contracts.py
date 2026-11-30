@@ -4,7 +4,7 @@ import json
 import sqlite3
 import unittest
 
-from preparation_fixture import database
+from preparation_fixture import database, source_tree
 
 PAYLOAD = "a" * 64
 RANGE_OF_LENGTH_ZERO = json.dumps(
@@ -29,15 +29,7 @@ class PassageLookupContractsTests(unittest.TestCase):
     def setUp(self):
         self.db = database()
         self.addCleanup(self.db.close)
-        self.db.executemany(
-            "INSERT INTO source_nodes VALUES (?, ?, ?, ?, 'synthetic', 'fixture', '{}')",
-            [
-                ("work", "work", None, "work"),
-                ("edition", "edition", "work", "edition"),
-                ("representation", "representation", "edition", "representation"),
-                ("source", "source_revision", "representation", "source"),
-            ],
-        )
+        source_tree(self.db, "source")
         self.db.executemany(
             "INSERT INTO prepared_outputs VALUES (?, ?, '[\"source\"]', 'fixture/1', '{}', ?, '{}')",
             [

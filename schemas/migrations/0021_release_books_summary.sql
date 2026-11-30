@@ -2,9 +2,10 @@
 -- requested book. A third trigger on the same selection update stores one
 -- release_index_summary row per release and source with capability 'books': the sorted list
 -- of book codes from two places, so a book is listed when either shows it:
---   - the native book codes of the source's selected text outputs (the book part of each
---     native unit ID, before the first '.'), so a book with native text but partial or no
---     reader mapping is listed;
+--   - the native book codes of the source's selected text (the book part, before the first
+--     '.', of each native unit ID that its coverage lists or that the first segment of one of
+--     its selected spans names, verse parts included), so every book whose native text the
+--     checked-mapping fallback can return is listed, also with partial or no reader mapping;
 --   - the reader-scheme book IDs its selected reader-reference records name (the book_id of
 --     each checked identity range, and the book part of each explicit link's reader_ref).
 -- Every source with selected text ('source_context' coverage) gets a row, an empty list when
@@ -31,6 +32,15 @@ BEGIN
       FROM release_outputs ro
       JOIN coverage c ON c.output_id = ro.output_id AND c.capability = 'source_context'
       CROSS JOIN json_each(c.native_extent_json, '$.unit_ids') u
+      WHERE ro.release_id IN (NEW.current_release_id, NEW.previous_release_id)
+      UNION
+      SELECT ro.release_id, n.source_revision_id,
+        CASE WHEN instr(json_extract(n.segments_json, '$[0].unit_id'), '.') > 0
+          THEN substr(json_extract(n.segments_json, '$[0].unit_id'), 1,
+            instr(json_extract(n.segments_json, '$[0].unit_id'), '.') - 1)
+          ELSE json_extract(n.segments_json, '$[0].unit_id') END
+      FROM release_outputs ro
+      JOIN native_spans n ON n.output_id = ro.output_id
       WHERE ro.release_id IN (NEW.current_release_id, NEW.previous_release_id)
       UNION
       SELECT ro.release_id, b.source_revision_id, json_extract(rg.value, '$.book_id')

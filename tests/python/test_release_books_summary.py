@@ -51,14 +51,6 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
         # Native text: Psalms under its native code, and Job, which has no reader records at all.
         self.text("ot-psa", "ot", ["Psa.80.1", "Psa.80.2"])
         self.text("ot-job", "ot", ["Job.1.1"])
-        # A stored partial verse of Lamentations, a book its coverage does not list.
-        self.db.execute("INSERT INTO text_payloads VALUES (?, 'part')", ("a" * 64,))
-        self.db.execute(
-            """INSERT INTO native_spans VALUES ('lam-part', 'ot-job', 'ot', NULL, 'verse',
-            'Lam 1:1 (part)', 0, 'native/1', '[{"unit_id":"Lam.1.1","start":0,"end":4}]', '{}', ?,
-            '[]', 'preserved')""",
-            ("a" * 64,),
-        )
         self.output("ot-ranges", "ot", "reader_reference")
         self.db.execute(
             "INSERT INTO reader_reference_bases VALUES ('b', 'ot-ranges', 'ot', 'nrsva/1', 'native/1', ?, '{}')",
@@ -110,7 +102,7 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
         self.assertEqual(
             self.books(),
             {
-                ("new", "ot"): ["Job", "Lam", "Mal", "Ps", "Psa"],
+                ("new", "ot"): ["Job", "Mal", "Ps", "Psa"],
                 ("new", "nt"): ["Heb", "Rev"],
                 ("new", "bare"): [],
                 ("old", "ot"): ["Psa"],

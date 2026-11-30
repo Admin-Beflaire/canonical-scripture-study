@@ -100,7 +100,7 @@ index seek checked against release membership. It changes no table or row.
 `0021_release_books_summary.sql` adds a third selection trigger (P14) that stores, per
 release and source, the sorted list of the books the source holds in
 `release_index_summary` under capability `books`: the native book codes of its selected
-text (coverage units and the first unit of each selected span) and the reader book IDs of
+text outputs (the units their coverage lists) and the reader book IDs of
 its selected reader-reference ranges and links. Every source with selected text gets a
 list, empty when none is named. The migration fills the lists of the releases selected
 now, and indexes the table by release and capability, so a read finds one capability's

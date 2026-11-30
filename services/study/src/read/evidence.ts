@@ -113,27 +113,9 @@ export async function readSpans(
       continue;
     }
     try {
-      const evidence = spanMetadata(row, id);
-      const segments = evidence.segments;
-      if (row.content_id !== null) {
-        if (
-          typeof row.exact_text !== 'string' ||
-          (await sha256Hex(row.exact_text)) !== row.content_id
-        )
-          throw new ReadError(
-            'corrupt',
-            'Text payload does not match its digest',
-          );
-        evidence.text = [row.exact_text];
-      } else if (row.reading_kind !== 'gap') {
-        const text = await bodyText(session, row, segments.length, largeRanges);
-        if (text === null) {
-          out.remaining.push(id);
-          continue;
-        }
-        evidence.text = text;
-      }
-      out.spans.push(evidence);
+      const evidence = await readSpanRow(session, id, row, largeRanges);
+      if (evidence === null) out.remaining.push(id);
+      else out.spans.push(evidence);
     } catch (error) {
       if (!(error instanceof ReadError)) throw error;
       if (error.state === 'budget') {
@@ -144,6 +126,34 @@ export async function readSpans(
     }
   }
   return out;
+}
+
+/** Load a verified span body from a row already selected by the caller's D1 query. */
+export async function readSpanRow(
+  session: ReadSession,
+  id: string,
+  row: Record<string, unknown>,
+  largeRanges = false,
+): Promise<SpanEvidence | null> {
+  const evidence = spanMetadata(row, id);
+  if (row.content_id !== null) {
+    if (
+      typeof row.exact_text !== 'string' ||
+      (await sha256Hex(row.exact_text)) !== row.content_id
+    )
+      throw new ReadError('corrupt', 'Text payload does not match its digest');
+    evidence.text = [row.exact_text];
+  } else if (row.reading_kind !== 'gap') {
+    const text = await bodyText(
+      session,
+      row,
+      evidence.segments.length,
+      largeRanges,
+    );
+    if (text === null) return null;
+    evidence.text = text;
+  }
+  return evidence;
 }
 
 /** Whether the request's remaining R2 allowance covers reading these ranges. A set of ranges that

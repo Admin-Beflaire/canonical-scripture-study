@@ -23,6 +23,7 @@ from ..adapters.character_statement import (
     DECLARATION as CHARACTER_STATEMENT,
     StatementRecipe,
 )
+from ..adapters.lxx_editions import DECLARATION as LXX_EDITIONS, EditionRecipe
 from ..adapters.passage_lookup import DECLARATION as PASSAGE_LOOKUP, LookupRecipe
 from ..prepare.evidence import NativeText
 from ..prepare.records import RecordSet
@@ -66,6 +67,15 @@ def _step_book(value: Mapping[str, Any]) -> Recipe:
 
 def _usfm_book(value: Mapping[str, Any]) -> Recipe:
     book = UsfmRecipe.from_recipe(value)
+    return Recipe(
+        prepare=book.prepare,
+        read_source=book.read_source,
+        read_expected=book.read_reader_references if book.reader else None,
+    )
+
+
+def _edition_book(value: Mapping[str, Any]) -> Recipe:
+    book = EditionRecipe.from_recipe(value)
     return Recipe(
         prepare=book.prepare,
         read_source=book.read_source,
@@ -127,6 +137,7 @@ ADAPTERS = {
     _key(LANGUAGE_AIDS): _aid,
     _key(CHARACTER_STATEMENT): _statement,
     _key(USFM): _usfm_book,
+    _key(LXX_EDITIONS): _edition_book,
 }
 # Recipes that read what other recipes prepare; they are bound after those.
 DERIVED = {_key(PASSAGE_LOOKUP): _lookup}

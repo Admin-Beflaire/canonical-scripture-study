@@ -178,6 +178,17 @@ function annotated(
   return notes;
 }
 
+const answersAll = (
+  looked: Looked,
+  sources: string[] | null,
+  first: number,
+  end: number,
+) =>
+  sources !== null &&
+  Array.from({length: end - first}, (_, at) => first + at).every(position =>
+    sources.every(source => looked.answered.get(position)?.has(source)),
+  );
+
 /** One page of reader mapping rows after `after`. Where a selected passage lookup answers a
  *  verse of a source, its rows come by key; every other verse and source keeps the
  *  checked-mapping path (decision 0049). The page covers at most PAGE reference positions,
@@ -197,15 +208,19 @@ export async function mappingPage(
     sources,
   );
   if (looked === null) return null;
-  const page = await session.queryIfAvailable('reader_mappings', {
-    references: references.map((reference, position) => {
-      const skip = looked.answered.get(position);
-      return skip ? {...reference, skip: [...skip].sort()} : reference;
-    }),
-    scheme: 'nrsva/1',
-    sources,
-    after,
-  });
+  // With named sources that the lookup answers for every verse of the page, no checked mapping
+  // is left to read.
+  const page = answersAll(looked, sources, first, end)
+    ? {rows: [], more: false}
+    : await session.queryIfAvailable('reader_mappings', {
+        references: references.map((reference, position) => {
+          const skip = looked.answered.get(position);
+          return skip ? {...reference, skip: [...skip].sort()} : reference;
+        }),
+        scheme: 'nrsva/1',
+        sources,
+        after,
+      });
   if (page === null) return null;
   let rows = [
     ...looked.rows.filter(row => compareKeys(mappingKey(row), after) > 0),

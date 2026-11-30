@@ -37,51 +37,11 @@ export type QueryResult = {rows: Record<string, unknown>[]; more: boolean};
 
 const MAX_CACHED_QUERIES = 32;
 const CACHE_ENTRY_BYTES = 64 * 1024;
-const STABLE_CACHE_BYTES = 1024 * 1024;
-
-/** Rows per key that hold across releases (rows of an unchanged output), least recently used
- *  first out, within a byte allowance. Each key belongs to a group (such as one reader order),
- *  so a caller can name the keys it holds for that group. */
-class StableRows {
-  readonly #entries = new Map<string, {group: string; body: string}>();
-  readonly #groups = new Map<string, Set<string>>();
-  #bytes = 0;
-  get(key: string): string | undefined {
-    const entry = this.#entries.get(key);
-    if (entry) {
-      this.#entries.delete(key);
-      this.#entries.set(key, entry);
-    }
-    return entry?.body;
-  }
-  keys(group: string): string[] {
-    return [...(this.#groups.get(group) ?? [])];
-  }
-  set(group: string, key: string, body: string) {
-    const size = utf8Length(key) + utf8Length(body);
-    if (size > CACHE_ENTRY_BYTES || this.#entries.has(key)) return;
-    for (const old of this.#entries.keys()) {
-      if (this.#bytes + size <= STABLE_CACHE_BYTES) break;
-      this.#drop(old);
-    }
-    this.#entries.set(key, {group, body});
-    this.#groups.set(group, (this.#groups.get(group) ?? new Set()).add(key));
-    this.#bytes += size;
-  }
-  #drop(key: string) {
-    const entry = this.#entries.get(key)!;
-    this.#entries.delete(key);
-    this.#groups.get(entry.group)?.delete(key);
-    this.#bytes -= utf8Length(key) + utf8Length(entry.body);
-  }
-}
-
-/** Each binding keeps the last observed release's immutable results in this Worker instance,
- *  and rows per key that hold across releases in `stable`.
+/** Each binding keeps the last observed release's immutable results in this Worker instance.
  *  Store serialized results so a caller cannot mutate a later request's evidence. */
 const READ_CACHES = new WeakMap<
   D1ReadDatabase,
-  {releaseId: string; results: Map<string, string>; stable: StableRows}
+  {releaseId: string; results: Map<string, string>}
 >();
 
 const CURRENT = `SELECT s.current_release_id AS release_id, r.schema_versions_json,
@@ -153,22 +113,11 @@ async function run<T>(
   return result.results;
 }
 
-type Declared = {
-  sql: string;
-  params(input: unknown): unknown[];
-};
-function declared(name: QueryName): Declared {
-  if (!isQueryName(name))
-    throw new ReadError('invalid_request', 'Unknown query');
-  return QUERIES[name] as Declared;
-}
-
 /** One request's read context: the current release, read once, and its allowance.
  *  Holds the bindings privately; callers reach D1 only through `query`. */
 export class ReadSession {
   readonly #db: D1ReadDatabase;
   readonly #cache: Map<string, string>;
-  readonly #stable: StableRows;
   readonly objects: R2ReadBucket;
   readonly budget: RequestBudget;
   readonly release: CurrentRelease;
@@ -184,13 +133,8 @@ export class ReadSession {
     this.release = release;
     const cached = READ_CACHES.get(db);
     this.#cache = cached?.releaseId === release.id ? cached.results : new Map();
-    this.#stable = cached?.stable ?? new StableRows();
     if (cached?.releaseId !== release.id)
-      READ_CACHES.set(db, {
-        releaseId: release.id,
-        results: this.#cache,
-        stable: this.#stable,
-      });
+      READ_CACHES.set(db, {releaseId: release.id, results: this.#cache});
   }
 
   /** Reads `release_selection.current_release_id` once. Never falls back to previous. */
@@ -236,8 +180,17 @@ export class ReadSession {
     return result;
   }
 
-  /** The row limit, bound values and cache key of one allowlisted query for this release. */
-  #statement<N extends QueryName>(name: N, input: QueryInput<N>) {
+  /** Cache first, then use a D1 call if available. A null result means the caller can continue later. */
+  async queryIfAvailable<N extends QueryName>(
+    name: N,
+    input: QueryInput<N>,
+  ): Promise<QueryResult | null> {
+    if (!isQueryName(name))
+      throw new ReadError('invalid_request', 'Unknown query');
+    const declaration = QUERIES[name] as {
+      sql: string;
+      params(input: unknown): unknown[];
+    };
     // One mapping page must also fit the bounded span lookup used to fetch its targets.
     const limit =
       name === 'literary_contexts'
@@ -247,35 +200,14 @@ export class ReadSession {
           : this.budget.limits.rowsPerQuery;
     const values = [
       this.release.id,
-      ...declared(name).params(input ?? {}),
+      ...declaration.params(input ?? {}),
       limit + 1,
     ];
-    return {limit, values, key: JSON.stringify([name, ...values])};
-  }
-
-  /** The result this release already cached for the query, without a D1 call; else undefined. */
-  cached<N extends QueryName>(
-    name: N,
-    input: QueryInput<N>,
-  ): QueryResult | undefined {
-    const body = this.#cache.get(this.#statement(name, input).key);
-    if (body === undefined) return undefined;
-    this.budget.recordCache(true);
-    return JSON.parse(body) as QueryResult;
-  }
-
-  /** Cache first, then use a D1 call if available. A null result means the caller can continue later. */
-  async queryIfAvailable<N extends QueryName>(
-    name: N,
-    input: QueryInput<N>,
-  ): Promise<QueryResult | null> {
-    const declaration = declared(name);
-    const {limit, values, key} = this.#statement(name, input);
-    const cache = this.#cache;
-    const cached = cache.get(key);
+    const key = JSON.stringify([name, ...values]);
+    const cached = this.#cache.get(key);
     if (cached !== undefined) {
-      cache.delete(key);
-      cache.set(key, cached);
+      this.#cache.delete(key);
+      this.#cache.set(key, cached);
       this.budget.recordCache(true);
       return JSON.parse(cached) as QueryResult;
     }
@@ -294,44 +226,11 @@ export class ReadSession {
       key.length + body.length <= CACHE_ENTRY_BYTES &&
       utf8Length(key) + utf8Length(body) <= CACHE_ENTRY_BYTES
     ) {
-      cache.delete(key);
-      if (cache.size >= MAX_CACHED_QUERIES)
-        cache.delete(cache.keys().next().value!);
-      cache.set(key, body);
+      this.#cache.delete(key);
+      if (this.#cache.size >= MAX_CACHED_QUERIES)
+        this.#cache.delete(this.#cache.keys().next().value!);
+      this.#cache.set(key, body);
     }
     return result;
-  }
-  /** Keys of `name` kept across releases for one group, as the caller sent them. Rows of a
-   *  prepared output never change (decision 0022); the current selection still decides
-   *  whether a kept key may be used, so a caller confirms them with its query. */
-  heldKeys(name: QueryName, group: unknown): unknown[] {
-    return this.#stable
-      .keys(JSON.stringify([name, group]))
-      .map(key => (JSON.parse(key) as [string, unknown])[1]);
-  }
-
-  /** The rows kept for one key, or undefined. */
-  heldRows(
-    name: QueryName,
-    key: unknown,
-  ): Record<string, unknown>[] | undefined {
-    const body = this.#stable.get(JSON.stringify([name, key]));
-    return body === undefined
-      ? undefined
-      : (JSON.parse(body) as Record<string, unknown>[]);
-  }
-
-  /** Keeps the complete rows of one key across releases. */
-  keepRows(
-    name: QueryName,
-    group: unknown,
-    key: unknown,
-    rows: Record<string, unknown>[],
-  ) {
-    this.#stable.set(
-      JSON.stringify([name, group]),
-      JSON.stringify([name, key]),
-      JSON.stringify(rows),
-    );
   }
 }

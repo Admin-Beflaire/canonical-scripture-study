@@ -58,8 +58,6 @@ export interface LookupRowsInput {
   /** Reader orders of the page's verses. */
   orders: number[];
   sources?: string[] | null;
-  /** [output_id, reader_order] keys whose rows the caller already holds. */
-  held: [string, number][];
 }
 export interface SpansInput {
   ids: string[];
@@ -451,40 +449,21 @@ const READER_MAPPINGS = `WITH requested AS (
 SELECT * FROM all_mappings WHERE (position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '')) > (?5, ?6, ?7, ?8, ?9, ?10)
 ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '') LIMIT ?11`;
 
-/** The selected prepared passage lookup rows (P13) of the page's reader orders, each with the
- *  notes its row names (the whole verse's notes in its notes output, by notes_output_id and
- *  span_id). Rows are found by the reader-order index and kept only when their output is in
- *  the release. A key the caller holds (an output's rows never change, decision 0022) comes
- *  back as one `held` row only, confirming that its output is still selected. */
-const LOOKUP_ROWS = `WITH selected AS MATERIALIZED (
-  SELECT DISTINCT l.output_id, l.reader_order
-  FROM json_each(?2) o
-  CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = o.value
-  CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = l.output_id
-  WHERE ?3 IS NULL OR l.source_revision_id IN (SELECT value FROM json_each(?3))
-), held AS (
-  SELECT json_extract(h.value, '$[0]') AS output_id, json_extract(h.value, '$[1]') AS reader_order
-  FROM json_each(?4) h
-)
-SELECT s.output_id, NULL AS source_revision_id, s.reader_order, NULL AS role, -1 AS ordinal,
-  NULL AS reader_ref, NULL AS span_id, NULL AS mapped_span_id, NULL AS status, NULL AS gap_reason,
-  NULL AS basis_json, NULL AS notes_state, NULL AS notes_json, 1 AS held
-FROM selected s
-WHERE EXISTS (SELECT 1 FROM held h WHERE h.output_id = s.output_id AND h.reader_order = s.reader_order)
-UNION ALL
-SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
+/** The selected prepared passage lookup rows (P13) of the page's reader orders, found by the
+ *  reader-order index and kept only when their output is in the release, each with the notes
+ *  its row names (the whole verse's notes in its notes output, by notes_output_id and span_id).
+ *  Cached per release like every other read (decision 0051). */
+const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
   l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.notes_state,
   CASE WHEN l.notes_state = 'present' THEN (
     SELECT json_group_array(json_object('id', a.id, 'span_id', a.span_id, 'kind', a.kind,
       'provider', a.provider, 'details_json', a.details_json))
-    FROM annotations a WHERE a.output_id = l.notes_output_id AND a.span_id = l.span_id) END,
-  0
-FROM selected s
-CROSS JOIN passage_lookup l ON l.output_id = s.output_id AND l.reader_order = s.reader_order
-WHERE NOT EXISTS (SELECT 1 FROM held h WHERE h.output_id = s.output_id AND h.reader_order = s.reader_order)
-ORDER BY 3, 1, 4, 5 LIMIT ?5`;
-/** Reader orders and held keys in one lookup read. */
-const LOOKUP_KEYS = 100;
+    FROM annotations a WHERE a.output_id = l.notes_output_id AND a.span_id = l.span_id) END AS notes_json
+FROM json_each(?2) o
+CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = o.value
+CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = l.output_id
+WHERE ?3 IS NULL OR l.source_revision_id IN (SELECT value FROM json_each(?3))
+ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?4`;
 
 /** Resolve overlapping units from the same checked targets; seek units independently of
  * reader-mapping pages so a unit spanning several pages is returned only once. */
@@ -637,19 +616,13 @@ FROM json_each(?2) wanted WHERE EXISTS (
       if (
         !Array.isArray(i.orders) ||
         !i.orders.length ||
-        i.orders.length > LOOKUP_KEYS ||
-        !i.orders.every(order => isSafeCount(order)) ||
-        !Array.isArray(i.held) ||
-        i.held.length > LOOKUP_KEYS ||
-        i.held.some(
-          ([output, order]) => !isIdentifier(output) || !isSafeCount(order),
-        )
+        i.orders.length > 100 ||
+        !i.orders.every(order => isSafeCount(order))
       )
-        throw new ReadError('invalid_request', 'Invalid lookup keys');
+        throw new ReadError('invalid_request', 'Invalid lookup reader orders');
       return [
         JSON.stringify(i.orders),
         i.sources == null ? null : JSON.stringify(list(i.sources)),
-        JSON.stringify(i.held),
       ];
     },
   },

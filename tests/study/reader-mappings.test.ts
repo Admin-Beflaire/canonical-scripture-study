@@ -1244,18 +1244,10 @@ test('full-corpus baseline fixture uses indexed source, mapping and verse seeks'
   );
   assert.match(plan, /SEARCH n USING INDEX native_spans_verse_unit/);
   assert.match(plan, /SEARCH used USING INDEX reader_reference_links_span/);
-  const lookupPlan = planOf(db, 'lookup_rows', {
-    orders: [1],
-    sources: null,
-    held: [['any-output', 1]],
-  });
+  const lookupPlan = planOf(db, 'lookup_rows', {orders: [1], sources: null});
   assert.match(
     lookupPlan,
-    /SEARCH l USING COVERING INDEX passage_lookup_order \(reader_order=\?\)/,
-  );
-  assert.match(
-    lookupPlan,
-    /SEARCH l USING PRIMARY KEY \(output_id=\? AND reader_order=\?\)/,
+    /SEARCH l USING INDEX passage_lookup_order \(reader_order=\?\)\n(.*\n)*SEARCH ro USING COVERING INDEX sqlite_autoindex_release_outputs_1 \(release_id=\? AND output_id=\?\)/,
   );
   assert.doesNotMatch(
     plan,
@@ -1737,7 +1729,7 @@ test('named sources the lookup answers for every verse need no checked-mapping r
   assert.equal(calls, 1, 'the page read whole in this release is cached');
 });
 
-test('a lookup output the release drops stops answering, and an unchanged one comes from cache', async () => {
+test('a lookup output the release drops stops answering, and an unchanged one still does', async () => {
   const {env, db, verse} = partVerseRelease();
   const checked = await askGenesis(env);
   selectPartLookup(db, verse);
@@ -1760,21 +1752,13 @@ test('a lookup output the release drops stops answering, and an unchanged one co
   assert.notDeepEqual((await askGenesis(env)).evidence, checked.evidence);
   selectWith(db, 'rel-dropped', [], ['gap-lookup']);
   assert.deepEqual((await askGenesis(env)).evidence, checked.evidence);
-  // The kept key of the unchanged output is only confirmed, not read again; the dropped
-  // output's key is not returned.
+  // The dropped output's rows are no longer found; the unchanged output's are.
   const order = readerOrder('Gen.1.2')!;
-  const confirmed = await (
+  const found = await (
     await ReadSession.open(env)
-  ).query('lookup_rows', {
-    orders: [0, order],
-    sources: [HEB],
-    held: [
-      ['part-lookup', order],
-      ['gap-lookup', 0],
-    ],
-  });
+  ).query('lookup_rows', {orders: [0, order], sources: [HEB]});
   assert.deepEqual(
-    confirmed.rows.map(row => [row.output_id, row.reader_order, row.held]),
-    [['part-lookup', order, 1]],
+    [...new Set(found.rows.map(row => row.output_id))],
+    ['part-lookup'],
   );
 });

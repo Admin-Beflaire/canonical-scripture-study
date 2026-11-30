@@ -14,7 +14,7 @@ interface Declaration<I> {
 const MAX_LIST = 20;
 /** Candidate verse units for one passage read: three chapters of candidates. */
 export const MAX_UNITS = 540;
-const MAX_NATIVE_UNITS = MAX_UNITS * MAX_NATIVE_BOOK_CODES;
+const MAX_NATIVE_UNITS = MAX_UNITS * (MAX_NATIVE_BOOK_CODES + 1);
 const list = (value: unknown, max = MAX_LIST): string[] => {
   if (
     !Array.isArray(value) ||

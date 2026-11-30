@@ -8,6 +8,7 @@ import {RequestBudget, limitsFor, type BudgetLimits} from './budget.ts';
 import {
   QUERIES,
   isQueryName,
+  type ByKey,
   type QueryInput,
   type QueryName,
 } from './queries.ts';
@@ -35,12 +36,40 @@ export type QueryResult = {rows: Record<string, unknown>[]; more: boolean};
 
 const MAX_CACHED_QUERIES = 32;
 const CACHE_ENTRY_BYTES = 64 * 1024;
+const STABLE_CACHE_BYTES = 1024 * 1024;
+
+/** Rows per key that hold across releases (rows of an unchanged output), least recently used
+ *  first out, within a byte allowance. */
+class StableRows {
+  readonly #entries = new Map<string, string>();
+  #bytes = 0;
+  get(key: string): string | undefined {
+    const body = this.#entries.get(key);
+    if (body !== undefined) {
+      this.#entries.delete(key);
+      this.#entries.set(key, body);
+    }
+    return body;
+  }
+  set(key: string, body: string) {
+    const size = utf8Length(key) + utf8Length(body);
+    if (size > CACHE_ENTRY_BYTES || this.#entries.has(key)) return;
+    for (const [old, kept] of this.#entries) {
+      if (this.#bytes + size <= STABLE_CACHE_BYTES) break;
+      this.#entries.delete(old);
+      this.#bytes -= utf8Length(old) + utf8Length(kept);
+    }
+    this.#entries.set(key, body);
+    this.#bytes += size;
+  }
+}
+
 /** Each binding keeps the last observed release's immutable results in this Worker instance,
- *  and results that hold across releases (rows of an unchanged output) in `stable`.
+ *  and rows per key that hold across releases in `stable`.
  *  Store serialized results so a caller cannot mutate a later request's evidence. */
 const READ_CACHES = new WeakMap<
   D1ReadDatabase,
-  {releaseId: string; results: Map<string, string>; stable: Map<string, string>}
+  {releaseId: string; results: Map<string, string>; stable: StableRows}
 >();
 
 const CURRENT = `SELECT s.current_release_id AS release_id, r.schema_versions_json,
@@ -110,12 +139,23 @@ async function run<T>(
   return result.results;
 }
 
+type Declared = {
+  sql: string;
+  byKey?: ByKey;
+  params(input: unknown): unknown[];
+};
+function declared(name: QueryName): Declared {
+  if (!isQueryName(name))
+    throw new ReadError('invalid_request', 'Unknown query');
+  return QUERIES[name] as Declared;
+}
+
 /** One request's read context: the current release, read once, and its allowance.
  *  Holds the bindings privately; callers reach D1 only through `query`. */
 export class ReadSession {
   readonly #db: D1ReadDatabase;
   readonly #cache: Map<string, string>;
-  readonly #stable: Map<string, string>;
+  readonly #stable: StableRows;
   readonly objects: R2ReadBucket;
   readonly budget: RequestBudget;
   readonly release: CurrentRelease;
@@ -131,7 +171,7 @@ export class ReadSession {
     this.release = release;
     const cached = READ_CACHES.get(db);
     this.#cache = cached?.releaseId === release.id ? cached.results : new Map();
-    this.#stable = cached?.stable ?? new Map();
+    this.#stable = cached?.stable ?? new StableRows();
     if (cached?.releaseId !== release.id)
       READ_CACHES.set(db, {
         releaseId: release.id,
@@ -186,13 +226,9 @@ export class ReadSession {
     name: N,
     input: QueryInput<N>,
   ): Promise<QueryResult | null> {
-    if (!isQueryName(name))
-      throw new ReadError('invalid_request', 'Unknown query');
-    const declaration = QUERIES[name] as {
-      sql: string;
-      acrossReleases?: boolean;
-      params(input: unknown): unknown[];
-    };
+    const declaration = declared(name);
+    if (declaration.byKey)
+      throw new ReadError('invalid_request', 'This query is read by key');
     // One mapping page must also fit the bounded span lookup used to fetch its targets.
     const limit =
       name === 'literary_contexts'
@@ -205,12 +241,8 @@ export class ReadSession {
       ...declaration.params(input ?? {}),
       limit + 1,
     ];
-    // A statement whose rows never change is keyed without the release and kept across releases.
-    const cache = declaration.acrossReleases ? this.#stable : this.#cache;
-    const key = JSON.stringify([
-      name,
-      ...(declaration.acrossReleases ? values.slice(1) : values),
-    ]);
+    const cache = this.#cache;
+    const key = JSON.stringify([name, ...values]);
     const cached = cache.get(key);
     if (cached !== undefined) {
       cache.delete(key);
@@ -239,5 +271,49 @@ export class ReadSession {
       cache.set(key, body);
     }
     return result;
+  }
+  /** Rows of a query read by key (`byKey`), whose rows never change: a key held in the
+   *  cross-release cache costs nothing; the others, at most `maxKeys`, are read in one D1 call
+   *  and cached per key. A key the row limit may have cut off is neither cached nor returned,
+   *  so the caller treats it as unanswered. Null when a key is not held and the allowance is used. */
+  async queryByKey<N extends QueryName>(
+    name: N,
+    keys: unknown[],
+  ): Promise<Record<string, unknown>[] | null> {
+    const declaration = declared(name);
+    if (!declaration.byKey)
+      throw new ReadError('invalid_request', 'This query is not read by key');
+    const {maxKeys, keyOf} = declaration.byKey;
+    const cacheKey = (key: unknown) => JSON.stringify([name, key]);
+    const rows: Record<string, unknown>[] = [];
+    const missing: unknown[] = [];
+    for (const key of keys) {
+      const held = this.#stable.get(cacheKey(key));
+      if (held === undefined) missing.push(key);
+      else rows.push(...(JSON.parse(held) as Record<string, unknown>[]));
+    }
+    this.budget.recordCache(!missing.length);
+    if (!missing.length) return rows;
+    if (!this.budget.canQuery()) return null;
+    const read = missing.slice(0, maxKeys);
+    const limit = this.budget.limits.rowsPerQuery;
+    const found = await run<Record<string, unknown>>(
+      this.#db,
+      this.budget,
+      declaration.sql,
+      [this.release.id, ...declaration.params({keys: read}), limit + 1],
+    );
+    const more = found.length > limit;
+    const got = found.slice(0, limit);
+    const byKey = new Map(read.map(key => [cacheKey(key), [] as typeof got]));
+    for (const row of got) byKey.get(cacheKey(keyOf(row)))?.push(row);
+    const last = got.length ? cacheKey(keyOf(got.at(-1)!)) : null;
+    for (const [key, list] of byKey) {
+      // Past the row limit, only a key with rows before the last row's key is complete.
+      if (more && (!list.length || key === last)) continue;
+      this.#stable.set(key, JSON.stringify(list));
+      rows.push(...list);
+    }
+    return rows;
   }
 }

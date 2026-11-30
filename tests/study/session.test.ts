@@ -335,11 +335,11 @@ test('raw SQL, unknown queries and mutations are rejected; budget stops further 
       /\b(INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|ATTACH|PRAGMA|maintenance_\w+|admissions|dependencies_json|owner_approval_ref)\b|;/i,
       name,
     );
-    // The one statement kept across releases reads rows of outputs named by the release's
-    // summary, by primary key only.
+    // The one statement read by key reads rows of outputs named by the release's summary, by
+    // primary key only, with the notes of the notes output each row names.
     assert.match(
       q.sql,
-      'acrossReleases' in q
+      'byKey' in q
         ? /^SELECT [^;]+FROM json_each\(\?2\) k\s+CROSS JOIN passage_lookup l\s+ON l\.output_id = json_extract\(k\.value, '\$\[0\]'\) AND l\.reader_order = json_extract\(k\.value, '\$\[1\]'\)\s+ORDER BY/
         : /release_outputs \w+ ON \w+\.output_id = \w+\.output_id AND \w+\.release_id = \?1|ro\.release_id = \?1|FROM release_index_summary s\s+(CROSS JOIN json_each\(s\.outputs_json\) j\s+)?WHERE s\.release_id = \?1/,
       name,

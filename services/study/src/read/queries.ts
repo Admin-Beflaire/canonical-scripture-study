@@ -4,13 +4,18 @@ import {ReadError} from './states.ts';
 /** The only D1 statements Study runs. Every statement is a fixed SELECT whose first
  *  parameter is the current release ID and which reaches evidence rows only through
  *  `release_outputs` membership, or through the release's own stored index summary. Hosts never supply SQL, table names or object keys.
- *  One exception: `lookup_rows` reads rows of outputs the release's summary named, by key, and
- *  is cached across releases because those rows never change.
+ *  One exception: `lookup_rows` reads rows of outputs the release's summary named, by key; each
+ *  key's rows are cached on their own across releases because those rows never change.
  *  The final parameter is always the row limit (one more than returned, to detect more). */
+/** Read by keys whose rows never change: each key is cached on its own without the release,
+ *  and at most `maxKeys` uncached keys are read in one call (see above). */
+export interface ByKey {
+  maxKeys: number;
+  keyOf(row: Record<string, unknown>): unknown;
+}
 interface Declaration<I> {
   sql: string;
-  /** Rows never change for the same parameters: cached without the release (see above). */
-  acrossReleases?: boolean;
+  byKey?: ByKey;
   params(input: I): unknown[];
 }
 
@@ -467,16 +472,23 @@ WHERE s.release_id = ?1 AND s.capability = 'passage_lookup'
   AND json_extract(j.value, '$.last') >= ?3 AND json_extract(j.value, '$.first') <= ?4
 ORDER BY s.source_revision_id, first_order LIMIT ?5`;
 
-/** Prepared passage lookup rows by primary key. The outputs come from the current release's
- *  summary (LOOKUP_OUTPUTS); an output's rows never change, so this one statement does not use
- *  ?1 and its results are kept across releases (decision 0022). */
+/** Prepared passage lookup rows by primary key, each with the notes its row names: those of
+ *  the whole verse in the notes output, by (notes_output_id, span_id). The outputs come from the
+ *  current release's summary (LOOKUP_OUTPUTS); an output's rows and its notes output never
+ *  change, so this one statement does not use ?1 and its rows are kept across releases per key
+ *  (decision 0022). */
 const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
-  l.native_ref, l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.part_start, l.part_end,
-  l.text_content_id, l.text_ranges_json, l.notes_state, l.notes_output_id
+  l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.notes_state,
+  CASE WHEN l.notes_state = 'present' THEN (
+    SELECT json_group_array(json_object('id', a.id, 'span_id', a.span_id, 'kind', a.kind,
+      'provider', a.provider, 'details_json', a.details_json))
+    FROM annotations a WHERE a.output_id = l.notes_output_id AND a.span_id = l.span_id) END AS notes_json
 FROM json_each(?2) k
 CROSS JOIN passage_lookup l
   ON l.output_id = json_extract(k.value, '$[0]') AND l.reader_order = json_extract(k.value, '$[1]')
-ORDER BY l.reader_order, l.source_revision_id, l.role, l.ordinal LIMIT ?3`;
+ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?3`;
+/** Uncached lookup keys read in one call. */
+const LOOKUP_KEYS = 100;
 
 /** Resolve overlapping units from the same checked targets; seek units independently of
  * reader-mapping pages so a unit spanning several pages is returned only once. */
@@ -637,12 +649,15 @@ FROM json_each(?2) wanted WHERE EXISTS (
   },
   lookup_rows: {
     sql: LOOKUP_ROWS,
-    acrossReleases: true,
+    byKey: {
+      maxKeys: LOOKUP_KEYS,
+      keyOf: row => [String(row.output_id), Number(row.reader_order)],
+    },
     params: (i: LookupRowsInput) => {
       if (
         !Array.isArray(i.keys) ||
         !i.keys.length ||
-        i.keys.length > 100 ||
+        i.keys.length > LOOKUP_KEYS ||
         i.keys.some(
           ([output, order]) => !isIdentifier(output) || !isSafeCount(order),
         )

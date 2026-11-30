@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {QUERIES} from '../../services/study/src/read/queries.ts';
 import {passageBatch} from '../../services/study/src/operators/passage.ts';
 import {readerOrder} from '../../packages/shared/src/reader-order.ts';
+import type {BudgetUsage} from '../../services/study/src/read/budget.ts';
 
 async function mappedPassage(
   env: ReturnType<typeof buildPassageFixture>['env'],
@@ -1531,11 +1532,12 @@ test('an extracted mapping slice retains the selected native verse notes with th
   );
 });
 
-/** Select a new release over the current one plus `outputs`, with the reader catalogue. */
+/** Select a new release over the current one plus `outputs`, less `drop`, with the reader catalogue. */
 function selectWith(
   db: ReturnType<typeof buildPassageFixture>['db'],
   id: string,
   outputs: string[],
+  drop: string[] = [],
 ) {
   const current = String(
     db.sqlite
@@ -1550,9 +1552,10 @@ function selectWith(
     );
   db.sqlite
     .prepare(
-      `INSERT INTO release_outputs SELECT ?, output_id FROM release_outputs WHERE release_id = ?`,
+      `INSERT INTO release_outputs SELECT ?, output_id FROM release_outputs
+        WHERE release_id = ? AND output_id NOT IN (SELECT value FROM json_each(?))`,
     )
-    .run(id, current);
+    .run(id, current, JSON.stringify(drop));
   for (const output of outputs)
     db.sqlite
       .prepare('INSERT INTO release_outputs VALUES (?, ?)')
@@ -1638,35 +1641,74 @@ function selectPartLookup(
   selectWith(db, 'rel-part-lookup', ['part-lookup']);
 }
 
-test('a part verse with notes gives the same evidence through the lookup and the checked mapping', async () => {
-  const {env, db, verse} = partVerseRelease();
-  const ask = () =>
-    study(env, {
+type Answer = {evidence: Record<string, unknown>[]};
+const askGenesis = (
+  env: ReturnType<typeof partVerseRelease>['env'],
+  onUsage?: (usage: BudgetUsage) => void,
+) =>
+  study(
+    env,
+    {
       mode: 'passage',
       depth: 'focused',
-      references: ['Gen 1:2'],
+      references: ['Gen 1:1', 'Gen 1:2'],
       sources: [HEB],
-    }) as Promise<{evidence: Record<string, unknown>[]}>;
-  const checked = await ask();
+    },
+    onUsage,
+  ) as Promise<Answer>;
+
+test('a part verse with notes gives the same evidence through the lookup, beside a checked-mapping verse, within the D1 allowance', async () => {
+  const {env, db, verse} = partVerseRelease();
+  env.MAX_D1_CALLS = 6;
+  const checked = await askGenesis(env);
   selectPartLookup(db, verse);
-  const looked = await ask();
+  let calls = 0;
+  const looked = await askGenesis(env, usage => {
+    calls = usage.d1Calls;
+  });
   assert.deepEqual(looked.evidence, checked.evidence);
+  assert.equal(
+    calls,
+    6,
+    'current, lookup outputs, lookup rows with notes, mapping, spans, other notes',
+  );
+  const part = looked.evidence.find(
+    item => (item.span as {span_id: string}).span_id === 'part-map#Gen.1.2',
+  );
   assert.deepEqual(
-    (looked.evidence[0].annotations as {native_span_id?: string}[]).map(
+    (part?.annotations as {native_span_id?: string}[]).map(
       note => note.native_span_id,
     ),
     ['evidence:heb1#Gen.1.2'],
   );
-  // Lookup rows of an unchanged output are kept across a release switch (decision 0022).
+});
+
+test('a lookup output the release drops stops answering, and an unchanged one comes from cache', async () => {
+  const {env, db, verse} = partVerseRelease();
+  const checked = await askGenesis(env);
+  selectPartLookup(db, verse);
+  // A second lookup output records Gen 1:1 as a gap, so its answer differs while selected.
   db.sqlite
     .prepare(
-      `INSERT INTO prepared_outputs VALUES ('unrelated','evidence',?,'fixture/1','{}','{}','{}')`,
+      `INSERT INTO prepared_outputs VALUES ('gap-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
     )
-    .run(JSON.stringify([GRK]));
-  selectWith(db, 'rel-later', ['unrelated']);
-  const session = await ReadSession.open(env);
-  await session.query('lookup_rows', {
-    keys: [['part-lookup', readerOrder('Gen.1.2')!]],
+    .run(
+      JSON.stringify([HEB]),
+      JSON.stringify({source_revision_id: HEB, reader_order_range: [0, 0]}),
+    );
+  db.sqlite
+    .prepare(
+      `INSERT INTO passage_lookup VALUES ('gap-lookup', ?, 'nrsva/1', 0, 'numbered_text', 0, 'Gen.1.1', NULL,
+        NULL, NULL, 'missing', 'fixture gap', ?, NULL, NULL, NULL, NULL, NULL, NULL, '[]')`,
+    )
+    .run(HEB, JSON.stringify({mapping_id: 'gap', evidence: {}}));
+  selectWith(db, 'rel-gap', ['gap-lookup']);
+  assert.notDeepEqual((await askGenesis(env)).evidence, checked.evidence);
+  selectWith(db, 'rel-dropped', [], ['gap-lookup']);
+  let hits = -1;
+  const dropped = await askGenesis(env, usage => {
+    hits = usage.d1CacheHits;
   });
-  assert.equal(session.budget.usage().d1CacheMisses, 0);
+  assert.deepEqual(dropped.evidence, checked.evidence);
+  assert.equal(hits, 1, "the unchanged output's lookup rows");
 });

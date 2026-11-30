@@ -1258,9 +1258,10 @@ async function readerPassageBatch(
   const checked = others.length
     ? await annotationsFor(session, others, true)
     : new Map<string, PassageAnnotation[]>();
-  const annotations =
-    checked && page.notes ? new Map([...checked, ...page.notes]) : null;
-  if (annotations === null)
+  // Notes from lookup rows came with the page; they stay when the other notes cannot be read.
+  const annotations = new Map([...(checked ?? []), ...page.notes]);
+  const noted = (span: string) => checked !== null || page.looked.has(span);
+  if (checked === null)
     limits.push(
       limitation('budget', 'annotations', 'Textual notes were not supplied'),
     );
@@ -1311,7 +1312,7 @@ async function readerPassageBatch(
           }),
       mapping_status: String(mapping.status),
       mapping_basis: parsed(mapping.basis_json),
-      ...(annotations
+      ...(noted(row.evidence.span_id)
         ? {annotations: annotations.get(row.evidence.span_id) ?? []}
         : {}),
     };

@@ -1,7 +1,7 @@
 import {readerOrder} from '../../../../packages/shared/src/reader-order.ts';
 import {isObject} from '../read/evidence.ts';
 import type {ReaderMappingInput} from '../read/queries.ts';
-import type {QueryResult, ReadSession} from '../read/session.ts';
+import type {ReadSession} from '../read/session.ts';
 import type {PassageAnnotation} from '../results/batch.ts';
 
 /** Position in a reader passage page: reference position, source, role order (superscription
@@ -27,7 +27,7 @@ export interface MappingPage {
   more: boolean;
   /** Mapped span IDs answered from a prepared passage lookup. */
   looked: Set<string>;
-  notes: Map<string, PassageAnnotation[]> | null;
+  notes: Map<string, PassageAnnotation[]>;
 }
 
 type Reference = ReaderMappingInput['references'][number];
@@ -36,59 +36,66 @@ const PAGE = 20; // the reader_mappings page size
 interface Looked {
   rows: Record<string, unknown>[];
   answered: Map<number, Set<string>>;
-  /** Mapped span → the whole verses whose notes it carries (notes present). */
-  noted: Map<string, string[]>;
+  notes: Map<string, PassageAnnotation[]>;
 }
 
 /** The prepared lookup rows (P13) for the page's verses, in the mapping-row shape: a composite
- *  target once, as its mapped span, with the recorded mapping ID and evidence. */
+ *  target once, as its mapped span, with the recorded mapping ID and evidence, and the notes
+ *  the rows name. Only outputs the current release selects are asked for. */
 async function lookupRows(
   session: ReadSession,
   window: Reference[],
   first: number,
   sources: string[] | null,
 ): Promise<Looked | null> {
-  const empty: Looked = {rows: [], answered: new Map(), noted: new Map()};
+  const empty: Looked = {rows: [], answered: new Map(), notes: new Map()};
   const positions = new Map<number, number[]>();
   window.forEach((reference, at) => {
     const order = readerOrder(reference.ref)!;
     positions.set(order, [...(positions.get(order) ?? []), first + at]);
   });
-  const orders = [...positions.keys()];
+  const orders = [...positions.keys()].sort((a, b) => a - b);
   if (!orders.length) return empty;
   const outputs = await session.queryIfAvailable('lookup_outputs', {
     sources,
-    first: Math.min(...orders),
-    last: Math.max(...orders),
+    first: orders[0],
+    last: orders.at(-1)!,
   });
   if (outputs === null) return null;
-  const keys: [string, number][] = outputs.rows.flatMap(output =>
-    orders
+  const keys: [string, number][] = orders.flatMap(order =>
+    outputs.rows
       .filter(
-        order =>
+        output =>
           order >= Number(output.first_order) &&
           order <= Number(output.last_order),
       )
-      .map(order => [String(output.output_id), order] as [string, number]),
+      .map(output => [String(output.output_id), order] as [string, number]),
   );
   if (!keys.length) return empty;
-  const found = await session.queryIfAvailable('lookup_rows', {keys});
-  if (found === null) return null;
-  // A verse cut off by the row limit is left to the checked-mapping path.
-  const cut = found.more ? Number(found.rows.at(-1)?.reader_order) : null;
-  return grouped(
-    found.rows.filter(row => Number(row.reader_order) !== cut),
-    positions,
-  );
+  // A verse whose rows are not returned (allowance or row limit) keeps the checked mapping.
+  const found = await session.queryByKey('lookup_rows', keys);
+  return found === null ? null : grouped(found, positions);
 }
 
 function grouped(
   rows: Record<string, unknown>[],
   positions: Map<number, number[]>,
 ): Looked {
-  const out = new Map<string, Record<string, unknown>>();
   const answered = new Map<number, Set<string>>();
-  const noted = new Map<string, string[]>();
+  for (const row of rows)
+    if (row.role === 'numbered_text')
+      for (const position of positions.get(Number(row.reader_order)) ?? [])
+        answered.set(
+          position,
+          new Set([
+            ...(answered.get(position) ?? []),
+            String(row.source_revision_id),
+          ]),
+        );
+  // Only a verse and source the lookup answers (it has the numbered text) take its rows;
+  // otherwise the checked-mapping path gives all of them.
+  const out = new Map<string, Record<string, unknown>>();
+  const noted = new Map<string, Map<string, Record<string, unknown>>>();
   for (const row of rows) {
     const basis = JSON.parse(String(row.basis_json)) as {
       mapping_id: string;
@@ -97,18 +104,9 @@ function grouped(
     const source = String(row.source_revision_id);
     const mapped =
       row.mapped_span_id == null ? null : String(row.mapped_span_id);
-    if (mapped && row.notes_state === 'present') {
-      const verses = noted.get(mapped) ?? [];
-      if (!verses.includes(String(row.span_id)))
-        verses.push(String(row.span_id));
-      noted.set(mapped, verses);
-    }
     for (const position of positions.get(Number(row.reader_order)) ?? []) {
-      if (row.role === 'numbered_text')
-        answered.set(
-          position,
-          new Set([...(answered.get(position) ?? []), source]),
-        );
+      if (!answered.get(position)?.has(source)) continue;
+      if (mapped) noteRow(noted, mapped, row);
       const key = JSON.stringify([
         position,
         source,
@@ -136,12 +134,23 @@ function grouped(
       });
     }
   }
-  // Only a verse and source the lookup answers (it has the numbered text) take its rows;
-  // otherwise the checked-mapping path gives all of them.
-  const answers = (row: Record<string, unknown>) =>
-    answered.get(Number(row.position))?.has(String(row.source_revision_id)) ??
-    false;
-  return {rows: [...out.values()].filter(answers), answered, noted};
+  return {rows: [...out.values()], answered, notes: annotated(noted)};
+}
+
+/** Collects a row's notes under its mapped span, once per note: the whole verse's notes when
+ *  present, none when the row records none. */
+function noteRow(
+  noted: Map<string, Map<string, Record<string, unknown>>>,
+  mapped: string,
+  row: Record<string, unknown>,
+) {
+  const notes = noted.get(mapped) ?? new Map<string, Record<string, unknown>>();
+  noted.set(mapped, notes);
+  if (row.notes_state !== 'present') return;
+  const list: unknown = JSON.parse(String(row.notes_json ?? '[]'));
+  for (const note of Array.isArray(list) ? list : [])
+    if (isObject(note))
+      notes.set(String(note.id), note as Record<string, unknown>);
 }
 
 const parsedObject = (value: unknown): Record<string, unknown> => {
@@ -153,54 +162,26 @@ const parsedObject = (value: unknown): Record<string, unknown> => {
   }
 };
 
-/** Notes of the whole verses lookup rows name as present, by verse span, attached to each
- *  mapped span as the checked-mapping route attaches them (`native_span_id` when they differ). */
-async function lookupNotes(
-  session: ReadSession,
-  noted: Map<string, string[]>,
-): Promise<Map<string, PassageAnnotation[]> | null> {
-  const verses = [...new Set([...noted.values()].flat())];
-  const byVerse = new Map<string, Record<string, unknown>[]>();
-  for (let at = 0; at < verses.length; at += 20) {
-    let after: [string, string] | null = null;
-    do {
-      const page: QueryResult | null = await session.queryIfAvailable(
-        'annotations',
-        {
-          span_ids: verses.slice(at, at + 20),
-          after,
-        },
-      );
-      if (page === null) return null;
-      for (const note of page.rows)
-        byVerse.set(String(note.span_id), [
-          ...(byVerse.get(String(note.span_id)) ?? []),
-          note,
-        ]);
-      const last = page.rows.at(-1);
-      after =
-        page.more && last ? [String(last.span_id), String(last.id)] : null;
-    } while (after);
-  }
+/** Each mapped span's notes in note-ID order, as the checked-mapping route gives them
+ *  (`native_span_id` when the note is on another span than the mapped one). */
+function annotated(
+  noted: Map<string, Map<string, Record<string, unknown>>>,
+): Map<string, PassageAnnotation[]> {
   const notes = new Map<string, PassageAnnotation[]>();
-  for (const [mapped, targets] of noted) {
-    const found = targets
-      .flatMap(verse => byVerse.get(verse) ?? [])
-      .sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1));
+  for (const [mapped, found] of noted)
     notes.set(
       mapped,
-      found.map(note => {
-        return {
+      [...found.values()]
+        .sort((a, b) => (String(a.id) < String(b.id) ? -1 : 1))
+        .map(note => ({
           kind: String(note.kind),
           provider: String(note.provider),
           details: parsedObject(note.details_json),
           ...(note.span_id !== mapped
             ? {native_span_id: String(note.span_id)}
             : {}),
-        };
-      }),
+        })),
     );
-  }
   return notes;
 }
 
@@ -233,7 +214,6 @@ export async function mappingPage(
     after,
   });
   if (page === null) return null;
-  const notes = await lookupNotes(session, looked.noted);
   let rows = [
     ...looked.rows.filter(row => compareKeys(mappingKey(row), after) > 0),
     ...page.rows,
@@ -260,6 +240,6 @@ export async function mappingPage(
         row.span_id == null ? [] : [String(row.span_id)],
       ),
     ),
-    notes,
+    notes: looked.notes,
   };
 }

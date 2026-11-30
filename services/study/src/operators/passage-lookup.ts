@@ -46,27 +46,31 @@ interface Looked {
 
 /** The prepared lookup rows (P13) for the page's verses, in the mapping-row shape: a composite
  *  target once, as its mapped span, with the recorded mapping ID and evidence, and the notes
- *  the rows name. Only rows of outputs the current release selects are used. */
+ *  the rows name. Only rows of outputs the current release selects, and of the sources each
+ *  verse is read from (P14), are read. */
 async function lookupRows(
   session: ReadSession,
   window: Reference[],
   first: number,
-  sources: string[] | null,
-  excluded: string[][],
+  need: (string[] | null)[],
 ): Promise<Looked | null> {
   const empty: Looked = {rows: [], answered: new Map(), notes: new Map()};
   const positions = new Map<number, number[]>();
+  const read = new Map<number, string[] | null>();
   window.forEach((reference, at) => {
+    const sources = need[first + at];
+    if (sources?.length === 0) return;
     const order = readerOrder(reference.ref)!;
     positions.set(order, [...(positions.get(order) ?? []), first + at]);
+    read.set(order, sources);
   });
-  const orders = [...positions.keys()].sort((a, b) => a - b);
-  if (!orders.length || !session.release.lookups) return empty;
+  if (!read.size || !session.release.lookups) return empty;
   const found = await session.queryIfAvailable('lookup_rows', {
-    orders,
-    sources,
+    orders: [...read]
+      .sort((a, b) => a[0] - b[0])
+      .map(([order, sources]) => ({order, sources})),
   });
-  return found === null ? null : grouped(complete(found), positions, excluded);
+  return found === null ? null : grouped(complete(found), positions);
 }
 
 /** Past the row limit the last key (output and reader order) may be cut off: it is left out,
@@ -83,21 +87,13 @@ function complete(found: QueryResult): Record<string, unknown>[] {
 }
 
 function grouped(
-  found: Record<string, unknown>[],
+  rows: Record<string, unknown>[],
   positions: Map<number, number[]>,
-  excluded: string[][],
 ): Looked {
-  // A source left out for a reference (P14) gives none of its rows.
-  const rows = found.flatMap(row => {
-    const kept = (positions.get(Number(row.reader_order)) ?? []).filter(
-      position => !excluded[position]?.includes(String(row.source_revision_id)),
-    );
-    return kept.length ? [{row, kept}] : [];
-  });
   const answered = new Map<number, Set<string>>();
-  for (const {row, kept} of rows)
+  for (const row of rows)
     if (row.role === 'numbered_text')
-      for (const position of kept)
+      for (const position of positions.get(Number(row.reader_order)) ?? [])
         answered.set(
           position,
           new Set([
@@ -109,7 +105,7 @@ function grouped(
   // otherwise the checked-mapping path gives all of them.
   const out = new Map<string, Record<string, unknown>>();
   const noted = new Map<string, Map<string, Record<string, unknown>>>();
-  for (const {row, kept} of rows) {
+  for (const row of rows) {
     const basis = JSON.parse(String(row.basis_json)) as {
       mapping_id: string;
       evidence: unknown;
@@ -117,7 +113,7 @@ function grouped(
     const source = String(row.source_revision_id);
     const mapped =
       row.mapped_span_id == null ? null : String(row.mapped_span_id);
-    for (const position of kept) {
+    for (const position of positions.get(Number(row.reader_order)) ?? []) {
       if (!answered.get(position)?.has(source)) continue;
       if (mapped) noteRow(noted, mapped, row);
       const key = JSON.stringify([
@@ -277,8 +273,7 @@ export async function mappingPage(
     session,
     references.slice(first, end),
     first,
-    sources,
-    scope.out,
+    scope.need,
   );
   if (looked === null) return null;
   // With every source a verse is read from answered by the lookup, no checked mapping is left

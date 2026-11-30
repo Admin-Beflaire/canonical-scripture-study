@@ -55,9 +55,9 @@ const key = (value: unknown): string => {
   return value;
 };
 export interface LookupRowsInput {
-  /** Reader orders of the page's verses. */
-  orders: number[];
-  sources?: string[] | null;
+  /** Reader orders of the page's verses, each with the sources read for it (null: every
+   *  selected source). */
+  orders: {order: number; sources: string[] | null}[];
 }
 export interface SpansInput {
   ids: string[];
@@ -450,9 +450,10 @@ SELECT * FROM all_mappings WHERE (position, source_revision_id, role_order, ordi
 ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '') LIMIT ?11`;
 
 /** The selected prepared passage lookup rows (P13) of the page's reader orders, found by the
- *  reader-order index and kept only when their output is in the release, each with the notes
- *  its row names (the whole verse's notes in its notes output, by notes_output_id and span_id).
- *  Cached per release like every other read (decision 0053). */
+ *  reader-order index and kept only when their output is in the release and their source is
+ *  read for that verse (P14), each with the notes its row names (the whole verse's notes in its
+ *  notes output, by notes_output_id and span_id). Cached per release like every other read
+ *  (decision 0053). */
 const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
   l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.notes_state,
   CASE WHEN l.notes_state = 'present' THEN (
@@ -460,10 +461,11 @@ const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l
       'provider', a.provider, 'details_json', a.details_json))
     FROM annotations a WHERE a.output_id = l.notes_output_id AND a.span_id = l.span_id) END AS notes_json
 FROM json_each(?2) o
-CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = o.value
+CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = json_extract(o.value, '$[0]')
 CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = l.output_id
-WHERE ?3 IS NULL OR l.source_revision_id IN (SELECT value FROM json_each(?3))
-ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?4`;
+WHERE json_extract(o.value, '$[1]') IS NULL
+  OR l.source_revision_id IN (SELECT value FROM json_each(o.value, '$[1]'))
+ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?3`;
 
 /** Resolve overlapping units from the same checked targets; seek units independently of
  * reader-mapping pages so a unit spanning several pages is returned only once. */
@@ -617,12 +619,16 @@ FROM json_each(?2) wanted WHERE EXISTS (
         !Array.isArray(i.orders) ||
         !i.orders.length ||
         i.orders.length > 100 ||
-        !i.orders.every(order => isSafeCount(order))
+        !i.orders.every(o => isSafeCount(o?.order))
       )
         throw new ReadError('invalid_request', 'Invalid lookup reader orders');
       return [
-        JSON.stringify(i.orders),
-        i.sources == null ? null : JSON.stringify(list(i.sources)),
+        JSON.stringify(
+          i.orders.map(o => [
+            o.order,
+            o.sources == null ? null : list(o.sources),
+          ]),
+        ),
       ];
     },
   },

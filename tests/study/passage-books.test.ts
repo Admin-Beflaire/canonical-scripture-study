@@ -6,7 +6,10 @@ import {study} from '../../services/study/src/coordinator.ts';
 import {buildPassageFixture, GRK, HEB} from './passage-fixture.ts';
 
 interface Answer {
-  evidence: {span: {source_revision_id: string}; mapping_status: string}[];
+  evidence: {
+    span: {source_revision_id: string; segments: {unit_id: string}[]};
+    mapping_status: string;
+  }[];
   limitations: {scope: string; detail: string}[];
   delivered_scope: {sources: string[]};
   continuation: string | null;
@@ -193,14 +196,19 @@ test('a named source without the book gives one limitation, no gaps and no read;
 test('a reference no named source holds is passed over; later references continue across batches', async () => {
   const {env} = booksFixture();
   const references = ['Gen 1:1-25', 'Heb 1', 'Heb 2:1-11'];
-  for (const [sources, expected] of [
-    [[GRK], 25],
-    [[GRK, HEB], 50],
-  ] as const) {
-    const batches = await allBatches(env, references, [...sources]);
+  for (const sources of [[GRK], [GRK, HEB]]) {
+    const batches = await allBatches(env, references, sources);
     assert.ok(batches.length > 1, 'continues');
-    const evidence = batches.flatMap(b => b.evidence);
-    assert.equal(evidence.length, expected, 'every held verse is delivered');
+    assert.equal(batches.at(-1)!.continuation, null, 'the study ends');
+    // Every held verse once, in reference order.
+    assert.deepEqual(
+      batches.flatMap(b => b.evidence.map(e => e.span.segments[0].unit_id)),
+      [
+        ...(sources.length > 1 ? verses('Gen', 1, 25) : []),
+        ...verses('Heb', 1, 14),
+        ...verses('Heb', 2, 11),
+      ],
+    );
     for (const batch of batches)
       assert.deepEqual(
         batch.delivered_scope.sources,

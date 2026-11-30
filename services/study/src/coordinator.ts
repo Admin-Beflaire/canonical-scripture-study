@@ -165,11 +165,12 @@ export async function study(
   try {
     checkRequest(request);
     const wanted = asked(request);
-    // Only a passage request reads the books each source holds (P14).
+    // Only a passage request in reader numbering uses the books each source holds (P14).
     session = await ReadSession.open(
       env,
       limitsFor(env, readKind(wanted)),
-      request.mode !== 'conclusion_check' && wanted.references.length > 0,
+      !['conclusion_check', 'inspect_source'].includes(request.mode) &&
+        wanted.references.length > 0,
     );
     if (request.mode === 'conclusion_check')
       return await conclusionCheck(session, baseOf(request));

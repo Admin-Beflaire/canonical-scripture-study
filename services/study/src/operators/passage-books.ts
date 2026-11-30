@@ -32,8 +32,9 @@ export function leftOut(
 }
 
 /** The sources a reference is read from, as far as known: the named sources not left out;
- *  without named sources, the sources whose list holds its book. Null when neither sources
- *  are named nor lists stored. */
+ *  without named sources, the sources whose list holds its book. In a release with lists every
+ *  source with selected text has one (migration 0021), so these are all of them. Null when
+ *  neither sources are named nor lists stored. */
 export function readFrom(
   books: Books | null,
   codes: string[],

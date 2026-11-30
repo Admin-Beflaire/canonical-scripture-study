@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-rahlfs-2sam-fetch",
+  "revision": "lxx-rahlfs-2sam-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-rahlfs-2sam.json"
+  },
+  "native_extent": {
+    "component": "lxx-rahlfs-2sam:df0924cf6771"
+  },
+  "capabilities": [],
+  "dependencies": [
+    "lxx-rahlfs-2sam-artifact/1"
+  ],
+  "manifest_revision": "lxx-rahlfs-2sam-artifact/1",
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-rahlfs-2sam:df0924cf6771"
+      },
+      "depends_on": []
+    }
+  ]
+}

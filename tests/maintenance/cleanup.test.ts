@@ -170,7 +170,7 @@ test('selecting a release stores its index summary; a release nothing keeps lose
   const stored = () =>
     w.sql
       .prepare(
-        'SELECT release_id, capability, outputs_json FROM release_index_summary ORDER BY release_id',
+        'SELECT release_id, capability, outputs_json FROM release_index_summary ORDER BY release_id, capability',
       )
       .all()
       .map(row => [
@@ -178,15 +178,21 @@ test('selecting a release stores its index summary; a release nothing keeps lose
         row.capability,
         (JSON.parse(String(row.outputs_json)) as {id: string}[]).map(o => o.id),
       ]);
-  // Both selected releases store it, and only for index outputs, never for a text output.
+  // Both selected releases store it, and only for index outputs, never for a text output;
+  // each also lists its sources' books (P14), here none.
   assert.deepEqual(stored(), [
+    ['release-current', 'books', []],
     ['release-current', 'source_context', ['ob']],
+    ['release-old', 'books', []],
     ['release-old', 'source_context', ['oa']],
   ]);
   w.select('release-current');
   const done = await tidyReleases(w.db, bucket());
   assert.equal(done.memberships, 2); // release-old and release-unselected; summary rows are not counted
-  assert.deepEqual(stored(), [['release-current', 'source_context', ['ob']]]);
+  assert.deepEqual(stored(), [
+    ['release-current', 'books', []],
+    ['release-current', 'source_context', ['ob']],
+  ]);
 });
 
 test('saved outputs nothing kept uses are removed with their rows; shared text stays while used', async () => {

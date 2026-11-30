@@ -449,29 +449,22 @@ const READER_MAPPINGS = `WITH requested AS (
 SELECT * FROM all_mappings WHERE (position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '')) > (?5, ?6, ?7, ?8, ?9, ?10)
 ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '') LIMIT ?11`;
 
-/** The selected prepared passage lookup rows (P13) of the page's reader orders, kept only when
- *  their output is in the release. Where a verse's sources are known (P14), the index is sought
- *  by reader order and source, so other sources' rows are never visited; otherwise by reader
- *  order alone. Each row comes with the notes it names (the whole verse's notes in its
+/** The selected prepared passage lookup rows (P13) of the page's reader orders, found by the
+ *  reader-order index and kept only when their output is in the release and their source is
+ *  read for that verse (P14), each with the notes its row names (the whole verse's notes in its
  *  notes output, by notes_output_id and span_id). Cached per release like every other read
  *  (decision 0053). */
-const LOOKUP_ROWS = `WITH by_source AS (
-  SELECT l.* FROM json_each(?2) o CROSS JOIN json_each(o.value, '$[1]') s
-  CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order
-    ON l.reader_order = json_extract(o.value, '$[0]') AND l.source_revision_id = s.value
-), by_order AS (
-  SELECT l.* FROM json_each(?2) o
-  CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = json_extract(o.value, '$[0]')
-  WHERE json_type(o.value, '$[1]') = 'null'
-), found AS (SELECT * FROM by_source UNION ALL SELECT * FROM by_order)
-SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
+const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
   l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.notes_state,
   CASE WHEN l.notes_state = 'present' THEN (
     SELECT json_group_array(json_object('id', a.id, 'span_id', a.span_id, 'kind', a.kind,
       'provider', a.provider, 'details_json', a.details_json))
     FROM annotations a WHERE a.output_id = l.notes_output_id AND a.span_id = l.span_id) END AS notes_json
-FROM found l
+FROM json_each(?2) o
+CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = json_extract(o.value, '$[0]')
 CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = l.output_id
+WHERE json_extract(o.value, '$[1]') IS NULL
+  OR l.source_revision_id IN (SELECT value FROM json_each(o.value, '$[1]'))
 ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?3`;
 
 /** Resolve overlapping units from the same checked targets; seek units independently of

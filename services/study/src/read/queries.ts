@@ -4,18 +4,9 @@ import {ReadError} from './states.ts';
 /** The only D1 statements Study runs. Every statement is a fixed SELECT whose first
  *  parameter is the current release ID and which reaches evidence rows only through
  *  `release_outputs` membership, or through the release's own stored index summary. Hosts never supply SQL, table names or object keys.
- *  One exception: `lookup_rows` reads rows of outputs the release's summary named, by key; each
- *  key's rows are cached on their own across releases because those rows never change.
  *  The final parameter is always the row limit (one more than returned, to detect more). */
-/** Read by keys whose rows never change: each key is cached on its own without the release,
- *  and at most `maxKeys` uncached keys are read in one call (see above). */
-export interface ByKey {
-  maxKeys: number;
-  keyOf(row: Record<string, unknown>): unknown;
-}
 interface Declaration<I> {
   sql: string;
-  byKey?: ByKey;
   params(input: I): unknown[];
 }
 
@@ -64,8 +55,9 @@ const key = (value: unknown): string => {
   return value;
 };
 export interface LookupRowsInput {
-  /** [output_id, reader_order] pairs. */
-  keys: [string, number][];
+  /** Reader orders of the page's verses. */
+  orders: number[];
+  sources?: string[] | null;
 }
 export interface SpansInput {
   ids: string[];
@@ -457,23 +449,21 @@ const READER_MAPPINGS = `WITH requested AS (
 SELECT * FROM all_mappings WHERE (position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '')) > (?5, ?6, ?7, ?8, ?9, ?10)
 ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '') LIMIT ?11`;
 
-/** Prepared passage lookup rows by primary key, each with the notes its row names: those of
- *  the whole verse in the notes output, by (notes_output_id, span_id). The outputs come from the
- *  current release's summary, listed by the current-release read; an output's rows and its notes output never
- *  change, so this one statement does not use ?1 and its rows are kept across releases per key
- *  (decision 0022). */
+/** The selected prepared passage lookup rows (P13) of the page's reader orders, found by the
+ *  reader-order index and kept only when their output is in the release, each with the notes
+ *  its row names (the whole verse's notes in its notes output, by notes_output_id and span_id).
+ *  Cached per release like every other read (decision 0053). */
 const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
   l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.notes_state,
   CASE WHEN l.notes_state = 'present' THEN (
     SELECT json_group_array(json_object('id', a.id, 'span_id', a.span_id, 'kind', a.kind,
       'provider', a.provider, 'details_json', a.details_json))
     FROM annotations a WHERE a.output_id = l.notes_output_id AND a.span_id = l.span_id) END AS notes_json
-FROM json_each(?2) k
-CROSS JOIN passage_lookup l
-  ON l.output_id = json_extract(k.value, '$[0]') AND l.reader_order = json_extract(k.value, '$[1]')
-ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?3`;
-/** Uncached lookup keys read in one call. */
-const LOOKUP_KEYS = 100;
+FROM json_each(?2) o
+CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = o.value
+CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = l.output_id
+WHERE ?3 IS NULL OR l.source_revision_id IN (SELECT value FROM json_each(?3))
+ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?4`;
 
 /** Resolve overlapping units from the same checked targets; seek units independently of
  * reader-mapping pages so a unit spanning several pages is returned only once. */
@@ -622,21 +612,18 @@ FROM json_each(?2) wanted WHERE EXISTS (
   reader_mappings: {sql: READER_MAPPINGS, params: readerParams},
   lookup_rows: {
     sql: LOOKUP_ROWS,
-    byKey: {
-      maxKeys: LOOKUP_KEYS,
-      keyOf: row => [String(row.output_id), Number(row.reader_order)],
-    },
     params: (i: LookupRowsInput) => {
       if (
-        !Array.isArray(i.keys) ||
-        !i.keys.length ||
-        i.keys.length > LOOKUP_KEYS ||
-        i.keys.some(
-          ([output, order]) => !isIdentifier(output) || !isSafeCount(order),
-        )
+        !Array.isArray(i.orders) ||
+        !i.orders.length ||
+        i.orders.length > 100 ||
+        !i.orders.every(order => isSafeCount(order))
       )
-        throw new ReadError('invalid_request', 'Invalid lookup keys');
-      return [JSON.stringify(i.keys)];
+        throw new ReadError('invalid_request', 'Invalid lookup reader orders');
+      return [
+        JSON.stringify(i.orders),
+        i.sources == null ? null : JSON.stringify(list(i.sources)),
+      ];
     },
   },
   literary_contexts: {

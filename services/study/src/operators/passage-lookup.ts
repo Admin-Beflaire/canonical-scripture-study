@@ -1,7 +1,7 @@
 import {readerOrder} from '../../../../packages/shared/src/reader-order.ts';
 import {isObject} from '../read/evidence.ts';
 import type {ReaderMappingInput} from '../read/queries.ts';
-import type {ReadSession} from '../read/session.ts';
+import type {QueryResult, ReadSession} from '../read/session.ts';
 import type {PassageAnnotation} from '../results/batch.ts';
 
 /** Position in a reader passage page: reference position, source, role order (superscription
@@ -41,7 +41,7 @@ interface Looked {
 
 /** The prepared lookup rows (P13) for the page's verses, in the mapping-row shape: a composite
  *  target once, as its mapped span, with the recorded mapping ID and evidence, and the notes
- *  the rows name. Only outputs the current release selects are asked for. */
+ *  the rows name. Only rows of outputs the current release selects are used. */
 async function lookupRows(
   session: ReadSession,
   window: Reference[],
@@ -55,19 +55,25 @@ async function lookupRows(
     positions.set(order, [...(positions.get(order) ?? []), first + at]);
   });
   const orders = [...positions.keys()].sort((a, b) => a - b);
-  // The current-release read lists the selected lookup outputs; no further read is needed.
-  const outputs = session.release.lookups.filter(
-    output => !sources || sources.includes(output.source),
-  );
-  const keys: [string, number][] = orders.flatMap(order =>
-    outputs
-      .filter(output => order >= output.first && order <= output.last)
-      .map(output => [output.id, order] as [string, number]),
-  );
-  if (!keys.length) return empty;
-  // A verse whose rows are not returned (allowance or row limit) keeps the checked mapping.
-  const found = await session.queryByKey('lookup_rows', keys);
-  return found === null ? null : grouped(found, positions);
+  if (!orders.length || !session.release.lookups) return empty;
+  const found = await session.queryIfAvailable('lookup_rows', {
+    orders,
+    sources,
+  });
+  return found === null ? null : grouped(complete(found), positions);
+}
+
+/** Past the row limit the last key (output and reader order) may be cut off: it is left out,
+ *  so its verse keeps the checked mapping. */
+function complete(found: QueryResult): Record<string, unknown>[] {
+  const last = found.rows.at(-1);
+  return found.more && last
+    ? found.rows.filter(
+        row =>
+          row.output_id !== last.output_id ||
+          row.reader_order !== last.reader_order,
+      )
+    : found.rows;
 }
 
 function grouped(

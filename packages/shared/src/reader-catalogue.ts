@@ -10,6 +10,15 @@ export function readerBook(name: string): Book | undefined {
   return catalogue.books.find(book => [book.book_id, book.name, ...book.aliases].some(alias => foldBookName(alias) === key));
 }
 
+/** Identifier-shaped aliases for native unit lookup, without applying reader numbering. */
+export function nativeBookCodes(book: Book): string[] {
+  return [...new Set([book.book_id, ...book.aliases].filter(alias =>
+    /^[1-4]?[A-Za-z][A-Za-z0-9]*$/.test(alias),
+  ))];
+}
+
+export const MAX_NATIVE_BOOK_CODES = Math.max(...catalogue.books.map(book => nativeBookCodes(book).length));
+
 /** Return exact catalogue references, refusing invalid explicit endpoints. */
 export function readerVerses(book: Book, from: { chapter: number; verse: number | null }, to: { chapter: number; verse: number | null }): string[] {
   if (from.chapter < 1 || to.chapter > book.chapter_count || from.chapter > to.chapter) throw new Error('Chapter is outside the reader catalogue');

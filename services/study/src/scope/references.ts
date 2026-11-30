@@ -44,17 +44,19 @@ export function parseReference(text: string): PassageRequest {
 
 /** Candidate native unit IDs for a reference (`Gen.1.1`): every verse it names, assuming no
  *  more than MAX_VERSES per chapter. Candidates beyond a chapter's end match nothing. */
-export function candidateUnits(ref: PassageRequest): string[] {
+export function candidateUnits(ref: PassageRequest, codes = [ref.book]): string[] {
   const units: string[] = [];
   for (let chapter = ref.from.chapter; chapter <= ref.to.chapter; chapter++) {
     const first = chapter === ref.from.chapter && ref.from.verse !== null ? ref.from.verse : 1;
     const last = chapter === ref.to.chapter && ref.to.verse !== null ? ref.to.verse : MAX_VERSES;
     for (let verse = first; verse <= last; verse++) units.push(`${ref.book}.${chapter}.${verse}`);
   }
-  return units;
+  if (units.length > MAX_CHAPTERS * MAX_VERSES)
+    throw new ReadError('invalid_request', 'Too many native verse candidates');
+  return units.flatMap(unit => codes.map(code => code + unit.slice(ref.book.length)));
 }
 
 /** The whole chapters a reference sits in: its default reading context. */
-export function contextUnits(ref: PassageRequest): string[] {
-  return candidateUnits({ ...ref, from: { chapter: ref.from.chapter, verse: null }, to: { chapter: ref.to.chapter, verse: null } });
+export function contextUnits(ref: PassageRequest, codes = [ref.book]): string[] {
+  return candidateUnits({ ...ref, from: { chapter: ref.from.chapter, verse: null }, to: { chapter: ref.to.chapter, verse: null } }, codes);
 }

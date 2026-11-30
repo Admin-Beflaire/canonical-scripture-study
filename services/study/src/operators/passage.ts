@@ -34,6 +34,7 @@ import {
   type PassageRequest,
 } from '../scope/references.ts';
 import {
+  nativeBookCodes,
   readerAlias,
   readerBook,
   readerNumberingNotes,
@@ -567,8 +568,10 @@ export async function passageBatch(
     )
       break;
     const ref: PassageRequest = refs[next.ref];
-    const requested = new Set(candidateUnits(ref));
-    const units: string[] = w.context ? contextUnits(ref) : [...requested];
+    const book = readerBook(ref.book);
+    const codes = book ? nativeBookCodes(book) : [ref.book];
+    const requested = new Set(candidateUnits(ref, codes));
+    const units = w.context ? contextUnits(ref, codes) : [...requested];
     if (next.source === '' && next.order === -1) {
       // At the start of a reference: which asked verses each source has, so gaps are reported.
       const input = {units: [...requested], sources: w.sources};
@@ -799,9 +802,7 @@ async function readerPassageBatch(
         `Reference ${ref.text} is outside the NRSVA catalogue`,
       );
     }
-    const aliases = [book.book_id, ...book.aliases].filter(alias =>
-      /^[1-4]?[A-Za-z][A-Za-z0-9]*$/.test(alias),
-    );
+    const aliases = nativeBookCodes(book);
     return verses.map(reader_ref => {
       const [, chapter, verse] = reader_ref.split('.');
       return {
@@ -809,9 +810,7 @@ async function readerPassageBatch(
         book: book.book_id,
         chapter: Number(chapter),
         verse: Number(verse),
-        native_units: [
-          ...new Set(aliases.map(alias => `${alias}.${chapter}.${verse}`)),
-        ],
+        native_units: aliases.map(alias => `${alias}.${chapter}.${verse}`),
       };
     });
   });

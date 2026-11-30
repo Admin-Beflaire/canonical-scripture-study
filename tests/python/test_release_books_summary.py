@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from preparation_fixture import database
+from preparation_fixture import database, source_tree
 
 VERSIONS = json.dumps({"evidence_records": "1", "reader_scheme_version": "nrsva/1"})
 
@@ -12,16 +12,7 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
     def setUp(self):
         self.db = database()
         self.addCleanup(self.db.close)
-        self.db.executemany(
-            "INSERT INTO source_nodes VALUES (?, ?, ?, ?, 'synthetic', 'fixture', '{}')",
-            [
-                ("work", "work", None, "work"),
-                ("edition", "edition", "work", "edition"),
-                ("representation", "representation", "edition", "representation"),
-                ("ot", "source_revision", "representation", "ot"),
-                ("nt", "source_revision", "representation", "nt"),
-            ],
-        )
+        source_tree(self.db, "ot", "nt")
 
     def output(self, output_id, source, kind="native_text"):
         self.db.execute(

@@ -19,6 +19,7 @@ import {
   readerNumberingNotes,
   readerVerses,
 } from '../../../../packages/shared/src/reader-catalogue.ts';
+import {bookCodes, leftOut, readFrom} from './passage-books.ts';
 import {isObject} from './passage-rows.ts';
 import type {MappingKey} from './passage-lookup.ts';
 import {literaryBatch, type LiteraryCursor} from './passage-literary.ts';
@@ -197,13 +198,20 @@ function readerReference(
   };
 }
 
+/** A requested reference's book and the codes a source's book list may hold it under. */
+interface AskedBook {
+  book: string;
+  codes: string[];
+}
+
 /** The reader verses of one reference (its chapters with context), noting renumbered verses;
- *  the asked ones are added to `requested`. */
+ *  the asked ones are added to `requested`, its book to `asked`. */
 function referenceVerses(
   w: PassageWorkload,
   ref: ReturnType<typeof parseReference>,
   requested: Set<string>,
   numberingNotes: string[],
+  asked: AskedBook[],
 ): Reference[] {
   const book = readerBook(ref.book);
   if (!book)
@@ -211,6 +219,10 @@ function referenceVerses(
       'invalid_request',
       `Unknown reader catalogue book ${ref.book}`,
     );
+  asked.push({
+    book: book.book_id,
+    codes: bookCodes(readerReference(book, `${book.book_id}.1.1`)),
+  });
   let verses: string[];
   try {
     const fromAlias = readerAlias(book, ref.from),
@@ -247,8 +259,9 @@ function readerReferences(w: PassageWorkload) {
   const refs = w.references.map(parseReference);
   const requested = new Set<string>();
   const numberingNotes: string[] = [];
+  const asked: AskedBook[] = [];
   const references = refs.flatMap(ref =>
-    referenceVerses(w, ref, requested, numberingNotes),
+    referenceVerses(w, ref, requested, numberingNotes, asked),
   );
   for (const note of readerNumberingNotes(requested))
     if (!numberingNotes.includes(note)) numberingNotes.push(note);
@@ -257,7 +270,7 @@ function readerReferences(w: PassageWorkload) {
       'exceeds_limits',
       'The requested references are too long',
     );
-  return {refs, references, requested, numberingNotes};
+  return {refs, references, requested, numberingNotes, asked};
 }
 
 /** Continuation checks of a reader passage: a mapping key, or a literary-unit cursor. */
@@ -297,6 +310,45 @@ function readerChecks(
   };
 }
 
+/** A named source whose book list lacks a reference's book is not read for it (P14): one
+ *  limitation per reference and source, given with the first batch. */
+function booksNotHeld(
+  session: ReadSession,
+  w: PassageWorkload,
+  asked: AskedBook[],
+): Limitation[] {
+  return asked.flatMap(({book, codes}, i) =>
+    leftOut(session.release.books, codes, w.sources).map(source =>
+      limitation(
+        'missing_evidence',
+        w.references[i],
+        `${source} does not hold ${book}; it is not read for this reference`,
+      ),
+    ),
+  );
+}
+
+/** The asked verses whose literary units are looked up, each skipping the sources left out for
+ *  it; null when no source is read for any of them (P14). */
+function literaryReferences(
+  session: ReadSession,
+  w: PassageWorkload,
+  references: Reference[],
+  requested: Set<string>,
+): Reference[] | null {
+  const {books} = session.release;
+  const asked = references.filter(ref => requested.has(ref.ref));
+  if (
+    books &&
+    asked.every(ref => readFrom(books, bookCodes(ref), w.sources)?.length === 0)
+  )
+    return null;
+  return asked.map(ref => {
+    const skip = leftOut(books, bookCodes(ref), w.sources);
+    return skip.length ? {...ref, skip} : ref;
+  });
+}
+
 /** Unmapped same-number native text is returned only as an explicitly unverified candidate. */
 async function readerPassageBatch(
   session: ReadSession,
@@ -314,7 +366,8 @@ async function readerPassageBatch(
       'unresolved_mapping',
       'The current release does not contain the NRSVA reader catalogue; use source-qualified inspection',
     );
-  const {refs, references, requested, numberingNotes} = readerReferences(w);
+  const {refs, references, requested, numberingNotes, asked} =
+    readerReferences(w);
   const state = continuation
     ? await resumeContinuation(
         continuation,
@@ -323,6 +376,7 @@ async function readerPassageBatch(
       )
     : null;
   if (end.reserve) session.budget.spendResult(ENVELOPE_RESERVE);
+  if (!state) end.notes.push(...booksNotHeld(session, w, asked));
   const ctx: MappingContext = {
     w,
     references,
@@ -333,14 +387,18 @@ async function readerPassageBatch(
     guidanceVersion: end.guidanceVersion,
     rules: end.rules,
   };
-  if (w.context && (!state || state.op === 'literary')) {
+  const literary =
+    w.context && (!state || state.op === 'literary')
+      ? literaryReferences(session, w, references, requested)
+      : null;
+  if (literary) {
     const cursor: LiteraryCursor =
       state?.op === 'literary'
         ? (state.pos as LiteraryCursor)
         : ['', '', -1, 0];
     const batch = await literaryBatch(
       session,
-      {...ctx, references: references.filter(ref => requested.has(ref.ref))},
+      {...ctx, references: literary},
       cursor,
     );
     if (batch) return batch;

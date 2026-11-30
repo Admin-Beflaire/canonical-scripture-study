@@ -317,7 +317,7 @@ async function pieceBatch(
       release_id: session.release.id,
       mode: ctx.w.mode,
       depth: ctx.w.depth,
-      delivered_scope: deliveredScope(ctx.w, ctx.numberingNotes),
+      delivered_scope: deliveredScope(ctx.w, ctx.numberingNotes, [at.source]),
       context_scope: {
         literary_unit: {
           source_revision_id: at.source,
@@ -371,7 +371,7 @@ async function withheldBatch(
       release_id: session.release.id,
       mode: ctx.w.mode,
       depth: ctx.w.depth,
-      delivered_scope: deliveredScope(ctx.w, ctx.numberingNotes),
+      delivered_scope: deliveredScope(ctx.w, ctx.numberingNotes, [at.source]),
       context_scope: {},
       evidence: [],
       ...batchEnd(

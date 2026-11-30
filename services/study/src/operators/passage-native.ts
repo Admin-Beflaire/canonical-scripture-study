@@ -287,7 +287,7 @@ async function nativeBatch(
       release_id: session.release.id,
       mode: w.mode,
       depth: w.depth,
-      delivered_scope: deliveredScope(w, []),
+      delivered_scope: deliveredScope(w, [], w.sources ?? []),
       context_scope: w.context
         ? {
             chapters: refs.map(

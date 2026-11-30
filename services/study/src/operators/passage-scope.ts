@@ -11,11 +11,16 @@ export interface PassageWorkload {
   context: boolean;
 }
 
-/** What a batch says it delivered: the requested references and sources, with any numbering notes. */
-export function deliveredScope(w: PassageWorkload, numberingNotes: string[]) {
+/** What a batch says it delivered: the requested references, the sources it consulted for
+ *  them (P14), and any numbering notes. */
+export function deliveredScope(
+  w: PassageWorkload,
+  numberingNotes: string[],
+  sources: readonly string[],
+) {
   return {
     references: w.references,
-    sources: w.sources ?? 'all selected',
+    sources: [...new Set(sources)].sort(),
     ...(numberingNotes.length ? {numbering_notes: numberingNotes} : {}),
   };
 }

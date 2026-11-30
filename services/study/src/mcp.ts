@@ -106,7 +106,7 @@ export const STUDY_SCHEMA = {
       maxItems: 20,
       items: text(200),
       description:
-        'Limit to these source revision IDs (as returned in evidence). Default: every selected source.',
+        'Limit to these source revision IDs (as returned in evidence). Default: every selected source; for references, the selected sources that hold the requested books.',
     },
     depth: {
       enum: [...DEPTHS],

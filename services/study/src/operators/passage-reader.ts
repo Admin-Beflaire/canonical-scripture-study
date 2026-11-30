@@ -46,6 +46,8 @@ interface Reported {
   items: {item: EvidenceItem; key: MappingKey}[];
   mappingLimits: {index: number; limit: Limitation}[];
   processed: MappingKey;
+  /** How many of the page's rows this batch reports. */
+  count: number;
 }
 
 /** The page's mapped spans, with their R2 wording read where the allowance lasts. */
@@ -166,7 +168,12 @@ function report(
   start: MappingKey,
   limits: Limitation[],
 ): Reported {
-  const out: Reported = {items: [], mappingLimits: [], processed: start};
+  const out: Reported = {
+    items: [],
+    mappingLimits: [],
+    processed: start,
+    count: 0,
+  };
   for (const [index, mapping] of page.rows.entries()) {
     const key = mappingKey(mapping);
     const row = mapping.span_id
@@ -174,6 +181,7 @@ function report(
       : undefined;
     if (row && spans.pending.has(row)) break;
     out.processed = key;
+    out.count = index + 1;
     if (!row) {
       const limit = gapLimit(mapping);
       limits.push(limit);
@@ -194,16 +202,19 @@ function report(
   return out;
 }
 
-/** Where the next batch resumes: after the last mapping reported, or before the first one whose
- *  evidence did not fit (its later gaps are dropped from this batch and reported again). */
+/** Where the next batch resumes, and how many page rows this batch reports: after the last
+ *  mapping reported, or before the first one whose evidence did not fit (its later gaps are
+ *  dropped from this batch and reported again). A page without rows resumes at its end. */
 function resumeAfter(
   batch: Batch,
   page: MappingPage,
   reported: Reported,
   deferred: number,
   start: MappingKey,
-): MappingKey {
-  if (!deferred) return reported.processed;
+): {last: MappingKey; count: number} {
+  if (!page.rows.length)
+    return {last: [page.end, '', -1, -1, '', ''], count: 0};
+  if (!deferred) return {last: reported.processed, count: reported.count};
   const firstDeferredKey = reported.items[reported.items.length - deferred].key;
   const cutoff = page.rows.findIndex(
     row => JSON.stringify(mappingKey(row)) === JSON.stringify(firstDeferredKey),
@@ -222,8 +233,15 @@ function resumeAfter(
     limit => !laterLimits.has(limit),
   );
   // Gaps before the deferred evidence were already reported, so resume after them.
-  return cutoff > 0 ? mappingKey(page.rows[cutoff - 1]) : start;
+  return {
+    last: cutoff > 0 ? mappingKey(page.rows[cutoff - 1]) : start,
+    count: cutoff,
+  };
 }
+
+/** The sources of the first `count` page rows. */
+const sourcesOf = (page: MappingPage, count: number) =>
+  page.rows.slice(0, count).map(row => String(row.source_revision_id));
 
 /** One batch of mapped verses from `start`: the prepared lookup or checked mapping of each
  *  reference and source, with wording and notes, continuing while more remain. */
@@ -240,7 +258,7 @@ export async function mappingBatch(
       'Reader mapping lookup could not be read within this request',
     );
   const limits: Limitation[] = [...ctx.notes];
-  if (!page.rows.length && start[0] === -1)
+  if (!page.rows.length && start[0] === -1 && !page.none)
     limits.push(
       limitation(
         'unresolved_mapping',
@@ -256,7 +274,11 @@ export async function mappingBatch(
       release_id: session.release.id,
       mode: w.mode,
       depth: w.depth,
-      delivered_scope: deliveredScope(w, ctx.numberingNotes),
+      delivered_scope: deliveredScope(
+        w,
+        ctx.numberingNotes,
+        sourcesOf(page, reported.count),
+      ),
       context_scope: w.context
         ? {chapters: ctx.refs.map(r => `${r.book} ${r.from.chapter}`)}
         : null,
@@ -265,7 +287,19 @@ export async function mappingBatch(
     },
     session.budget,
   );
-  const last = resumeAfter(batch, page, reported, deferred.length, start);
+  const {last, count} = resumeAfter(
+    batch,
+    page,
+    reported,
+    deferred.length,
+    start,
+  );
+  // Only the sources of the rows this batch reports were consulted for it.
+  batch.delivered_scope = deliveredScope(
+    w,
+    ctx.numberingNotes,
+    sourcesOf(page, count),
+  );
   const more = deferred.length > 0 || spans.pending.size > 0 || page.more;
   if (more && JSON.stringify(last) === JSON.stringify(start))
     throw new ReadError('exceeds_limits', 'No mapping fits in this request');

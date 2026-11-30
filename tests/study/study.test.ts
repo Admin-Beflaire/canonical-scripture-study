@@ -204,9 +204,13 @@ test('sources are kept apart; a reference no source has is reported, not filled'
     sources: [GRK],
   });
   assert.equal(none.evidence.length, 0);
+  // GRK does not hold Genesis: it is not read, and the reference is reported once (P14).
   assert.ok(
     none.limitations.some(
-      l => l.state === 'missing_evidence' && l.scope === 'Gen.1.1',
+      l =>
+        l.state === 'missing_evidence' &&
+        l.scope === 'Gen 1:1' &&
+        l.detail.includes(`${GRK} does not hold Gen`),
     ),
   );
   const [missing] = await all(env, {
@@ -217,7 +221,8 @@ test('sources are kept apart; a reference no source has is reported, not filled'
   assert.ok(
     missing.limitations.some(
       l =>
-        l.state === 'missing_evidence' && /No checked mapping/.test(l.detail),
+        l.state === 'missing_evidence' &&
+        /No selected source holds Exod/.test(l.detail),
     ),
   );
   const [only] = await all(env, {
@@ -236,7 +241,9 @@ test('sources are kept apart; a reference no source has is reported, not filled'
   assert.deepEqual(units([mixed]), ['Gen.1.1']);
   assert.ok(
     mixed.limitations.some(
-      l => l.state === 'missing_evidence' && l.detail.startsWith(`${GRK}:`),
+      l =>
+        l.state === 'missing_evidence' &&
+        l.detail.startsWith(`${GRK} does not hold Gen`),
     ),
     'a named source without the verses is reported',
   );

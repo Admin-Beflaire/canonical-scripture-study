@@ -32,7 +32,12 @@ export interface CurrentRelease {
   index_summary: boolean;
   /** The release selects prepared passage lookup outputs (P13). */
   lookups: boolean;
+  /** For a passage request, the books each source holds in the release (P14); null when not
+   *  read or when the release stores no book lists. */
+  books: Books | null;
 }
+/** Book codes per source: native book codes and reader book IDs. */
+export type Books = ReadonlyMap<string, ReadonlySet<string>>;
 export type QueryResult = {rows: Record<string, unknown>[]; more: boolean};
 
 const MAX_CACHED_QUERIES = 32;
@@ -47,7 +52,10 @@ const READ_CACHES = new WeakMap<
 const CURRENT = `SELECT s.current_release_id AS release_id, r.schema_versions_json,
   EXISTS (SELECT 1 FROM release_index_summary i WHERE i.release_id = s.current_release_id) AS index_summary,
   EXISTS (SELECT 1 FROM release_index_summary i
-    WHERE i.release_id = s.current_release_id AND i.capability = 'passage_lookup') AS lookups
+    WHERE i.release_id = s.current_release_id AND i.capability = 'passage_lookup') AS lookups,
+  CASE WHEN ?1 = 1 THEN (SELECT json_group_object(i.source_revision_id, json(i.outputs_json))
+    FROM release_index_summary i
+    WHERE i.release_id = s.current_release_id AND i.capability = 'books') END AS books_json
 FROM release_selection s LEFT JOIN releases r ON r.id = s.current_release_id
 WHERE s.singleton_id = 1`;
 
@@ -81,6 +89,25 @@ function checkVersions(raw: unknown): Record<string, string> {
   return Object.fromEntries(
     Object.entries(record).map(([k, v]) => [k, String(v)]),
   );
+}
+
+/** The stored book lists; a release without them, or a list that is not a list of codes, is
+ *  read as before P14 (every source for every reference). */
+function bookLists(raw: string | null): Books | null {
+  let lists: unknown;
+  try {
+    lists = raw === null ? null : JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!lists || typeof lists !== 'object' || Array.isArray(lists)) return null;
+  const books = new Map<string, ReadonlySet<string>>();
+  for (const [source, codes] of Object.entries(lists)) {
+    if (!Array.isArray(codes) || !codes.every(c => typeof c === 'string'))
+      return null;
+    books.set(source, new Set(codes));
+  }
+  return books.size ? books : null;
 }
 
 async function run<T>(
@@ -137,10 +164,12 @@ export class ReadSession {
       READ_CACHES.set(db, {releaseId: release.id, results: this.#cache});
   }
 
-  /** Reads `release_selection.current_release_id` once. Never falls back to previous. */
+  /** Reads `release_selection.current_release_id` once. Never falls back to previous. With
+   *  `books`, the same read also returns each source's book list (P14). */
   static async open(
     env: StudyReadEnvironment,
     limits: BudgetLimits = limitsFor(env),
+    books = false,
   ): Promise<ReadSession> {
     const budget = new RequestBudget(limits);
     const rows = await run<{
@@ -148,7 +177,8 @@ export class ReadSession {
       schema_versions_json: string | null;
       index_summary: number;
       lookups: number;
-    }>(env.DATA_DB, budget, CURRENT, []);
+      books_json: string | null;
+    }>(env.DATA_DB, budget, CURRENT, [books ? 1 : 0]);
     const row = rows[0];
     if (!row || row.release_id === null)
       throw new ReadError(
@@ -165,6 +195,7 @@ export class ReadSession {
       schema_versions: checkVersions(row.schema_versions_json),
       index_summary: row.index_summary === 1,
       lookups: row.lookups === 1,
+      books: bookLists(row.books_json),
     });
   }
 

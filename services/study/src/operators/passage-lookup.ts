@@ -2,6 +2,7 @@ import {readerOrder} from '../../../../packages/shared/src/reader-order.ts';
 import {isObject} from '../read/evidence.ts';
 import type {ReaderMappingInput} from '../read/queries.ts';
 import type {QueryResult, ReadSession} from '../read/session.ts';
+import {bookCodes, leftOut, readFrom} from './passage-books.ts';
 import type {PassageAnnotation} from '../results/batch.ts';
 
 /** Position in a reader passage page: reference position, source, role order (superscription
@@ -28,6 +29,10 @@ export interface MappingPage {
   /** Mapped span IDs answered from a prepared passage lookup. */
   looked: Set<string>;
   notes: Map<string, PassageAnnotation[]>;
+  /** The first reference position after this page. */
+  end: number;
+  /** No source is read for any reference: every source in scope lacks its book (P14). */
+  none: boolean;
 }
 
 type Reference = ReaderMappingInput['references'][number];
@@ -41,24 +46,29 @@ interface Looked {
 
 /** The prepared lookup rows (P13) for the page's verses, in the mapping-row shape: a composite
  *  target once, as its mapped span, with the recorded mapping ID and evidence, and the notes
- *  the rows name. Only rows of outputs the current release selects are used. */
+ *  the rows name. Only rows of outputs the current release selects, and of the sources each
+ *  verse is read from (P14), are read. */
 async function lookupRows(
   session: ReadSession,
   window: Reference[],
   first: number,
-  sources: string[] | null,
+  need: (string[] | null)[],
 ): Promise<Looked | null> {
   const empty: Looked = {rows: [], answered: new Map(), notes: new Map()};
   const positions = new Map<number, number[]>();
+  const read = new Map<number, string[] | null>();
   window.forEach((reference, at) => {
+    const sources = need[first + at];
+    if (sources?.length === 0) return;
     const order = readerOrder(reference.ref)!;
     positions.set(order, [...(positions.get(order) ?? []), first + at]);
+    read.set(order, sources);
   });
-  const orders = [...positions.keys()].sort((a, b) => a - b);
-  if (!orders.length || !session.release.lookups) return empty;
+  if (!read.size || !session.release.lookups) return empty;
   const found = await session.queryIfAvailable('lookup_rows', {
-    orders,
-    sources,
+    orders: [...read]
+      .sort((a, b) => a[0] - b[0])
+      .map(([order, sources]) => ({order, sources})),
   });
   return found === null ? null : grouped(complete(found), positions);
 }
@@ -184,52 +194,102 @@ function annotated(
   return notes;
 }
 
-const answersAll = (
-  looked: Looked,
+/** Per reference position: the sources it is read from (null when not known) and those left
+ *  out because their book list lacks its book (P14). */
+interface Scope {
+  need: (string[] | null)[];
+  out: string[][];
+}
+
+function scopeOf(
+  session: ReadSession,
+  references: Reference[],
   sources: string[] | null,
-  first: number,
+): Scope {
+  const {books} = session.release;
+  const codes = references.map(reference => bookCodes(reference));
+  return {
+    need: codes.map(c => readFrom(books, c, sources)),
+    out: codes.map(c => leftOut(books, c, sources)),
+  };
+}
+
+/** Whether the lookup answers every source each verse of the page is read from. */
+const answersAll = (looked: Looked, scope: Scope, first: number, end: number) =>
+  Array.from({length: end - first}, (_, at) => first + at).every(position => {
+    const need = scope.need[position];
+    return (
+      need !== null && need.every(s => looked.answered.get(position)?.has(s))
+    );
+  });
+
+/** The sources the checked mapping skips per reference: those the lookup answered and those
+ *  left out. */
+const withSkips = (
+  references: Reference[],
+  looked: Looked,
+  scope: Scope,
+): Reference[] =>
+  references.map((reference, position) => {
+    const skip = new Set([
+      ...(looked.answered.get(position) ?? []),
+      ...scope.out[position],
+    ]);
+    return skip.size ? {...reference, skip: [...skip].sort()} : reference;
+  });
+
+/** Whether a reference after the page is still to be read. Without book lists, only when
+ *  this page found rows (otherwise no source is in scope). */
+const laterToRead = (
+  session: ReadSession,
+  scope: Scope,
   end: number,
+  found: boolean,
 ) =>
-  sources !== null &&
-  Array.from({length: end - first}, (_, at) => first + at).every(position =>
-    sources.every(source => looked.answered.get(position)?.has(source)),
-  );
+  session.release.books
+    ? scope.need.slice(end).some(need => need === null || need.length > 0)
+    : found;
 
 /** One page of reader mapping rows after `after`. Where a selected passage lookup answers a
  *  verse of a source, its rows come by key; every other verse and source keeps the
- *  checked-mapping path (decision 0049). The page covers at most PAGE reference positions,
- *  so the two routes stay in one order. Null when the D1 allowance is used. */
+ *  checked-mapping path (decision 0049). A source whose book list lacks the verse's book is
+ *  not read for it, and a reference no source is read for is passed over (P14). The page
+ *  covers at most PAGE reference positions, so the two routes stay in one order. Null when
+ *  the D1 allowance is used. */
 export async function mappingPage(
   session: ReadSession,
   references: Reference[],
   sources: string[] | null,
   after: MappingKey,
 ): Promise<MappingPage | null> {
-  const first = Math.max(after[0], 0);
+  const scope = scopeOf(session, references, sources);
+  const none = scope.need.every(need => need?.length === 0);
+  let first = Math.max(after[0], 0);
+  while (first < references.length && scope.need[first]?.length === 0) first++;
+  const start: MappingKey =
+    first > after[0] ? [first, '', -1, -1, '', ''] : after;
   const end = Math.min(first + PAGE, references.length);
   const looked = await lookupRows(
     session,
     references.slice(first, end),
     first,
-    sources,
+    scope.need,
   );
   if (looked === null) return null;
-  // With named sources that the lookup answers for every verse of the page, no checked mapping
-  // is left to read.
-  const page = answersAll(looked, sources, first, end)
-    ? {rows: [], more: false}
-    : await session.queryIfAvailable('reader_mappings', {
-        references: references.map((reference, position) => {
-          const skip = looked.answered.get(position);
-          return skip ? {...reference, skip: [...skip].sort()} : reference;
-        }),
-        scheme: 'nrsva/1',
-        sources,
-        after,
-      });
+  // With every source a verse is read from answered by the lookup, no checked mapping is left
+  // to read.
+  const page =
+    first >= end || answersAll(looked, scope, first, end)
+      ? {rows: [], more: false}
+      : await session.queryIfAvailable('reader_mappings', {
+          references: withSkips(references, looked, scope),
+          scheme: 'nrsva/1',
+          sources,
+          after: start,
+        });
   if (page === null) return null;
   let rows = [
-    ...looked.rows.filter(row => compareKeys(mappingKey(row), after) > 0),
+    ...looked.rows.filter(row => compareKeys(mappingKey(row), start) > 0),
     ...page.rows,
   ]
     .filter(row => Number(row.position) < end)
@@ -239,15 +299,13 @@ export async function mappingPage(
     rows = rows.filter(
       row => compareKeys(mappingKey(row), mappingKey(last)) <= 0,
     );
-  // With no rows from either route there is nothing further to read (no source in scope).
+  const found = page.rows.length > 0 || looked.rows.length > 0;
   const more =
     page.more ||
     rows.length > PAGE ||
-    (end < references.length &&
-      (page.rows.length > 0 || looked.rows.length > 0));
-  rows = rows.slice(0, PAGE);
+    (end < references.length && laterToRead(session, scope, end, found));
   return {
-    rows,
+    rows: rows.slice(0, PAGE),
     more,
     looked: new Set(
       looked.rows.flatMap(row =>
@@ -255,5 +313,7 @@ export async function mappingPage(
       ),
     ),
     notes: looked.notes,
+    end,
+    none,
   };
 }

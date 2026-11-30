@@ -1157,7 +1157,11 @@ test('a warm mapped passage remains available with only the current-release D1 c
   const first = await study(env, request, usage => {
     cold = usage.d1Calls;
   });
-  assert.equal(cold, 5, 'current, lookup outputs, mapping, spans and notes');
+  assert.equal(
+    cold,
+    4,
+    'current (with the lookup outputs), mapping, spans and notes',
+  );
   env.MAX_D1_CALLS = 1;
   let warm = 0;
   const again = await study(env, request, usage => {
@@ -1645,12 +1649,13 @@ type Answer = {evidence: Record<string, unknown>[]};
 const askGenesis = (
   env: ReturnType<typeof partVerseRelease>['env'],
   onUsage?: (usage: BudgetUsage) => void,
+  depth = 'focused',
 ) =>
   study(
     env,
     {
       mode: 'passage',
-      depth: 'focused',
+      depth,
       references: ['Gen 1:1', 'Gen 1:2'],
       sources: [HEB],
     },
@@ -1658,29 +1663,37 @@ const askGenesis = (
   ) as Promise<Answer>;
 
 test('a part verse with notes gives the same evidence through the lookup, beside a checked-mapping verse, within the D1 allowance', async () => {
-  const {env, db, verse} = partVerseRelease();
-  env.MAX_D1_CALLS = 6;
-  const checked = await askGenesis(env);
-  selectPartLookup(db, verse);
-  let calls = 0;
-  const looked = await askGenesis(env, usage => {
-    calls = usage.d1Calls;
-  });
-  assert.deepEqual(looked.evidence, checked.evidence);
-  assert.equal(
-    calls,
-    6,
-    'current, lookup outputs, lookup rows with notes, mapping, spans, other notes',
-  );
-  const part = looked.evidence.find(
-    item => (item.span as {span_id: string}).span_id === 'part-map#Gen.1.2',
-  );
-  assert.deepEqual(
-    (part?.annotations as {native_span_id?: string}[]).map(
-      note => note.native_span_id,
-    ),
-    ['evidence:heb1#Gen.1.2'],
-  );
+  // Standard and comprehensive also look for a literary unit first; this fixture has none.
+  for (const [depth, expected] of [
+    ['focused', 5],
+    ['standard', 6],
+    ['comprehensive', 6],
+  ] as const) {
+    const {env, db, verse} = partVerseRelease();
+    env.MAX_D1_CALLS = 6;
+    const checked = await askGenesis(env, undefined, depth);
+    selectPartLookup(db, verse);
+    let calls = 0;
+    const looked = await askGenesis(
+      env,
+      usage => {
+        calls = usage.d1Calls;
+      },
+      depth,
+    );
+    assert.deepEqual(looked.evidence, checked.evidence, depth);
+    assert.equal(calls, expected, depth);
+    const part = looked.evidence.find(
+      item => (item.span as {span_id: string}).span_id === 'part-map#Gen.1.2',
+    );
+    assert.deepEqual(
+      (part?.annotations as {native_span_id?: string}[]).map(
+        note => note.native_span_id,
+      ),
+      ['evidence:heb1#Gen.1.2'],
+      depth,
+    );
+  }
 });
 
 test('a lookup output the release drops stops answering, and an unchanged one comes from cache', async () => {

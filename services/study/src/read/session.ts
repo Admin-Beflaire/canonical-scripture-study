@@ -31,6 +31,15 @@ export interface CurrentRelease {
   schema_versions: Record<string, string>;
   /** The release stores its index summary (migration 0015); an older release keeps the full scan. */
   index_summary: boolean;
+  /** The release's prepared passage lookup outputs (P13), from its index summary. */
+  lookups: LookupOutput[];
+}
+export interface LookupOutput {
+  source: string;
+  id: string;
+  /** Reader orders the output covers, inclusive. */
+  first: number;
+  last: number;
 }
 export type QueryResult = {rows: Record<string, unknown>[]; more: boolean};
 
@@ -64,6 +73,25 @@ class StableRows {
   }
 }
 
+/** The lookup outputs the current-release read lists; an entry of another shape is not used. */
+function lookupOutputs(raw: string | null): LookupOutput[] {
+  let entries: unknown;
+  try {
+    entries = JSON.parse(raw ?? '[]');
+  } catch {
+    entries = [];
+  }
+  return (Array.isArray(entries) ? entries : []).flatMap((entry: unknown) =>
+    Array.isArray(entry) &&
+    typeof entry[0] === 'string' &&
+    typeof entry[1] === 'string' &&
+    Number.isSafeInteger(entry[2]) &&
+    Number.isSafeInteger(entry[3])
+      ? [{source: entry[0], id: entry[1], first: entry[2], last: entry[3]}]
+      : [],
+  );
+}
+
 /** Each binding keeps the last observed release's immutable results in this Worker instance,
  *  and rows per key that hold across releases in `stable`.
  *  Store serialized results so a caller cannot mutate a later request's evidence. */
@@ -73,7 +101,11 @@ const READ_CACHES = new WeakMap<
 >();
 
 const CURRENT = `SELECT s.current_release_id AS release_id, r.schema_versions_json,
-  EXISTS (SELECT 1 FROM release_index_summary i WHERE i.release_id = s.current_release_id) AS index_summary
+  EXISTS (SELECT 1 FROM release_index_summary i WHERE i.release_id = s.current_release_id) AS index_summary,
+  (SELECT json_group_array(json_array(i.source_revision_id, json_extract(j.value, '$.id'),
+      json_extract(j.value, '$.first'), json_extract(j.value, '$.last')))
+    FROM release_index_summary i CROSS JOIN json_each(i.outputs_json) j
+    WHERE i.release_id = s.current_release_id AND i.capability = 'passage_lookup') AS lookups_json
 FROM release_selection s LEFT JOIN releases r ON r.id = s.current_release_id
 WHERE s.singleton_id = 1`;
 
@@ -190,6 +222,7 @@ export class ReadSession {
       release_id: string | null;
       schema_versions_json: string | null;
       index_summary: number;
+      lookups_json: string | null;
     }>(env.DATA_DB, budget, CURRENT, []);
     const row = rows[0];
     if (!row || row.release_id === null)
@@ -206,6 +239,7 @@ export class ReadSession {
       id: row.release_id,
       schema_versions: checkVersions(row.schema_versions_json),
       index_summary: row.index_summary === 1,
+      lookups: lookupOutputs(row.lookups_json),
     });
   }
 

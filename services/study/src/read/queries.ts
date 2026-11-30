@@ -63,11 +63,6 @@ const key = (value: unknown): string => {
     throw new ReadError('invalid_request', 'Invalid search key');
   return value;
 };
-export interface LookupOutputsInput {
-  sources?: string[] | null;
-  first: number;
-  last: number;
-}
 export interface LookupRowsInput {
   /** [output_id, reader_order] pairs. */
   keys: [string, number][];
@@ -462,19 +457,9 @@ const READER_MAPPINGS = `WITH requested AS (
 SELECT * FROM all_mappings WHERE (position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '')) > (?5, ?6, ?7, ?8, ?9, ?10)
 ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '') LIMIT ?11`;
 
-/** The release's prepared passage lookup outputs (P13) for the sources in scope whose reader-order
- *  range meets ?3..?4, from its stored summary: one row per source and release. */
-const LOOKUP_OUTPUTS = `SELECT s.source_revision_id, json_extract(j.value, '$.id') AS output_id,
-  json_extract(j.value, '$.first') AS first_order, json_extract(j.value, '$.last') AS last_order
-FROM release_index_summary s CROSS JOIN json_each(s.outputs_json) j
-WHERE s.release_id = ?1 AND s.capability = 'passage_lookup'
-  AND (?2 IS NULL OR s.source_revision_id IN (SELECT value FROM json_each(?2)))
-  AND json_extract(j.value, '$.last') >= ?3 AND json_extract(j.value, '$.first') <= ?4
-ORDER BY s.source_revision_id, first_order LIMIT ?5`;
-
 /** Prepared passage lookup rows by primary key, each with the notes its row names: those of
  *  the whole verse in the notes output, by (notes_output_id, span_id). The outputs come from the
- *  current release's summary (LOOKUP_OUTPUTS); an output's rows and its notes output never
+ *  current release's summary, listed by the current-release read; an output's rows and its notes output never
  *  change, so this one statement does not use ?1 and its rows are kept across releases per key
  *  (decision 0022). */
 const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
@@ -635,18 +620,6 @@ FROM json_each(?2) wanted WHERE EXISTS (
     ],
   },
   reader_mappings: {sql: READER_MAPPINGS, params: readerParams},
-  lookup_outputs: {
-    sql: LOOKUP_OUTPUTS,
-    params: (i: LookupOutputsInput) => {
-      if (!isSafeCount(i.first) || !isSafeCount(i.last) || i.last < i.first)
-        throw new ReadError('invalid_request', 'Invalid reader-order range');
-      return [
-        i.sources == null ? null : JSON.stringify(list(i.sources)),
-        i.first,
-        i.last,
-      ];
-    },
-  },
   lookup_rows: {
     sql: LOOKUP_ROWS,
     byKey: {

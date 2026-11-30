@@ -55,21 +55,14 @@ async function lookupRows(
     positions.set(order, [...(positions.get(order) ?? []), first + at]);
   });
   const orders = [...positions.keys()].sort((a, b) => a - b);
-  if (!orders.length) return empty;
-  const outputs = await session.queryIfAvailable('lookup_outputs', {
-    sources,
-    first: orders[0],
-    last: orders.at(-1)!,
-  });
-  if (outputs === null) return null;
+  // The current-release read lists the selected lookup outputs; no further read is needed.
+  const outputs = session.release.lookups.filter(
+    output => !sources || sources.includes(output.source),
+  );
   const keys: [string, number][] = orders.flatMap(order =>
-    outputs.rows
-      .filter(
-        output =>
-          order >= Number(output.first_order) &&
-          order <= Number(output.last_order),
-      )
-      .map(output => [String(output.output_id), order] as [string, number]),
+    outputs
+      .filter(output => order >= output.first && order <= output.last)
+      .map(output => [output.id, order] as [string, number]),
   );
   if (!keys.length) return empty;
   // A verse whose rows are not returned (allowance or row limit) keeps the checked mapping.

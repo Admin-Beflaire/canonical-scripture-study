@@ -6,13 +6,12 @@ import json
 
 from css_preparation.adapters.lxx_editions.book import COLUMN_NAMES, COORDINATES, FORMAT
 from css_preparation.executor.basis import check_unit_records
-from css_preparation.prepare.evidence import OutputBasis
 from css_preparation.prepare.records import decoded, scoped_query
 from css_preparation.runner.recipes import ADAPTERS
 from css_preparation.validate.saved import CandidateInventory
 from css_preparation.validate.semantic import check_saved_semantics
 from css_preparation.validation import SCHEMAS
-from preparation_fixture import database
+from preparation_fixture import database, output_bases
 
 BASE = "ra:2Sam"
 SWETE = "swete:2Kgdms"
@@ -237,17 +236,6 @@ def _check_combined_candidate(bound, storage, job, records):
     try:
         for sql, params in records.statements():
             db.execute(sql, params)
-        bases = tuple(
-            OutputBasis(
-                row["kind"],
-                tuple(row["input_revisions_json"]),
-                row["method_version"],
-                row["parameters_json"],
-                row["native_extent_json"],
-                tuple(row["validation_basis_json"]["dependencies"]),
-            )
-            for row in records.rows("prepared_output")
-        )
         blobs = {
             row["registered_locator"]: records.blobs[row["id"]]
             for row in records.rows("artifact")
@@ -259,7 +247,7 @@ def _check_combined_candidate(bound, storage, job, records):
 
         checked = check_saved_semantics(
             job,
-            CandidateInventory(added=bases),
+            CandidateInventory(added=output_bases(records)),
             read_rows=read_rows,
             read_blob=blobs.__getitem__,
             read_source=lambda revision: bound.read_source(revision, storage),

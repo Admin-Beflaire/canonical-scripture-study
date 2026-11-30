@@ -245,3 +245,17 @@ def mappings():
             "gap_reason": "Synthetic: source a has no counterpart",
         },
     ]
+
+
+def output_bases(records):
+    return tuple(
+        OutputBasis(
+            row["kind"],
+            tuple(row["input_revisions_json"]),
+            row["method_version"],
+            row["parameters_json"],
+            row["native_extent_json"],
+            tuple(row["validation_basis_json"]["dependencies"]),
+        )
+        for row in records.rows("prepared_output")
+    )

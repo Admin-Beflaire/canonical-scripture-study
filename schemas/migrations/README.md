@@ -96,3 +96,11 @@ the table until the Data Preparation and Study packages that use it.
 `0020_passage_lookup_order.sql` adds an index on `passage_lookup(reader_order,
 source_revision_id)`, so Study finds the selected lookup rows of a reader verse by one
 index seek checked against release membership. It changes no table or row.
+
+`0021_release_books_summary.sql` adds a third selection trigger (P14) that stores, per
+release and source, the sorted list of the books the source holds in
+`release_index_summary` under capability `books`: the native book codes of its selected
+text outputs and the reader book IDs of its selected reader-reference ranges and links. The
+migration fills the lists of the releases selected now. It changes no table or existing
+row. Apply it with either deployment before the matching Study deployment; a Study build
+without P14 ignores the rows, and a release without them is read as before.

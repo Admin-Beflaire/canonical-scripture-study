@@ -5,7 +5,6 @@ dist/
 infrastructure/github/deployment/smoke.mjs
 packages/shared/src/book-names.ts
 packages/shared/src/platform.ts
-packages/shared/src/reader-catalogue.ts
 packages/shared/src/references.ts
 packages/shared/src/versification.ts
 services/study/src/index.ts
@@ -15,7 +14,6 @@ services/study/src/results/continuation.ts
 services/study/src/results/index.ts
 services/study/src/scope/books.ts
 services/study/src/scope/keys.ts
-services/study/src/scope/references.ts
 tools/build.mjs
 tools/check-boundaries.mjs
 tools/cloudflare/study-fit-fixture.ts

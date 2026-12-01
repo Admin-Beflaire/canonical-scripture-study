@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-bel-fetch/1",
-  "source_revision": "lxx-bel:37b562d66d32",
+  "source_revision": "lxx-bel:7f24451212a8",
   "provider": "Aligned Septuagint Witnesses, Bel and the Dragon",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Bel and the Dragon, Rahlfs 1935, Theodotion text printed by Rahlfs 1935 beside the Old Greek, c94503568fb9",
+  "version": "Bel and the Dragon, Rahlfs 1935, Theodotion text printed by Rahlfs 1935 beside the Old Greek, 6573c1ca5ba2",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Bel and the Dragon. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/Bel.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6573c1ca5ba22c2f82517f015bf4301cf6845f51/output/Bel.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
-  "max_bytes": 172170,
-  "byte_count": 172170,
-  "expected_sha256": "37b562d66d32a40cf54ca62e3b665fa62c04180828164a3ee0fe1e0f81090eed",
+  "max_bytes": 172451,
+  "byte_count": 172451,
+  "expected_sha256": "7f24451212a86974c09c60e405b12a8e6547526b99147432afe2e152fce1b9c0",
   "admission": "Owner decision in the Maintenance Control task"
 }

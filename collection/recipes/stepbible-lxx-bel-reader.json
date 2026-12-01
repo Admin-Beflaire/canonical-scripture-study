@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-lxx-bel-reader",
-  "revision": "stepbible-lxx-bel-reader/37b562d66d32/1",
+  "revision": "stepbible-lxx-bel-reader/7f24451212a8/1",
   "adapter": {
     "name": "stepbible-tagged",
     "method_version": "stepbible-tagged/1"
@@ -9,11 +9,11 @@
   "input_format": "stepbible/tagged-tsv",
   "parameters": {
     "source": "lxx",
-    "source_revision": "lxx-bel:37b562d66d32",
+    "source_revision": "lxx-bel:7f24451212a8",
     "acquisition": "lxx-bel-fetch/1",
     "component": "lxx-bel",
-    "sha256": "37b562d66d32a40cf54ca62e3b665fa62c04180828164a3ee0fe1e0f81090eed",
-    "byte_count": 172170,
+    "sha256": "7f24451212a86974c09c60e405b12a8e6547526b99147432afe2e152fce1b9c0",
+    "byte_count": 172451,
     "editions": [
       "Rahlfs",
       "Theodotion"
@@ -36,7 +36,7 @@
     },
     {
       "kind": "source_revision",
-      "id": "lxx-bel:37b562d66d32"
+      "id": "lxx-bel:7f24451212a8"
     }
   ],
   "manifest_revision": "lxx-bel-fetch/1",

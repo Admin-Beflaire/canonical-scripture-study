@@ -11,7 +11,7 @@
     "manifest": "lxx-sus.json"
   },
   "native_extent": {
-    "component": "lxx-sus:a63e7579a522"
+    "component": "lxx-sus:d1668ad11cd0"
   },
   "dependencies": [
     "lxx-sus-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-sus:a63e7579a522"
+        "component": "lxx-sus:d1668ad11cd0"
       },
       "depends_on": []
     }

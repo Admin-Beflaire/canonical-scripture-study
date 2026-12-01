@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-jdg-fetch/1",
-  "source_revision": "lxx-jdg:643921ff12e8",
+  "source_revision": "lxx-jdg:93a159ec40d4",
   "provider": "Aligned Septuagint Witnesses, Judges",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Judges, Rahlfs 1935, B-text printed by Rahlfs 1935 (the second of the two texts of Judges), c94503568fb9",
+  "version": "Judges, Rahlfs 1935, B-text printed by Rahlfs 1935 (the second of the two texts of Judges), 6573c1ca5ba2",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Judges. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/Judg.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6573c1ca5ba22c2f82517f015bf4301cf6845f51/output/Judg.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
-  "max_bytes": 2093315,
-  "byte_count": 2093315,
-  "expected_sha256": "643921ff12e8998c44c1283a97d0cee911bdb77f9833e80330631736b0add683",
+  "max_bytes": 2093361,
+  "byte_count": 2093361,
+  "expected_sha256": "93a159ec40d4358232b48a0cc39162b7f728b051dc6cce80e2aaea9ce2f3bd76",
   "admission": "Owner decision in the Maintenance Control task"
 }

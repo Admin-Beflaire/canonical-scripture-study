@@ -11,7 +11,7 @@
     "manifest": "lxx-bel.json"
   },
   "native_extent": {
-    "component": "lxx-bel:37b562d66d32"
+    "component": "lxx-bel:7f24451212a8"
   },
   "dependencies": [
     "lxx-bel-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-bel:37b562d66d32"
+        "component": "lxx-bel:7f24451212a8"
       },
       "depends_on": []
     }

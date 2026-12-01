@@ -15,6 +15,7 @@ manuscript transcription are marked:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Sequence
 
@@ -158,6 +159,20 @@ def _editions(component: Component) -> frozenset[str]:
     return frozenset(getattr(component, "editions", ())) or ALL_GREEK_EDITIONS
 
 
+_PLACE = re.compile(r"(?P<edition>\S+) \S+?\.(?P<verse>\d+\.\d+)(?=\s|$)")
+
+
+def _displaced_places(word: TaggedWord) -> str:
+    """Where an edition prints this word in another verse than the row's own, from the edition
+    places cell of a retained book (`Theodotion Sus.1.6`); the verse of the row is not repeated."""
+    here = word.unit_id.split(".", 1)[1]
+    found = []
+    for part in word.cells[7].split("; ") if len(word.cells) > 7 else ():
+        if (place := _PLACE.match(part)) and place["verse"] != here:
+            found.append(" ".join(part.split(" ")[:2]))
+    return "; ".join(found)
+
+
 def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]:
     entries = []
     for position, (word, span) in enumerate(
@@ -165,6 +180,7 @@ def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]
     ):
         meaning, spelling = word.cells[5], word.cells[6]
         entry: dict[str, Any] = {"row": position, "type": word.text_type}
+        places = _displaced_places(word) if component.source.retained else ""
         if component.source.language == "greek":
             # The editions cell is kept exactly, with any displacement note (`TR«4`): which
             # editions have the word, and where an edition places it.
@@ -175,10 +191,12 @@ def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]
                     gloss=word.cells[1],
                     tags=word.cells[2],
                 )
-            elif editions_differ(word, _editions(component)):
+            elif editions_differ(word, _editions(component)) or places:
                 entry["editions"] = word.cells[4]
             elif not meaning and not spelling:
                 continue
+            if places:
+                entry["places"] = places
         elif word.text_type == "L" and not meaning and not spelling:
             continue
         elif span is None or span[0] == span[1]:
@@ -269,7 +287,7 @@ def evidence_specs(
                     unit,
                     "textual_variants",
                     component.source.provider,
-                    {"columns": "text type, editions, meaning and spelling variants"},
+                    {"columns": "text type, editions, edition places, meaning and spelling variants"},
                     {"words": entries, **labels},
                 )
             )

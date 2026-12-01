@@ -43,10 +43,22 @@ def _step_recipes(source: dict[str, Any]) -> Iterator[dict[str, Any]]:
     revision = source["recipe_revision"]
     for component in components.values():
         yield fetch_recipe(component, revision)
+    yield from _book_recipes(
+        source, variables, lambda config: components[config["component"]], revision
+    )
+
+
+def _book_recipes(
+    source: dict[str, Any],
+    variables: dict[str, Any],
+    component_of: Any,
+    revision: int,
+) -> Iterator[dict[str, Any]]:
+    """The text, reader and lookup recipes of every book of a tagged-text source."""
     if tuple(variables["books"]) != tuple(source["books"]):
         raise ValueError("STEPBible book extents must follow the declared book order")
     for book, config in source["books"].items():
-        component = components[config["component"]]
+        component = component_of(config)
         units = native_units(book, config["chapters"])
         text = book_recipe(
             component, book, units, revision=config.get("revision", revision)
@@ -81,38 +93,30 @@ def _acquire_recipe(
 
 
 def _retained_recipes(source: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """Books built outside STEPBible-Data in its layout (the LXX), each acquired by its own
+    """Books built outside STEPBible-Data in its layout (the LXX): each is acquired by its own
     acquire-only manifest and prepared like a STEPBible book."""
-    profile = source["profiles"]["1"]
-    for book, config in source["books"].items():
+    variables = source["profiles"]["1"]
+    for config in source["books"].values():
         manifest = read_json(COLLECTION / "manifests" / config["manifest"])
         yield _acquire_recipe(
             manifest["manifest_revision"].split("/")[0], config["manifest"], manifest
         )
-        component = Component.from_parameters(
+
+    def component_of(config: dict[str, Any]) -> Component:
+        manifest = read_json(COLLECTION / "manifests" / config["manifest"])
+        return Component.from_parameters(
             {
-                "source": profile["key"],
+                "source": variables["key"],
                 "source_revision": manifest["source_revision"],
                 "acquisition": manifest["manifest_revision"],
                 "component": manifest["source_revision"].split(":")[0],
                 "sha256": manifest["expected_sha256"],
                 "byte_count": manifest["byte_count"],
+                "editions": config["editions"],
             }
         )
-        units = native_units(book, config["chapters"])
-        text = book_recipe(component, book, units, revision=config["revision"])
-        reader = book_recipe(
-            component,
-            book,
-            units,
-            revision=config["revision"],
-            joins=config.get("reader_join_groups", []),
-        )
-        yield from (
-            text,
-            reader,
-            lookup_template(text, reader, config.get("lookup_rows", {})),
-        )
+
+    yield from _book_recipes(source, variables, component_of, source["recipe_revision"])
 
 
 def _usfm_book(

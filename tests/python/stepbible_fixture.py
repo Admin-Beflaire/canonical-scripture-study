@@ -159,8 +159,8 @@ def recipe(source="tahot", groups=None):
 
 
 def lxx_lines():
-    """An LXX amalgam: Rahlfs base, Swete and Lagarde per word, a Lagarde-only word,
-    a renumbered verse and the verse's kaige label in the tenth cell."""
+    """An LXX amalgam: Rahlfs base, Swete and Lagarde per word, a spelling variant, a
+    Lagarde-only word, a renumbered verse and the verse's kaige label in the tenth cell."""
     kaige = "Rahlfs operative; Swete operative"
     return HEADER + [
         row(
@@ -171,8 +171,8 @@ def lxx_lines():
             "καί=",
             "Rahlfs+Swete+Lagarde",
             "",
-            "",
-            "Swete 2Kgdms.1.1 w1; Lagarde 2Kgdms.1.1 pdf p319 l1",
+            "Lagarde: Καί",
+            "Swete 2Kgdms.1.1 w1 ΚΑΙ; Lagarde 2Kgdms.1.1 pdf p319 l1 Καί",
             kaige,
         ),
         row(
@@ -254,7 +254,7 @@ class RetainedStorage:
         return self.raw
 
 
-def lxx_component(lines=None):
+def lxx_component(lines=None, editions=("Rahlfs", "Swete", "Lagarde")):
     raw = data(lines if lines is not None else lxx_lines())
     digest = hashlib.sha256(raw).hexdigest()
     revision = f"lxx-2sa:{digest[:12]}"
@@ -266,6 +266,7 @@ def lxx_component(lines=None):
             "component": "lxx-2sa",
             "sha256": digest,
             "byte_count": len(raw),
+            "editions": list(editions),
         }
     )
     return component, raw, RetainedStorage(raw, revision)

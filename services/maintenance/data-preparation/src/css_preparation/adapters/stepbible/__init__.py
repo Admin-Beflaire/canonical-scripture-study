@@ -49,6 +49,7 @@ DECLARATION = AdapterDeclaration(
             "source_profile",
             "source_revision",
             "acquisition",
+            "editions",
         }
     ),
     (

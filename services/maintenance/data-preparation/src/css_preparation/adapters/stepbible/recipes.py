@@ -33,6 +33,7 @@ def pinned(component: Component) -> dict[str, Any]:
             "component": component.component,
             "sha256": component.sha256,
             "byte_count": component.byte_count,
+            "editions": list(component.editions),
         }
     return {
         "source": component.source.key,

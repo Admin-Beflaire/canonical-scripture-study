@@ -46,9 +46,6 @@ class Declaration:
     provider: str
     base_edition: str | None
     books: list[str]
-    # The full edition list of an amalgam (TAGNT's is fixed in format.py); a word lacking one
-    # of them is annotated.
-    editions: list[str] | None = None
     # Built outside STEPBible-Data and acquired by an acquire-only manifest (the LXX books).
     retained: bool = False
     # Verse-level labels kept from a word column, by name and cell index (LXX kaige).
@@ -78,17 +75,18 @@ class Component:
 
     @classmethod
     def from_parameters(cls, parameters: Mapping[str, Any]) -> "Component":
-        if (
-            parameters.get("source") in _SOURCES
-            and source_profile(
-                parameters["source"], parameters.get("source_profile", "1")
-            ).retained
-        ):
-            return RetainedComponent.from_retained(parameters)
         source, profile = (
             parameters.get("source"),
             parameters.get("source_profile", "1"),
         )
+        if source not in _SOURCES or not isinstance(profile, str):
+            raise RecordError("Recipe does not declare a pinned STEPBible component")
+        try:
+            selected = source_profile(source, profile)
+        except KeyError:
+            raise RecordError("Unknown STEPBible source profile") from None
+        if selected.retained:
+            return RetainedComponent.from_retained(parameters, selected, profile)
         commit, component = parameters.get("commit"), parameters.get("component")
         path, sha256, size = (
             parameters.get("path"),
@@ -96,9 +94,7 @@ class Component:
             parameters.get("byte_count"),
         )
         if (
-            source not in _SOURCES
-            or not isinstance(profile, str)
-            or not isinstance(commit, str)
+            not isinstance(commit, str)
             or not _COMMIT.fullmatch(commit)
             or not isinstance(component, str)
             or not _COMPONENT.fullmatch(component)
@@ -113,10 +109,6 @@ class Component:
             or not 0 < size <= 64_000_000
         ):
             raise RecordError("Recipe does not declare a pinned STEPBible component")
-        try:
-            selected = source_profile(source, profile)
-        except KeyError:
-            raise RecordError("Unknown STEPBible source profile") from None
         return cls(selected, commit, component, path, sha256, size, profile)
 
     def reuse_parameters(self) -> dict[str, str]:
@@ -229,19 +221,24 @@ class RetainedComponent(Component):
 
     revision: str = ""
     acquisition: str = ""
+    # The editions this book's file holds; a word lacking one of them is annotated.
+    editions: tuple[str, ...] = ()
     known_identity: SourceIdentity | None = None
 
     @classmethod
-    def from_retained(cls, parameters: Mapping[str, Any]) -> "RetainedComponent":
-        source, profile = parameters["source"], parameters.get("source_profile", "1")
+    def from_retained(
+        cls, parameters: Mapping[str, Any], selected: Declaration, profile: str
+    ) -> "RetainedComponent":
+        source = selected.key
         revision, acquisition = (
             parameters.get("source_revision"),
             parameters.get("acquisition"),
         )
-        component, sha256, size = (
+        component, sha256, size, editions = (
             parameters.get("component"),
             parameters.get("sha256"),
             parameters.get("byte_count"),
+            parameters.get("editions"),
         )
         if (
             set(parameters) - {"source_profile"}
@@ -252,11 +249,12 @@ class RetainedComponent(Component):
                 "component",
                 "sha256",
                 "byte_count",
+                "editions",
             }
             or not isinstance(revision, str)
             or not re.fullmatch(rf"{source}-[a-z0-9]+:[0-9a-f]{{12}}", revision)
             or not isinstance(acquisition, str)
-            or not acquisition.endswith("-fetch/" + acquisition.rsplit("/", 1)[-1])
+            or not re.fullmatch(rf"{source}-[a-z0-9]+-fetch/[1-9][0-9]*", acquisition)
             or not isinstance(component, str)
             or not re.fullmatch(rf"{source}-[a-z0-9]+", component)
             or not isinstance(sha256, str)
@@ -264,10 +262,14 @@ class RetainedComponent(Component):
             or revision.rsplit(":", 1)[1] != sha256[:12]
             or type(size) is not int
             or not 0 < size <= 64_000_000
+            or not isinstance(editions, list)
+            or not all(isinstance(name, str) and name for name in editions)
+            or len(set(editions)) != len(editions)
+            or selected.base_edition not in editions
         ):
             raise RecordError("Recipe does not declare a retained tagged-text source")
         return cls(
-            source_profile(source, profile),
+            selected,
             "",
             component,
             "",
@@ -276,6 +278,7 @@ class RetainedComponent(Component):
             profile,
             revision,
             acquisition,
+            tuple(editions),
         )
 
     def reuse_parameters(self) -> dict[str, str]:

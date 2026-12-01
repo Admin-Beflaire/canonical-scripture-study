@@ -265,6 +265,7 @@ class PrepareTest(unittest.TestCase):
             notes["2Sa.1.1"],
             {
                 "words": [
+                    {"row": 1, "type": "RSL", "spelling_variants": "Lagarde: Καί"},
                     {"row": 2, "type": "RS", "editions": "Rahlfs+Swete"},
                     {
                         "row": 3,
@@ -283,6 +284,15 @@ class PrepareTest(unittest.TestCase):
         self.assertEqual(
             {row["id"] for row in records.rows("source_node")}, set(storage.nodes)
         )
+        # A book holding only Rahlfs declares only Rahlfs: its words need no entry.
+        rahlfs = [
+            fixture.row("2Sa.1.1#01=R", "Καὶ ()", "", "G2532=C", "καί=", "Rahlfs"),
+        ]
+        component, raw, storage = fixture.lxx_component(
+            fixture.HEADER + rahlfs, editions=["Rahlfs"]
+        )
+        records = prepare_unit(raw, component.with_storage(storage), "2Sa", ["2Sa.1.1"])
+        self.assertEqual(records.rows("annotation"), [])
 
     def test_word_present_in_every_edition_needs_no_annotation(self):
         lines = fixture.tagnt_lines()

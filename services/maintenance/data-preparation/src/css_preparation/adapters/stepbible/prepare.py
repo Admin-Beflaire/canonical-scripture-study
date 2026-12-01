@@ -146,8 +146,8 @@ def _label(unit_id: str) -> str:
 
 
 def _editions(component: Component) -> frozenset[str]:
-    listed = component.source.editions
-    return frozenset(listed) if listed else ALL_GREEK_EDITIONS
+    """The editions a word should be in: a retained book declares its own (the LXX)."""
+    return frozenset(getattr(component, "editions", ())) or ALL_GREEK_EDITIONS
 
 
 def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]:

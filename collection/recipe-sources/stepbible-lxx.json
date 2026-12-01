@@ -1,5 +1,6 @@
 {
  "kind": "stepbible-retained",
+ "recipe_revision": 1,
  "profiles": {
   "1": {
    "key": "lxx",
@@ -16,11 +17,6 @@
     "1Sa",
     "2Sa"
    ],
-   "editions": [
-    "Rahlfs",
-    "Swete",
-    "Lagarde"
-   ],
    "retained": true,
    "verse_labels": {
     "kaige": 8
@@ -30,7 +26,6 @@
  "books": {
   "1Sa": {
    "manifest": "lxx-1sa.json",
-   "revision": 1,
    "chapters": {
     "1": "1-28",
     "2": "1-36",
@@ -69,11 +64,13 @@
      "1Sa.20.42",
      "1Sa.21.1"
     ]
+   ],
+   "editions": [
+    "Rahlfs"
    ]
   },
   "2Sa": {
    "manifest": "lxx-2sa.json",
-   "revision": 1,
    "chapters": {
     "1": "1-27",
     "2": "1-32",
@@ -99,7 +96,12 @@
     "22": "1-51",
     "23": "1-39",
     "24": "1-25"
-   }
+   },
+   "editions": [
+    "Rahlfs",
+    "Swete",
+    "Lagarde"
+   ]
   }
  }
 }

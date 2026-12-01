@@ -22,19 +22,19 @@
     "passage_lookup"
   ],
   "dependencies": [
-    "lxx-2sa-fetch/1"
+    "lxx-2sa-fetch/2"
   ],
   "task_inputs": [
     {
       "kind": "acquisition",
-      "id": "lxx-2sa-fetch/1"
+      "id": "lxx-2sa-fetch/2"
     },
     {
       "kind": "source_revision",
       "id": "lxx-2sa:a4f09ed025e5"
     }
   ],
-  "manifest_revision": "lxx-2sa-fetch/1",
+  "manifest_revision": "lxx-2sa-fetch/2",
   "units": [
     {
       "unit_id": "prepare-01",

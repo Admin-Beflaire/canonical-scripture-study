@@ -10,7 +10,7 @@
   "parameters": {
     "source": "lxx",
     "source_revision": "lxx-2sa:a4f09ed025e5",
-    "acquisition": "lxx-2sa-fetch/1",
+    "acquisition": "lxx-2sa-fetch/2",
     "component": "lxx-2sa",
     "sha256": "a4f09ed025e505ba8d776c46d63f2d62c04e26afca6ff5830a7b4f6b936c6936",
     "byte_count": 3531075,
@@ -28,19 +28,19 @@
     "reader_reference"
   ],
   "dependencies": [
-    "lxx-2sa-fetch/1"
+    "lxx-2sa-fetch/2"
   ],
   "task_inputs": [
     {
       "kind": "acquisition",
-      "id": "lxx-2sa-fetch/1"
+      "id": "lxx-2sa-fetch/2"
     },
     {
       "kind": "source_revision",
       "id": "lxx-2sa:a4f09ed025e5"
     }
   ],
-  "manifest_revision": "lxx-2sa-fetch/1",
+  "manifest_revision": "lxx-2sa-fetch/2",
   "units": [
     {
       "unit_id": "prepare-01",

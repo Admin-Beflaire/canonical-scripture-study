@@ -11,7 +11,7 @@
     "manifest": "lxx-dan.json"
   },
   "native_extent": {
-    "component": "lxx-dan:d4a9a1612dcc"
+    "component": "lxx-dan:40596b5ca81e"
   },
   "dependencies": [
     "lxx-dan-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-dan:d4a9a1612dcc"
+        "component": "lxx-dan:40596b5ca81e"
       },
       "depends_on": []
     }

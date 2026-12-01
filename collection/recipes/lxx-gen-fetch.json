@@ -11,7 +11,7 @@
     "manifest": "lxx-gen.json"
   },
   "native_extent": {
-    "component": "lxx-gen:18535339ed83"
+    "component": "lxx-gen:63802bfd27fc"
   },
   "dependencies": [
     "lxx-gen-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-gen:18535339ed83"
+        "component": "lxx-gen:63802bfd27fc"
       },
       "depends_on": []
     }

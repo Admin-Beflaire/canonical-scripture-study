@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-s3y-fetch/1",
-  "source_revision": "lxx-s3y:0408b5fa094a",
+  "source_revision": "lxx-s3y:ebed3d20a738",
   "provider": "Aligned Septuagint Witnesses, Prayer of Azariah",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Prayer of Azariah, Rahlfs 1935, Theodotion text printed by Rahlfs 1935 beside the Old Greek, 032f945f5373",
+  "version": "Prayer of Azariah, Rahlfs 1935, Theodotion text printed by Rahlfs 1935 beside the Old Greek, c94503568fb9",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/032f945f53736e3cd9db0616d8186082c13223ce/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/032f945f53736e3cd9db0616d8186082c13223ce/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Prayer of Azariah. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/032f945f53736e3cd9db0616d8186082c13223ce/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/032f945f53736e3cd9db0616d8186082c13223ce/output/PrAzar.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/PrAzar.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 219981,
   "byte_count": 219981,
-  "expected_sha256": "0408b5fa094a9a4fa0ae2e8a07d793345de393e00ddb799f7104058da6100b0b",
+  "expected_sha256": "ebed3d20a7387b5f6b24d695f78c56deefc7710fff13d0f84c51fc344c37d6e4",
   "admission": "Owner decision in the Maintenance Control task"
 }

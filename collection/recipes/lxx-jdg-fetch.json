@@ -11,7 +11,7 @@
     "manifest": "lxx-jdg.json"
   },
   "native_extent": {
-    "component": "lxx-jdg:2e154eef4bf2"
+    "component": "lxx-jdg:643921ff12e8"
   },
   "dependencies": [
     "lxx-jdg-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-jdg:2e154eef4bf2"
+        "component": "lxx-jdg:643921ff12e8"
       },
       "depends_on": []
     }

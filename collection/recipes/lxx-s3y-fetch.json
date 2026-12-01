@@ -11,7 +11,7 @@
     "manifest": "lxx-s3y.json"
   },
   "native_extent": {
-    "component": "lxx-s3y:0408b5fa094a"
+    "component": "lxx-s3y:ebed3d20a738"
   },
   "dependencies": [
     "lxx-s3y-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-s3y:0408b5fa094a"
+        "component": "lxx-s3y:ebed3d20a738"
       },
       "depends_on": []
     }

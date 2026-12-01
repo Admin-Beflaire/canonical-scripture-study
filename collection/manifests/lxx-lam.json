@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-lam-fetch/1",
-  "source_revision": "lxx-lam:55e48a3d0cd1",
+  "source_revision": "lxx-lam:628127a0a43b",
   "provider": "Aligned Septuagint Witnesses, Lamentations",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Lamentations, Rahlfs 1935, 98b5733096bb",
+  "version": "Lamentations, Rahlfs 1935, c94503568fb9",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Lamentations. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/Lam.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/Lam.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 176966,
   "byte_count": 176966,
-  "expected_sha256": "55e48a3d0cd10a6fad8cff34ffb475aa61c32067719294d3dba582b29e6bbedc",
+  "expected_sha256": "628127a0a43b760c699110598d8c8b20f399500e52c82206926eb56ca57ef73c",
   "admission": "Owner decision in the Maintenance Control task"
 }

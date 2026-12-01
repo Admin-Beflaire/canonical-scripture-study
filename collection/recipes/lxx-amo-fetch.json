@@ -11,7 +11,7 @@
     "manifest": "lxx-amo.json"
   },
   "native_extent": {
-    "component": "lxx-amo:6744e3610421"
+    "component": "lxx-amo:876090a8f2cc"
   },
   "dependencies": [
     "lxx-amo-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-amo:6744e3610421"
+        "component": "lxx-amo:876090a8f2cc"
       },
       "depends_on": []
     }

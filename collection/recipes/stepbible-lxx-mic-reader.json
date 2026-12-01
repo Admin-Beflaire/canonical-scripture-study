@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-lxx-mic-reader",
-  "revision": "stepbible-lxx-mic-reader/1d52a24c9893/1",
+  "revision": "stepbible-lxx-mic-reader/6bbfa6774ad7/1",
   "adapter": {
     "name": "stepbible-tagged",
     "method_version": "stepbible-tagged/1"
@@ -9,10 +9,10 @@
   "input_format": "stepbible/tagged-tsv",
   "parameters": {
     "source": "lxx",
-    "source_revision": "lxx-mic:1d52a24c9893",
+    "source_revision": "lxx-mic:6bbfa6774ad7",
     "acquisition": "lxx-mic-fetch/1",
     "component": "lxx-mic",
-    "sha256": "1d52a24c9893ba9ce481df599f2b332cc8207d3d8c0f34e07bca6bd0fa3103eb",
+    "sha256": "6bbfa6774ad7c7e0110e0ee1a83212aeb603c87170a3183467069677f203f530",
     "byte_count": 176119,
     "editions": [
       "Rahlfs"
@@ -35,7 +35,7 @@
     },
     {
       "kind": "source_revision",
-      "id": "lxx-mic:1d52a24c9893"
+      "id": "lxx-mic:6bbfa6774ad7"
     }
   ],
   "manifest_revision": "lxx-mic-fetch/1",

@@ -11,7 +11,7 @@
     "manifest": "lxx-2ki.json"
   },
   "native_extent": {
-    "component": "lxx-2ki:06bc5ed72205"
+    "component": "lxx-2ki:988fd3f0b140"
   },
   "dependencies": [
     "lxx-2ki-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-2ki:06bc5ed72205"
+        "component": "lxx-2ki:988fd3f0b140"
       },
       "depends_on": []
     }

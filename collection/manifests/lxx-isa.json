@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-isa-fetch/1",
-  "source_revision": "lxx-isa:7cb73a31527c",
+  "source_revision": "lxx-isa:ad5032686be4",
   "provider": "Aligned Septuagint Witnesses, Isaiah",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Isaiah, Rahlfs 1935, 98b5733096bb",
+  "version": "Isaiah, Rahlfs 1935, c94503568fb9",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Isaiah. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/Isa.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/Isa.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 1945419,
   "byte_count": 1945419,
-  "expected_sha256": "7cb73a31527c908450087e165bee666d4c942333ba8e4c6dbf81e35df3c0ff33",
+  "expected_sha256": "ad5032686be4c81023bb701e8b07339996f17547f1c8f0c3c102457ad54bfef4",
   "admission": "Owner decision in the Maintenance Control task"
 }

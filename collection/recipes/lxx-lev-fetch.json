@@ -11,7 +11,7 @@
     "manifest": "lxx-lev.json"
   },
   "native_extent": {
-    "component": "lxx-lev:3371087bfa4d"
+    "component": "lxx-lev:a5b05bcdab01"
   },
   "dependencies": [
     "lxx-lev-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-lev:3371087bfa4d"
+        "component": "lxx-lev:a5b05bcdab01"
       },
       "depends_on": []
     }

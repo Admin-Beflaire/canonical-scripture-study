@@ -11,7 +11,7 @@
     "manifest": "lxx-jol.json"
   },
   "native_extent": {
-    "component": "lxx-jol:96aee85f7f50"
+    "component": "lxx-jol:957db8f448ad"
   },
   "dependencies": [
     "lxx-jol-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-jol:96aee85f7f50"
+        "component": "lxx-jol:957db8f448ad"
       },
       "depends_on": []
     }

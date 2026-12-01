@@ -11,7 +11,7 @@
     "manifest": "lxx-hab.json"
   },
   "native_extent": {
-    "component": "lxx-hab:0d2d3c6aff31"
+    "component": "lxx-hab:e973dbda45bf"
   },
   "dependencies": [
     "lxx-hab-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-hab:0d2d3c6aff31"
+        "component": "lxx-hab:e973dbda45bf"
       },
       "depends_on": []
     }

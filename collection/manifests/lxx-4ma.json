@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-4ma-fetch/1",
-  "source_revision": "lxx-4ma:ded201cef89d",
+  "source_revision": "lxx-4ma:9addc05779da",
   "provider": "Aligned Septuagint Witnesses, 4 Maccabees",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "4 Maccabees, Rahlfs 1935, 98b5733096bb",
+  "version": "4 Maccabees, Rahlfs 1935, c94503568fb9",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, 4 Maccabees. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/4Macc.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/4Macc.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 564976,
   "byte_count": 564976,
-  "expected_sha256": "ded201cef89d595e1bab01d88cd69c12f92ec759692af4bb60cd2574a37da021",
+  "expected_sha256": "9addc05779da3c7b27e28d810727c567f2acd71e7ae5aa9dc2c58eac5b299985",
   "admission": "Owner decision in the Maintenance Control task"
 }

@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-neh-fetch/1",
-  "source_revision": "lxx-neh:a7b4ac3108c6",
+  "source_revision": "lxx-neh:d7a177099cff",
   "provider": "Aligned Septuagint Witnesses, Nehemiah",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Nehemiah, Rahlfs 1935, 98b5733096bb",
+  "version": "Nehemiah, Rahlfs 1935, c94503568fb9",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Nehemiah. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/Neh.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/Neh.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 773051,
   "byte_count": 773051,
-  "expected_sha256": "a7b4ac3108c66deffe0ec6e90ca6cea2cddc77a5cde431b032f49a3a88779fee",
+  "expected_sha256": "d7a177099cff1a90deec840e4a658d3eb647733664269c2dee88fa1695e7ca96",
   "admission": "Owner decision in the Maintenance Control task"
 }

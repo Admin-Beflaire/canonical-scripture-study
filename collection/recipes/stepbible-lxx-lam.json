@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-lxx-lam",
-  "revision": "stepbible-lxx-lam/55e48a3d0cd1/1",
+  "revision": "stepbible-lxx-lam/628127a0a43b/1",
   "adapter": {
     "name": "stepbible-tagged",
     "method_version": "stepbible-tagged/1"
@@ -9,10 +9,10 @@
   "input_format": "stepbible/tagged-tsv",
   "parameters": {
     "source": "lxx",
-    "source_revision": "lxx-lam:55e48a3d0cd1",
+    "source_revision": "lxx-lam:628127a0a43b",
     "acquisition": "lxx-lam-fetch/1",
     "component": "lxx-lam",
-    "sha256": "55e48a3d0cd10a6fad8cff34ffb475aa61c32067719294d3dba582b29e6bbedc",
+    "sha256": "628127a0a43b760c699110598d8c8b20f399500e52c82206926eb56ca57ef73c",
     "byte_count": 176966,
     "editions": [
       "Rahlfs"
@@ -39,7 +39,7 @@
     },
     {
       "kind": "source_revision",
-      "id": "lxx-lam:55e48a3d0cd1"
+      "id": "lxx-lam:628127a0a43b"
     }
   ],
   "manifest_revision": "lxx-lam-fetch/1",

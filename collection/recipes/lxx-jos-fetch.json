@@ -11,7 +11,7 @@
     "manifest": "lxx-jos.json"
   },
   "native_extent": {
-    "component": "lxx-jos:70f8e663749a"
+    "component": "lxx-jos:8021ac5a1323"
   },
   "dependencies": [
     "lxx-jos-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-jos:70f8e663749a"
+        "component": "lxx-jos:8021ac5a1323"
       },
       "depends_on": []
     }

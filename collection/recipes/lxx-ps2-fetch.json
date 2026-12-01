@@ -11,7 +11,7 @@
     "manifest": "lxx-ps2.json"
   },
   "native_extent": {
-    "component": "lxx-ps2:655ba5d7e346"
+    "component": "lxx-ps2:8ab97e10491d"
   },
   "dependencies": [
     "lxx-ps2-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-ps2:655ba5d7e346"
+        "component": "lxx-ps2:8ab97e10491d"
       },
       "depends_on": []
     }

@@ -11,7 +11,7 @@
     "manifest": "lxx-sir.json"
   },
   "native_extent": {
-    "component": "lxx-sir:fba2ee18c820"
+    "component": "lxx-sir:949067a1ded6"
   },
   "dependencies": [
     "lxx-sir-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-sir:fba2ee18c820"
+        "component": "lxx-sir:949067a1ded6"
       },
       "depends_on": []
     }

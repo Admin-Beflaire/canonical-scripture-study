@@ -11,7 +11,7 @@
     "manifest": "lxx-neh.json"
   },
   "native_extent": {
-    "component": "lxx-neh:a7b4ac3108c6"
+    "component": "lxx-neh:d7a177099cff"
   },
   "dependencies": [
     "lxx-neh-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-neh:a7b4ac3108c6"
+        "component": "lxx-neh:d7a177099cff"
       },
       "depends_on": []
     }

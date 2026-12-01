@@ -11,7 +11,7 @@
     "manifest": "lxx-hos.json"
   },
   "native_extent": {
-    "component": "lxx-hos:e11e2cbd5a85"
+    "component": "lxx-hos:a748f20b168d"
   },
   "dependencies": [
     "lxx-hos-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-hos:e11e2cbd5a85"
+        "component": "lxx-hos:a748f20b168d"
       },
       "depends_on": []
     }

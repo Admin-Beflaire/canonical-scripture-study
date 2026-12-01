@@ -11,7 +11,7 @@
     "manifest": "lxx-job.json"
   },
   "native_extent": {
-    "component": "lxx-job:bafa0052bf68"
+    "component": "lxx-job:eca4e8942de5"
   },
   "dependencies": [
     "lxx-job-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-job:bafa0052bf68"
+        "component": "lxx-job:eca4e8942de5"
       },
       "depends_on": []
     }

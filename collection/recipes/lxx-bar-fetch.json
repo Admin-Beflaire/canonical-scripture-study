@@ -11,7 +11,7 @@
     "manifest": "lxx-bar.json"
   },
   "native_extent": {
-    "component": "lxx-bar:5228e8e97b1c"
+    "component": "lxx-bar:c07f2da56c00"
   },
   "dependencies": [
     "lxx-bar-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-bar:5228e8e97b1c"
+        "component": "lxx-bar:c07f2da56c00"
       },
       "depends_on": []
     }

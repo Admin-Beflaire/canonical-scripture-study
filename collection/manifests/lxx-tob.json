@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-tob-fetch/1",
-  "source_revision": "lxx-tob:0f1f6ff1857b",
+  "source_revision": "lxx-tob:3afa4b791371",
   "provider": "Aligned Septuagint Witnesses, Tobit",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Tobit, Rahlfs 1935, BA text printed by Rahlfs 1935, e3ab504d2f9a",
+  "version": "Tobit, Rahlfs 1935, BA text printed by Rahlfs 1935, c94503568fb9",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Tobit. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/output/Tob.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/Tob.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 879676,
   "byte_count": 879676,
-  "expected_sha256": "0f1f6ff1857b9afa7044f84952723286bfa143e185fd556696573c4fb2f4abea",
+  "expected_sha256": "3afa4b791371f501696558d9d5feb7f1ba33f8d2d18940e4c4a538547f644e2b",
   "admission": "Owner decision in the Maintenance Control task"
 }

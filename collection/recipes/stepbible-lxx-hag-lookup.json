@@ -1,15 +1,15 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-lxx-hag-lookup",
-  "revision": "stepbible-lxx-hag-lookup/520ff4aab2af",
+  "revision": "stepbible-lxx-hag-lookup/2ddec2825f0e",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
   },
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
-    "text_recipe": "stepbible-lxx-hag/2459719889a3/1",
-    "reader_recipe": "stepbible-lxx-hag-reader/2459719889a3/1",
+    "text_recipe": "stepbible-lxx-hag/ed2d4b4c680d/1",
+    "reader_recipe": "stepbible-lxx-hag-reader/ed2d4b4c680d/1",
     "unit_rows": {
       "prepare-01": 38
     }
@@ -31,7 +31,7 @@
     },
     {
       "kind": "source_revision",
-      "id": "lxx-hag:2459719889a3"
+      "id": "lxx-hag:ed2d4b4c680d"
     }
   ],
   "manifest_revision": "lxx-hag-fetch/1",

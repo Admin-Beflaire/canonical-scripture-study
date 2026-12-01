@@ -11,7 +11,7 @@
     "manifest": "lxx-1es.json"
   },
   "native_extent": {
-    "component": "lxx-1es:88fa419bf099"
+    "component": "lxx-1es:a77862fdfcb8"
   },
   "dependencies": [
     "lxx-1es-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-1es:88fa419bf099"
+        "component": "lxx-1es:a77862fdfcb8"
       },
       "depends_on": []
     }

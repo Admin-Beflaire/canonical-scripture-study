@@ -11,7 +11,7 @@
     "manifest": "lxx-ezr.json"
   },
   "native_extent": {
-    "component": "lxx-ezr:e526739ef510"
+    "component": "lxx-ezr:9aed7a1b7c8b"
   },
   "dependencies": [
     "lxx-ezr-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-ezr:e526739ef510"
+        "component": "lxx-ezr:9aed7a1b7c8b"
       },
       "depends_on": []
     }

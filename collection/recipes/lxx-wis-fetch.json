@@ -11,7 +11,7 @@
     "manifest": "lxx-wis.json"
   },
   "native_extent": {
-    "component": "lxx-wis:bd9b96539283"
+    "component": "lxx-wis:037fe032176f"
   },
   "dependencies": [
     "lxx-wis-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-wis:bd9b96539283"
+        "component": "lxx-wis:037fe032176f"
       },
       "depends_on": []
     }

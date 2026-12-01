@@ -11,7 +11,7 @@
     "manifest": "lxx-4ma.json"
   },
   "native_extent": {
-    "component": "lxx-4ma:ded201cef89d"
+    "component": "lxx-4ma:9addc05779da"
   },
   "dependencies": [
     "lxx-4ma-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-4ma:ded201cef89d"
+        "component": "lxx-4ma:9addc05779da"
       },
       "depends_on": []
     }

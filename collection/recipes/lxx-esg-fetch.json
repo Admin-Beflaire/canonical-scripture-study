@@ -11,7 +11,7 @@
     "manifest": "lxx-esg.json"
   },
   "native_extent": {
-    "component": "lxx-esg:e72f5cb9f1ad"
+    "component": "lxx-esg:95624b36286f"
   },
   "dependencies": [
     "lxx-esg-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-esg:e72f5cb9f1ad"
+        "component": "lxx-esg:95624b36286f"
       },
       "depends_on": []
     }

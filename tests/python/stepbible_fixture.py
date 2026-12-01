@@ -156,3 +156,116 @@ def recipe(source="tahot", groups=None):
             }
         ]
     return value, built, raw
+
+
+def lxx_lines():
+    """An LXX amalgam: Rahlfs base, Swete and Lagarde per word, a Lagarde-only word,
+    a renumbered verse and the verse's kaige label in the tenth cell."""
+    kaige = "Rahlfs operative; Swete operative"
+    return HEADER + [
+        row(
+            "2Sa.1.1#01=RSL",
+            "Καὶ ()",
+            "",
+            "G2532=C",
+            "καί=",
+            "Rahlfs+Swete+Lagarde",
+            "",
+            "",
+            "Swete 2Kgdms.1.1 w1; Lagarde 2Kgdms.1.1 pdf p319 l1",
+            kaige,
+        ),
+        row(
+            "2Sa.1.1#02=RS",
+            "ἐγένετο ()",
+            "",
+            "G1096=V-AMI-3S",
+            "γίνομαι=",
+            "Rahlfs+Swete",
+            "",
+            "",
+            "Swete 2Kgdms.1.1 w2",
+            kaige,
+        ),
+        row(
+            "2Sa.1.1#03=L",
+            "δὲ ()",
+            "",
+            "",
+            "",
+            "Lagarde",
+            "",
+            "",
+            "Lagarde 2Kgdms.1.1 pdf p319 l1",
+            kaige,
+        ),
+        row(
+            "2Sa.1.2(1.3)#01=RSL",
+            "ἰδοὺ ()",
+            "",
+            "G2400=I",
+            "ἰδού=",
+            "Rahlfs+Swete+Lagarde",
+            "",
+            "",
+            "Swete 2Kgdms.1.3 w3; Lagarde 2Kgdms.1.3 pdf p319 l2",
+            kaige,
+        ),
+    ]
+
+
+class RetainedStorage:
+    """The acquire-only registration of one LXX book, as storage holds it."""
+
+    def __init__(self, raw, revision):
+        self.raw, self.locator = (
+            raw,
+            f"originals/{revision}/{hashlib.sha256(raw).hexdigest()}/original",
+        )
+        self.nodes, parent = {}, None
+        for kind, key in (
+            ("work", "lxx"),
+            ("edition", "lxx:edition"),
+            ("representation", "lxx:representation"),
+            ("source_revision", revision),
+        ):
+            self.nodes[key] = dict(
+                id=key,
+                name="Aligned Septuagint Witnesses",
+                kind=kind,
+                parent_id=parent,
+                attribution="Synthetic LXX notices",
+                origin="synthetic",
+                details_json={},
+            )
+            parent = key
+        self.nodes[revision]["details_json"] = dict(
+            locator=self.locator,
+            sha256=hashlib.sha256(raw).hexdigest(),
+            byte_count=len(raw),
+        )
+
+    def read_row(self, table, row_id):
+        assert table == "source_node"
+        return self.nodes[row_id]
+
+    def read_blob(self, locator):
+        assert locator == self.locator
+        return self.raw
+
+
+def lxx_component(lines=None):
+    raw = data(lines if lines is not None else lxx_lines())
+    digest = hashlib.sha256(raw).hexdigest()
+    revision = f"lxx-2sa:{digest[:12]}"
+    component = Component.from_parameters(
+        {
+            "source": "lxx",
+            "source_revision": revision,
+            "acquisition": "lxx-2sa-fetch/1",
+            "component": "lxx-2sa",
+            "sha256": digest,
+            "byte_count": len(raw),
+        }
+    )
+    return component, raw, RetainedStorage(raw, revision)

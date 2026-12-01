@@ -8,7 +8,7 @@ from typing import Any
 
 from . import CAPABILITIES, INPUT_FORMAT
 from .prepare import METHOD_VERSION
-from .source import LICENCE, Component
+from .source import LICENCE, Component, RetainedComponent
 
 from ...recipe_templates import (
     MAX_PREPARE_UNITS as MAX_PREPARE_UNITS,
@@ -25,6 +25,15 @@ def manifest_revision(commit: str) -> str:
 
 def pinned(component: Component) -> dict[str, Any]:
     """The pinned file, as every recipe over it states it."""
+    if isinstance(component, RetainedComponent):
+        return {
+            "source": component.source.key,
+            "source_revision": component.revision,
+            "acquisition": component.acquisition,
+            "component": component.component,
+            "sha256": component.sha256,
+            "byte_count": component.byte_count,
+        }
     return {
         "source": component.source.key,
         "commit": component.commit,
@@ -47,9 +56,11 @@ def book_recipe(
     recipe_id = f"stepbible-{component.source.key}-{book.lower()}"
     if joins is not None:
         recipe_id += "-reader"
+    retained = isinstance(component, RetainedComponent)
+    pin = component.sha256[:12] if retained else component.commit[:12]
     recipe = {
         "id": recipe_id,
-        "revision": f"{recipe_id}/{component.commit[:12]}/{revision}",
+        "revision": f"{recipe_id}/{pin}/{revision}",
         "adapter": {"name": "stepbible-tagged", "method_version": METHOD_VERSION},
         "input_format": INPUT_FORMAT,
         "parameters": pinned(component),
@@ -60,7 +71,9 @@ def book_recipe(
         "capabilities": list(CAPABILITIES),
         "dependencies": [component.acquisition_id],
         "task_inputs": component.task_inputs(),
-        "manifest_revision": manifest_revision(component.commit),
+        "manifest_revision": component.acquisition
+        if retained
+        else manifest_revision(component.commit),
     }
     if joins is not None:
         return reader_template(recipe, unit_ids, joins)

@@ -1,0 +1,38 @@
+{
+  "manifest_revision": "lxx-2sa-fetch/1",
+  "source_revision": "lxx-2sa:032a2795586c",
+  "provider": "Aligned Septuagint Witnesses, 2 Samuel",
+  "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
+  "version": "2 Samuel, Rahlfs 1935, Swete, Lagarde 1883, 9f7e9498f81c",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/9f7e9498f81cbea92e15dcffe306d8faad682f87/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/9f7e9498f81cbea92e15dcffe306d8faad682f87/witnesses/B-swete-gpl/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/9f7e9498f81cbea92e15dcffe306d8faad682f87/witnesses/L-lucianic/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, 2 Samuel. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
+      "Swete, The Old Testament in Greek (vol. I, 1909), word-level text supplied by Pasquale Amicarelli, https://github.com/eliranwong/lxx-swete-1930 (GPL-3.0).",
+      "Lagarde, Librorum Veteris Testamenti canonicorum pars prior (1883), public-domain print; text read from the scan and checked against the page images.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/9f7e9498f81cbea92e15dcffe306d8faad682f87/output/FORMAT.md"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/9f7e9498f81cbea92e15dcffe306d8faad682f87/output/2Sam.txt",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 3499395,
+  "byte_count": 3499395,
+  "expected_sha256": "032a2795586c91aabfda858d9d6c21a56158241c7c27bbd66986f146a5b69460",
+  "admission": "Owner decision in the Maintenance Control task"
+}

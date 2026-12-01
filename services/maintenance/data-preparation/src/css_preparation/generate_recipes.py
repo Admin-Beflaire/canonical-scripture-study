@@ -20,7 +20,9 @@ from .recipe_templates import (
     text_template,
 )
 
-GENERATED = re.compile(r"stepbible-(?:tahot-|tagnt-|fetch-)|web-usfm-2020(?:-|$)")
+GENERATED = re.compile(
+    r"stepbible-(?:tahot-|tagnt-|lxx-|fetch-)|lxx-[a-z0-9]+-fetch$|web-usfm-2020(?:-|$)"
+)
 
 
 def _step_recipes(source: dict[str, Any]) -> Iterator[dict[str, Any]]:
@@ -58,6 +60,59 @@ def _step_recipes(source: dict[str, Any]) -> Iterator[dict[str, Any]]:
         )
         rows = config.get("lookup_rows", {})
         yield from (text, reader, lookup_template(text, reader, rows))
+
+
+def _acquire_recipe(
+    recipe_id: str, name: str, manifest: dict[str, Any]
+) -> dict[str, Any]:
+    """The acquire-only recipe of one manifest."""
+    return fetch_template(
+        {
+            "id": recipe_id,
+            "revision": manifest["manifest_revision"],
+            "adapter": {"name": "acquire-only", "method_version": "acquire-only/1"},
+            "input_format": "archive/opaque",
+            "parameters": {"manifest": name},
+            "native_extent": {"component": manifest["source_revision"]},
+            "dependencies": [manifest["manifest_revision"]],
+            "manifest_revision": manifest["manifest_revision"],
+        }
+    )
+
+
+def _retained_recipes(source: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    """Books built outside STEPBible-Data in its layout (the LXX), each acquired by its own
+    acquire-only manifest and prepared like a STEPBible book."""
+    profile = source["profiles"]["1"]
+    for book, config in source["books"].items():
+        manifest = read_json(COLLECTION / "manifests" / config["manifest"])
+        yield _acquire_recipe(
+            manifest["manifest_revision"].split("/")[0], config["manifest"], manifest
+        )
+        component = Component.from_parameters(
+            {
+                "source": profile["key"],
+                "source_revision": manifest["source_revision"],
+                "acquisition": manifest["manifest_revision"],
+                "component": manifest["source_revision"].split(":")[0],
+                "sha256": manifest["expected_sha256"],
+                "byte_count": manifest["byte_count"],
+            }
+        )
+        units = native_units(book, config["chapters"])
+        text = book_recipe(component, book, units, revision=config["revision"])
+        reader = book_recipe(
+            component,
+            book,
+            units,
+            revision=config["revision"],
+            joins=config.get("reader_join_groups", []),
+        )
+        yield from (
+            text,
+            reader,
+            lookup_template(text, reader, config.get("lookup_rows", {})),
+        )
 
 
 def _usfm_book(
@@ -101,18 +156,7 @@ def _usfm_book(
 
 def _usfm_recipes(name: str, source: dict[str, Any]) -> Iterator[dict[str, Any]]:
     manifest = read_json(COLLECTION / "manifests" / source["manifest"])
-    yield fetch_template(
-        {
-            "id": name,
-            "revision": manifest["manifest_revision"],
-            "adapter": {"name": "acquire-only", "method_version": "acquire-only/1"},
-            "input_format": "archive/opaque",
-            "parameters": {"manifest": source["manifest"]},
-            "native_extent": {"component": manifest["source_revision"]},
-            "dependencies": [manifest["manifest_revision"]],
-            "manifest_revision": manifest["manifest_revision"],
-        }
-    )
+    yield _acquire_recipe(name, source["manifest"], manifest)
     for book, config in source["books"].items():
         yield _usfm_book(name, source, manifest, book, reader=False)
         if "reader_mapping" in config:
@@ -125,6 +169,8 @@ def generated_recipes(directory: Path = DIRECTORY) -> dict[str, dict[str, Any]]:
         source = read_json(path)
         if source["kind"] == "stepbible-tagged":
             items = _step_recipes(source)
+        elif source["kind"] == "stepbible-retained":
+            items = _retained_recipes(source)
         elif source["kind"] == "usfm-text":
             items = _usfm_recipes(path.stem, source)
         else:

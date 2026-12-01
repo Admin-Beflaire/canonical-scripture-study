@@ -31,6 +31,7 @@ from ...prepare.evidence import (
 from ...prepare.records import D1_BATCH_LIMIT as MAX_STATEMENTS
 from ...prepare.records import RecordError, RecordSet
 from .format import (
+    ALL_GREEK_EDITIONS,
     FormatError,
     TaggedWord,
     editions_differ,
@@ -144,6 +145,11 @@ def _label(unit_id: str) -> str:
     return f"{book} {chapter}:{verse}"
 
 
+def _editions(component: Component) -> frozenset[str]:
+    listed = component.source.editions
+    return frozenset(listed) if listed else ALL_GREEK_EDITIONS
+
+
 def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]:
     entries = []
     for position, (word, span) in enumerate(
@@ -161,7 +167,7 @@ def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]
                     gloss=word.cells[1],
                     tags=word.cells[2],
                 )
-            elif editions_differ(word):
+            elif editions_differ(word, _editions(component)):
                 entry["editions"] = word.cells[4]
             elif not meaning and not spelling:
                 continue
@@ -175,6 +181,18 @@ def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]
             entry["spelling_variants"] = spelling
         entries.append(entry)
     return entries
+
+
+def _verse_labels(verse: Verse, component: Component) -> dict[str, list[str]]:
+    """Verse-level labels a profile names by column (the LXX kaige labels), each value once."""
+    labels = {}
+    for name, column in (component.source.verse_labels or {}).items():
+        values = [
+            word.cells[column] for word in verse.words if len(word.cells) > column
+        ]
+        if found := list(dict.fromkeys(value for value in values if value)):
+            labels[name] = found
+    return labels
 
 
 def evidence_specs(
@@ -232,8 +250,11 @@ def evidence_specs(
                         parent_key=unit,
                     )
                 )
-        entries = _variant_entries(verse, component)
-        if entries:
+        entries, labels = (
+            _variant_entries(verse, component),
+            _verse_labels(verse, component),
+        )
+        if entries or labels:
             notes.append(
                 AnnotationSpec(
                     f"{unit}@variants",
@@ -241,7 +262,7 @@ def evidence_specs(
                     "textual_variants",
                     component.source.provider,
                     {"columns": "text type, editions, meaning and spelling variants"},
-                    {"words": entries},
+                    {"words": entries, **labels},
                 )
             )
     return spans, notes

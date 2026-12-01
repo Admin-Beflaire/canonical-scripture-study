@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "lxx-rahlfs-1sam",
-  "revision": "lxx-rahlfs-1sam/1",
+  "revision": "lxx-rahlfs-1sam/2",
   "adapter": {
     "name": "lxx-editions",
     "method_version": "lxx-editions/1"
@@ -144,17 +144,7 @@
           "1Sam.4.12",
           "1Sam.4.13",
           "1Sam.4.14",
-          "1Sam.4.15"
-        ]
-      },
-      "depends_on": []
-    },
-    {
-      "unit_id": "prepare-02",
-      "kind": "prepare",
-      "native_extent": {
-        "coordinate_version": "lxx-editions-unicode/1",
-        "unit_ids": [
+          "1Sam.4.15",
           "1Sam.4.16",
           "1Sam.4.17",
           "1Sam.4.18",
@@ -260,7 +250,7 @@
       "depends_on": []
     },
     {
-      "unit_id": "prepare-03",
+      "unit_id": "prepare-02",
       "kind": "prepare",
       "native_extent": {
         "coordinate_version": "lxx-editions-unicode/1",
@@ -364,17 +354,7 @@
           "1Sam.14.2",
           "1Sam.14.3",
           "1Sam.14.4",
-          "1Sam.14.5"
-        ]
-      },
-      "depends_on": []
-    },
-    {
-      "unit_id": "prepare-04",
-      "kind": "prepare",
-      "native_extent": {
-        "coordinate_version": "lxx-editions-unicode/1",
-        "unit_ids": [
+          "1Sam.14.5",
           "1Sam.14.6",
           "1Sam.14.7",
           "1Sam.14.8",
@@ -480,7 +460,7 @@
       "depends_on": []
     },
     {
-      "unit_id": "prepare-05",
+      "unit_id": "prepare-03",
       "kind": "prepare",
       "native_extent": {
         "coordinate_version": "lxx-editions-unicode/1",
@@ -584,17 +564,7 @@
           "1Sam.20.17",
           "1Sam.20.18",
           "1Sam.20.19",
-          "1Sam.20.20"
-        ]
-      },
-      "depends_on": []
-    },
-    {
-      "unit_id": "prepare-06",
-      "kind": "prepare",
-      "native_extent": {
-        "coordinate_version": "lxx-editions-unicode/1",
-        "unit_ids": [
+          "1Sam.20.20",
           "1Sam.20.21",
           "1Sam.20.22",
           "1Sam.20.23",
@@ -700,7 +670,7 @@
       "depends_on": []
     },
     {
-      "unit_id": "prepare-07",
+      "unit_id": "prepare-04",
       "kind": "prepare",
       "native_extent": {
         "coordinate_version": "lxx-editions-unicode/1",
@@ -804,17 +774,7 @@
           "1Sam.28.5",
           "1Sam.28.6",
           "1Sam.28.7",
-          "1Sam.28.8"
-        ]
-      },
-      "depends_on": []
-    },
-    {
-      "unit_id": "prepare-08",
-      "kind": "prepare",
-      "native_extent": {
-        "coordinate_version": "lxx-editions-unicode/1",
-        "unit_ids": [
+          "1Sam.28.8",
           "1Sam.28.9",
           "1Sam.28.10",
           "1Sam.28.11",
@@ -1675,11 +1635,7 @@
         "prepare-01",
         "prepare-02",
         "prepare-03",
-        "prepare-04",
-        "prepare-05",
-        "prepare-06",
-        "prepare-07",
-        "prepare-08"
+        "prepare-04"
       ],
       "required_capabilities": [
         "source_context",

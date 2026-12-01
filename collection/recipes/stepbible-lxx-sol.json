@@ -1,0 +1,85 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-sol",
+  "revision": "stepbible-lxx-sol/c2a94934294c/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-sol:c2a94934294c",
+    "acquisition": "lxx-sol-fetch/1",
+    "component": "lxx-sol",
+    "sha256": "c2a94934294c1595300a088732d619afd6720880982243a4bfbd09f4a3ec308f",
+    "byte_count": 358283,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Sol",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-sol-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-sol-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-sol:c2a94934294c"
+    }
+  ],
+  "manifest_revision": "lxx-sol-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Sol.1.1", "Sol.1.2", "Sol.1.3", "Sol.1.4", "Sol.1.5", "Sol.1.6", "Sol.1.7", "Sol.1.8", "Sol.2.0", "Sol.2.1", "Sol.2.2", "Sol.2.3", "Sol.2.4", "Sol.2.5", "Sol.2.6", "Sol.2.7", "Sol.2.8", "Sol.2.9", "Sol.2.10", "Sol.2.11", "Sol.2.12", "Sol.2.13", "Sol.2.14", "Sol.2.15", "Sol.2.16", "Sol.2.17", "Sol.2.18", "Sol.2.19", "Sol.2.20", "Sol.2.21", "Sol.2.22", "Sol.2.23", "Sol.2.24", "Sol.2.25", "Sol.2.26", "Sol.2.27", "Sol.2.28", "Sol.2.29", "Sol.2.30", "Sol.2.31", "Sol.2.32", "Sol.2.33", "Sol.2.34", "Sol.2.35", "Sol.2.36", "Sol.2.37", "Sol.3.0", "Sol.3.1", "Sol.3.2", "Sol.3.3", "Sol.3.4", "Sol.3.5", "Sol.3.6", "Sol.3.7", "Sol.3.8", "Sol.3.9", "Sol.3.10", "Sol.3.11", "Sol.3.12", "Sol.4.0", "Sol.4.1", "Sol.4.2", "Sol.4.3", "Sol.4.4", "Sol.4.5", "Sol.4.6", "Sol.4.7", "Sol.4.8", "Sol.4.9", "Sol.4.10", "Sol.4.11", "Sol.4.12", "Sol.4.13", "Sol.4.14", "Sol.4.15", "Sol.4.16", "Sol.4.17", "Sol.4.18", "Sol.4.19", "Sol.4.20", "Sol.4.21", "Sol.4.22", "Sol.4.23", "Sol.4.24", "Sol.4.25", "Sol.5.0", "Sol.5.1", "Sol.5.2", "Sol.5.3", "Sol.5.4", "Sol.5.5", "Sol.5.6", "Sol.5.7", "Sol.5.8", "Sol.5.9", "Sol.5.10", "Sol.5.11", "Sol.5.12", "Sol.5.13", "Sol.5.14", "Sol.5.15", "Sol.5.16", "Sol.5.17", "Sol.5.18", "Sol.5.19", "Sol.6.0", "Sol.6.1", "Sol.6.2", "Sol.6.3", "Sol.6.4", "Sol.6.5", "Sol.6.6", "Sol.7.0", "Sol.7.1", "Sol.7.2", "Sol.7.3", "Sol.7.4", "Sol.7.5", "Sol.7.6", "Sol.7.7", "Sol.7.8", "Sol.7.9", "Sol.7.10", "Sol.8.0", "Sol.8.1", "Sol.8.2", "Sol.8.3", "Sol.8.4", "Sol.8.5", "Sol.8.6", "Sol.8.7", "Sol.8.8", "Sol.8.9", "Sol.8.10", "Sol.8.11", "Sol.8.12", "Sol.8.13", "Sol.8.14", "Sol.8.15", "Sol.8.16", "Sol.8.17", "Sol.8.18", "Sol.8.19", "Sol.8.20", "Sol.8.21", "Sol.8.22", "Sol.8.23", "Sol.8.24", "Sol.8.25", "Sol.8.26", "Sol.8.27", "Sol.8.28", "Sol.8.29", "Sol.8.30", "Sol.8.31"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "prepare-02",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Sol.8.32", "Sol.8.33", "Sol.8.34", "Sol.9.0", "Sol.9.1", "Sol.9.2", "Sol.9.3", "Sol.9.4", "Sol.9.5", "Sol.9.6", "Sol.9.7", "Sol.9.8", "Sol.9.9", "Sol.9.10", "Sol.9.11", "Sol.10.0", "Sol.10.1", "Sol.10.2", "Sol.10.3", "Sol.10.4", "Sol.10.5", "Sol.10.6", "Sol.10.7", "Sol.10.8", "Sol.11.0", "Sol.11.1", "Sol.11.2", "Sol.11.3", "Sol.11.4", "Sol.11.5", "Sol.11.6", "Sol.11.7", "Sol.11.8", "Sol.11.9", "Sol.12.0", "Sol.12.1", "Sol.12.2", "Sol.12.3", "Sol.12.4", "Sol.12.5", "Sol.12.6", "Sol.13.0", "Sol.13.1", "Sol.13.2", "Sol.13.3", "Sol.13.4", "Sol.13.5", "Sol.13.6", "Sol.13.7", "Sol.13.8", "Sol.13.9", "Sol.13.10", "Sol.13.11", "Sol.13.12", "Sol.14.0", "Sol.14.1", "Sol.14.2", "Sol.14.3", "Sol.14.4", "Sol.14.5", "Sol.14.6", "Sol.14.7", "Sol.14.8", "Sol.14.9", "Sol.14.10", "Sol.15.0", "Sol.15.1", "Sol.15.2", "Sol.15.3", "Sol.15.4", "Sol.15.5", "Sol.15.6", "Sol.15.7", "Sol.15.8", "Sol.15.9", "Sol.15.10", "Sol.15.11", "Sol.15.12", "Sol.15.13", "Sol.16.0", "Sol.16.1", "Sol.16.2", "Sol.16.3", "Sol.16.4", "Sol.16.5", "Sol.16.6", "Sol.16.7", "Sol.16.8", "Sol.16.9", "Sol.16.10", "Sol.16.11", "Sol.16.12", "Sol.16.13", "Sol.16.14", "Sol.16.15", "Sol.17.0", "Sol.17.1", "Sol.17.2", "Sol.17.3", "Sol.17.4", "Sol.17.5", "Sol.17.6", "Sol.17.7", "Sol.17.8", "Sol.17.9", "Sol.17.10", "Sol.17.11", "Sol.17.12", "Sol.17.13", "Sol.17.14", "Sol.17.15", "Sol.17.16", "Sol.17.17", "Sol.17.18", "Sol.17.19", "Sol.17.20", "Sol.17.21", "Sol.17.22", "Sol.17.23", "Sol.17.24", "Sol.17.25", "Sol.17.26", "Sol.17.27", "Sol.17.28", "Sol.17.29", "Sol.17.30", "Sol.17.31", "Sol.17.32", "Sol.17.33", "Sol.17.34", "Sol.17.35", "Sol.17.36", "Sol.17.37", "Sol.17.38", "Sol.17.39", "Sol.17.40", "Sol.17.41", "Sol.17.42", "Sol.17.43", "Sol.17.44", "Sol.17.45", "Sol.17.46", "Sol.18.0", "Sol.18.1", "Sol.18.2", "Sol.18.3", "Sol.18.4", "Sol.18.5", "Sol.18.6", "Sol.18.7", "Sol.18.8", "Sol.18.9", "Sol.18.10", "Sol.18.11", "Sol.18.12"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Sol.1.1", "Sol.1.2", "Sol.1.3", "Sol.1.4", "Sol.1.5", "Sol.1.6", "Sol.1.7", "Sol.1.8", "Sol.2.0", "Sol.2.1", "Sol.2.2", "Sol.2.3", "Sol.2.4", "Sol.2.5", "Sol.2.6", "Sol.2.7", "Sol.2.8", "Sol.2.9", "Sol.2.10", "Sol.2.11", "Sol.2.12", "Sol.2.13", "Sol.2.14", "Sol.2.15", "Sol.2.16", "Sol.2.17", "Sol.2.18", "Sol.2.19", "Sol.2.20", "Sol.2.21", "Sol.2.22", "Sol.2.23", "Sol.2.24", "Sol.2.25", "Sol.2.26", "Sol.2.27", "Sol.2.28", "Sol.2.29", "Sol.2.30", "Sol.2.31", "Sol.2.32", "Sol.2.33", "Sol.2.34", "Sol.2.35", "Sol.2.36", "Sol.2.37", "Sol.3.0", "Sol.3.1", "Sol.3.2", "Sol.3.3", "Sol.3.4", "Sol.3.5", "Sol.3.6", "Sol.3.7", "Sol.3.8", "Sol.3.9", "Sol.3.10", "Sol.3.11", "Sol.3.12", "Sol.4.0", "Sol.4.1", "Sol.4.2", "Sol.4.3", "Sol.4.4", "Sol.4.5", "Sol.4.6", "Sol.4.7", "Sol.4.8", "Sol.4.9", "Sol.4.10", "Sol.4.11", "Sol.4.12", "Sol.4.13", "Sol.4.14", "Sol.4.15", "Sol.4.16", "Sol.4.17", "Sol.4.18", "Sol.4.19", "Sol.4.20", "Sol.4.21", "Sol.4.22", "Sol.4.23", "Sol.4.24", "Sol.4.25", "Sol.5.0", "Sol.5.1", "Sol.5.2", "Sol.5.3", "Sol.5.4", "Sol.5.5", "Sol.5.6", "Sol.5.7", "Sol.5.8", "Sol.5.9", "Sol.5.10", "Sol.5.11", "Sol.5.12", "Sol.5.13", "Sol.5.14", "Sol.5.15", "Sol.5.16", "Sol.5.17", "Sol.5.18", "Sol.5.19", "Sol.6.0", "Sol.6.1", "Sol.6.2", "Sol.6.3", "Sol.6.4", "Sol.6.5", "Sol.6.6", "Sol.7.0", "Sol.7.1", "Sol.7.2", "Sol.7.3", "Sol.7.4", "Sol.7.5", "Sol.7.6", "Sol.7.7", "Sol.7.8", "Sol.7.9", "Sol.7.10", "Sol.8.0", "Sol.8.1", "Sol.8.2", "Sol.8.3", "Sol.8.4", "Sol.8.5", "Sol.8.6", "Sol.8.7", "Sol.8.8", "Sol.8.9", "Sol.8.10", "Sol.8.11", "Sol.8.12", "Sol.8.13", "Sol.8.14", "Sol.8.15", "Sol.8.16", "Sol.8.17", "Sol.8.18", "Sol.8.19", "Sol.8.20", "Sol.8.21", "Sol.8.22", "Sol.8.23", "Sol.8.24", "Sol.8.25", "Sol.8.26", "Sol.8.27", "Sol.8.28", "Sol.8.29", "Sol.8.30", "Sol.8.31", "Sol.8.32", "Sol.8.33", "Sol.8.34", "Sol.9.0", "Sol.9.1", "Sol.9.2", "Sol.9.3", "Sol.9.4", "Sol.9.5", "Sol.9.6", "Sol.9.7", "Sol.9.8", "Sol.9.9", "Sol.9.10", "Sol.9.11", "Sol.10.0", "Sol.10.1", "Sol.10.2", "Sol.10.3", "Sol.10.4", "Sol.10.5", "Sol.10.6", "Sol.10.7", "Sol.10.8", "Sol.11.0", "Sol.11.1", "Sol.11.2", "Sol.11.3", "Sol.11.4", "Sol.11.5", "Sol.11.6", "Sol.11.7", "Sol.11.8", "Sol.11.9", "Sol.12.0", "Sol.12.1", "Sol.12.2", "Sol.12.3", "Sol.12.4", "Sol.12.5", "Sol.12.6", "Sol.13.0", "Sol.13.1", "Sol.13.2", "Sol.13.3", "Sol.13.4", "Sol.13.5", "Sol.13.6", "Sol.13.7", "Sol.13.8", "Sol.13.9", "Sol.13.10", "Sol.13.11", "Sol.13.12", "Sol.14.0", "Sol.14.1", "Sol.14.2", "Sol.14.3", "Sol.14.4", "Sol.14.5", "Sol.14.6", "Sol.14.7", "Sol.14.8", "Sol.14.9", "Sol.14.10", "Sol.15.0", "Sol.15.1", "Sol.15.2", "Sol.15.3", "Sol.15.4", "Sol.15.5", "Sol.15.6", "Sol.15.7", "Sol.15.8", "Sol.15.9", "Sol.15.10", "Sol.15.11", "Sol.15.12", "Sol.15.13", "Sol.16.0", "Sol.16.1", "Sol.16.2", "Sol.16.3", "Sol.16.4", "Sol.16.5", "Sol.16.6", "Sol.16.7", "Sol.16.8", "Sol.16.9", "Sol.16.10", "Sol.16.11", "Sol.16.12", "Sol.16.13", "Sol.16.14", "Sol.16.15", "Sol.17.0", "Sol.17.1", "Sol.17.2", "Sol.17.3", "Sol.17.4", "Sol.17.5", "Sol.17.6", "Sol.17.7", "Sol.17.8", "Sol.17.9", "Sol.17.10", "Sol.17.11", "Sol.17.12", "Sol.17.13", "Sol.17.14", "Sol.17.15", "Sol.17.16", "Sol.17.17", "Sol.17.18", "Sol.17.19", "Sol.17.20", "Sol.17.21", "Sol.17.22", "Sol.17.23", "Sol.17.24", "Sol.17.25", "Sol.17.26", "Sol.17.27", "Sol.17.28", "Sol.17.29", "Sol.17.30", "Sol.17.31", "Sol.17.32", "Sol.17.33", "Sol.17.34", "Sol.17.35", "Sol.17.36", "Sol.17.37", "Sol.17.38", "Sol.17.39", "Sol.17.40", "Sol.17.41", "Sol.17.42", "Sol.17.43", "Sol.17.44", "Sol.17.45", "Sol.17.46", "Sol.18.0", "Sol.18.1", "Sol.18.2", "Sol.18.3", "Sol.18.4", "Sol.18.5", "Sol.18.6", "Sol.18.7", "Sol.18.8", "Sol.18.9", "Sol.18.10", "Sol.18.11", "Sol.18.12"]
+      },
+      "depends_on": [
+        "prepare-01",
+        "prepare-02"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

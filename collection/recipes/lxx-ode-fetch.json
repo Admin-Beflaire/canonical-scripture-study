@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-ode-fetch",
+  "revision": "lxx-ode-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-ode.json"
+  },
+  "native_extent": {
+    "component": "lxx-ode:d3eac73e2c7a"
+  },
+  "dependencies": [
+    "lxx-ode-fetch/1"
+  ],
+  "manifest_revision": "lxx-ode-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-ode:d3eac73e2c7a"
+      },
+      "depends_on": []
+    }
+  ]
+}

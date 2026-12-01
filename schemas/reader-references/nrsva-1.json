@@ -55,7 +55,7 @@
     {"book_id": "Sir", "name": "Sirach", "aliases": ["Ecclesiasticus"], "chapter_count": 51, "last_verses": [30, 18, 31, 31, 15, 37, 36, 19, 18, 31, 34, 18, 26, 27, 20, 30, 32, 33, 30, 31, 28, 27, 27, 34, 26, 29, 30, 26, 28, 25, 31, 24, 33, 31, 26, 31, 31, 34, 35, 30, 22, 25, 33, 23, 26, 20, 25, 25, 16, 29, 30]},
     {"book_id": "Bar", "name": "Baruch", "aliases": [], "chapter_count": 5, "last_verses": [22, 35, 37, 37, 9]},
     {"book_id": "EpJer", "name": "Letter of Jeremiah", "aliases": ["Epistle of Jeremiah", "LetJer", "Lje"], "chapter_count": 1, "last_verses": [73]},
-    {"book_id": "PrAzar", "name": "Prayer of Azariah", "aliases": ["Prayer of Azariah and the Song of the Three Jews"], "chapter_count": 1, "last_verses": [68]},
+    {"book_id": "PrAzar", "name": "Prayer of Azariah", "aliases": ["Prayer of Azariah and the Song of the Three Jews", "S3Y"], "chapter_count": 1, "last_verses": [68]},
     {"book_id": "Sus", "name": "Susanna", "aliases": [], "chapter_count": 1, "last_verses": [64]},
     {"book_id": "Bel", "name": "Bel and the Dragon", "aliases": [], "chapter_count": 1, "last_verses": [42]},
     {"book_id": "1Macc", "name": "1 Maccabees", "aliases": ["1Ma"], "chapter_count": 16, "last_verses": [64, 70, 60, 61, 68, 63, 50, 32, 73, 89, 74, 53, 53, 49, 41, 24]},

@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-sus-lookup",
+  "revision": "stepbible-lxx-sus-lookup/91c37e630891",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-sus/f297b0818890/1",
+    "reader_recipe": "stepbible-lxx-sus-reader/f297b0818890/1",
+    "unit_rows": {
+      "prepare-01": 36
+    }
+  },
+  "native_extent": {
+    "book": "Sus",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-sus-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-sus-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-sus:f297b0818890"
+    }
+  ],
+  "manifest_revision": "lxx-sus-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Sus.1.1", "Sus.1.2", "Sus.1.3", "Sus.1.4", "Sus.1.5", "Sus.1.6", "Sus.1.7", "Sus.1.8", "Sus.1.9", "Sus.1.10", "Sus.1.11", "Sus.1.12", "Sus.1.13", "Sus.1.14", "Sus.1.15", "Sus.1.16", "Sus.1.17", "Sus.1.18", "Sus.1.19", "Sus.1.20", "Sus.1.21", "Sus.1.22", "Sus.1.23", "Sus.1.24", "Sus.1.25", "Sus.1.26", "Sus.1.27", "Sus.1.28", "Sus.1.29", "Sus.1.30", "Sus.1.31", "Sus.1.32", "Sus.1.33", "Sus.1.34", "Sus.1.35", "Sus.1.36", "Sus.1.37", "Sus.1.38", "Sus.1.39", "Sus.1.40", "Sus.1.41", "Sus.1.42", "Sus.1.43", "Sus.1.44", "Sus.1.45", "Sus.1.46", "Sus.1.47", "Sus.1.48", "Sus.1.49", "Sus.1.50", "Sus.1.51", "Sus.1.52", "Sus.1.53", "Sus.1.54", "Sus.1.55", "Sus.1.56", "Sus.1.57", "Sus.1.58", "Sus.1.59", "Sus.1.60", "Sus.1.61", "Sus.1.62", "Sus.1.63", "Sus.1.64"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Sus.1.1", "Sus.1.2", "Sus.1.3", "Sus.1.4", "Sus.1.5", "Sus.1.6", "Sus.1.7", "Sus.1.8", "Sus.1.9", "Sus.1.10", "Sus.1.11", "Sus.1.12", "Sus.1.13", "Sus.1.14", "Sus.1.15", "Sus.1.16", "Sus.1.17", "Sus.1.18", "Sus.1.19", "Sus.1.20", "Sus.1.21", "Sus.1.22", "Sus.1.23", "Sus.1.24", "Sus.1.25", "Sus.1.26", "Sus.1.27", "Sus.1.28", "Sus.1.29", "Sus.1.30", "Sus.1.31", "Sus.1.32", "Sus.1.33", "Sus.1.34", "Sus.1.35", "Sus.1.36", "Sus.1.37", "Sus.1.38", "Sus.1.39", "Sus.1.40", "Sus.1.41", "Sus.1.42", "Sus.1.43", "Sus.1.44", "Sus.1.45", "Sus.1.46", "Sus.1.47", "Sus.1.48", "Sus.1.49", "Sus.1.50", "Sus.1.51", "Sus.1.52", "Sus.1.53", "Sus.1.54", "Sus.1.55", "Sus.1.56", "Sus.1.57", "Sus.1.58", "Sus.1.59", "Sus.1.60", "Sus.1.61", "Sus.1.62", "Sus.1.63", "Sus.1.64"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

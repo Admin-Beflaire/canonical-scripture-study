@@ -22,7 +22,7 @@ from css_shared.error_record import OwnMessage
 
 Language = Literal["hebrew", "greek"]
 COLUMNS = 17
-_BOOK = r"(?:[1-4][A-Z][a-z]|[A-Z][a-z]{2}|Ps2)"  # 4 Maccabees; Psalm 151 is Ps2
+_BOOK = r"(?:[1-4][A-Z][a-z]|[A-Z][a-z]{2}|Ps2|S3Y)"  # 4 Maccabees; Psalm 151 is Ps2; the Prayer of Azariah is S3Y
 _REF = re.compile(
     rf"(?P<book>{_BOOK})\.(?P<chapter>\d{{1,3}})\.(?P<verse>\d{{1,3}})"
     r"(?:\((?P<round>\d{1,3}\.\d{1,3})\))?(?:\[(?P<square>\d{1,3}\.\d{1,3})\])?(?:\{(?P<curly>\d{1,3}\.\d{1,3})\})?"

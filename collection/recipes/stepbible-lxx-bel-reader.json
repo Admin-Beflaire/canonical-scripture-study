@@ -1,0 +1,68 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-bel-reader",
+  "revision": "stepbible-lxx-bel-reader/b49ac2c0c74c/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-bel:b49ac2c0c74c",
+    "acquisition": "lxx-bel-fetch/1",
+    "component": "lxx-bel",
+    "sha256": "b49ac2c0c74c71966c867ae1d7266304dee2b8e737347a3d083adbc75cc6d21a",
+    "byte_count": 172170,
+    "editions": [
+      "Rahlfs",
+      "Theodotion"
+    ]
+  },
+  "native_extent": {
+    "book": "Bel",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-bel-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-bel-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-bel:b49ac2c0c74c"
+    }
+  ],
+  "manifest_revision": "lxx-bel-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Bel.1.1", "Bel.1.2", "Bel.1.3", "Bel.1.4", "Bel.1.5", "Bel.1.6", "Bel.1.7", "Bel.1.8", "Bel.1.9", "Bel.1.10", "Bel.1.11", "Bel.1.13", "Bel.1.14", "Bel.1.15", "Bel.1.18", "Bel.1.19", "Bel.1.20", "Bel.1.21", "Bel.1.22", "Bel.1.23", "Bel.1.24", "Bel.1.25", "Bel.1.26", "Bel.1.27", "Bel.1.28", "Bel.1.30", "Bel.1.31", "Bel.1.33", "Bel.1.34", "Bel.1.35", "Bel.1.36", "Bel.1.37", "Bel.1.38", "Bel.1.39", "Bel.1.40", "Bel.1.41", "Bel.1.42"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Bel.1.1", "Bel.1.2", "Bel.1.3", "Bel.1.4", "Bel.1.5", "Bel.1.6", "Bel.1.7", "Bel.1.8", "Bel.1.9", "Bel.1.10", "Bel.1.11", "Bel.1.13", "Bel.1.14", "Bel.1.15", "Bel.1.18", "Bel.1.19", "Bel.1.20", "Bel.1.21", "Bel.1.22", "Bel.1.23", "Bel.1.24", "Bel.1.25", "Bel.1.26", "Bel.1.27", "Bel.1.28", "Bel.1.30", "Bel.1.31", "Bel.1.33", "Bel.1.34", "Bel.1.35", "Bel.1.36", "Bel.1.37", "Bel.1.38", "Bel.1.39", "Bel.1.40", "Bel.1.41", "Bel.1.42"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

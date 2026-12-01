@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-sus-fetch",
+  "revision": "lxx-sus-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-sus.json"
+  },
+  "native_extent": {
+    "component": "lxx-sus:f297b0818890"
+  },
+  "dependencies": [
+    "lxx-sus-fetch/1"
+  ],
+  "manifest_revision": "lxx-sus-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-sus:f297b0818890"
+      },
+      "depends_on": []
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "manifest_revision": "lxx-sus-fetch/1",
+  "source_revision": "lxx-sus:f297b0818890",
+  "provider": "Aligned Septuagint Witnesses, Susanna",
+  "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
+  "version": "Susanna, Rahlfs 1935, Theodotion text printed by Rahlfs 1935 beside the Old Greek, 032f945f5373",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/032f945f53736e3cd9db0616d8186082c13223ce/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/032f945f53736e3cd9db0616d8186082c13223ce/tagging/rahlfs-centerblc/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, Susanna. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/032f945f53736e3cd9db0616d8186082c13223ce/output/FORMAT.md"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/032f945f53736e3cd9db0616d8186082c13223ce/output/Sus.txt",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 211616,
+  "byte_count": 211616,
+  "expected_sha256": "f297b0818890a4d529506d44c93e737240585403adc0f06deb280b4cc91111c5",
+  "admission": "Owner decision in the Maintenance Control task"
+}

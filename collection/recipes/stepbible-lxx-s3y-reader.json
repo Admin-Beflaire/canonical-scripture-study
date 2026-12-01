@@ -1,0 +1,68 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-s3y-reader",
+  "revision": "stepbible-lxx-s3y-reader/0408b5fa094a/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-s3y:0408b5fa094a",
+    "acquisition": "lxx-s3y-fetch/1",
+    "component": "lxx-s3y",
+    "sha256": "0408b5fa094a9a4fa0ae2e8a07d793345de393e00ddb799f7104058da6100b0b",
+    "byte_count": 219981,
+    "editions": [
+      "Rahlfs",
+      "Theodotion"
+    ]
+  },
+  "native_extent": {
+    "book": "S3Y",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-s3y-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-s3y-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-s3y:0408b5fa094a"
+    }
+  ],
+  "manifest_revision": "lxx-s3y-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["S3Y.3.24", "S3Y.3.25", "S3Y.3.26", "S3Y.3.27", "S3Y.3.28", "S3Y.3.29", "S3Y.3.30", "S3Y.3.31", "S3Y.3.32", "S3Y.3.33", "S3Y.3.34", "S3Y.3.35", "S3Y.3.36", "S3Y.3.37", "S3Y.3.38", "S3Y.3.39", "S3Y.3.40", "S3Y.3.41", "S3Y.3.42", "S3Y.3.43", "S3Y.3.44", "S3Y.3.45", "S3Y.3.46", "S3Y.3.47", "S3Y.3.48", "S3Y.3.49", "S3Y.3.50", "S3Y.3.51", "S3Y.3.52", "S3Y.3.53", "S3Y.3.54", "S3Y.3.55", "S3Y.3.56", "S3Y.3.57", "S3Y.3.58", "S3Y.3.59", "S3Y.3.60", "S3Y.3.61", "S3Y.3.62", "S3Y.3.63", "S3Y.3.64", "S3Y.3.65", "S3Y.3.66", "S3Y.3.67", "S3Y.3.68", "S3Y.3.69", "S3Y.3.70", "S3Y.3.71", "S3Y.3.72", "S3Y.3.73", "S3Y.3.74", "S3Y.3.75", "S3Y.3.76", "S3Y.3.77", "S3Y.3.78", "S3Y.3.79", "S3Y.3.80", "S3Y.3.81", "S3Y.3.82", "S3Y.3.83", "S3Y.3.84", "S3Y.3.85", "S3Y.3.86", "S3Y.3.87", "S3Y.3.88", "S3Y.3.89", "S3Y.3.90"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["S3Y.3.24", "S3Y.3.25", "S3Y.3.26", "S3Y.3.27", "S3Y.3.28", "S3Y.3.29", "S3Y.3.30", "S3Y.3.31", "S3Y.3.32", "S3Y.3.33", "S3Y.3.34", "S3Y.3.35", "S3Y.3.36", "S3Y.3.37", "S3Y.3.38", "S3Y.3.39", "S3Y.3.40", "S3Y.3.41", "S3Y.3.42", "S3Y.3.43", "S3Y.3.44", "S3Y.3.45", "S3Y.3.46", "S3Y.3.47", "S3Y.3.48", "S3Y.3.49", "S3Y.3.50", "S3Y.3.51", "S3Y.3.52", "S3Y.3.53", "S3Y.3.54", "S3Y.3.55", "S3Y.3.56", "S3Y.3.57", "S3Y.3.58", "S3Y.3.59", "S3Y.3.60", "S3Y.3.61", "S3Y.3.62", "S3Y.3.63", "S3Y.3.64", "S3Y.3.65", "S3Y.3.66", "S3Y.3.67", "S3Y.3.68", "S3Y.3.69", "S3Y.3.70", "S3Y.3.71", "S3Y.3.72", "S3Y.3.73", "S3Y.3.74", "S3Y.3.75", "S3Y.3.76", "S3Y.3.77", "S3Y.3.78", "S3Y.3.79", "S3Y.3.80", "S3Y.3.81", "S3Y.3.82", "S3Y.3.83", "S3Y.3.84", "S3Y.3.85", "S3Y.3.86", "S3Y.3.87", "S3Y.3.88", "S3Y.3.89", "S3Y.3.90"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

@@ -7,7 +7,18 @@
     "book_crosscheck": "https://bibleshelp.cambridge.org/hc/en-gb/articles/17710172930578-Which-Apocryphal-Books-are-included-in-my-Bible-version-translation",
     "greek_esther_11_crosscheck": "https://bible.oremus.org/?ql=504581214"
   },
-  "extensions": [],
+  "extensions": [
+    {
+      "book": {"book_id": "PsSol", "name": "Psalms of Solomon", "aliases": ["Sol", "Pss Sol"], "chapter_count": 18, "last_verses": [8, 37, 12, 25, 19, 6, 10, 34, 11, 8, 9, 6, 12, 10, 13, 15, 46, 12]},
+      "basis": {"reason": "The NRSVA has no such book. The reader numbers it as Rahlfs 1935 prints it; a psalm title (Rahlfs verse 0) belongs to the first verse of its psalm.", "numbering": "Rahlfs 1935, Septuaginta (Stuttgart)"},
+      "owner_approval_ref": "Owner decision recorded (private design record, 2026-12-01)"
+    },
+    {
+      "book": {"book_id": "Odes", "name": "Odes", "aliases": ["Ode"], "chapter_count": 14, "last_verses": [19, 43, 10, 19, 20, 10, 45, 88, 79, 9, 20, 15, 32, 46], "first_verse_overrides": {"5": 9, "6": 3, "7": 26, "8": 52, "9": 46, "11": 10, "13": 29}},
+      "basis": {"reason": "The NRSVA has no such book, except the Prayer of Manasseh (Ode 12), which is a book of its own there. The reader numbers the Odes as Rahlfs 1935 prints them, which for most odes is the numbering of the book the ode is taken from; an ode title (Rahlfs verse 0) belongs to the first verse of its ode.", "numbering": "Rahlfs 1935, Septuaginta (Stuttgart)"},
+      "owner_approval_ref": "Owner decision recorded (private design record, 2026-12-01)"
+    }
+  ],
   "books": [
     {"book_id": "Gen", "name": "Genesis", "aliases": ["Ge", "Gn"], "chapter_count": 50, "last_verses": [31, 25, 24, 26, 32, 22, 24, 22, 29, 32, 32, 20, 18, 24, 21, 16, 27, 33, 38, 18, 34, 24, 20, 67, 34, 35, 46, 22, 35, 43, 55, 32, 20, 31, 29, 43, 36, 30, 23, 23, 57, 38, 34, 34, 28, 34, 31, 22, 33, 26]},
     {"book_id": "Exod", "name": "Exodus", "aliases": ["Ex", "Exo"], "chapter_count": 40, "last_verses": [22, 25, 22, 31, 23, 30, 25, 32, 35, 29, 10, 51, 22, 31, 27, 36, 16, 27, 25, 26, 36, 31, 33, 18, 40, 37, 21, 43, 46, 38, 18, 35, 23, 35, 35, 38, 29, 31, 43, 38]},

@@ -139,3 +139,18 @@ test('release metadata accepts the exact declared catalogue field and the pre-ma
     false,
   );
 });
+
+test('an owner-approved extension book is read as Rahlfs numbers it, after the NRSVA books', () => {
+  const ids = new Set(catalogue.books.map(book => book.book_id));
+  assert.ok(catalogue.extensions.length > 0);
+  for (const {book} of catalogue.extensions) {
+    assert.equal(ids.has(book.book_id), false);
+    assert.equal(readerBook(book.name)?.book_id, book.book_id);
+  }
+  const odes = readerBook('Ode');
+  assert.ok(odes);
+  assert.deepEqual(
+    readerVerses(odes, {chapter: 9, verse: 46}, {chapter: 9, verse: 47}),
+    ['Odes.9.46', 'Odes.9.47'],
+  );
+});

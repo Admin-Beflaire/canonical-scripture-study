@@ -29,11 +29,17 @@ def _catalogue() -> dict:
     )
 
 
+def catalogue_books() -> list[dict]:
+    """The NRSVA books, then the books of an owner-approved extension."""
+    catalogue = _catalogue()
+    return catalogue["books"] + [row["book"] for row in catalogue["extensions"]]
+
+
 def reader_catalogue(book: str) -> tuple[dict, dict]:
     catalogue = _catalogue()
     books = [
         row
-        for row in catalogue["books"]
+        for row in catalogue_books()
         if book == row["book_id"] or book in row["aliases"]
     ]
     if len(books) != 1:
@@ -59,7 +65,7 @@ def reader_orders() -> dict[str, int]:
     verses in catalogue order, from 0). A passage is a run of consecutive values."""
     anchors = (
         anchor
-        for book in _catalogue()["books"]
+        for book in catalogue_books()
         for chapter in chapter_anchors(book)
         for anchor in chapter
     )

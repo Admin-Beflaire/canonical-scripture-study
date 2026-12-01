@@ -2,12 +2,20 @@ import catalogue from '../../../schemas/reader-references/nrsva-1.json' with {ty
 import readerAliases from '../../../schemas/reader-references/aliases.json' with {type: 'json'};
 import {foldBookName} from './book-names.ts';
 
-type Book = (typeof catalogue.books)[number];
+type Book =
+  | (typeof catalogue.books)[number]
+  | (typeof catalogue.extensions)[number]['book'];
+
+/** The NRSVA books, then the books of an owner-approved extension (read as Rahlfs 1935 numbers them). */
+export const catalogueBooks: Book[] = [
+  ...catalogue.books,
+  ...catalogue.extensions.map(extension => extension.book),
+];
 
 /** Resolve a reader-facing book name against the pinned catalogue, not a native edition. */
 export function readerBook(name: string): Book | undefined {
   const key = foldBookName(name);
-  return catalogue.books.find(book =>
+  return catalogueBooks.find(book =>
     [book.book_id, book.name, ...book.aliases].some(
       alias => foldBookName(alias) === key,
     ),
@@ -26,7 +34,7 @@ export function nativeBookCodes(book: Book): string[] {
 }
 
 export const MAX_NATIVE_BOOK_CODES = Math.max(
-  ...catalogue.books.map(book => nativeBookCodes(book).length),
+  ...catalogueBooks.map(book => nativeBookCodes(book).length),
 );
 
 /** Return exact catalogue references, refusing invalid explicit endpoints. */

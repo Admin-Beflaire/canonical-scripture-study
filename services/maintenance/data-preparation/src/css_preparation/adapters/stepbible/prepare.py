@@ -114,11 +114,6 @@ def book_verses(
     return tuple(verses)
 
 
-def _verse_number(verse: Verse) -> tuple[int, int]:
-    _, chapter, number = verse.unit_id.rsplit(".", 2)
-    return int(chapter), int(number)
-
-
 def book_text(
     verses: Sequence[Verse],
     component: Component,
@@ -136,9 +131,9 @@ def book_text(
         else component.source.books.index(book) * BOOK_STRIDE
     )
     bases, offset = {}, start
-    # Order by verse number: a source may print some verses out of number order (the
-    # Septuagint's Proverbs and Jeremiah); recipe extents list them by number.
-    for verse in sorted(verses, key=_verse_number):
+    # The source's own order: the Septuagint prints some verses out of number order
+    # (Proverbs, Jeremiah), and that order is kept in the positions.
+    for verse in verses:
         bases[verse.unit_id] = offset
         offset += len(verse.text)
     by_id = {verse.unit_id: verse for verse in verses}

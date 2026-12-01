@@ -32,6 +32,8 @@ class _Mapping:
     basis: dict
     targets: list[_Target]
     gap_reason: str | None = None
+    # A gap's native verses that hold alternate wording only (named by its link's basis).
+    gap_units: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,18 @@ class _Book:
         [self.revision] = revisions
         self.relies_on: set[str] = set()
 
+    def alternate_only(self, unit_ids: Sequence[str]) -> list[dict]:
+        """The verse spans among `unit_ids` that have no base wording but notes, in order: the
+        wording only a second text prints."""
+        spans = (self.verses.get(unit) for unit in unit_ids)
+        found = [
+            span
+            for span in spans
+            if span and span["reading_kind"] == "gap" and span["id"] in self.noted
+        ]
+        self.relies_on.update(span["output_id"] for span in found)
+        return found
+
     def verse(self, unit_id: str) -> dict:
         span = self.verses.get(unit_id)
         if span is None or span["reading_kind"] == "gap":
@@ -115,7 +129,10 @@ def _mapped(book: _Book, anchor: str) -> Iterator[_Mapping]:
         }
         book.relies_on.add(link["output_id"])
         targets = [] if link["span_id"] is None else _targets(book, link)
-        yield _Mapping(link["role"], link["status"], basis, targets, link["gap_reason"])
+        units = tuple(link["basis_json"].get("native_units", ()))
+        yield _Mapping(
+            link["role"], link["status"], basis, targets, link["gap_reason"], units
+        )
     base = book.bases.get(anchor)
     if base is not None and not any(link["role"] == _TEXT for link in links):
         book.relies_on.add(base["output_id"])
@@ -150,19 +167,21 @@ def _row(book: _Book, common: dict, target: _Target) -> dict[str, Any]:
     }
 
 
-def _gap(common: dict, reason: str | None) -> dict[str, Any]:
+def _gap(common: dict, reason: str | None, verse: dict | None = None) -> dict[str, Any]:
+    """A gap row. It keeps the gap's status and reason; `verse` is a native verse that has
+    alternate wording only, whose notes the row carries."""
     return {
         **common,
-        "native_ref": None,
-        "span_id": None,
+        "native_ref": verse["segments_json"][0]["unit_id"] if verse else None,
+        "span_id": verse["id"] if verse else None,
         "mapped_span_id": None,
         "gap_reason": reason,
         "part_start": None,
         "part_end": None,
         "text_content_id": None,
         "text_ranges_json": None,
-        "notes_state": None,
-        "notes_output_id": None,
+        "notes_state": "present" if verse else None,
+        "notes_output_id": verse["output_id"] if verse else None,
     }
 
 
@@ -170,7 +189,8 @@ def _anchor_rows(book: _Book, output_id: str, anchor: str, order: int) -> list[d
     rows: list[dict] = []
     ordinals: dict[str, int] = {}
     for mapping in _mapped(book, anchor):
-        for target in mapping.targets or [None]:
+        carried = book.alternate_only(mapping.gap_units)
+        for target in mapping.targets or carried or [None]:
             common = {
                 "output_id": output_id,
                 "source_revision_id": book.revision,
@@ -184,10 +204,10 @@ def _anchor_rows(book: _Book, output_id: str, anchor: str, order: int) -> list[d
                 "units_json": [],
             }
             ordinals[mapping.role] = common["ordinal"] + 1
-            if target is None:
-                rows.append(_gap(common, mapping.gap_reason))
-            else:
+            if isinstance(target, _Target):
                 rows.append(_row(book, common, target))
+            else:
+                rows.append(_gap(common, mapping.gap_reason, target))
     return rows
 
 

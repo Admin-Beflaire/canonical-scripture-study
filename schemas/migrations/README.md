@@ -107,3 +107,11 @@ now, and indexes the table by release and capability, so a read finds one capabi
 rows directly. It changes no table or existing row. Apply it with either deployment before
 the matching Study deployment; a Study build without P14 ignores the rows, and a release
 without them is read as before.
+
+`0022_passage_lookup_gap_notes.sql` lets a gap row of `passage_lookup` carry the notes of a
+native verse that has alternate wording only (a verse a second text prints and the base text
+lacks). The gap keeps its status, reason and missing text; it also names that verse
+(`native_ref`, `span_id`) with `notes_state` `present`, or names none. The table is rebuilt
+with the changed check; its rows, index and guards stay as they were. Apply it with either
+deployment before the matching Study deployment; an earlier Study build reports such a gap
+without the notes.

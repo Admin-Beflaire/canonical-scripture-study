@@ -86,6 +86,14 @@ function complete(found: QueryResult): Record<string, unknown>[] {
     : found.rows;
 }
 
+/** The span a lookup row stands for: its mapped span. A gap names none; one that carries a
+ *  second text's wording names the native verse holding it, which then stands for the gap,
+ *  with its notes. */
+const spanOf = (row: Record<string, unknown>): string | null => {
+  const named = row.mapped_span_id ?? row.span_id;
+  return named == null ? null : String(named);
+};
+
 function grouped(
   rows: Record<string, unknown>[],
   positions: Map<number, number[]>,
@@ -111,8 +119,7 @@ function grouped(
       evidence: unknown;
     };
     const source = String(row.source_revision_id);
-    const mapped =
-      row.mapped_span_id == null ? null : String(row.mapped_span_id);
+    const mapped = spanOf(row);
     for (const position of positions.get(Number(row.reader_order)) ?? []) {
       if (!answered.get(position)?.has(source)) continue;
       if (mapped) noteRow(noted, mapped, row);

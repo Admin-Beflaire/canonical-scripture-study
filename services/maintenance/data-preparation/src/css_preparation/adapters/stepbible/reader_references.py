@@ -13,7 +13,7 @@ from ...prepare.reader_references import READER_REFERENCE as READER_REFERENCE
 from .prepare import book_text, book_verses, read_component
 from .source import Component
 
-_METHOD = "stepbible-reader-reference/1"
+_METHOD = "stepbible-reader-reference/2"
 _TITLE = "superscription"
 _TEXT = "numbered_text"
 Segment = tuple[str, int, int]
@@ -22,6 +22,7 @@ Segment = tuple[str, int, int]
 @dataclass
 class _Reading:
     markers: set[str] = field(default_factory=set)
+    units: set[str] = field(default_factory=set)
     segments: list[Segment] = field(default_factory=list)
 
 
@@ -69,6 +70,7 @@ def prepare_reader_reference_unit(  # noqa: C901, PLR0915
             anchor, role = _reader_anchor(word.reference, chapter_ends, book)
             reading = groups.setdefault(anchor, {}).setdefault(role, _Reading())
             reading.markers.add(word.reference)
+            reading.units.add(verse.unit_id)
             anchors.add(anchor)
             if bounds is not None and bounds[0] < bounds[1]:
                 start, end = bounds
@@ -117,6 +119,11 @@ def prepare_reader_reference_unit(  # noqa: C901, PLR0915
             reading = roles.get(role, _Reading())
             segment_key = f"{reader_ref}:{role}"
             basis = {"source_markers": sorted(reading.markers)}
+            link_basis = basis
+            if not reading.segments and reading.units:
+                # A reader verse without base wording names the native verses its words stand in,
+                # so a lookup can carry the notes of a second text's wording with the gap.
+                link_basis = {**basis, "native_units": sorted(reading.units)}
             if reading.segments:
                 spans.append(
                     SpanSpec(
@@ -143,7 +150,7 @@ def prepare_reader_reference_unit(  # noqa: C901, PLR0915
                     role=role,
                     ordinal=ordinal,
                     status=status,
-                    basis_json=basis,
+                    basis_json=link_basis,
                     gap_reason=None
                     if reading.segments
                     else "No base wording for this reader role",

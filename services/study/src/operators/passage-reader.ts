@@ -112,9 +112,12 @@ async function mappedNotes(
   };
 }
 
+/** The statuses of a mapping that has no base wording for its reader verse. */
+const GAPS = new Set(['missing', 'ambiguous', 'unresolved']);
+
 /** A mapping without a usable span: its gap, or a span that could not be read. */
 function gapLimit(mapping: Record<string, unknown>): Limitation {
-  if (!mapping.span_id)
+  if (!mapping.span_id || GAPS.has(String(mapping.status)))
     return limitation(
       mapping.status === 'uncovered'
         ? 'missing_evidence'
@@ -182,11 +185,13 @@ function report(
     if (row && spans.pending.has(row)) break;
     out.processed = key;
     out.count = index + 1;
-    if (!row) {
+    // A gap is reported even when it carries the notes of a second text's wording: the
+    // native verse (no base wording) follows as evidence with those notes.
+    if (!row || GAPS.has(String(mapping.status))) {
       const limit = gapLimit(mapping);
       limits.push(limit);
       out.mappingLimits.push({index, limit});
-      continue;
+      if (!row) continue;
     }
     if (mapping.status === 'native_candidate') {
       const limit = limitation(

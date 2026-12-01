@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-oba-fetch",
+  "revision": "lxx-oba-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-oba.json"
+  },
+  "native_extent": {
+    "component": "lxx-oba:7e49c3c14187"
+  },
+  "dependencies": [
+    "lxx-oba-fetch/1"
+  ],
+  "manifest_revision": "lxx-oba-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-oba:7e49c3c14187"
+      },
+      "depends_on": []
+    }
+  ]
+}

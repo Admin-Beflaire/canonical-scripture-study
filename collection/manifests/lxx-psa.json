@@ -1,0 +1,36 @@
+{
+  "manifest_revision": "lxx-psa-fetch/1",
+  "source_revision": "lxx-psa:6c0110aa0495",
+  "provider": "Aligned Septuagint Witnesses, Psalms",
+  "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
+  "version": "Psalms, Rahlfs 1935, 6dc06026db70",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/tagging/rahlfs-centerblc/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, Psalms. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/output/FORMAT.md"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6dc06026db705f40fe2da415050bf192c8c08344/output/Ps.txt",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 3870847,
+  "byte_count": 3870847,
+  "expected_sha256": "6c0110aa0495e33cac2de08e2f2e7449b652a341c268839557494457451e7aaa",
+  "admission": "Owner decision in the Maintenance Control task"
+}

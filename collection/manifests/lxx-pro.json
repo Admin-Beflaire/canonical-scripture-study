@@ -1,0 +1,36 @@
+{
+  "manifest_revision": "lxx-pro-fetch/1",
+  "source_revision": "lxx-pro:332e4ec17837",
+  "provider": "Aligned Septuagint Witnesses, Proverbs",
+  "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
+  "version": "Proverbs, Rahlfs 1935, 6dc06026db70",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/tagging/rahlfs-centerblc/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, Proverbs. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/output/FORMAT.md"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6dc06026db705f40fe2da415050bf192c8c08344/output/Prov.txt",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 923971,
+  "byte_count": 923971,
+  "expected_sha256": "332e4ec17837884f55efffae6567f1c47692c55d75e60a391e530088e5dcbeba",
+  "admission": "Owner decision in the Maintenance Control task"
+}

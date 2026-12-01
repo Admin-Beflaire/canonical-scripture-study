@@ -293,6 +293,21 @@ class PrepareTest(unittest.TestCase):
         )
         records = prepare_unit(raw, component.with_storage(storage), "2Sa", ["2Sa.1.1"])
         self.assertEqual(records.rows("annotation"), [])
+        # A verse printed out of number order (as in Jeremiah) keeps the number order.
+        rahlfs.insert(
+            0,
+            fixture.row(
+                "2Sa.1.2(1.3)#01=R", "ἰδοὺ ()", "", "G2400=I", "ἰδού=", "Rahlfs"
+            ),
+        )
+        component, raw, storage = fixture.lxx_component(
+            fixture.HEADER + rahlfs, editions=["Rahlfs"]
+        )
+        verses = book_verses(read_component(raw, component), component, "2Sa")
+        text = book_text(verses, component, "2Sa")
+        self.assertEqual([unit for unit, _ in text.units], ["2Sa.1.1", "2Sa.1.3"])
+        first, second = text.order_bases
+        self.assertEqual(second - first, len("Καὶ"))
 
     def test_word_present_in_every_edition_needs_no_annotation(self):
         lines = fixture.tagnt_lines()

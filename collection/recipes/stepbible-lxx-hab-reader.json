@@ -1,0 +1,67 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-hab-reader",
+  "revision": "stepbible-lxx-hab-reader/2bb594339d8b/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-hab:2bb594339d8b",
+    "acquisition": "lxx-hab-fetch/1",
+    "component": "lxx-hab",
+    "sha256": "2bb594339d8b8e9d77b18a8248bbe4008574ebe834a851af3f6b6c685cdb132f",
+    "byte_count": 79296,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Hab",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-hab-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-hab-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-hab:2bb594339d8b"
+    }
+  ],
+  "manifest_revision": "lxx-hab-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Hab.1.1", "Hab.1.2", "Hab.1.3", "Hab.1.4", "Hab.1.5", "Hab.1.6", "Hab.1.7", "Hab.1.8", "Hab.1.9", "Hab.1.10", "Hab.1.11", "Hab.1.12", "Hab.1.13", "Hab.1.14", "Hab.1.15", "Hab.1.16", "Hab.1.17", "Hab.2.1", "Hab.2.2", "Hab.2.3", "Hab.2.4", "Hab.2.5", "Hab.2.6", "Hab.2.7", "Hab.2.8", "Hab.2.9", "Hab.2.10", "Hab.2.11", "Hab.2.12", "Hab.2.13", "Hab.2.14", "Hab.2.15", "Hab.2.16", "Hab.2.17", "Hab.2.18", "Hab.2.19", "Hab.2.20", "Hab.3.1", "Hab.3.2", "Hab.3.3", "Hab.3.4", "Hab.3.5", "Hab.3.6", "Hab.3.7", "Hab.3.8", "Hab.3.9", "Hab.3.10", "Hab.3.11", "Hab.3.12", "Hab.3.13", "Hab.3.14", "Hab.3.15", "Hab.3.16", "Hab.3.17", "Hab.3.18", "Hab.3.19"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Hab.1.1", "Hab.1.2", "Hab.1.3", "Hab.1.4", "Hab.1.5", "Hab.1.6", "Hab.1.7", "Hab.1.8", "Hab.1.9", "Hab.1.10", "Hab.1.11", "Hab.1.12", "Hab.1.13", "Hab.1.14", "Hab.1.15", "Hab.1.16", "Hab.1.17", "Hab.2.1", "Hab.2.2", "Hab.2.3", "Hab.2.4", "Hab.2.5", "Hab.2.6", "Hab.2.7", "Hab.2.8", "Hab.2.9", "Hab.2.10", "Hab.2.11", "Hab.2.12", "Hab.2.13", "Hab.2.14", "Hab.2.15", "Hab.2.16", "Hab.2.17", "Hab.2.18", "Hab.2.19", "Hab.2.20", "Hab.3.1", "Hab.3.2", "Hab.3.3", "Hab.3.4", "Hab.3.5", "Hab.3.6", "Hab.3.7", "Hab.3.8", "Hab.3.9", "Hab.3.10", "Hab.3.11", "Hab.3.12", "Hab.3.13", "Hab.3.14", "Hab.3.15", "Hab.3.16", "Hab.3.17", "Hab.3.18", "Hab.3.19"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

@@ -114,6 +114,11 @@ def book_verses(
     return tuple(verses)
 
 
+def _verse_number(verse: Verse) -> tuple[int, int]:
+    _, chapter, number = verse.unit_id.rsplit(".", 2)
+    return int(chapter), int(number)
+
+
 def book_text(
     verses: Sequence[Verse],
     component: Component,
@@ -126,13 +131,16 @@ def book_text(
     except ValueError:
         raise RecordError(f"Unknown book {book}") from None
     bases, offset = {}, start
-    for verse in verses:
+    # Order by verse number: a source may print some verses out of number order (the
+    # Septuagint's Proverbs and Jeremiah); recipe extents list them by number.
+    for verse in sorted(verses, key=_verse_number):
         bases[verse.unit_id] = offset
         offset += len(verse.text)
     by_id = {verse.unit_id: verse for verse in verses}
     wanted = list(by_id) if unit_ids is None else list(unit_ids)
     if any(unit not in by_id for unit in wanted):
         raise RecordError("Requested verses are not all in this book")
+    wanted.sort(key=bases.__getitem__)
     return NativeText(
         component.coordinate_version,
         tuple((unit, by_id[unit].text) for unit in wanted),

@@ -1,0 +1,36 @@
+{
+  "manifest_revision": "lxx-2ch-fetch/1",
+  "source_revision": "lxx-2ch:e6aa8e7f4c60",
+  "provider": "Aligned Septuagint Witnesses, 2 Chronicles",
+  "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
+  "version": "2 Chronicles, Rahlfs 1935, 6dc06026db70",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/tagging/rahlfs-centerblc/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, 2 Chronicles. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/output/FORMAT.md"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6dc06026db705f40fe2da415050bf192c8c08344/output/2Chr.txt",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 1533536,
+  "byte_count": 1533536,
+  "expected_sha256": "e6aa8e7f4c60d442843922a34cfd5a323ed7e78d13a4f559622da0064d395826",
+  "admission": "Owner decision in the Maintenance Control task"
+}

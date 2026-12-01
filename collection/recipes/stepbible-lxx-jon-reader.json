@@ -1,0 +1,67 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-jon-reader",
+  "revision": "stepbible-lxx-jon-reader/4f1d925099d5/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-jon:4f1d925099d5",
+    "acquisition": "lxx-jon-fetch/1",
+    "component": "lxx-jon",
+    "sha256": "4f1d925099d5fa1ed99407a68ba3ecfec1b79f48452c50ad32703f53fd9d5ab7",
+    "byte_count": 83091,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Jon",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-jon-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-jon-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-jon:4f1d925099d5"
+    }
+  ],
+  "manifest_revision": "lxx-jon-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Jon.1.1", "Jon.1.2", "Jon.1.3", "Jon.1.4", "Jon.1.5", "Jon.1.6", "Jon.1.7", "Jon.1.8", "Jon.1.9", "Jon.1.10", "Jon.1.11", "Jon.1.12", "Jon.1.13", "Jon.1.14", "Jon.1.15", "Jon.1.16", "Jon.2.1", "Jon.2.2", "Jon.2.3", "Jon.2.4", "Jon.2.5", "Jon.2.6", "Jon.2.7", "Jon.2.8", "Jon.2.9", "Jon.2.10", "Jon.2.11", "Jon.3.1", "Jon.3.2", "Jon.3.3", "Jon.3.4", "Jon.3.5", "Jon.3.6", "Jon.3.7", "Jon.3.8", "Jon.3.9", "Jon.3.10", "Jon.4.1", "Jon.4.2", "Jon.4.3", "Jon.4.4", "Jon.4.5", "Jon.4.6", "Jon.4.7", "Jon.4.8", "Jon.4.9", "Jon.4.10", "Jon.4.11"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Jon.1.1", "Jon.1.2", "Jon.1.3", "Jon.1.4", "Jon.1.5", "Jon.1.6", "Jon.1.7", "Jon.1.8", "Jon.1.9", "Jon.1.10", "Jon.1.11", "Jon.1.12", "Jon.1.13", "Jon.1.14", "Jon.1.15", "Jon.1.16", "Jon.2.1", "Jon.2.2", "Jon.2.3", "Jon.2.4", "Jon.2.5", "Jon.2.6", "Jon.2.7", "Jon.2.8", "Jon.2.9", "Jon.2.10", "Jon.2.11", "Jon.3.1", "Jon.3.2", "Jon.3.3", "Jon.3.4", "Jon.3.5", "Jon.3.6", "Jon.3.7", "Jon.3.8", "Jon.3.9", "Jon.3.10", "Jon.4.1", "Jon.4.2", "Jon.4.3", "Jon.4.4", "Jon.4.5", "Jon.4.6", "Jon.4.7", "Jon.4.8", "Jon.4.9", "Jon.4.10", "Jon.4.11"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

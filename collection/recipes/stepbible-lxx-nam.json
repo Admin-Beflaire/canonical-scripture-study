@@ -1,0 +1,75 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-nam",
+  "revision": "stepbible-lxx-nam/8fe7b122a79b/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-nam:8fe7b122a79b",
+    "acquisition": "lxx-nam-fetch/1",
+    "component": "lxx-nam",
+    "sha256": "8fe7b122a79bfc649123e01a2061e9db310ebba0546172b24a7ddfc0aa1f3f20",
+    "byte_count": 76041,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Nam",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-nam-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-nam-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-nam:8fe7b122a79b"
+    }
+  ],
+  "manifest_revision": "lxx-nam-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Nam.1.1", "Nam.1.2", "Nam.1.3", "Nam.1.4", "Nam.1.5", "Nam.1.6", "Nam.1.7", "Nam.1.8", "Nam.1.9", "Nam.1.10", "Nam.1.11", "Nam.1.12", "Nam.1.13", "Nam.1.14", "Nam.2.1", "Nam.2.2", "Nam.2.3", "Nam.2.4", "Nam.2.5", "Nam.2.6", "Nam.2.7", "Nam.2.8", "Nam.2.9", "Nam.2.10", "Nam.2.11", "Nam.2.12", "Nam.2.13", "Nam.2.14", "Nam.3.1", "Nam.3.2", "Nam.3.3", "Nam.3.4", "Nam.3.5", "Nam.3.6", "Nam.3.7", "Nam.3.8", "Nam.3.9", "Nam.3.10", "Nam.3.11", "Nam.3.12", "Nam.3.13", "Nam.3.14", "Nam.3.15", "Nam.3.16", "Nam.3.17", "Nam.3.18", "Nam.3.19"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Nam.1.1", "Nam.1.2", "Nam.1.3", "Nam.1.4", "Nam.1.5", "Nam.1.6", "Nam.1.7", "Nam.1.8", "Nam.1.9", "Nam.1.10", "Nam.1.11", "Nam.1.12", "Nam.1.13", "Nam.1.14", "Nam.2.1", "Nam.2.2", "Nam.2.3", "Nam.2.4", "Nam.2.5", "Nam.2.6", "Nam.2.7", "Nam.2.8", "Nam.2.9", "Nam.2.10", "Nam.2.11", "Nam.2.12", "Nam.2.13", "Nam.2.14", "Nam.3.1", "Nam.3.2", "Nam.3.3", "Nam.3.4", "Nam.3.5", "Nam.3.6", "Nam.3.7", "Nam.3.8", "Nam.3.9", "Nam.3.10", "Nam.3.11", "Nam.3.12", "Nam.3.13", "Nam.3.14", "Nam.3.15", "Nam.3.16", "Nam.3.17", "Nam.3.18", "Nam.3.19"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

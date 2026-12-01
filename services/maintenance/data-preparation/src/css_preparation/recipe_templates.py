@@ -38,9 +38,18 @@ def _reader_boundaries(
         chapter = units[first].rsplit(".", 1)[0]
         while first and units[first - 1].rsplit(".", 1)[0] == chapter:
             first -= 1
+        after = (
+            last + 1
+        )  # or the start of the next chapter, if the earlier one overfills
+        chapter = units[last].rsplit(".", 1)[0]
+        while after < len(units) and units[after].rsplit(".", 1)[0] == chapter:
+            after += 1
         for index, boundary in enumerate(boundaries):
             if group_start < boundary <= last:
-                boundaries[index] = first
+                following = (
+                    boundaries[index + 1] if index + 1 < len(boundaries) else len(units)
+                )
+                boundaries[index] = first if following - first <= MAX_VERSES else after
     return boundaries
 
 

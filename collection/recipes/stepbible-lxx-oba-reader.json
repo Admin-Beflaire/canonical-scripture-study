@@ -1,0 +1,67 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-oba-reader",
+  "revision": "stepbible-lxx-oba-reader/7e49c3c14187/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-oba:7e49c3c14187",
+    "acquisition": "lxx-oba-fetch/1",
+    "component": "lxx-oba",
+    "sha256": "7e49c3c14187345ffbb41100366a86d59baf812f9398d3bff8946b367812a3f9",
+    "byte_count": 34527,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Oba",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-oba-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-oba-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-oba:7e49c3c14187"
+    }
+  ],
+  "manifest_revision": "lxx-oba-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Oba.1.1", "Oba.1.2", "Oba.1.3", "Oba.1.4", "Oba.1.5", "Oba.1.6", "Oba.1.7", "Oba.1.8", "Oba.1.9", "Oba.1.10", "Oba.1.11", "Oba.1.12", "Oba.1.13", "Oba.1.14", "Oba.1.15", "Oba.1.16", "Oba.1.17", "Oba.1.18", "Oba.1.19", "Oba.1.20", "Oba.1.21"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Oba.1.1", "Oba.1.2", "Oba.1.3", "Oba.1.4", "Oba.1.5", "Oba.1.6", "Oba.1.7", "Oba.1.8", "Oba.1.9", "Oba.1.10", "Oba.1.11", "Oba.1.12", "Oba.1.13", "Oba.1.14", "Oba.1.15", "Oba.1.16", "Oba.1.17", "Oba.1.18", "Oba.1.19", "Oba.1.20", "Oba.1.21"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

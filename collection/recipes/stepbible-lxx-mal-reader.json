@@ -1,0 +1,67 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-mal-reader",
+  "revision": "stepbible-lxx-mal-reader/5d8915713b83/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-mal:5d8915713b83",
+    "acquisition": "lxx-mal-fetch/1",
+    "component": "lxx-mal",
+    "sha256": "5d8915713b83cba8e696b8ed6baa2512bec91fb8de505793b4806d97e2aec3c7",
+    "byte_count": 105266,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Mal",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-mal-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-mal-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-mal:5d8915713b83"
+    }
+  ],
+  "manifest_revision": "lxx-mal-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Mal.1.1", "Mal.1.2", "Mal.1.3", "Mal.1.4", "Mal.1.5", "Mal.1.6", "Mal.1.7", "Mal.1.8", "Mal.1.9", "Mal.1.10", "Mal.1.11", "Mal.1.12", "Mal.1.13", "Mal.1.14", "Mal.2.1", "Mal.2.2", "Mal.2.3", "Mal.2.4", "Mal.2.5", "Mal.2.6", "Mal.2.7", "Mal.2.8", "Mal.2.9", "Mal.2.10", "Mal.2.11", "Mal.2.12", "Mal.2.13", "Mal.2.14", "Mal.2.15", "Mal.2.16", "Mal.2.17", "Mal.3.1", "Mal.3.2", "Mal.3.3", "Mal.3.4", "Mal.3.5", "Mal.3.6", "Mal.3.7", "Mal.3.8", "Mal.3.9", "Mal.3.10", "Mal.3.11", "Mal.3.12", "Mal.3.13", "Mal.3.14", "Mal.3.15", "Mal.3.16", "Mal.3.17", "Mal.3.18", "Mal.3.19", "Mal.3.20", "Mal.3.21", "Mal.3.22", "Mal.3.23", "Mal.3.24"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Mal.1.1", "Mal.1.2", "Mal.1.3", "Mal.1.4", "Mal.1.5", "Mal.1.6", "Mal.1.7", "Mal.1.8", "Mal.1.9", "Mal.1.10", "Mal.1.11", "Mal.1.12", "Mal.1.13", "Mal.1.14", "Mal.2.1", "Mal.2.2", "Mal.2.3", "Mal.2.4", "Mal.2.5", "Mal.2.6", "Mal.2.7", "Mal.2.8", "Mal.2.9", "Mal.2.10", "Mal.2.11", "Mal.2.12", "Mal.2.13", "Mal.2.14", "Mal.2.15", "Mal.2.16", "Mal.2.17", "Mal.3.1", "Mal.3.2", "Mal.3.3", "Mal.3.4", "Mal.3.5", "Mal.3.6", "Mal.3.7", "Mal.3.8", "Mal.3.9", "Mal.3.10", "Mal.3.11", "Mal.3.12", "Mal.3.13", "Mal.3.14", "Mal.3.15", "Mal.3.16", "Mal.3.17", "Mal.3.18", "Mal.3.19", "Mal.3.20", "Mal.3.21", "Mal.3.22", "Mal.3.23", "Mal.3.24"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

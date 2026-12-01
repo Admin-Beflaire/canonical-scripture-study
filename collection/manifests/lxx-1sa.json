@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-1sa-fetch/1",
-  "source_revision": "lxx-1sa:d85ef403d6f3",
+  "source_revision": "lxx-1sa:de2a3f19d604",
   "provider": "Aligned Septuagint Witnesses, 1 Samuel",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "1 Samuel, Rahlfs 1935, 16736816a0c7",
+  "version": "1 Samuel, Rahlfs 1935, 6dc06026db70",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/16736816a0c7a36e3629373b2ce66e50c6f48ede/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, 1 Samuel. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/16736816a0c7a36e3629373b2ce66e50c6f48ede/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/16736816a0c7a36e3629373b2ce66e50c6f48ede/output/1Sam.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6dc06026db705f40fe2da415050bf192c8c08344/output/1Sam.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 1445026,
   "byte_count": 1445026,
-  "expected_sha256": "d85ef403d6f39d9505f2110ac2484c606ee26e77ea7fd7ab0afb7046396be5dd",
+  "expected_sha256": "de2a3f19d6043e21477b7b36d362a7270e2d37f64c2bc41f3b0654da2679530d",
   "admission": "Owner decision in the Maintenance Control task"
 }

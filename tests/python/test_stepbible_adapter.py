@@ -249,15 +249,36 @@ class PrepareTest(unittest.TestCase):
         # verse the base text lacks: both reach the variants note with the edition's own verse.
         rows = [
             fixture.row(
-                "2Sa.1.1#01=RT", "Καὶ ()", "", "G2532=C", "καί=", "Rahlfs+Theodotion", "", "",
+                "2Sa.1.1#01=RT",
+                "Καὶ ()",
+                "",
+                "G2532=C",
+                "καί=",
+                "Rahlfs+Theodotion",
+                "",
+                "",
                 "Theodotion 2Sa.1.2 tf/1935/word.tf#node-1",
             ),
             fixture.row(
-                "2Sa.1.1#02=T", "δὲ ()", "", "", "", "Theodotion", "", "",
+                "2Sa.1.1#02=T",
+                "δὲ ()",
+                "",
+                "",
+                "",
+                "Theodotion",
+                "",
+                "",
                 "Theodotion 2Sa.1.1 tf/1935/word.tf#node-2",
             ),
             fixture.row(
-                "2Sa.1.2#01=T", "ἰδοὺ ()", "", "", "", "Theodotion", "", "",
+                "2Sa.1.2#01=T",
+                "ἰδοὺ ()",
+                "",
+                "",
+                "",
+                "Theodotion",
+                "",
+                "",
                 "Theodotion 2Sa.1.2 tf/1935/word.tf#node-3",
             ),
         ]
@@ -274,13 +295,34 @@ class PrepareTest(unittest.TestCase):
         self.assertEqual(
             notes["2Sa.1.1"]["words"],
             [
-                {"row": 1, "type": "RT", "editions": "Rahlfs+Theodotion", "places": "Theodotion 2Sa.1.2"},
-                {"row": 2, "type": "T", "word": "δὲ", "editions": "Theodotion", "gloss": "", "tags": ""},
+                {
+                    "row": 1,
+                    "type": "RT",
+                    "editions": "Rahlfs+Theodotion",
+                    "places": "Theodotion 2Sa.1.2",
+                },
+                {
+                    "row": 2,
+                    "type": "T",
+                    "word": "δὲ",
+                    "editions": "Theodotion",
+                    "gloss": "",
+                    "tags": "",
+                },
             ],
         )
         self.assertEqual(
             notes["2Sa.1.2"]["words"],
-            [{"row": 1, "type": "T", "word": "ἰδοὺ", "editions": "Theodotion", "gloss": "", "tags": ""}],
+            [
+                {
+                    "row": 1,
+                    "type": "T",
+                    "word": "ἰδοὺ",
+                    "editions": "Theodotion",
+                    "gloss": "",
+                    "tags": "",
+                }
+            ],
         )
 
     def test_lxx_amalgam_uses_its_registered_identity_and_editions(self):

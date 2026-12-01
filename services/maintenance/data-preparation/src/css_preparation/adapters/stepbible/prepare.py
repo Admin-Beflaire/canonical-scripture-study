@@ -287,7 +287,9 @@ def evidence_specs(
                     unit,
                     "textual_variants",
                     component.source.provider,
-                    {"columns": "text type, editions, edition places, meaning and spelling variants"},
+                    {
+                        "columns": "text type, editions, edition places, meaning and spelling variants"
+                    },
                     {"words": entries, **labels},
                 )
             )

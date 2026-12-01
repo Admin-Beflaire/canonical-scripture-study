@@ -181,6 +181,10 @@ class PassageLookupContractsTests(unittest.TestCase):
                 "notes_state": "empty",
                 "notes_output_id": None,
             },  # it names the verse for its notes
+            {
+                "notes_state": None,
+                "notes_output_id": None,
+            },  # a named verse's notes are present, not unknown
             {"native_ref": None},  # the verse is named whole or not at all
             {"span_id": "verse", "text_content_id": PAYLOAD},  # a gap holds no wording
         ):

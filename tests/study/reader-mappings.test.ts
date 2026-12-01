@@ -1733,7 +1733,10 @@ test('named sources the lookup answers for every verse need no checked-mapping r
 
 /** Reader Gen 2:6 is a gap: its native verse has no base wording, and its notes hold the wording
  *  of a second text (the shape Susanna 1:1 has: a verse only Theodotion prints). */
-function selectNotedGap(db: ReturnType<typeof buildPassageFixture>['db']) {
+function selectNotedGap(
+  db: ReturnType<typeof buildPassageFixture>['db'],
+  route: 'lookup' | 'checked',
+) {
   const order = readerOrder('Gen.2.6')!;
   const run = (sql: string, ...values: (string | number | null)[]) =>
     db.sqlite.prepare(sql).run(...values);
@@ -1767,64 +1770,82 @@ function selectNotedGap(db: ReturnType<typeof buildPassageFixture>['db']) {
       words: [{row: 1, type: 'T', word: 'second', editions: 'Theodotion'}],
     }),
   );
-  run(
-    `INSERT INTO prepared_outputs VALUES ('noted-gap-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
-    JSON.stringify([HEB]),
-    JSON.stringify({
-      source_revision_id: HEB,
-      reader_order_range: [order, order],
-    }),
-  );
-  run(
-    `INSERT INTO passage_lookup VALUES ('noted-gap-lookup', ?, 'nrsva/1', ?, 'numbered_text', 0, 'Gen.2.6', 'Gen.2.6',
+  if (route === 'lookup') {
+    run(
+      `INSERT INTO prepared_outputs VALUES ('noted-gap-lookup','passage_lookup',?,'fixture/1','{}',?,'{}')`,
+      JSON.stringify([HEB]),
+      JSON.stringify({
+        source_revision_id: HEB,
+        reader_order_range: [order, order],
+      }),
+    );
+    run(
+      `INSERT INTO passage_lookup VALUES ('noted-gap-lookup', ?, 'nrsva/1', ?, 'numbered_text', 0, 'Gen.2.6', 'Gen.2.6',
       'gap-text#Gen.2.6', NULL, 'missing', 'No verse in the base text', ?, NULL, NULL, NULL, NULL, 'present', 'gap-text', '[]')`,
-    HEB,
-    order,
-    JSON.stringify({mapping_id: 'gap-link', evidence: {}}),
-  );
-  selectWith(db, 'rel-noted-gap', ['gap-text', 'noted-gap-lookup']);
+      HEB,
+      order,
+      JSON.stringify({mapping_id: 'gap-link', evidence: {}}),
+    );
+    selectWith(db, 'rel-noted-gap', ['gap-text', 'noted-gap-lookup']);
+  } else {
+    run(
+      `INSERT INTO prepared_outputs VALUES ('gap-map','reader_reference',?,'fixture/1','{}','{}','{}')`,
+      JSON.stringify([HEB]),
+    );
+    run(
+      `INSERT INTO reader_reference_links VALUES ('gap-link','gap-map',?,'nrsva/1','Gen.2.6',NULL,'numbered_text',0,'missing',?,'No verse in the base text')`,
+      HEB,
+      JSON.stringify({native_units: ['Gen.2.6']}),
+    );
+    selectWith(db, 'rel-noted-gap', ['gap-text', 'gap-map']);
+  }
 }
 
-test("a gap the lookup records with a second text's wording is still reported as a gap, and its verse follows with the notes", async () => {
-  const {env, db} = buildPassageFixture(false);
-  selectNotedGap(db);
-  const answer = (await study(env, {
-    mode: 'passage',
-    depth: 'focused',
-    references: ['Gen 2:6'],
-    sources: [HEB],
-  })) as Answer & {
-    limitations: {state: string; scope: string; detail: string}[];
-  };
-  assert.equal(answer.evidence.length, 1);
-  const [item] = answer.evidence;
-  assert.deepEqual(
-    [
-      (item.span as {span_id: string; reading_kind: string}).span_id,
-      (item.span as {reading_kind: string}).reading_kind,
-      (item.span as {text: unknown}).text,
-      item.reader_reference,
-      item.mapping_status,
-    ],
-    ['gap-text#Gen.2.6', 'gap', null, 'Gen.2.6', 'missing'],
-  );
-  assert.deepEqual(
-    (item.annotations as {kind: string; details: unknown}[]).map(note => [
-      note.kind,
-      note.details,
-    ]),
-    [
+for (const route of ['lookup', 'checked'] as const)
+  test(`a gap a second text fills is still reported as a gap, and its verse follows with the notes (${route} route)`, async () => {
+    const {env, db} = buildPassageFixture(false);
+    selectNotedGap(db, route);
+    const answer = (await study(env, {
+      mode: 'passage',
+      depth: 'focused',
+      references: ['Gen 2:6'],
+      sources: [HEB],
+    })) as Answer & {
+      limitations: {state: string; scope: string; detail: string}[];
+    };
+    assert.equal(answer.evidence.length, 1);
+    const [item] = answer.evidence;
+    assert.deepEqual(
       [
-        'textual_variants',
-        {words: [{row: 1, type: 'T', word: 'second', editions: 'Theodotion'}]},
+        (item.span as {span_id: string; reading_kind: string}).span_id,
+        (item.span as {reading_kind: string}).reading_kind,
+        (item.span as {text: unknown}).text,
+        item.reader_reference,
+        item.mapping_status,
       ],
-    ],
-  );
-  const gaps = answer.limitations.filter(limit =>
-    limit.detail.includes('No verse in the base text'),
-  );
-  assert.equal(gaps.length, 1);
-});
+      ['gap-text#Gen.2.6', 'gap', null, 'Gen.2.6', 'missing'],
+    );
+    assert.deepEqual(
+      (item.annotations as {kind: string; details: unknown}[]).map(note => [
+        note.kind,
+        note.details,
+      ]),
+      [
+        [
+          'textual_variants',
+          {
+            words: [
+              {row: 1, type: 'T', word: 'second', editions: 'Theodotion'},
+            ],
+          },
+        ],
+      ],
+    );
+    const gaps = answer.limitations.filter(limit =>
+      limit.detail.includes('No verse in the base text'),
+    );
+    assert.equal(gaps.length, 1);
+  });
 
 test('a lookup output the release drops stops answering, and an unchanged one still does', async () => {
   const {env, db, verse} = partVerseRelease();

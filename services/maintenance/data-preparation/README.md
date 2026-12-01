@@ -85,7 +85,7 @@ source search and word/lemma/grammar indexes in one D1 batch:
   and recorded variants are attributed `textual_variants` annotations. TAGNT: the words
   whose editions include NA28; words found only in other editions (such as the TR), the
   exact editions cell of any base word missing from or moved in an edition (`TR«4`), and
-  recorded variants are `textual_variants` annotations. A verse without base words is a gap; where a second text prints words in it, the reader link names that native verse, and the lookup row of the gap carries the verse's notes. A retained LXX book also keeps, in a word's variants entry, the verse an edition prints the word in where that is not the row's own verse (`places`), and a verse only a second text prints is a unit with its words in the note.
+  recorded variants are `textual_variants` annotations. A verse without base words is a gap; where a second text prints words in it, the reader link names that native verse, and the gap's lookup row and its checked mapping carry the verse's notes. A retained LXX book also keeps, in a word's variants entry, the verse an edition prints the word in where that is not the row's own verse (`places`), and a verse only a second text prints is a unit with its words in the note.
 - Wording joins the word cells (STEPBible's `/` and `\` separators removed; `//`, a
   word break inside one row, becomes a space) with one space, except after a Hebrew maqaf. Search keys: Hebrew without accents, meteg and
   puncta; Greek case- and accent-folded. Paragraph markers and punctuation are kept in

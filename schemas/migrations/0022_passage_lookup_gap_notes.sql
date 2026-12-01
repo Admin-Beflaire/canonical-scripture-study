@@ -43,7 +43,7 @@ CREATE TABLE passage_lookup (
           AND mapped_span_id IS NULL AND part_start IS NULL
           AND text_content_id IS NULL AND text_ranges_json IS NULL
           AND ((native_ref IS NULL AND span_id IS NULL AND notes_state IS NULL AND notes_output_id IS NULL)
-            OR (native_ref IS NOT NULL AND span_id IS NOT NULL AND notes_state = 'present'))) OR
+            OR (native_ref IS NOT NULL AND span_id IS NOT NULL AND notes_state IS 'present'))) OR
          (status IN ('exact','partial','reordered','composite') AND gap_reason IS NULL
           AND native_ref IS NOT NULL AND span_id IS NOT NULL AND mapped_span_id IS NOT NULL AND notes_state IS NOT NULL
           AND (text_content_id IS NULL) <> (text_ranges_json IS NULL))),

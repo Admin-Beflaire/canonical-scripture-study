@@ -126,10 +126,15 @@ def book_text(
     unit_ids: Sequence[str] | None = None,
 ) -> NativeText:
     """Native text of a book, or of some of its verses, positioned in the revision's linear order."""
-    try:
-        start = component.source.books.index(book) * BOOK_STRIDE
-    except ValueError:
-        raise RecordError(f"Unknown book {book}") from None
+    if book not in component.source.books:
+        raise RecordError(f"Unknown book {book}")
+    # A retained book (the LXX) is its own source revision, so its text starts at zero and
+    # does not depend on where the book stands in the list.
+    start = (
+        0
+        if component.source.retained
+        else component.source.books.index(book) * BOOK_STRIDE
+    )
     bases, offset = {}, start
     # Order by verse number: a source may print some verses out of number order (the
     # Septuagint's Proverbs and Jeremiah); recipe extents list them by number.

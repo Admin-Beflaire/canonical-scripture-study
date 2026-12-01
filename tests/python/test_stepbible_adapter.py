@@ -252,10 +252,12 @@ class PrepareTest(unittest.TestCase):
         component = component.with_storage(storage)
         records = prepare_unit(raw, component, "2Sa", ["2Sa.1.1", "2Sa.1.3"])
         verses = book_verses(read_component(raw, component), component, "2Sa")
+        text = book_text(verses, component, "2Sa")
         self.assertEqual(
-            dict(book_text(verses, component, "2Sa").units),
-            {"2Sa.1.1": "Καὶ ἐγένετο", "2Sa.1.3": "ἰδοὺ"},
+            dict(text.units), {"2Sa.1.1": "Καὶ ἐγένετο", "2Sa.1.3": "ἰδοὺ"}
         )
+        # A retained book is its own revision: its text starts at zero, wherever it stands in the list.
+        self.assertEqual(text.order_bases[0], 0)
         notes = {
             row["span_id"].rsplit("#", 1)[1]: row["details_json"]
             for row in records.rows("annotation")

@@ -11,7 +11,7 @@
     "manifest": "lxx-exo.json"
   },
   "native_extent": {
-    "component": "lxx-exo:5984c0852801"
+    "component": "lxx-exo:72c30e601b85"
   },
   "dependencies": [
     "lxx-exo-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-exo:5984c0852801"
+        "component": "lxx-exo:72c30e601b85"
       },
       "depends_on": []
     }

@@ -11,7 +11,7 @@
     "manifest": "lxx-mal.json"
   },
   "native_extent": {
-    "component": "lxx-mal:5d8915713b83"
+    "component": "lxx-mal:1946ecfdb9ef"
   },
   "dependencies": [
     "lxx-mal-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-mal:5d8915713b83"
+        "component": "lxx-mal:1946ecfdb9ef"
       },
       "depends_on": []
     }

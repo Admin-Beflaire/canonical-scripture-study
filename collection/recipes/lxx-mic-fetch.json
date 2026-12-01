@@ -11,7 +11,7 @@
     "manifest": "lxx-mic.json"
   },
   "native_extent": {
-    "component": "lxx-mic:78aeea472aa9"
+    "component": "lxx-mic:1d52a24c9893"
   },
   "dependencies": [
     "lxx-mic-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-mic:78aeea472aa9"
+        "component": "lxx-mic:1d52a24c9893"
       },
       "depends_on": []
     }

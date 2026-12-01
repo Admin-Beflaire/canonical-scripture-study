@@ -11,7 +11,7 @@
     "manifest": "lxx-ezk.json"
   },
   "native_extent": {
-    "component": "lxx-ezk:26cf2d8caea0"
+    "component": "lxx-ezk:59c23baf7f6a"
   },
   "dependencies": [
     "lxx-ezk-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-ezk:26cf2d8caea0"
+        "component": "lxx-ezk:59c23baf7f6a"
       },
       "depends_on": []
     }

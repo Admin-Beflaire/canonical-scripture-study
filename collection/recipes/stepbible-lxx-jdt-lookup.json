@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-jdt-lookup",
+  "revision": "stepbible-lxx-jdt-lookup/d988949b9e00",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-jdt/e784b11666bd/1",
+    "reader_recipe": "stepbible-lxx-jdt-reader/e784b11666bd/1",
+    "unit_rows": {
+      "prepare-01": 340
+    }
+  },
+  "native_extent": {
+    "book": "Jdt",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-jdt-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-jdt-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-jdt:e784b11666bd"
+    }
+  ],
+  "manifest_revision": "lxx-jdt-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Jdt.1.1", "Jdt.1.2", "Jdt.1.3", "Jdt.1.4", "Jdt.1.5", "Jdt.1.6", "Jdt.1.7", "Jdt.1.8", "Jdt.1.9", "Jdt.1.10", "Jdt.1.11", "Jdt.1.12", "Jdt.1.13", "Jdt.1.14", "Jdt.1.15", "Jdt.1.16", "Jdt.2.1", "Jdt.2.2", "Jdt.2.3", "Jdt.2.4", "Jdt.2.5", "Jdt.2.6", "Jdt.2.7", "Jdt.2.8", "Jdt.2.9", "Jdt.2.10", "Jdt.2.11", "Jdt.2.12", "Jdt.2.13", "Jdt.2.14", "Jdt.2.15", "Jdt.2.16", "Jdt.2.17", "Jdt.2.18", "Jdt.2.19", "Jdt.2.20", "Jdt.2.21", "Jdt.2.22", "Jdt.2.23", "Jdt.2.24", "Jdt.2.25", "Jdt.2.26", "Jdt.2.27", "Jdt.2.28", "Jdt.3.1", "Jdt.3.2", "Jdt.3.3", "Jdt.3.4", "Jdt.3.5", "Jdt.3.6", "Jdt.3.7", "Jdt.3.8", "Jdt.3.9", "Jdt.3.10", "Jdt.4.1", "Jdt.4.2", "Jdt.4.3", "Jdt.4.4", "Jdt.4.5", "Jdt.4.6", "Jdt.4.7", "Jdt.4.8", "Jdt.4.9", "Jdt.4.10", "Jdt.4.11", "Jdt.4.12", "Jdt.4.13", "Jdt.4.14", "Jdt.4.15", "Jdt.5.1", "Jdt.5.2", "Jdt.5.3", "Jdt.5.4", "Jdt.5.5", "Jdt.5.6", "Jdt.5.7", "Jdt.5.8", "Jdt.5.9", "Jdt.5.10", "Jdt.5.11", "Jdt.5.12", "Jdt.5.13", "Jdt.5.14", "Jdt.5.15", "Jdt.5.16", "Jdt.5.17", "Jdt.5.18", "Jdt.5.19", "Jdt.5.20", "Jdt.5.21", "Jdt.5.22", "Jdt.5.23", "Jdt.5.24", "Jdt.6.1", "Jdt.6.2", "Jdt.6.3", "Jdt.6.4", "Jdt.6.5", "Jdt.6.6", "Jdt.6.7", "Jdt.6.8", "Jdt.6.9", "Jdt.6.10", "Jdt.6.11", "Jdt.6.12", "Jdt.6.13", "Jdt.6.14", "Jdt.6.15", "Jdt.6.16", "Jdt.6.17", "Jdt.6.18", "Jdt.6.19", "Jdt.6.20", "Jdt.6.21", "Jdt.7.1", "Jdt.7.2", "Jdt.7.3", "Jdt.7.4", "Jdt.7.5", "Jdt.7.6", "Jdt.7.7", "Jdt.7.8", "Jdt.7.9", "Jdt.7.10", "Jdt.7.11", "Jdt.7.12", "Jdt.7.13", "Jdt.7.14", "Jdt.7.15", "Jdt.7.16", "Jdt.7.17", "Jdt.7.18", "Jdt.7.19", "Jdt.7.20", "Jdt.7.21", "Jdt.7.22", "Jdt.7.23", "Jdt.7.24", "Jdt.7.25", "Jdt.7.26", "Jdt.7.27", "Jdt.7.28", "Jdt.7.29", "Jdt.7.30", "Jdt.7.31", "Jdt.7.32", "Jdt.8.1", "Jdt.8.2", "Jdt.8.3", "Jdt.8.4", "Jdt.8.5", "Jdt.8.6", "Jdt.8.7", "Jdt.8.8", "Jdt.8.9", "Jdt.8.10", "Jdt.8.11", "Jdt.8.12", "Jdt.8.13", "Jdt.8.14", "Jdt.8.15", "Jdt.8.16", "Jdt.8.17", "Jdt.8.18", "Jdt.8.19", "Jdt.8.20", "Jdt.8.21", "Jdt.8.22", "Jdt.8.23", "Jdt.8.24", "Jdt.8.25", "Jdt.8.26", "Jdt.8.27", "Jdt.8.28", "Jdt.8.29", "Jdt.8.30", "Jdt.8.31", "Jdt.8.32", "Jdt.8.33", "Jdt.8.34", "Jdt.8.35", "Jdt.8.36", "Jdt.9.1", "Jdt.9.2", "Jdt.9.3", "Jdt.9.4", "Jdt.9.5", "Jdt.9.6", "Jdt.9.7", "Jdt.9.8", "Jdt.9.9", "Jdt.9.10", "Jdt.9.11", "Jdt.9.12", "Jdt.9.13", "Jdt.9.14", "Jdt.10.1", "Jdt.10.2", "Jdt.10.3", "Jdt.10.4", "Jdt.10.5", "Jdt.10.6", "Jdt.10.7", "Jdt.10.8", "Jdt.10.9", "Jdt.10.10", "Jdt.10.11", "Jdt.10.12", "Jdt.10.13", "Jdt.10.14", "Jdt.10.15", "Jdt.10.16", "Jdt.10.17", "Jdt.10.18", "Jdt.10.19", "Jdt.10.20", "Jdt.10.21", "Jdt.10.22", "Jdt.10.23", "Jdt.11.1", "Jdt.11.2", "Jdt.11.3", "Jdt.11.4", "Jdt.11.5", "Jdt.11.6", "Jdt.11.7", "Jdt.11.8", "Jdt.11.9", "Jdt.11.10", "Jdt.11.11", "Jdt.11.12", "Jdt.11.13", "Jdt.11.14", "Jdt.11.15", "Jdt.11.16", "Jdt.11.17", "Jdt.11.18", "Jdt.11.19", "Jdt.11.20", "Jdt.11.21", "Jdt.11.22", "Jdt.11.23", "Jdt.12.1", "Jdt.12.2", "Jdt.12.3", "Jdt.12.4", "Jdt.12.5", "Jdt.12.6", "Jdt.12.7", "Jdt.12.8", "Jdt.12.9", "Jdt.12.10", "Jdt.12.11", "Jdt.12.12", "Jdt.12.13", "Jdt.12.14", "Jdt.12.15", "Jdt.12.16", "Jdt.12.17", "Jdt.12.18", "Jdt.12.19", "Jdt.12.20", "Jdt.13.1", "Jdt.13.2", "Jdt.13.3", "Jdt.13.4", "Jdt.13.5", "Jdt.13.6", "Jdt.13.7", "Jdt.13.8", "Jdt.13.9", "Jdt.13.10", "Jdt.13.11", "Jdt.13.12", "Jdt.13.13", "Jdt.13.14", "Jdt.13.15", "Jdt.13.16", "Jdt.13.17", "Jdt.13.18", "Jdt.13.19", "Jdt.13.20", "Jdt.14.1", "Jdt.14.2", "Jdt.14.3", "Jdt.14.4", "Jdt.14.5", "Jdt.14.6", "Jdt.14.7", "Jdt.14.8", "Jdt.14.9", "Jdt.14.10", "Jdt.14.11", "Jdt.14.12", "Jdt.14.13", "Jdt.14.14", "Jdt.14.15", "Jdt.14.16", "Jdt.14.17", "Jdt.14.18", "Jdt.14.19", "Jdt.15.1", "Jdt.15.2", "Jdt.15.3", "Jdt.15.4", "Jdt.15.5", "Jdt.15.6", "Jdt.15.7", "Jdt.15.8", "Jdt.15.9", "Jdt.15.10", "Jdt.15.11", "Jdt.15.12", "Jdt.15.13", "Jdt.15.14", "Jdt.16.1", "Jdt.16.2", "Jdt.16.3", "Jdt.16.4", "Jdt.16.5", "Jdt.16.6", "Jdt.16.7", "Jdt.16.8", "Jdt.16.9", "Jdt.16.10", "Jdt.16.11", "Jdt.16.12", "Jdt.16.13", "Jdt.16.14", "Jdt.16.15", "Jdt.16.16", "Jdt.16.17", "Jdt.16.18", "Jdt.16.19", "Jdt.16.20", "Jdt.16.21", "Jdt.16.22", "Jdt.16.23", "Jdt.16.24", "Jdt.16.25"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Jdt.1.1", "Jdt.1.2", "Jdt.1.3", "Jdt.1.4", "Jdt.1.5", "Jdt.1.6", "Jdt.1.7", "Jdt.1.8", "Jdt.1.9", "Jdt.1.10", "Jdt.1.11", "Jdt.1.12", "Jdt.1.13", "Jdt.1.14", "Jdt.1.15", "Jdt.1.16", "Jdt.2.1", "Jdt.2.2", "Jdt.2.3", "Jdt.2.4", "Jdt.2.5", "Jdt.2.6", "Jdt.2.7", "Jdt.2.8", "Jdt.2.9", "Jdt.2.10", "Jdt.2.11", "Jdt.2.12", "Jdt.2.13", "Jdt.2.14", "Jdt.2.15", "Jdt.2.16", "Jdt.2.17", "Jdt.2.18", "Jdt.2.19", "Jdt.2.20", "Jdt.2.21", "Jdt.2.22", "Jdt.2.23", "Jdt.2.24", "Jdt.2.25", "Jdt.2.26", "Jdt.2.27", "Jdt.2.28", "Jdt.3.1", "Jdt.3.2", "Jdt.3.3", "Jdt.3.4", "Jdt.3.5", "Jdt.3.6", "Jdt.3.7", "Jdt.3.8", "Jdt.3.9", "Jdt.3.10", "Jdt.4.1", "Jdt.4.2", "Jdt.4.3", "Jdt.4.4", "Jdt.4.5", "Jdt.4.6", "Jdt.4.7", "Jdt.4.8", "Jdt.4.9", "Jdt.4.10", "Jdt.4.11", "Jdt.4.12", "Jdt.4.13", "Jdt.4.14", "Jdt.4.15", "Jdt.5.1", "Jdt.5.2", "Jdt.5.3", "Jdt.5.4", "Jdt.5.5", "Jdt.5.6", "Jdt.5.7", "Jdt.5.8", "Jdt.5.9", "Jdt.5.10", "Jdt.5.11", "Jdt.5.12", "Jdt.5.13", "Jdt.5.14", "Jdt.5.15", "Jdt.5.16", "Jdt.5.17", "Jdt.5.18", "Jdt.5.19", "Jdt.5.20", "Jdt.5.21", "Jdt.5.22", "Jdt.5.23", "Jdt.5.24", "Jdt.6.1", "Jdt.6.2", "Jdt.6.3", "Jdt.6.4", "Jdt.6.5", "Jdt.6.6", "Jdt.6.7", "Jdt.6.8", "Jdt.6.9", "Jdt.6.10", "Jdt.6.11", "Jdt.6.12", "Jdt.6.13", "Jdt.6.14", "Jdt.6.15", "Jdt.6.16", "Jdt.6.17", "Jdt.6.18", "Jdt.6.19", "Jdt.6.20", "Jdt.6.21", "Jdt.7.1", "Jdt.7.2", "Jdt.7.3", "Jdt.7.4", "Jdt.7.5", "Jdt.7.6", "Jdt.7.7", "Jdt.7.8", "Jdt.7.9", "Jdt.7.10", "Jdt.7.11", "Jdt.7.12", "Jdt.7.13", "Jdt.7.14", "Jdt.7.15", "Jdt.7.16", "Jdt.7.17", "Jdt.7.18", "Jdt.7.19", "Jdt.7.20", "Jdt.7.21", "Jdt.7.22", "Jdt.7.23", "Jdt.7.24", "Jdt.7.25", "Jdt.7.26", "Jdt.7.27", "Jdt.7.28", "Jdt.7.29", "Jdt.7.30", "Jdt.7.31", "Jdt.7.32", "Jdt.8.1", "Jdt.8.2", "Jdt.8.3", "Jdt.8.4", "Jdt.8.5", "Jdt.8.6", "Jdt.8.7", "Jdt.8.8", "Jdt.8.9", "Jdt.8.10", "Jdt.8.11", "Jdt.8.12", "Jdt.8.13", "Jdt.8.14", "Jdt.8.15", "Jdt.8.16", "Jdt.8.17", "Jdt.8.18", "Jdt.8.19", "Jdt.8.20", "Jdt.8.21", "Jdt.8.22", "Jdt.8.23", "Jdt.8.24", "Jdt.8.25", "Jdt.8.26", "Jdt.8.27", "Jdt.8.28", "Jdt.8.29", "Jdt.8.30", "Jdt.8.31", "Jdt.8.32", "Jdt.8.33", "Jdt.8.34", "Jdt.8.35", "Jdt.8.36", "Jdt.9.1", "Jdt.9.2", "Jdt.9.3", "Jdt.9.4", "Jdt.9.5", "Jdt.9.6", "Jdt.9.7", "Jdt.9.8", "Jdt.9.9", "Jdt.9.10", "Jdt.9.11", "Jdt.9.12", "Jdt.9.13", "Jdt.9.14", "Jdt.10.1", "Jdt.10.2", "Jdt.10.3", "Jdt.10.4", "Jdt.10.5", "Jdt.10.6", "Jdt.10.7", "Jdt.10.8", "Jdt.10.9", "Jdt.10.10", "Jdt.10.11", "Jdt.10.12", "Jdt.10.13", "Jdt.10.14", "Jdt.10.15", "Jdt.10.16", "Jdt.10.17", "Jdt.10.18", "Jdt.10.19", "Jdt.10.20", "Jdt.10.21", "Jdt.10.22", "Jdt.10.23", "Jdt.11.1", "Jdt.11.2", "Jdt.11.3", "Jdt.11.4", "Jdt.11.5", "Jdt.11.6", "Jdt.11.7", "Jdt.11.8", "Jdt.11.9", "Jdt.11.10", "Jdt.11.11", "Jdt.11.12", "Jdt.11.13", "Jdt.11.14", "Jdt.11.15", "Jdt.11.16", "Jdt.11.17", "Jdt.11.18", "Jdt.11.19", "Jdt.11.20", "Jdt.11.21", "Jdt.11.22", "Jdt.11.23", "Jdt.12.1", "Jdt.12.2", "Jdt.12.3", "Jdt.12.4", "Jdt.12.5", "Jdt.12.6", "Jdt.12.7", "Jdt.12.8", "Jdt.12.9", "Jdt.12.10", "Jdt.12.11", "Jdt.12.12", "Jdt.12.13", "Jdt.12.14", "Jdt.12.15", "Jdt.12.16", "Jdt.12.17", "Jdt.12.18", "Jdt.12.19", "Jdt.12.20", "Jdt.13.1", "Jdt.13.2", "Jdt.13.3", "Jdt.13.4", "Jdt.13.5", "Jdt.13.6", "Jdt.13.7", "Jdt.13.8", "Jdt.13.9", "Jdt.13.10", "Jdt.13.11", "Jdt.13.12", "Jdt.13.13", "Jdt.13.14", "Jdt.13.15", "Jdt.13.16", "Jdt.13.17", "Jdt.13.18", "Jdt.13.19", "Jdt.13.20", "Jdt.14.1", "Jdt.14.2", "Jdt.14.3", "Jdt.14.4", "Jdt.14.5", "Jdt.14.6", "Jdt.14.7", "Jdt.14.8", "Jdt.14.9", "Jdt.14.10", "Jdt.14.11", "Jdt.14.12", "Jdt.14.13", "Jdt.14.14", "Jdt.14.15", "Jdt.14.16", "Jdt.14.17", "Jdt.14.18", "Jdt.14.19", "Jdt.15.1", "Jdt.15.2", "Jdt.15.3", "Jdt.15.4", "Jdt.15.5", "Jdt.15.6", "Jdt.15.7", "Jdt.15.8", "Jdt.15.9", "Jdt.15.10", "Jdt.15.11", "Jdt.15.12", "Jdt.15.13", "Jdt.15.14", "Jdt.16.1", "Jdt.16.2", "Jdt.16.3", "Jdt.16.4", "Jdt.16.5", "Jdt.16.6", "Jdt.16.7", "Jdt.16.8", "Jdt.16.9", "Jdt.16.10", "Jdt.16.11", "Jdt.16.12", "Jdt.16.13", "Jdt.16.14", "Jdt.16.15", "Jdt.16.16", "Jdt.16.17", "Jdt.16.18", "Jdt.16.19", "Jdt.16.20", "Jdt.16.21", "Jdt.16.22", "Jdt.16.23", "Jdt.16.24", "Jdt.16.25"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

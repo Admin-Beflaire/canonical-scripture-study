@@ -11,7 +11,7 @@
     "manifest": "lxx-jer.json"
   },
   "native_extent": {
-    "component": "lxx-jer:edb8b5895fa4"
+    "component": "lxx-jer:9c10245dd836"
   },
   "dependencies": [
     "lxx-jer-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-jer:edb8b5895fa4"
+        "component": "lxx-jer:9c10245dd836"
       },
       "depends_on": []
     }

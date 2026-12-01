@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-ps2-lookup",
+  "revision": "stepbible-lxx-ps2-lookup/4a82337eb3a0",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-ps2/655ba5d7e346/1",
+    "reader_recipe": "stepbible-lxx-ps2-reader/655ba5d7e346/1",
+    "unit_rows": {
+      "prepare-01": 7
+    }
+  },
+  "native_extent": {
+    "book": "Ps2",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-ps2-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-ps2-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-ps2:655ba5d7e346"
+    }
+  ],
+  "manifest_revision": "lxx-ps2-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Ps151.1.1", "Ps151.1.2", "Ps151.1.3", "Ps151.1.4", "Ps151.1.5", "Ps151.1.6", "Ps151.1.7"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Ps151.1.1", "Ps151.1.2", "Ps151.1.3", "Ps151.1.4", "Ps151.1.5", "Ps151.1.6", "Ps151.1.7"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

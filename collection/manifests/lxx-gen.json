@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-gen-fetch/1",
-  "source_revision": "lxx-gen:516402561d3b",
+  "source_revision": "lxx-gen:18535339ed83",
   "provider": "Aligned Septuagint Witnesses, Genesis",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Genesis, Rahlfs 1935, 6dc06026db70",
+  "version": "Genesis, Rahlfs 1935, 98b5733096bb",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Genesis. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6dc06026db705f40fe2da415050bf192c8c08344/output/Gen.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/Gen.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 2308046,
   "byte_count": 2308046,
-  "expected_sha256": "516402561d3be58caeefaba77f2900cbbe87c95723f2fe005e0965775845df31",
+  "expected_sha256": "18535339ed83fd148b7dadc229dab549fc011681fcdda9cedb7fbc4cfe68cbf1",
   "admission": "Owner decision in the Maintenance Control task"
 }

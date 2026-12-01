@@ -11,7 +11,7 @@
     "manifest": "lxx-oba.json"
   },
   "native_extent": {
-    "component": "lxx-oba:7e49c3c14187"
+    "component": "lxx-oba:cdbbb8da0872"
   },
   "dependencies": [
     "lxx-oba-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-oba:7e49c3c14187"
+        "component": "lxx-oba:cdbbb8da0872"
       },
       "depends_on": []
     }

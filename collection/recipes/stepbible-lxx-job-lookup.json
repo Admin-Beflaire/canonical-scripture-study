@@ -1,15 +1,15 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-lxx-job-lookup",
-  "revision": "stepbible-lxx-job-lookup/8301bd6a8060",
+  "revision": "stepbible-lxx-job-lookup/7e6bf6145651",
   "adapter": {
     "name": "passage-lookup",
     "method_version": "passage-lookup/1"
   },
   "input_format": "prepared/bible-text-and-reader",
   "parameters": {
-    "text_recipe": "stepbible-lxx-job/d6380d38f420/1",
-    "reader_recipe": "stepbible-lxx-job-reader/d6380d38f420/1",
+    "text_recipe": "stepbible-lxx-job/bafa0052bf68/1",
+    "reader_recipe": "stepbible-lxx-job-reader/bafa0052bf68/1",
     "unit_rows": {
       "prepare-01": 994,
       "prepare-02": 75
@@ -32,7 +32,7 @@
     },
     {
       "kind": "source_revision",
-      "id": "lxx-job:d6380d38f420"
+      "id": "lxx-job:bafa0052bf68"
     }
   ],
   "manifest_revision": "lxx-job-fetch/1",

@@ -11,7 +11,7 @@
     "manifest": "lxx-isa.json"
   },
   "native_extent": {
-    "component": "lxx-isa:58eb527bbab7"
+    "component": "lxx-isa:7cb73a31527c"
   },
   "dependencies": [
     "lxx-isa-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-isa:58eb527bbab7"
+        "component": "lxx-isa:7cb73a31527c"
       },
       "depends_on": []
     }

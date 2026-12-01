@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-mic-fetch/1",
-  "source_revision": "lxx-mic:78aeea472aa9",
+  "source_revision": "lxx-mic:1d52a24c9893",
   "provider": "Aligned Septuagint Witnesses, Micah",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Micah, Rahlfs 1935, 6dc06026db70",
+  "version": "Micah, Rahlfs 1935, 98b5733096bb",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Micah. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6dc06026db705f40fe2da415050bf192c8c08344/output/Mic.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/Mic.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 176119,
   "byte_count": 176119,
-  "expected_sha256": "78aeea472aa93ae4847dcaef8576055954c15e443a1fa0038dd18c5e49fc3ac1",
+  "expected_sha256": "1d52a24c9893ba9ce481df599f2b332cc8207d3d8c0f34e07bca6bd0fa3103eb",
   "admission": "Owner decision in the Maintenance Control task"
 }

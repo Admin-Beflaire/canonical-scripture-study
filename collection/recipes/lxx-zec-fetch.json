@@ -11,7 +11,7 @@
     "manifest": "lxx-zec.json"
   },
   "native_extent": {
-    "component": "lxx-zec:a5137721a030"
+    "component": "lxx-zec:448bc9936474"
   },
   "dependencies": [
     "lxx-zec-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-zec:a5137721a030"
+        "component": "lxx-zec:448bc9936474"
       },
       "depends_on": []
     }

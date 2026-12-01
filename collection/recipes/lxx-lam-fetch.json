@@ -11,7 +11,7 @@
     "manifest": "lxx-lam.json"
   },
   "native_extent": {
-    "component": "lxx-lam:8d4ebf3717b9"
+    "component": "lxx-lam:55e48a3d0cd1"
   },
   "dependencies": [
     "lxx-lam-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-lam:8d4ebf3717b9"
+        "component": "lxx-lam:55e48a3d0cd1"
       },
       "depends_on": []
     }

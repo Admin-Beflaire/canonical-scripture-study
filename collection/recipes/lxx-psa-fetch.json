@@ -11,7 +11,7 @@
     "manifest": "lxx-psa.json"
   },
   "native_extent": {
-    "component": "lxx-psa:6c0110aa0495"
+    "component": "lxx-psa:6baa2829cf05"
   },
   "dependencies": [
     "lxx-psa-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-psa:6c0110aa0495"
+        "component": "lxx-psa:6baa2829cf05"
       },
       "depends_on": []
     }

@@ -11,7 +11,7 @@
     "manifest": "lxx-rut.json"
   },
   "native_extent": {
-    "component": "lxx-rut:5fa8be373ca1"
+    "component": "lxx-rut:fe3a685087f3"
   },
   "dependencies": [
     "lxx-rut-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-rut:5fa8be373ca1"
+        "component": "lxx-rut:fe3a685087f3"
       },
       "depends_on": []
     }

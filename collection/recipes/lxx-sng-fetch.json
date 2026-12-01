@@ -11,7 +11,7 @@
     "manifest": "lxx-sng.json"
   },
   "native_extent": {
-    "component": "lxx-sng:028a5360e476"
+    "component": "lxx-sng:0bb90f0179e1"
   },
   "dependencies": [
     "lxx-sng-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-sng:028a5360e476"
+        "component": "lxx-sng:0bb90f0179e1"
       },
       "depends_on": []
     }

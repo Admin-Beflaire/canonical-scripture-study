@@ -11,7 +11,7 @@
     "manifest": "lxx-num.json"
   },
   "native_extent": {
-    "component": "lxx-num:1ddbe9dd5f86"
+    "component": "lxx-num:bb112a9f6530"
   },
   "dependencies": [
     "lxx-num-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-num:1ddbe9dd5f86"
+        "component": "lxx-num:bb112a9f6530"
       },
       "depends_on": []
     }

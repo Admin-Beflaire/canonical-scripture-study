@@ -11,7 +11,7 @@
     "manifest": "lxx-deu.json"
   },
   "native_extent": {
-    "component": "lxx-deu:6096e2c5ab86"
+    "component": "lxx-deu:ed07f4b59dcd"
   },
   "dependencies": [
     "lxx-deu-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-deu:6096e2c5ab86"
+        "component": "lxx-deu:ed07f4b59dcd"
       },
       "depends_on": []
     }

@@ -11,7 +11,7 @@
     "manifest": "lxx-jon.json"
   },
   "native_extent": {
-    "component": "lxx-jon:4f1d925099d5"
+    "component": "lxx-jon:f54a875b22e6"
   },
   "dependencies": [
     "lxx-jon-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-jon:4f1d925099d5"
+        "component": "lxx-jon:f54a875b22e6"
       },
       "depends_on": []
     }

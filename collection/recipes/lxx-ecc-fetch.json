@@ -11,7 +11,7 @@
     "manifest": "lxx-ecc.json"
   },
   "native_extent": {
-    "component": "lxx-ecc:2976e809d571"
+    "component": "lxx-ecc:cbbaea9b427f"
   },
   "dependencies": [
     "lxx-ecc-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-ecc:2976e809d571"
+        "component": "lxx-ecc:cbbaea9b427f"
       },
       "depends_on": []
     }

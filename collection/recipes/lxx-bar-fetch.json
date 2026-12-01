@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-bar-fetch",
+  "revision": "lxx-bar-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-bar.json"
+  },
+  "native_extent": {
+    "component": "lxx-bar:5228e8e97b1c"
+  },
+  "dependencies": [
+    "lxx-bar-fetch/1"
+  ],
+  "manifest_revision": "lxx-bar-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-bar:5228e8e97b1c"
+      },
+      "depends_on": []
+    }
+  ]
+}

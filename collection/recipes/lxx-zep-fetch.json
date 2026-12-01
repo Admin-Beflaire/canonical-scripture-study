@@ -11,7 +11,7 @@
     "manifest": "lxx-zep.json"
   },
   "native_extent": {
-    "component": "lxx-zep:c0ba59511686"
+    "component": "lxx-zep:8006ec00ff3d"
   },
   "dependencies": [
     "lxx-zep-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-zep:c0ba59511686"
+        "component": "lxx-zep:8006ec00ff3d"
       },
       "depends_on": []
     }

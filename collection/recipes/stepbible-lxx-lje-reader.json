@@ -1,0 +1,67 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-lje-reader",
+  "revision": "stepbible-lxx-lje-reader/8f8c5a9b5c7e/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-lje:8f8c5a9b5c7e",
+    "acquisition": "lxx-lje-fetch/1",
+    "component": "lxx-lje",
+    "sha256": "8f8c5a9b5c7e25d7f8df36bd9f7ae4d615231807a8c3fd06fffb176f279e6ea7",
+    "byte_count": 94040,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Lje",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-lje-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-lje-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-lje:8f8c5a9b5c7e"
+    }
+  ],
+  "manifest_revision": "lxx-lje-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Lje.1.0", "Lje.1.1", "Lje.1.2", "Lje.1.3", "Lje.1.4", "Lje.1.5", "Lje.1.6", "Lje.1.7", "Lje.1.8", "Lje.1.9", "Lje.1.10", "Lje.1.11", "Lje.1.12", "Lje.1.13", "Lje.1.14", "Lje.1.15", "Lje.1.16", "Lje.1.17", "Lje.1.18", "Lje.1.19", "Lje.1.20", "Lje.1.21", "Lje.1.22", "Lje.1.23", "Lje.1.24", "Lje.1.25", "Lje.1.26", "Lje.1.27", "Lje.1.28", "Lje.1.29", "Lje.1.30", "Lje.1.31", "Lje.1.32", "Lje.1.33", "Lje.1.34", "Lje.1.35", "Lje.1.36", "Lje.1.37", "Lje.1.38", "Lje.1.39", "Lje.1.40", "Lje.1.41", "Lje.1.42", "Lje.1.43", "Lje.1.44", "Lje.1.45", "Lje.1.46", "Lje.1.47", "Lje.1.48", "Lje.1.49", "Lje.1.50", "Lje.1.51", "Lje.1.52", "Lje.1.53", "Lje.1.54", "Lje.1.55", "Lje.1.56", "Lje.1.57", "Lje.1.58", "Lje.1.59", "Lje.1.60", "Lje.1.61", "Lje.1.62", "Lje.1.63", "Lje.1.64", "Lje.1.65", "Lje.1.66", "Lje.1.67", "Lje.1.68", "Lje.1.69", "Lje.1.70", "Lje.1.71", "Lje.1.72"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Lje.1.0", "Lje.1.1", "Lje.1.2", "Lje.1.3", "Lje.1.4", "Lje.1.5", "Lje.1.6", "Lje.1.7", "Lje.1.8", "Lje.1.9", "Lje.1.10", "Lje.1.11", "Lje.1.12", "Lje.1.13", "Lje.1.14", "Lje.1.15", "Lje.1.16", "Lje.1.17", "Lje.1.18", "Lje.1.19", "Lje.1.20", "Lje.1.21", "Lje.1.22", "Lje.1.23", "Lje.1.24", "Lje.1.25", "Lje.1.26", "Lje.1.27", "Lje.1.28", "Lje.1.29", "Lje.1.30", "Lje.1.31", "Lje.1.32", "Lje.1.33", "Lje.1.34", "Lje.1.35", "Lje.1.36", "Lje.1.37", "Lje.1.38", "Lje.1.39", "Lje.1.40", "Lje.1.41", "Lje.1.42", "Lje.1.43", "Lje.1.44", "Lje.1.45", "Lje.1.46", "Lje.1.47", "Lje.1.48", "Lje.1.49", "Lje.1.50", "Lje.1.51", "Lje.1.52", "Lje.1.53", "Lje.1.54", "Lje.1.55", "Lje.1.56", "Lje.1.57", "Lje.1.58", "Lje.1.59", "Lje.1.60", "Lje.1.61", "Lje.1.62", "Lje.1.63", "Lje.1.64", "Lje.1.65", "Lje.1.66", "Lje.1.67", "Lje.1.68", "Lje.1.69", "Lje.1.70", "Lje.1.71", "Lje.1.72"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

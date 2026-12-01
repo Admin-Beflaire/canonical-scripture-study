@@ -11,7 +11,7 @@
     "manifest": "lxx-pro.json"
   },
   "native_extent": {
-    "component": "lxx-pro:332e4ec17837"
+    "component": "lxx-pro:e957bb817063"
   },
   "dependencies": [
     "lxx-pro-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-pro:332e4ec17837"
+        "component": "lxx-pro:e957bb817063"
       },
       "depends_on": []
     }

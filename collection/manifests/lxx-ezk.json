@@ -1,11 +1,11 @@
 {
   "manifest_revision": "lxx-ezk-fetch/1",
-  "source_revision": "lxx-ezk:26cf2d8caea0",
+  "source_revision": "lxx-ezk:59c23baf7f6a",
   "provider": "Aligned Septuagint Witnesses, Ezekiel",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "Ezekiel, Rahlfs 1935, 6dc06026db70",
+  "version": "Ezekiel, Rahlfs 1935, 98b5733096bb",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/tagging/rahlfs-centerblc/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,17 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, Ezekiel. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6dc06026db705f40fe2da415050bf192c8c08344/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6dc06026db705f40fe2da415050bf192c8c08344/output/Ezek.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/98b5733096bbe05185aee3aa864a6d2137aea9b5/output/Ezek.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 2127540,
   "byte_count": 2127540,
-  "expected_sha256": "26cf2d8caea0d10243c97d998614f7049ebbe4f9136d39a38312e428ed310619",
+  "expected_sha256": "59c23baf7f6abbf7776ff2b3d5ea73d69ca8d3a903435584985dd4538071ecf6",
   "admission": "Owner decision in the Maintenance Control task"
 }

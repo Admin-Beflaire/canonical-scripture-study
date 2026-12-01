@@ -11,7 +11,7 @@
     "manifest": "lxx-hag.json"
   },
   "native_extent": {
-    "component": "lxx-hag:a171dfefe2b5"
+    "component": "lxx-hag:2459719889a3"
   },
   "dependencies": [
     "lxx-hag-fetch/1"
@@ -23,7 +23,7 @@
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-hag:a171dfefe2b5"
+        "component": "lxx-hag:2459719889a3"
       },
       "depends_on": []
     }

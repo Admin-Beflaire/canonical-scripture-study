@@ -1,4 +1,4 @@
-"""STEPBible tagged-text adapter (TAHOT Hebrew OT, TAGNT Greek NT).
+"""STEPBible tagged-text adapter (TAHOT Hebrew OT, TAGNT Greek NT, and the LXX amalgam).
 
 One recipe covers one book: prepare units of whole verses sized for one D1 batch each, and a
 quality unit over the book. Fetching the pinned component file is a separate recipe (`fetch.py`)
@@ -47,6 +47,9 @@ DECLARATION = AdapterDeclaration(
             "sha256",
             "byte_count",
             "source_profile",
+            "source_revision",
+            "acquisition",
+            "editions",
         }
     ),
     (
@@ -98,6 +101,9 @@ class BookRecipe:
         return READER_REFERENCE in self.recipe["capabilities"]
 
     # Gate --------------------------------------------------------------------
+    def _component(self, storage: Any) -> Component:
+        return self.component.with_storage(storage)
+
     def _original(self, storage: Any) -> bytes:
         try:
             return self.component.check_original(
@@ -114,11 +120,14 @@ class BookRecipe:
         if self.maps_reader_references:
             self._check_mapping_unit(job)
             return prepare_reader_reference_unit(
-                self._original(storage), self.component, self.book, extent["unit_ids"]
+                self._original(storage),
+                self._component(storage),
+                self.book,
+                extent["unit_ids"],
             )
         return prepare_unit(
             self._original(storage),
-            self.component,
+            self._component(storage),
             self.book,
             extent.get("unit_ids") or [],
         )
@@ -144,23 +153,17 @@ class BookRecipe:
     def rebuild_evidence(self, storage: Any) -> RecordSet:
         """The evidence outputs of every reviewed prepare unit, rebuilt in memory from the
         pinned input: verse spans and notes, or reader mappings. No indexes."""
-        data = self._original(storage)
+        data, component = self._original(storage), self._component(storage)
         records = RecordSet()
         if self.maps_reader_references:
             for group in self._partition():
                 records.merge(
-                    prepare_reader_reference_unit(
-                        data, self.component, self.book, group
-                    )
+                    prepare_reader_reference_unit(data, component, self.book, group)
                 )
             return records
-        verses = book_verses(
-            read_component(data, self.component), self.component, self.book
-        )
+        verses = book_verses(read_component(data, component), component, self.book)
         for group in self._partition():
-            records.merge(
-                unit_evidence(verses, self.component, self.book, group).records
-            )
+            records.merge(unit_evidence(verses, component, self.book, group).records)
         return records
 
     def read_reader_references(self, job: Mapping[str, Any], storage: Any) -> RecordSet:
@@ -178,7 +181,6 @@ class BookRecipe:
     def read_source(self, revision: str, storage: Any) -> NativeText:
         if revision != self.component.revision_id:
             raise RecordError("Quality asked for another source revision")
-        words = read_component(self._original(storage), self.component)
-        return book_text(
-            book_verses(words, self.component, self.book), self.component, self.book
-        )
+        component = self._component(storage)
+        words = read_component(self._original(storage), component)
+        return book_text(book_verses(words, component, self.book), component, self.book)

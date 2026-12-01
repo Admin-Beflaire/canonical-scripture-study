@@ -244,6 +244,58 @@ class PrepareTest(unittest.TestCase):
             {row["state"] for row in records.rows("coverage")}, {"available"}
         )
 
+    def test_lxx_amalgam_uses_its_registered_identity_and_editions(self):
+        component, raw, storage = fixture.lxx_component()
+        self.assertEqual(component.original_key, storage.locator)
+        with self.assertRaises(RecordError):
+            component.identity()
+        component = component.with_storage(storage)
+        records = prepare_unit(raw, component, "2Sa", ["2Sa.1.1", "2Sa.1.3"])
+        verses = book_verses(read_component(raw, component), component, "2Sa")
+        text = book_text(verses, component, "2Sa")
+        self.assertEqual(
+            dict(text.units), {"2Sa.1.1": "Καὶ ἐγένετο", "2Sa.1.3": "ἰδοὺ"}
+        )
+        # A retained book is its own revision: its text starts at zero, wherever it stands in the list.
+        self.assertEqual(text.order_bases[0], 0)
+        notes = {
+            row["span_id"].rsplit("#", 1)[1]: row["details_json"]
+            for row in records.rows("annotation")
+        }
+        kaige = ["Rahlfs operative; Swete operative"]
+        self.assertEqual(
+            notes["2Sa.1.1"],
+            {
+                "words": [
+                    {"row": 1, "type": "RSL", "spelling_variants": "Lagarde: Καί"},
+                    {"row": 2, "type": "RS", "editions": "Rahlfs+Swete"},
+                    {
+                        "row": 3,
+                        "type": "L",
+                        "word": "δὲ",
+                        "editions": "Lagarde",
+                        "gloss": "",
+                        "tags": "",
+                    },
+                ],
+                "kaige": kaige,
+            },
+        )
+        # A word in every edition needs no entry; the verse keeps its kaige label.
+        self.assertEqual(notes["2Sa.1.3"], {"words": [], "kaige": kaige})
+        self.assertEqual(
+            {row["id"] for row in records.rows("source_node")}, set(storage.nodes)
+        )
+        # A book holding only Rahlfs declares only Rahlfs: its words need no entry.
+        rahlfs = [
+            fixture.row("2Sa.1.1#01=R", "Καὶ ()", "", "G2532=C", "καί=", "Rahlfs"),
+        ]
+        component, raw, storage = fixture.lxx_component(
+            fixture.HEADER + rahlfs, editions=["Rahlfs"]
+        )
+        records = prepare_unit(raw, component.with_storage(storage), "2Sa", ["2Sa.1.1"])
+        self.assertEqual(records.rows("annotation"), [])
+
     def test_word_present_in_every_edition_needs_no_annotation(self):
         lines = fixture.tagnt_lines()
         lines[-2] = fixture.row(

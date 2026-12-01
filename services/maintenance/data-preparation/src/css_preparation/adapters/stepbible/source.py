@@ -11,7 +11,7 @@ decision the originals are kept only in protected private storage (R2), not in G
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import re
 from typing import Any, Mapping
@@ -46,13 +46,17 @@ class Declaration:
     provider: str
     base_edition: str | None
     books: list[str]
+    # Built outside STEPBible-Data and acquired by an acquire-only manifest (the LXX books).
+    retained: bool = False
+    # Verse-level labels kept from a word column, by name and cell index (LXX kaige).
+    verse_labels: dict[str, int] | None = None
 
 
 def source_profile(source: str, key: str) -> Declaration:
     return Declaration(**source_variables(f"stepbible-{source}")["profiles"][key])
 
 
-_SOURCES = ("tahot", "tagnt")
+_SOURCES = ("tahot", "tagnt", "lxx")
 BOOKS = {key: source_profile(key, "1").books for key in _SOURCES}
 PROVIDER = source_profile("tahot", "1").provider
 
@@ -75,6 +79,14 @@ class Component:
             parameters.get("source"),
             parameters.get("source_profile", "1"),
         )
+        if source not in _SOURCES or not isinstance(profile, str):
+            raise RecordError("Recipe does not declare a pinned STEPBible component")
+        try:
+            selected = source_profile(source, profile)
+        except KeyError:
+            raise RecordError("Unknown STEPBible source profile") from None
+        if selected.retained:
+            return RetainedComponent.from_retained(parameters, selected, profile)
         commit, component = parameters.get("commit"), parameters.get("component")
         path, sha256, size = (
             parameters.get("path"),
@@ -82,9 +94,7 @@ class Component:
             parameters.get("byte_count"),
         )
         if (
-            source not in _SOURCES
-            or not isinstance(profile, str)
-            or not isinstance(commit, str)
+            not isinstance(commit, str)
             or not _COMMIT.fullmatch(commit)
             or not isinstance(component, str)
             or not _COMPONENT.fullmatch(component)
@@ -99,10 +109,6 @@ class Component:
             or not 0 < size <= 64_000_000
         ):
             raise RecordError("Recipe does not declare a pinned STEPBible component")
-        try:
-            selected = source_profile(source, profile)
-        except KeyError:
-            raise RecordError("Unknown STEPBible source profile") from None
         return cls(selected, commit, component, path, sha256, size, profile)
 
     def reuse_parameters(self) -> dict[str, str]:
@@ -195,6 +201,10 @@ class Component:
                 "The task does not name this recipe's acquisition and source revision"
             )
 
+    def with_storage(self, storage: Any) -> "Component":
+        """The component as prepared: a STEPBible-Data file carries its own identity."""
+        return self
+
     def check_original(self, data: bytes) -> bytes:
         if (
             len(data) != self.byte_count
@@ -202,3 +212,96 @@ class Component:
         ):
             raise RecordError("Retained original differs from the pinned component")
         return data
+
+
+@dataclass(frozen=True)
+class RetainedComponent(Component):
+    """A book amalgam in the tagged layout, built outside STEPBible-Data (the LXX) and acquired
+    by its acquire-only manifest: the registered original and identity are read from storage."""
+
+    revision: str = ""
+    acquisition: str = ""
+    # The editions this book's file holds; a word lacking one of them is annotated.
+    editions: tuple[str, ...] = ()
+    known_identity: SourceIdentity | None = None
+
+    @classmethod
+    def from_retained(
+        cls, parameters: Mapping[str, Any], selected: Declaration, profile: str
+    ) -> "RetainedComponent":
+        source = selected.key
+        revision, acquisition = (
+            parameters.get("source_revision"),
+            parameters.get("acquisition"),
+        )
+        component, sha256, size, editions = (
+            parameters.get("component"),
+            parameters.get("sha256"),
+            parameters.get("byte_count"),
+            parameters.get("editions"),
+        )
+        if (
+            set(parameters) - {"source_profile"}
+            != {
+                "source",
+                "source_revision",
+                "acquisition",
+                "component",
+                "sha256",
+                "byte_count",
+                "editions",
+            }
+            or not isinstance(revision, str)
+            or not re.fullmatch(rf"{source}-[a-z0-9]+:[0-9a-f]{{12}}", revision)
+            or not isinstance(acquisition, str)
+            or not re.fullmatch(rf"{source}-[a-z0-9]+-fetch/[1-9][0-9]*", acquisition)
+            or not isinstance(component, str)
+            or not re.fullmatch(rf"{source}-[a-z0-9]+", component)
+            or not isinstance(sha256, str)
+            or not _HEX.fullmatch(sha256)
+            or revision.rsplit(":", 1)[1] != sha256[:12]
+            or type(size) is not int
+            or not 0 < size <= 64_000_000
+            or not isinstance(editions, list)
+            or not all(isinstance(name, str) and name for name in editions)
+            or len(set(editions)) != len(editions)
+            or selected.base_edition not in editions
+        ):
+            raise RecordError("Recipe does not declare a retained tagged-text source")
+        return cls(
+            selected,
+            "",
+            component,
+            "",
+            sha256,
+            size,
+            profile,
+            revision,
+            acquisition,
+            tuple(editions),
+        )
+
+    def reuse_parameters(self) -> dict[str, str]:
+        return {}
+
+    @property
+    def revision_id(self) -> str:
+        return self.revision
+
+    @property
+    def acquisition_id(self) -> str:
+        return self.acquisition
+
+    @property
+    def original_key(self) -> str:
+        return f"originals/{self.revision}/{self.sha256}/original"
+
+    def with_storage(self, storage: Any) -> "RetainedComponent":
+        from ..retained import retained_identity
+
+        return replace(self, known_identity=retained_identity(storage, self.revision))
+
+    def identity(self) -> SourceIdentity:
+        if self.known_identity is None:
+            raise RecordError("The retained source identity has not been read")
+        return self.known_identity

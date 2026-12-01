@@ -141,9 +141,11 @@ ALL_GREEK_EDITIONS = frozenset(
 )
 
 
-def editions_differ(word: TaggedWord) -> bool:
-    """Is the word missing from any edition, or placed elsewhere in one (`TR«4`)?"""
-    return set(greek_editions(word)) != ALL_GREEK_EDITIONS or any(
+def editions_differ(
+    word: TaggedWord, editions: frozenset[str] = ALL_GREEK_EDITIONS
+) -> bool:
+    """Is the word missing from any of the editions, or placed elsewhere in one (`TR«4`)?"""
+    return set(greek_editions(word)) != editions or any(
         mark in word.cells[4] for mark in "«»"
     )
 

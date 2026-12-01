@@ -1,0 +1,36 @@
+{
+  "manifest_revision": "lxx-jos-fetch/1",
+  "source_revision": "lxx-jos:70f8e663749a",
+  "provider": "Aligned Septuagint Witnesses, Joshua",
+  "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
+  "version": "Joshua, Rahlfs 1935, Parallel text printed by Rahlfs 1935 (Joshua 15:21-62, 18:21-28, 19:1-45), e3ab504d2f9a",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/tagging/rahlfs-centerblc/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, Joshua. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/output/FORMAT.md"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/e3ab504d2f9a968ada7cd10995cffc0eb5f6b529/output/Josh.txt",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 1138951,
+  "byte_count": 1138951,
+  "expected_sha256": "70f8e663749a2d25af0d33e82743270408440cb9760e3e9056025089fb91498b",
+  "admission": "Owner decision in the Maintenance Control task"
+}

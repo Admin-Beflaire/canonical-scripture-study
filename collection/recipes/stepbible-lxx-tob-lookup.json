@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-tob-lookup",
+  "revision": "stepbible-lxx-tob-lookup/929c52dd9d0c",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-tob/0f1f6ff1857b/1",
+    "reader_recipe": "stepbible-lxx-tob-reader/0f1f6ff1857b/1",
+    "unit_rows": {
+      "prepare-01": 232
+    }
+  },
+  "native_extent": {
+    "book": "Tob",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-tob-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-tob-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-tob:0f1f6ff1857b"
+    }
+  ],
+  "manifest_revision": "lxx-tob-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Tob.1.1", "Tob.1.2", "Tob.1.3", "Tob.1.4", "Tob.1.5", "Tob.1.6", "Tob.1.7", "Tob.1.8", "Tob.1.9", "Tob.1.10", "Tob.1.11", "Tob.1.12", "Tob.1.13", "Tob.1.14", "Tob.1.15", "Tob.1.16", "Tob.1.17", "Tob.1.18", "Tob.1.19", "Tob.1.20", "Tob.1.21", "Tob.1.22", "Tob.2.1", "Tob.2.2", "Tob.2.3", "Tob.2.4", "Tob.2.5", "Tob.2.6", "Tob.2.7", "Tob.2.8", "Tob.2.9", "Tob.2.10", "Tob.2.11", "Tob.2.12", "Tob.2.13", "Tob.2.14", "Tob.3.1", "Tob.3.2", "Tob.3.3", "Tob.3.4", "Tob.3.5", "Tob.3.6", "Tob.3.7", "Tob.3.8", "Tob.3.9", "Tob.3.10", "Tob.3.11", "Tob.3.12", "Tob.3.13", "Tob.3.14", "Tob.3.15", "Tob.3.16", "Tob.3.17", "Tob.4.1", "Tob.4.2", "Tob.4.3", "Tob.4.4", "Tob.4.5", "Tob.4.6", "Tob.4.7", "Tob.4.8", "Tob.4.9", "Tob.4.10", "Tob.4.11", "Tob.4.12", "Tob.4.13", "Tob.4.14", "Tob.4.15", "Tob.4.16", "Tob.4.17", "Tob.4.18", "Tob.4.19", "Tob.4.20", "Tob.4.21", "Tob.5.1", "Tob.5.2", "Tob.5.3", "Tob.5.4", "Tob.5.5", "Tob.5.6", "Tob.5.7", "Tob.5.8", "Tob.5.9", "Tob.5.10", "Tob.5.11", "Tob.5.12", "Tob.5.13", "Tob.5.14", "Tob.5.15", "Tob.5.16", "Tob.5.17", "Tob.5.18", "Tob.5.19", "Tob.5.20", "Tob.5.21", "Tob.5.22", "Tob.6.1", "Tob.6.2", "Tob.6.3", "Tob.6.4", "Tob.6.5", "Tob.6.6", "Tob.6.7", "Tob.6.8", "Tob.6.9", "Tob.6.10", "Tob.6.11", "Tob.6.12", "Tob.6.13", "Tob.6.14", "Tob.6.15", "Tob.6.16", "Tob.6.17", "Tob.6.18", "Tob.7.1", "Tob.7.2", "Tob.7.3", "Tob.7.4", "Tob.7.5", "Tob.7.6", "Tob.7.7", "Tob.7.8", "Tob.7.9", "Tob.7.10", "Tob.7.11", "Tob.7.12", "Tob.7.13", "Tob.7.14", "Tob.7.15", "Tob.7.16", "Tob.8.1", "Tob.8.2", "Tob.8.3", "Tob.8.4", "Tob.8.5", "Tob.8.6", "Tob.8.7", "Tob.8.8", "Tob.8.9", "Tob.8.10", "Tob.8.11", "Tob.8.12", "Tob.8.13", "Tob.8.14", "Tob.8.15", "Tob.8.16", "Tob.8.17", "Tob.8.18", "Tob.8.19", "Tob.8.20", "Tob.8.21", "Tob.9.1", "Tob.9.2", "Tob.9.3", "Tob.9.4", "Tob.9.5", "Tob.9.6", "Tob.10.1", "Tob.10.2", "Tob.10.3", "Tob.10.4", "Tob.10.5", "Tob.10.6", "Tob.10.7", "Tob.10.8", "Tob.10.9", "Tob.10.10", "Tob.10.11", "Tob.10.12", "Tob.10.13", "Tob.11.1", "Tob.11.2", "Tob.11.3", "Tob.11.4", "Tob.11.5", "Tob.11.6", "Tob.11.7", "Tob.11.8", "Tob.11.9", "Tob.11.10", "Tob.11.11", "Tob.11.12", "Tob.11.13", "Tob.11.14", "Tob.11.15", "Tob.11.16", "Tob.11.17", "Tob.11.18", "Tob.12.1", "Tob.12.2", "Tob.12.3", "Tob.12.4", "Tob.12.5", "Tob.12.6", "Tob.12.7", "Tob.12.8", "Tob.12.9", "Tob.12.10", "Tob.12.11", "Tob.12.12", "Tob.12.13", "Tob.12.14", "Tob.12.15", "Tob.12.16", "Tob.12.17", "Tob.12.18", "Tob.12.19", "Tob.12.20", "Tob.12.21", "Tob.12.22", "Tob.13.1", "Tob.13.2", "Tob.13.3", "Tob.13.4", "Tob.13.5", "Tob.13.6", "Tob.13.7", "Tob.13.8", "Tob.13.9", "Tob.13.10", "Tob.13.11", "Tob.13.12", "Tob.13.13", "Tob.13.14", "Tob.13.15", "Tob.13.16", "Tob.13.17", "Tob.14.1", "Tob.14.2", "Tob.14.3", "Tob.14.4", "Tob.14.5", "Tob.14.6", "Tob.14.7", "Tob.14.8", "Tob.14.9", "Tob.14.10", "Tob.14.11", "Tob.14.12", "Tob.14.13", "Tob.14.14", "Tob.14.15"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Tob.1.1", "Tob.1.2", "Tob.1.3", "Tob.1.4", "Tob.1.5", "Tob.1.6", "Tob.1.7", "Tob.1.8", "Tob.1.9", "Tob.1.10", "Tob.1.11", "Tob.1.12", "Tob.1.13", "Tob.1.14", "Tob.1.15", "Tob.1.16", "Tob.1.17", "Tob.1.18", "Tob.1.19", "Tob.1.20", "Tob.1.21", "Tob.1.22", "Tob.2.1", "Tob.2.2", "Tob.2.3", "Tob.2.4", "Tob.2.5", "Tob.2.6", "Tob.2.7", "Tob.2.8", "Tob.2.9", "Tob.2.10", "Tob.2.11", "Tob.2.12", "Tob.2.13", "Tob.2.14", "Tob.3.1", "Tob.3.2", "Tob.3.3", "Tob.3.4", "Tob.3.5", "Tob.3.6", "Tob.3.7", "Tob.3.8", "Tob.3.9", "Tob.3.10", "Tob.3.11", "Tob.3.12", "Tob.3.13", "Tob.3.14", "Tob.3.15", "Tob.3.16", "Tob.3.17", "Tob.4.1", "Tob.4.2", "Tob.4.3", "Tob.4.4", "Tob.4.5", "Tob.4.6", "Tob.4.7", "Tob.4.8", "Tob.4.9", "Tob.4.10", "Tob.4.11", "Tob.4.12", "Tob.4.13", "Tob.4.14", "Tob.4.15", "Tob.4.16", "Tob.4.17", "Tob.4.18", "Tob.4.19", "Tob.4.20", "Tob.4.21", "Tob.5.1", "Tob.5.2", "Tob.5.3", "Tob.5.4", "Tob.5.5", "Tob.5.6", "Tob.5.7", "Tob.5.8", "Tob.5.9", "Tob.5.10", "Tob.5.11", "Tob.5.12", "Tob.5.13", "Tob.5.14", "Tob.5.15", "Tob.5.16", "Tob.5.17", "Tob.5.18", "Tob.5.19", "Tob.5.20", "Tob.5.21", "Tob.5.22", "Tob.6.1", "Tob.6.2", "Tob.6.3", "Tob.6.4", "Tob.6.5", "Tob.6.6", "Tob.6.7", "Tob.6.8", "Tob.6.9", "Tob.6.10", "Tob.6.11", "Tob.6.12", "Tob.6.13", "Tob.6.14", "Tob.6.15", "Tob.6.16", "Tob.6.17", "Tob.6.18", "Tob.7.1", "Tob.7.2", "Tob.7.3", "Tob.7.4", "Tob.7.5", "Tob.7.6", "Tob.7.7", "Tob.7.8", "Tob.7.9", "Tob.7.10", "Tob.7.11", "Tob.7.12", "Tob.7.13", "Tob.7.14", "Tob.7.15", "Tob.7.16", "Tob.8.1", "Tob.8.2", "Tob.8.3", "Tob.8.4", "Tob.8.5", "Tob.8.6", "Tob.8.7", "Tob.8.8", "Tob.8.9", "Tob.8.10", "Tob.8.11", "Tob.8.12", "Tob.8.13", "Tob.8.14", "Tob.8.15", "Tob.8.16", "Tob.8.17", "Tob.8.18", "Tob.8.19", "Tob.8.20", "Tob.8.21", "Tob.9.1", "Tob.9.2", "Tob.9.3", "Tob.9.4", "Tob.9.5", "Tob.9.6", "Tob.10.1", "Tob.10.2", "Tob.10.3", "Tob.10.4", "Tob.10.5", "Tob.10.6", "Tob.10.7", "Tob.10.8", "Tob.10.9", "Tob.10.10", "Tob.10.11", "Tob.10.12", "Tob.10.13", "Tob.11.1", "Tob.11.2", "Tob.11.3", "Tob.11.4", "Tob.11.5", "Tob.11.6", "Tob.11.7", "Tob.11.8", "Tob.11.9", "Tob.11.10", "Tob.11.11", "Tob.11.12", "Tob.11.13", "Tob.11.14", "Tob.11.15", "Tob.11.16", "Tob.11.17", "Tob.11.18", "Tob.12.1", "Tob.12.2", "Tob.12.3", "Tob.12.4", "Tob.12.5", "Tob.12.6", "Tob.12.7", "Tob.12.8", "Tob.12.9", "Tob.12.10", "Tob.12.11", "Tob.12.12", "Tob.12.13", "Tob.12.14", "Tob.12.15", "Tob.12.16", "Tob.12.17", "Tob.12.18", "Tob.12.19", "Tob.12.20", "Tob.12.21", "Tob.12.22", "Tob.13.1", "Tob.13.2", "Tob.13.3", "Tob.13.4", "Tob.13.5", "Tob.13.6", "Tob.13.7", "Tob.13.8", "Tob.13.9", "Tob.13.10", "Tob.13.11", "Tob.13.12", "Tob.13.13", "Tob.13.14", "Tob.13.15", "Tob.13.16", "Tob.13.17", "Tob.14.1", "Tob.14.2", "Tob.14.3", "Tob.14.4", "Tob.14.5", "Tob.14.6", "Tob.14.7", "Tob.14.8", "Tob.14.9", "Tob.14.10", "Tob.14.11", "Tob.14.12", "Tob.14.13", "Tob.14.14", "Tob.14.15"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

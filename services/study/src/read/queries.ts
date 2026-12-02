@@ -404,7 +404,16 @@ const READER_MAPPINGS = `WITH requested AS (
 ), mappings AS (
   SELECT q.position, q.reader_ref, l.source_revision_id, l.role, l.ordinal, l.id AS mapping_id,
     l.status, l.basis_json, l.gap_reason,
-    CASE WHEN EXISTS (SELECT 1 FROM native_spans n JOIN release_outputs nr
+    CASE WHEN l.span_id IS NULL THEN (
+      -- A gap whose reader verse a second text prints: the native verse (no base wording) that
+      -- holds that wording, so its notes come with the gap.
+      SELECT n.id FROM json_each(json_extract(l.basis_json, '$.native_units')) nu
+      CROSS JOIN native_spans n INDEXED BY native_spans_verse_unit
+        ON json_extract(n.segments_json, '$[0].unit_id') = nu.value AND n.kind = 'verse'
+          AND n.source_revision_id = l.source_revision_id AND n.reading_kind = 'gap'
+      CROSS JOIN release_outputs nr ON nr.output_id = n.output_id AND nr.release_id = ?1
+      WHERE EXISTS (SELECT 1 FROM annotations a WHERE a.span_id = n.id) ORDER BY nu.key LIMIT 1)
+    WHEN EXISTS (SELECT 1 FROM native_spans n JOIN release_outputs nr
       ON nr.output_id = n.output_id AND nr.release_id = ?1
       WHERE n.id = l.span_id AND n.source_revision_id = l.source_revision_id)
       THEN l.span_id ELSE NULL END AS span_id,

@@ -1,0 +1,36 @@
+{
+  "manifest_revision": "lxx-tob-fetch/1",
+  "source_revision": "lxx-tob:a0fb3b2f88d8",
+  "provider": "Aligned Septuagint Witnesses, Tobit",
+  "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
+  "version": "Tobit, Rahlfs 1935, BA text printed by Rahlfs 1935, 6573c1ca5ba2",
+  "admission_record": {
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/tagging/rahlfs-centerblc/SOURCE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git",
+      "Private non-commercial study under the recorded upstream terms"
+    ],
+    "notices": [
+      "Rahlfs (1935), Septuagint, Tobit. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/6573c1ca5ba22c2f82517f015bf4301cf6845f51/output/FORMAT.md"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "not_allowed"
+  },
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/6573c1ca5ba22c2f82517f015bf4301cf6845f51/output/Tob.txt",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 880523,
+  "byte_count": 880523,
+  "expected_sha256": "a0fb3b2f88d812dd1e4077b6ae691d9f49ca212aad1b47a2dcb9c78ac73cb53b",
+  "admission": "Owner decision in the Maintenance Control task"
+}

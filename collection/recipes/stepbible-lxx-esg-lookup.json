@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-esg-lookup",
+  "revision": "stepbible-lxx-esg-lookup/ce0a8684012d",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-esg/95624b36286f/1",
+    "reader_recipe": "stepbible-lxx-esg-reader/95624b36286f/1",
+    "unit_rows": {
+      "prepare-01": 164
+    }
+  },
+  "native_extent": {
+    "book": "Esg",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-esg-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-esg-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-esg:95624b36286f"
+    }
+  ],
+  "manifest_revision": "lxx-esg-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["EsthGr.1.1", "EsthGr.1.2", "EsthGr.1.3", "EsthGr.1.4", "EsthGr.1.5", "EsthGr.1.6", "EsthGr.1.7", "EsthGr.1.8", "EsthGr.1.9", "EsthGr.1.10", "EsthGr.1.11", "EsthGr.1.12", "EsthGr.1.13", "EsthGr.1.14", "EsthGr.1.15", "EsthGr.1.16", "EsthGr.1.17", "EsthGr.1.18", "EsthGr.1.19", "EsthGr.1.20", "EsthGr.1.21", "EsthGr.1.22", "EsthGr.2.1", "EsthGr.2.2", "EsthGr.2.3", "EsthGr.2.4", "EsthGr.2.5", "EsthGr.2.6", "EsthGr.2.7", "EsthGr.2.8", "EsthGr.2.9", "EsthGr.2.10", "EsthGr.2.11", "EsthGr.2.12", "EsthGr.2.13", "EsthGr.2.14", "EsthGr.2.15", "EsthGr.2.16", "EsthGr.2.17", "EsthGr.2.18", "EsthGr.2.19", "EsthGr.2.20", "EsthGr.2.21", "EsthGr.2.22", "EsthGr.2.23", "EsthGr.3.1", "EsthGr.3.2", "EsthGr.3.3", "EsthGr.3.4", "EsthGr.3.5", "EsthGr.3.6", "EsthGr.3.7", "EsthGr.3.8", "EsthGr.3.9", "EsthGr.3.10", "EsthGr.3.11", "EsthGr.3.12", "EsthGr.3.13", "EsthGr.3.14", "EsthGr.3.15", "EsthGr.4.1", "EsthGr.4.2", "EsthGr.4.3", "EsthGr.4.4", "EsthGr.4.5", "EsthGr.4.6", "EsthGr.4.7", "EsthGr.4.8", "EsthGr.4.9", "EsthGr.4.10", "EsthGr.4.11", "EsthGr.4.12", "EsthGr.4.13", "EsthGr.4.14", "EsthGr.4.15", "EsthGr.4.16", "EsthGr.4.17", "EsthGr.5.1", "EsthGr.5.2", "EsthGr.5.3", "EsthGr.5.4", "EsthGr.5.5", "EsthGr.5.6", "EsthGr.5.7", "EsthGr.5.8", "EsthGr.5.9", "EsthGr.5.10", "EsthGr.5.11", "EsthGr.5.12", "EsthGr.5.13", "EsthGr.5.14", "EsthGr.6.1", "EsthGr.6.2", "EsthGr.6.3", "EsthGr.6.4", "EsthGr.6.5", "EsthGr.6.6", "EsthGr.6.7", "EsthGr.6.8", "EsthGr.6.9", "EsthGr.6.10", "EsthGr.6.11", "EsthGr.6.12", "EsthGr.6.13", "EsthGr.6.14", "EsthGr.7.1", "EsthGr.7.2", "EsthGr.7.3", "EsthGr.7.4", "EsthGr.7.5", "EsthGr.7.6", "EsthGr.7.7", "EsthGr.7.8", "EsthGr.7.9", "EsthGr.7.10", "EsthGr.8.1", "EsthGr.8.2", "EsthGr.8.3", "EsthGr.8.4", "EsthGr.8.5", "EsthGr.8.6", "EsthGr.8.7", "EsthGr.8.8", "EsthGr.8.9", "EsthGr.8.10", "EsthGr.8.11", "EsthGr.8.12", "EsthGr.8.13", "EsthGr.8.14", "EsthGr.8.15", "EsthGr.8.16", "EsthGr.8.17", "EsthGr.9.1", "EsthGr.9.2", "EsthGr.9.3", "EsthGr.9.4", "EsthGr.9.5", "EsthGr.9.6", "EsthGr.9.7", "EsthGr.9.8", "EsthGr.9.9", "EsthGr.9.10", "EsthGr.9.11", "EsthGr.9.12", "EsthGr.9.13", "EsthGr.9.14", "EsthGr.9.15", "EsthGr.9.16", "EsthGr.9.17", "EsthGr.9.18", "EsthGr.9.19", "EsthGr.9.20", "EsthGr.9.21", "EsthGr.9.22", "EsthGr.9.23", "EsthGr.9.24", "EsthGr.9.25", "EsthGr.9.26", "EsthGr.9.27", "EsthGr.9.28", "EsthGr.9.29", "EsthGr.9.30", "EsthGr.9.31", "EsthGr.9.32", "EsthGr.10.1", "EsthGr.10.2", "EsthGr.10.3", "EsthGr.10.4", "EsthGr.10.5", "EsthGr.10.6", "EsthGr.10.7", "EsthGr.10.8", "EsthGr.10.9", "EsthGr.10.10", "EsthGr.10.11", "EsthGr.10.12", "EsthGr.10.13", "EsthGr.11.2", "EsthGr.11.3", "EsthGr.11.4", "EsthGr.11.5", "EsthGr.11.6", "EsthGr.11.7", "EsthGr.11.8", "EsthGr.11.9", "EsthGr.11.10", "EsthGr.11.11", "EsthGr.11.12", "EsthGr.12.1", "EsthGr.12.2", "EsthGr.12.3", "EsthGr.12.4", "EsthGr.12.5", "EsthGr.12.6", "EsthGr.13.1", "EsthGr.13.2", "EsthGr.13.3", "EsthGr.13.4", "EsthGr.13.5", "EsthGr.13.6", "EsthGr.13.7", "EsthGr.13.8", "EsthGr.13.9", "EsthGr.13.10", "EsthGr.13.11", "EsthGr.13.12", "EsthGr.13.13", "EsthGr.13.14", "EsthGr.13.15", "EsthGr.13.16", "EsthGr.13.17", "EsthGr.13.18", "EsthGr.14.1", "EsthGr.14.2", "EsthGr.14.3", "EsthGr.14.4", "EsthGr.14.5", "EsthGr.14.6", "EsthGr.14.7", "EsthGr.14.8", "EsthGr.14.9", "EsthGr.14.10", "EsthGr.14.11", "EsthGr.14.12", "EsthGr.14.13", "EsthGr.14.14", "EsthGr.14.15", "EsthGr.14.16", "EsthGr.14.17", "EsthGr.14.18", "EsthGr.14.19", "EsthGr.15.1", "EsthGr.15.2", "EsthGr.15.3", "EsthGr.15.4", "EsthGr.15.5", "EsthGr.15.6", "EsthGr.15.7", "EsthGr.15.8", "EsthGr.15.9", "EsthGr.15.10", "EsthGr.15.11", "EsthGr.15.12", "EsthGr.15.13", "EsthGr.15.14", "EsthGr.15.15", "EsthGr.15.16", "EsthGr.16.1", "EsthGr.16.2", "EsthGr.16.3", "EsthGr.16.4", "EsthGr.16.5", "EsthGr.16.6", "EsthGr.16.7", "EsthGr.16.8", "EsthGr.16.9", "EsthGr.16.10", "EsthGr.16.11", "EsthGr.16.12", "EsthGr.16.13", "EsthGr.16.14", "EsthGr.16.15", "EsthGr.16.16", "EsthGr.16.17", "EsthGr.16.18", "EsthGr.16.19", "EsthGr.16.20", "EsthGr.16.21", "EsthGr.16.22", "EsthGr.16.23", "EsthGr.16.24"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["EsthGr.1.1", "EsthGr.1.2", "EsthGr.1.3", "EsthGr.1.4", "EsthGr.1.5", "EsthGr.1.6", "EsthGr.1.7", "EsthGr.1.8", "EsthGr.1.9", "EsthGr.1.10", "EsthGr.1.11", "EsthGr.1.12", "EsthGr.1.13", "EsthGr.1.14", "EsthGr.1.15", "EsthGr.1.16", "EsthGr.1.17", "EsthGr.1.18", "EsthGr.1.19", "EsthGr.1.20", "EsthGr.1.21", "EsthGr.1.22", "EsthGr.2.1", "EsthGr.2.2", "EsthGr.2.3", "EsthGr.2.4", "EsthGr.2.5", "EsthGr.2.6", "EsthGr.2.7", "EsthGr.2.8", "EsthGr.2.9", "EsthGr.2.10", "EsthGr.2.11", "EsthGr.2.12", "EsthGr.2.13", "EsthGr.2.14", "EsthGr.2.15", "EsthGr.2.16", "EsthGr.2.17", "EsthGr.2.18", "EsthGr.2.19", "EsthGr.2.20", "EsthGr.2.21", "EsthGr.2.22", "EsthGr.2.23", "EsthGr.3.1", "EsthGr.3.2", "EsthGr.3.3", "EsthGr.3.4", "EsthGr.3.5", "EsthGr.3.6", "EsthGr.3.7", "EsthGr.3.8", "EsthGr.3.9", "EsthGr.3.10", "EsthGr.3.11", "EsthGr.3.12", "EsthGr.3.13", "EsthGr.3.14", "EsthGr.3.15", "EsthGr.4.1", "EsthGr.4.2", "EsthGr.4.3", "EsthGr.4.4", "EsthGr.4.5", "EsthGr.4.6", "EsthGr.4.7", "EsthGr.4.8", "EsthGr.4.9", "EsthGr.4.10", "EsthGr.4.11", "EsthGr.4.12", "EsthGr.4.13", "EsthGr.4.14", "EsthGr.4.15", "EsthGr.4.16", "EsthGr.4.17", "EsthGr.5.1", "EsthGr.5.2", "EsthGr.5.3", "EsthGr.5.4", "EsthGr.5.5", "EsthGr.5.6", "EsthGr.5.7", "EsthGr.5.8", "EsthGr.5.9", "EsthGr.5.10", "EsthGr.5.11", "EsthGr.5.12", "EsthGr.5.13", "EsthGr.5.14", "EsthGr.6.1", "EsthGr.6.2", "EsthGr.6.3", "EsthGr.6.4", "EsthGr.6.5", "EsthGr.6.6", "EsthGr.6.7", "EsthGr.6.8", "EsthGr.6.9", "EsthGr.6.10", "EsthGr.6.11", "EsthGr.6.12", "EsthGr.6.13", "EsthGr.6.14", "EsthGr.7.1", "EsthGr.7.2", "EsthGr.7.3", "EsthGr.7.4", "EsthGr.7.5", "EsthGr.7.6", "EsthGr.7.7", "EsthGr.7.8", "EsthGr.7.9", "EsthGr.7.10", "EsthGr.8.1", "EsthGr.8.2", "EsthGr.8.3", "EsthGr.8.4", "EsthGr.8.5", "EsthGr.8.6", "EsthGr.8.7", "EsthGr.8.8", "EsthGr.8.9", "EsthGr.8.10", "EsthGr.8.11", "EsthGr.8.12", "EsthGr.8.13", "EsthGr.8.14", "EsthGr.8.15", "EsthGr.8.16", "EsthGr.8.17", "EsthGr.9.1", "EsthGr.9.2", "EsthGr.9.3", "EsthGr.9.4", "EsthGr.9.5", "EsthGr.9.6", "EsthGr.9.7", "EsthGr.9.8", "EsthGr.9.9", "EsthGr.9.10", "EsthGr.9.11", "EsthGr.9.12", "EsthGr.9.13", "EsthGr.9.14", "EsthGr.9.15", "EsthGr.9.16", "EsthGr.9.17", "EsthGr.9.18", "EsthGr.9.19", "EsthGr.9.20", "EsthGr.9.21", "EsthGr.9.22", "EsthGr.9.23", "EsthGr.9.24", "EsthGr.9.25", "EsthGr.9.26", "EsthGr.9.27", "EsthGr.9.28", "EsthGr.9.29", "EsthGr.9.30", "EsthGr.9.31", "EsthGr.9.32", "EsthGr.10.1", "EsthGr.10.2", "EsthGr.10.3", "EsthGr.10.4", "EsthGr.10.5", "EsthGr.10.6", "EsthGr.10.7", "EsthGr.10.8", "EsthGr.10.9", "EsthGr.10.10", "EsthGr.10.11", "EsthGr.10.12", "EsthGr.10.13", "EsthGr.11.2", "EsthGr.11.3", "EsthGr.11.4", "EsthGr.11.5", "EsthGr.11.6", "EsthGr.11.7", "EsthGr.11.8", "EsthGr.11.9", "EsthGr.11.10", "EsthGr.11.11", "EsthGr.11.12", "EsthGr.12.1", "EsthGr.12.2", "EsthGr.12.3", "EsthGr.12.4", "EsthGr.12.5", "EsthGr.12.6", "EsthGr.13.1", "EsthGr.13.2", "EsthGr.13.3", "EsthGr.13.4", "EsthGr.13.5", "EsthGr.13.6", "EsthGr.13.7", "EsthGr.13.8", "EsthGr.13.9", "EsthGr.13.10", "EsthGr.13.11", "EsthGr.13.12", "EsthGr.13.13", "EsthGr.13.14", "EsthGr.13.15", "EsthGr.13.16", "EsthGr.13.17", "EsthGr.13.18", "EsthGr.14.1", "EsthGr.14.2", "EsthGr.14.3", "EsthGr.14.4", "EsthGr.14.5", "EsthGr.14.6", "EsthGr.14.7", "EsthGr.14.8", "EsthGr.14.9", "EsthGr.14.10", "EsthGr.14.11", "EsthGr.14.12", "EsthGr.14.13", "EsthGr.14.14", "EsthGr.14.15", "EsthGr.14.16", "EsthGr.14.17", "EsthGr.14.18", "EsthGr.14.19", "EsthGr.15.1", "EsthGr.15.2", "EsthGr.15.3", "EsthGr.15.4", "EsthGr.15.5", "EsthGr.15.6", "EsthGr.15.7", "EsthGr.15.8", "EsthGr.15.9", "EsthGr.15.10", "EsthGr.15.11", "EsthGr.15.12", "EsthGr.15.13", "EsthGr.15.14", "EsthGr.15.15", "EsthGr.15.16", "EsthGr.16.1", "EsthGr.16.2", "EsthGr.16.3", "EsthGr.16.4", "EsthGr.16.5", "EsthGr.16.6", "EsthGr.16.7", "EsthGr.16.8", "EsthGr.16.9", "EsthGr.16.10", "EsthGr.16.11", "EsthGr.16.12", "EsthGr.16.13", "EsthGr.16.14", "EsthGr.16.15", "EsthGr.16.16", "EsthGr.16.17", "EsthGr.16.18", "EsthGr.16.19", "EsthGr.16.20", "EsthGr.16.21", "EsthGr.16.22", "EsthGr.16.23", "EsthGr.16.24"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

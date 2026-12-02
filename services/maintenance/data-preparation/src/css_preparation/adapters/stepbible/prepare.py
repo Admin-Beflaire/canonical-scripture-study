@@ -15,6 +15,7 @@ manuscript transcription are marked:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Sequence
 
@@ -131,6 +132,8 @@ def book_text(
         else component.source.books.index(book) * BOOK_STRIDE
     )
     bases, offset = {}, start
+    # The source's own order: the Septuagint prints some verses out of number order
+    # (Proverbs, Jeremiah), and that order is kept in the positions.
     for verse in verses:
         bases[verse.unit_id] = offset
         offset += len(verse.text)
@@ -138,6 +141,7 @@ def book_text(
     wanted = list(by_id) if unit_ids is None else list(unit_ids)
     if any(unit not in by_id for unit in wanted):
         raise RecordError("Requested verses are not all in this book")
+    wanted.sort(key=bases.__getitem__)
     return NativeText(
         component.coordinate_version,
         tuple((unit, by_id[unit].text) for unit in wanted),
@@ -155,6 +159,20 @@ def _editions(component: Component) -> frozenset[str]:
     return frozenset(getattr(component, "editions", ())) or ALL_GREEK_EDITIONS
 
 
+_PLACE = re.compile(r"(?P<edition>\S+) \S+?\.(?P<verse>\d+\.\d+)(?=\s|$)")
+
+
+def _displaced_places(word: TaggedWord) -> str:
+    """Where an edition prints this word in another verse than the row's own, from the edition
+    places cell of a retained book (`Theodotion Sus.1.6`); the verse of the row is not repeated."""
+    here = word.unit_id.split(".", 1)[1]
+    found = []
+    for part in word.cells[7].split("; ") if len(word.cells) > 7 else ():
+        if (place := _PLACE.match(part)) and place["verse"] != here:
+            found.append(" ".join(part.split(" ")[:2]))
+    return "; ".join(found)
+
+
 def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]:
     entries = []
     for position, (word, span) in enumerate(
@@ -162,6 +180,7 @@ def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]
     ):
         meaning, spelling = word.cells[5], word.cells[6]
         entry: dict[str, Any] = {"row": position, "type": word.text_type}
+        places = _displaced_places(word) if component.source.retained else ""
         if component.source.language == "greek":
             # The editions cell is kept exactly, with any displacement note (`TR«4`): which
             # editions have the word, and where an edition places it.
@@ -172,10 +191,12 @@ def _variant_entries(verse: Verse, component: Component) -> list[dict[str, Any]]
                     gloss=word.cells[1],
                     tags=word.cells[2],
                 )
-            elif editions_differ(word, _editions(component)):
+            elif editions_differ(word, _editions(component)) or places:
                 entry["editions"] = word.cells[4]
             elif not meaning and not spelling:
                 continue
+            if places:
+                entry["places"] = places
         elif word.text_type == "L" and not meaning and not spelling:
             continue
         elif span is None or span[0] == span[1]:
@@ -266,7 +287,9 @@ def evidence_specs(
                     unit,
                     "textual_variants",
                     component.source.provider,
-                    {"columns": "text type, editions, meaning and spelling variants"},
+                    {
+                        "columns": "text type, editions, edition places, meaning and spelling variants"
+                    },
                     {"words": entries, **labels},
                 )
             )

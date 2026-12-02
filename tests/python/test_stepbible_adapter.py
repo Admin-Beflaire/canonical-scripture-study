@@ -244,6 +244,87 @@ class PrepareTest(unittest.TestCase):
             {row["state"] for row in records.rows("coverage")}, {"available"}
         )
 
+    def test_lxx_second_text_keeps_its_own_verse_and_verses_only_it_prints(self):
+        # A second text may print a word in another verse than the base word around it, and a
+        # verse the base text lacks: both reach the variants note with the edition's own verse.
+        rows = [
+            fixture.row(
+                "2Sa.1.1#01=RT",
+                "Καὶ ()",
+                "",
+                "G2532=C",
+                "καί=",
+                "Rahlfs+Theodotion",
+                "",
+                "",
+                "Theodotion 2Sa.1.2 tf/1935/word.tf#node-1",
+            ),
+            fixture.row(
+                "2Sa.1.1#02=T",
+                "δὲ ()",
+                "",
+                "",
+                "",
+                "Theodotion",
+                "",
+                "",
+                "Theodotion 2Sa.1.1 tf/1935/word.tf#node-2",
+            ),
+            fixture.row(
+                "2Sa.1.2#01=T",
+                "ἰδοὺ ()",
+                "",
+                "",
+                "",
+                "Theodotion",
+                "",
+                "",
+                "Theodotion 2Sa.1.2 tf/1935/word.tf#node-3",
+            ),
+        ]
+        component, raw, storage = fixture.lxx_component(
+            fixture.HEADER + rows, editions=["Rahlfs", "Theodotion"]
+        )
+        records = prepare_unit(
+            raw, component.with_storage(storage), "2Sa", ["2Sa.1.1", "2Sa.1.2"]
+        )
+        notes = {
+            row["span_id"].rsplit("#", 1)[1]: row["details_json"]
+            for row in records.rows("annotation")
+        }
+        self.assertEqual(
+            notes["2Sa.1.1"]["words"],
+            [
+                {
+                    "row": 1,
+                    "type": "RT",
+                    "editions": "Rahlfs+Theodotion",
+                    "places": "Theodotion 2Sa.1.2",
+                },
+                {
+                    "row": 2,
+                    "type": "T",
+                    "word": "δὲ",
+                    "editions": "Theodotion",
+                    "gloss": "",
+                    "tags": "",
+                },
+            ],
+        )
+        self.assertEqual(
+            notes["2Sa.1.2"]["words"],
+            [
+                {
+                    "row": 1,
+                    "type": "T",
+                    "word": "ἰδοὺ",
+                    "editions": "Theodotion",
+                    "gloss": "",
+                    "tags": "",
+                }
+            ],
+        )
+
     def test_lxx_amalgam_uses_its_registered_identity_and_editions(self):
         component, raw, storage = fixture.lxx_component()
         self.assertEqual(component.original_key, storage.locator)
@@ -295,6 +376,21 @@ class PrepareTest(unittest.TestCase):
         )
         records = prepare_unit(raw, component.with_storage(storage), "2Sa", ["2Sa.1.1"])
         self.assertEqual(records.rows("annotation"), [])
+        # A verse printed out of number order (as in Jeremiah) keeps the source order.
+        rahlfs.insert(
+            0,
+            fixture.row(
+                "2Sa.1.2(1.3)#01=R", "ἰδοὺ ()", "", "G2400=I", "ἰδού=", "Rahlfs"
+            ),
+        )
+        component, raw, storage = fixture.lxx_component(
+            fixture.HEADER + rahlfs, editions=["Rahlfs"]
+        )
+        verses = book_verses(read_component(raw, component), component, "2Sa")
+        text = book_text(verses, component, "2Sa")
+        self.assertEqual([unit for unit, _ in text.units], ["2Sa.1.3", "2Sa.1.1"])
+        first, second = text.order_bases
+        self.assertEqual(second - first, len("ἰδοὺ"))
 
     def test_word_present_in_every_edition_needs_no_annotation(self):
         lines = fixture.tagnt_lines()

@@ -22,6 +22,7 @@ from css_preparation.prepare.records import (
 from css_preparation.validate.saved import CandidateInventory
 from css_preparation.validate.semantic import check_saved_semantics
 from preparation_fixture import database, save
+import stepbible_fixture as fixture
 from stepbible_fixture import component, row
 
 LINES = [
@@ -163,6 +164,62 @@ class PassageLookupFillTest(unittest.TestCase):
                     db.execute(f"DELETE FROM {table} WHERE reader_ref = 'Ps.13.1'")
                 with self.assertRaisesRegex(RecordError, f"Saved {kind} differs"):
                     check()
+
+    def test_a_gap_a_second_text_fills_keeps_its_status_and_carries_the_note(self):
+        # A reader verse only the second text prints (as Susanna 1:1 in Theodotion) has no base
+        # wording, so it stays a gap; its row names the native verse holding the wording.
+        lines = [
+            row(
+                "2Sa.1.1#01=T",
+                "δὲ ()",
+                "",
+                "",
+                "",
+                "Theodotion",
+                "",
+                "",
+                "Theodotion 2Sa.1.1 tf/1935/word.tf#node-1",
+            ),
+            row("2Sa.1.2#01=R", "Καὶ ()", "", "G2532=C", "καί=", "Rahlfs"),
+        ]
+        source, data, storage = fixture.lxx_component(
+            fixture.HEADER + lines, editions=["Rahlfs", "Theodotion"]
+        )
+        source = source.with_storage(storage)
+        native = ["2Sa.1.1", "2Sa.1.2"]
+        verses = book_verses(read_component(data, source), source, "2Sa")
+        text = unit_evidence(verses, source, "2Sa", native).records
+        readers = prepare_reader_reference_unit(data, source, "2Sa", native)
+        anchors = chapter_anchors(reader_catalogue("2Sa")[1])[0][:2]
+        lookup = build_lookup_output(text, readers, anchors, "2Sa")
+
+        gap, base = lookup.rows("passage_lookup")
+        verse = next(
+            span
+            for span in text.rows("native_span")
+            if span["segments_json"][0]["unit_id"] == "2Sa.1.1"
+        )
+        self.assertEqual(verse["reading_kind"], "gap")
+        self.assertEqual(
+            (gap["status"], gap["gap_reason"] is not None), ("missing", True)
+        )
+        self.assertEqual(
+            (gap["native_ref"], gap["span_id"], gap["notes_state"]),
+            ("2Sa.1.1", verse["id"], "present"),
+        )
+        self.assertEqual(
+            (gap["mapped_span_id"], gap["text_content_id"], gap["text_ranges_json"]),
+            (None, None, None),
+        )
+        self.assertEqual(base["status"], "exact")
+        # The gap's output relies on the verse's output, and D1 accepts the row.
+        [output] = lookup.rows("prepared_output")
+        self.assertIn(verse["output_id"], output["parameters_json"]["relies_on"])
+        db = database()
+        self.addCleanup(db.close)
+        for records in (text, readers, lookup):
+            save(records, db)
+        self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-zep-fetch",
+  "revision": "lxx-zep-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-zep.json"
+  },
+  "native_extent": {
+    "component": "lxx-zep:cc7b2a63a87b"
+  },
+  "dependencies": [
+    "lxx-zep-fetch/1"
+  ],
+  "manifest_revision": "lxx-zep-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-zep:cc7b2a63a87b"
+      },
+      "depends_on": []
+    }
+  ]
+}

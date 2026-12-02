@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-sol-lookup",
+  "revision": "stepbible-lxx-sol-lookup/5f3c82dfcf61",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-sol/c2a94934294c/1",
+    "reader_recipe": "stepbible-lxx-sol-reader/c2a94934294c/1",
+    "unit_rows": {
+      "prepare-01": 310
+    }
+  },
+  "native_extent": {
+    "book": "Sol",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-sol-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-sol-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-sol:c2a94934294c"
+    }
+  ],
+  "manifest_revision": "lxx-sol-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["PsSol.1.1", "PsSol.1.2", "PsSol.1.3", "PsSol.1.4", "PsSol.1.5", "PsSol.1.6", "PsSol.1.7", "PsSol.1.8", "PsSol.2.1", "PsSol.2.2", "PsSol.2.3", "PsSol.2.4", "PsSol.2.5", "PsSol.2.6", "PsSol.2.7", "PsSol.2.8", "PsSol.2.9", "PsSol.2.10", "PsSol.2.11", "PsSol.2.12", "PsSol.2.13", "PsSol.2.14", "PsSol.2.15", "PsSol.2.16", "PsSol.2.17", "PsSol.2.18", "PsSol.2.19", "PsSol.2.20", "PsSol.2.21", "PsSol.2.22", "PsSol.2.23", "PsSol.2.24", "PsSol.2.25", "PsSol.2.26", "PsSol.2.27", "PsSol.2.28", "PsSol.2.29", "PsSol.2.30", "PsSol.2.31", "PsSol.2.32", "PsSol.2.33", "PsSol.2.34", "PsSol.2.35", "PsSol.2.36", "PsSol.2.37", "PsSol.3.1", "PsSol.3.2", "PsSol.3.3", "PsSol.3.4", "PsSol.3.5", "PsSol.3.6", "PsSol.3.7", "PsSol.3.8", "PsSol.3.9", "PsSol.3.10", "PsSol.3.11", "PsSol.3.12", "PsSol.4.1", "PsSol.4.2", "PsSol.4.3", "PsSol.4.4", "PsSol.4.5", "PsSol.4.6", "PsSol.4.7", "PsSol.4.8", "PsSol.4.9", "PsSol.4.10", "PsSol.4.11", "PsSol.4.12", "PsSol.4.13", "PsSol.4.14", "PsSol.4.15", "PsSol.4.16", "PsSol.4.17", "PsSol.4.18", "PsSol.4.19", "PsSol.4.20", "PsSol.4.21", "PsSol.4.22", "PsSol.4.23", "PsSol.4.24", "PsSol.4.25", "PsSol.5.1", "PsSol.5.2", "PsSol.5.3", "PsSol.5.4", "PsSol.5.5", "PsSol.5.6", "PsSol.5.7", "PsSol.5.8", "PsSol.5.9", "PsSol.5.10", "PsSol.5.11", "PsSol.5.12", "PsSol.5.13", "PsSol.5.14", "PsSol.5.15", "PsSol.5.16", "PsSol.5.17", "PsSol.5.18", "PsSol.5.19", "PsSol.6.1", "PsSol.6.2", "PsSol.6.3", "PsSol.6.4", "PsSol.6.5", "PsSol.6.6", "PsSol.7.1", "PsSol.7.2", "PsSol.7.3", "PsSol.7.4", "PsSol.7.5", "PsSol.7.6", "PsSol.7.7", "PsSol.7.8", "PsSol.7.9", "PsSol.7.10", "PsSol.8.1", "PsSol.8.2", "PsSol.8.3", "PsSol.8.4", "PsSol.8.5", "PsSol.8.6", "PsSol.8.7", "PsSol.8.8", "PsSol.8.9", "PsSol.8.10", "PsSol.8.11", "PsSol.8.12", "PsSol.8.13", "PsSol.8.14", "PsSol.8.15", "PsSol.8.16", "PsSol.8.17", "PsSol.8.18", "PsSol.8.19", "PsSol.8.20", "PsSol.8.21", "PsSol.8.22", "PsSol.8.23", "PsSol.8.24", "PsSol.8.25", "PsSol.8.26", "PsSol.8.27", "PsSol.8.28", "PsSol.8.29", "PsSol.8.30", "PsSol.8.31", "PsSol.8.32", "PsSol.8.33", "PsSol.8.34", "PsSol.9.1", "PsSol.9.2", "PsSol.9.3", "PsSol.9.4", "PsSol.9.5", "PsSol.9.6", "PsSol.9.7", "PsSol.9.8", "PsSol.9.9", "PsSol.9.10", "PsSol.9.11", "PsSol.10.1", "PsSol.10.2", "PsSol.10.3", "PsSol.10.4", "PsSol.10.5", "PsSol.10.6", "PsSol.10.7", "PsSol.10.8", "PsSol.11.1", "PsSol.11.2", "PsSol.11.3", "PsSol.11.4", "PsSol.11.5", "PsSol.11.6", "PsSol.11.7", "PsSol.11.8", "PsSol.11.9", "PsSol.12.1", "PsSol.12.2", "PsSol.12.3", "PsSol.12.4", "PsSol.12.5", "PsSol.12.6", "PsSol.13.1", "PsSol.13.2", "PsSol.13.3", "PsSol.13.4", "PsSol.13.5", "PsSol.13.6", "PsSol.13.7", "PsSol.13.8", "PsSol.13.9", "PsSol.13.10", "PsSol.13.11", "PsSol.13.12", "PsSol.14.1", "PsSol.14.2", "PsSol.14.3", "PsSol.14.4", "PsSol.14.5", "PsSol.14.6", "PsSol.14.7", "PsSol.14.8", "PsSol.14.9", "PsSol.14.10", "PsSol.15.1", "PsSol.15.2", "PsSol.15.3", "PsSol.15.4", "PsSol.15.5", "PsSol.15.6", "PsSol.15.7", "PsSol.15.8", "PsSol.15.9", "PsSol.15.10", "PsSol.15.11", "PsSol.15.12", "PsSol.15.13", "PsSol.16.1", "PsSol.16.2", "PsSol.16.3", "PsSol.16.4", "PsSol.16.5", "PsSol.16.6", "PsSol.16.7", "PsSol.16.8", "PsSol.16.9", "PsSol.16.10", "PsSol.16.11", "PsSol.16.12", "PsSol.16.13", "PsSol.16.14", "PsSol.16.15", "PsSol.17.1", "PsSol.17.2", "PsSol.17.3", "PsSol.17.4", "PsSol.17.5", "PsSol.17.6", "PsSol.17.7", "PsSol.17.8", "PsSol.17.9", "PsSol.17.10", "PsSol.17.11", "PsSol.17.12", "PsSol.17.13", "PsSol.17.14", "PsSol.17.15", "PsSol.17.16", "PsSol.17.17", "PsSol.17.18", "PsSol.17.19", "PsSol.17.20", "PsSol.17.21", "PsSol.17.22", "PsSol.17.23", "PsSol.17.24", "PsSol.17.25", "PsSol.17.26", "PsSol.17.27", "PsSol.17.28", "PsSol.17.29", "PsSol.17.30", "PsSol.17.31", "PsSol.17.32", "PsSol.17.33", "PsSol.17.34", "PsSol.17.35", "PsSol.17.36", "PsSol.17.37", "PsSol.17.38", "PsSol.17.39", "PsSol.17.40", "PsSol.17.41", "PsSol.17.42", "PsSol.17.43", "PsSol.17.44", "PsSol.17.45", "PsSol.17.46", "PsSol.18.1", "PsSol.18.2", "PsSol.18.3", "PsSol.18.4", "PsSol.18.5", "PsSol.18.6", "PsSol.18.7", "PsSol.18.8", "PsSol.18.9", "PsSol.18.10", "PsSol.18.11", "PsSol.18.12"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["PsSol.1.1", "PsSol.1.2", "PsSol.1.3", "PsSol.1.4", "PsSol.1.5", "PsSol.1.6", "PsSol.1.7", "PsSol.1.8", "PsSol.2.1", "PsSol.2.2", "PsSol.2.3", "PsSol.2.4", "PsSol.2.5", "PsSol.2.6", "PsSol.2.7", "PsSol.2.8", "PsSol.2.9", "PsSol.2.10", "PsSol.2.11", "PsSol.2.12", "PsSol.2.13", "PsSol.2.14", "PsSol.2.15", "PsSol.2.16", "PsSol.2.17", "PsSol.2.18", "PsSol.2.19", "PsSol.2.20", "PsSol.2.21", "PsSol.2.22", "PsSol.2.23", "PsSol.2.24", "PsSol.2.25", "PsSol.2.26", "PsSol.2.27", "PsSol.2.28", "PsSol.2.29", "PsSol.2.30", "PsSol.2.31", "PsSol.2.32", "PsSol.2.33", "PsSol.2.34", "PsSol.2.35", "PsSol.2.36", "PsSol.2.37", "PsSol.3.1", "PsSol.3.2", "PsSol.3.3", "PsSol.3.4", "PsSol.3.5", "PsSol.3.6", "PsSol.3.7", "PsSol.3.8", "PsSol.3.9", "PsSol.3.10", "PsSol.3.11", "PsSol.3.12", "PsSol.4.1", "PsSol.4.2", "PsSol.4.3", "PsSol.4.4", "PsSol.4.5", "PsSol.4.6", "PsSol.4.7", "PsSol.4.8", "PsSol.4.9", "PsSol.4.10", "PsSol.4.11", "PsSol.4.12", "PsSol.4.13", "PsSol.4.14", "PsSol.4.15", "PsSol.4.16", "PsSol.4.17", "PsSol.4.18", "PsSol.4.19", "PsSol.4.20", "PsSol.4.21", "PsSol.4.22", "PsSol.4.23", "PsSol.4.24", "PsSol.4.25", "PsSol.5.1", "PsSol.5.2", "PsSol.5.3", "PsSol.5.4", "PsSol.5.5", "PsSol.5.6", "PsSol.5.7", "PsSol.5.8", "PsSol.5.9", "PsSol.5.10", "PsSol.5.11", "PsSol.5.12", "PsSol.5.13", "PsSol.5.14", "PsSol.5.15", "PsSol.5.16", "PsSol.5.17", "PsSol.5.18", "PsSol.5.19", "PsSol.6.1", "PsSol.6.2", "PsSol.6.3", "PsSol.6.4", "PsSol.6.5", "PsSol.6.6", "PsSol.7.1", "PsSol.7.2", "PsSol.7.3", "PsSol.7.4", "PsSol.7.5", "PsSol.7.6", "PsSol.7.7", "PsSol.7.8", "PsSol.7.9", "PsSol.7.10", "PsSol.8.1", "PsSol.8.2", "PsSol.8.3", "PsSol.8.4", "PsSol.8.5", "PsSol.8.6", "PsSol.8.7", "PsSol.8.8", "PsSol.8.9", "PsSol.8.10", "PsSol.8.11", "PsSol.8.12", "PsSol.8.13", "PsSol.8.14", "PsSol.8.15", "PsSol.8.16", "PsSol.8.17", "PsSol.8.18", "PsSol.8.19", "PsSol.8.20", "PsSol.8.21", "PsSol.8.22", "PsSol.8.23", "PsSol.8.24", "PsSol.8.25", "PsSol.8.26", "PsSol.8.27", "PsSol.8.28", "PsSol.8.29", "PsSol.8.30", "PsSol.8.31", "PsSol.8.32", "PsSol.8.33", "PsSol.8.34", "PsSol.9.1", "PsSol.9.2", "PsSol.9.3", "PsSol.9.4", "PsSol.9.5", "PsSol.9.6", "PsSol.9.7", "PsSol.9.8", "PsSol.9.9", "PsSol.9.10", "PsSol.9.11", "PsSol.10.1", "PsSol.10.2", "PsSol.10.3", "PsSol.10.4", "PsSol.10.5", "PsSol.10.6", "PsSol.10.7", "PsSol.10.8", "PsSol.11.1", "PsSol.11.2", "PsSol.11.3", "PsSol.11.4", "PsSol.11.5", "PsSol.11.6", "PsSol.11.7", "PsSol.11.8", "PsSol.11.9", "PsSol.12.1", "PsSol.12.2", "PsSol.12.3", "PsSol.12.4", "PsSol.12.5", "PsSol.12.6", "PsSol.13.1", "PsSol.13.2", "PsSol.13.3", "PsSol.13.4", "PsSol.13.5", "PsSol.13.6", "PsSol.13.7", "PsSol.13.8", "PsSol.13.9", "PsSol.13.10", "PsSol.13.11", "PsSol.13.12", "PsSol.14.1", "PsSol.14.2", "PsSol.14.3", "PsSol.14.4", "PsSol.14.5", "PsSol.14.6", "PsSol.14.7", "PsSol.14.8", "PsSol.14.9", "PsSol.14.10", "PsSol.15.1", "PsSol.15.2", "PsSol.15.3", "PsSol.15.4", "PsSol.15.5", "PsSol.15.6", "PsSol.15.7", "PsSol.15.8", "PsSol.15.9", "PsSol.15.10", "PsSol.15.11", "PsSol.15.12", "PsSol.15.13", "PsSol.16.1", "PsSol.16.2", "PsSol.16.3", "PsSol.16.4", "PsSol.16.5", "PsSol.16.6", "PsSol.16.7", "PsSol.16.8", "PsSol.16.9", "PsSol.16.10", "PsSol.16.11", "PsSol.16.12", "PsSol.16.13", "PsSol.16.14", "PsSol.16.15", "PsSol.17.1", "PsSol.17.2", "PsSol.17.3", "PsSol.17.4", "PsSol.17.5", "PsSol.17.6", "PsSol.17.7", "PsSol.17.8", "PsSol.17.9", "PsSol.17.10", "PsSol.17.11", "PsSol.17.12", "PsSol.17.13", "PsSol.17.14", "PsSol.17.15", "PsSol.17.16", "PsSol.17.17", "PsSol.17.18", "PsSol.17.19", "PsSol.17.20", "PsSol.17.21", "PsSol.17.22", "PsSol.17.23", "PsSol.17.24", "PsSol.17.25", "PsSol.17.26", "PsSol.17.27", "PsSol.17.28", "PsSol.17.29", "PsSol.17.30", "PsSol.17.31", "PsSol.17.32", "PsSol.17.33", "PsSol.17.34", "PsSol.17.35", "PsSol.17.36", "PsSol.17.37", "PsSol.17.38", "PsSol.17.39", "PsSol.17.40", "PsSol.17.41", "PsSol.17.42", "PsSol.17.43", "PsSol.17.44", "PsSol.17.45", "PsSol.17.46", "PsSol.18.1", "PsSol.18.2", "PsSol.18.3", "PsSol.18.4", "PsSol.18.5", "PsSol.18.6", "PsSol.18.7", "PsSol.18.8", "PsSol.18.9", "PsSol.18.10", "PsSol.18.11", "PsSol.18.12"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

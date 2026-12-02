@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-s3y-fetch",
+  "revision": "lxx-s3y-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-s3y.json"
+  },
+  "native_extent": {
+    "component": "lxx-s3y:ebed3d20a738"
+  },
+  "dependencies": [
+    "lxx-s3y-fetch/1"
+  ],
+  "manifest_revision": "lxx-s3y-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-s3y:ebed3d20a738"
+      },
+      "depends_on": []
+    }
+  ]
+}

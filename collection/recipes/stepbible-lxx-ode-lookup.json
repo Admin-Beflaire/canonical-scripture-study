@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-ode-lookup",
+  "revision": "stepbible-lxx-ode-lookup/fc1368245346",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-ode/d3eac73e2c7a/1",
+    "reader_recipe": "stepbible-lxx-ode-reader/d3eac73e2c7a/1",
+    "unit_rows": {
+      "prepare-01": 272
+    }
+  },
+  "native_extent": {
+    "book": "Ode",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-ode-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-ode-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-ode:d3eac73e2c7a"
+    }
+  ],
+  "manifest_revision": "lxx-ode-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Odes.1.1", "Odes.1.2", "Odes.1.3", "Odes.1.4", "Odes.1.5", "Odes.1.6", "Odes.1.7", "Odes.1.8", "Odes.1.9", "Odes.1.10", "Odes.1.11", "Odes.1.12", "Odes.1.13", "Odes.1.14", "Odes.1.15", "Odes.1.16", "Odes.1.17", "Odes.1.18", "Odes.1.19", "Odes.2.1", "Odes.2.2", "Odes.2.3", "Odes.2.4", "Odes.2.5", "Odes.2.6", "Odes.2.7", "Odes.2.8", "Odes.2.9", "Odes.2.10", "Odes.2.11", "Odes.2.12", "Odes.2.13", "Odes.2.14", "Odes.2.15", "Odes.2.16", "Odes.2.17", "Odes.2.18", "Odes.2.19", "Odes.2.20", "Odes.2.21", "Odes.2.22", "Odes.2.23", "Odes.2.24", "Odes.2.25", "Odes.2.26", "Odes.2.27", "Odes.2.28", "Odes.2.29", "Odes.2.30", "Odes.2.31", "Odes.2.32", "Odes.2.33", "Odes.2.34", "Odes.2.35", "Odes.2.36", "Odes.2.37", "Odes.2.38", "Odes.2.39", "Odes.2.40", "Odes.2.41", "Odes.2.42", "Odes.2.43", "Odes.3.1", "Odes.3.2", "Odes.3.3", "Odes.3.4", "Odes.3.5", "Odes.3.6", "Odes.3.7", "Odes.3.8", "Odes.3.9", "Odes.3.10", "Odes.4.1", "Odes.4.2", "Odes.4.3", "Odes.4.4", "Odes.4.5", "Odes.4.6", "Odes.4.7", "Odes.4.8", "Odes.4.9", "Odes.4.10", "Odes.4.11", "Odes.4.12", "Odes.4.13", "Odes.4.14", "Odes.4.15", "Odes.4.16", "Odes.4.17", "Odes.4.18", "Odes.4.19", "Odes.5.9", "Odes.5.10", "Odes.5.11", "Odes.5.12", "Odes.5.13", "Odes.5.14", "Odes.5.15", "Odes.5.16", "Odes.5.17", "Odes.5.18", "Odes.5.19", "Odes.5.20", "Odes.6.3", "Odes.6.4", "Odes.6.5", "Odes.6.6", "Odes.6.7", "Odes.6.8", "Odes.6.9", "Odes.6.10", "Odes.7.26", "Odes.7.27", "Odes.7.28", "Odes.7.29", "Odes.7.30", "Odes.7.31", "Odes.7.32", "Odes.7.33", "Odes.7.34", "Odes.7.35", "Odes.7.36", "Odes.7.37", "Odes.7.38", "Odes.7.39", "Odes.7.40", "Odes.7.41", "Odes.7.42", "Odes.7.43", "Odes.7.44", "Odes.7.45", "Odes.8.52", "Odes.8.53", "Odes.8.54", "Odes.8.55", "Odes.8.56", "Odes.8.57", "Odes.8.58", "Odes.8.59", "Odes.8.60", "Odes.8.61", "Odes.8.62", "Odes.8.63", "Odes.8.64", "Odes.8.65", "Odes.8.66", "Odes.8.67", "Odes.8.68", "Odes.8.69", "Odes.8.70", "Odes.8.71", "Odes.8.72", "Odes.8.73", "Odes.8.74", "Odes.8.75", "Odes.8.76", "Odes.8.77", "Odes.8.78", "Odes.8.79", "Odes.8.80", "Odes.8.81", "Odes.8.82", "Odes.8.83", "Odes.8.84", "Odes.8.85", "Odes.8.86", "Odes.8.87", "Odes.8.88", "Odes.9.46", "Odes.9.47", "Odes.9.48", "Odes.9.49", "Odes.9.50", "Odes.9.51", "Odes.9.52", "Odes.9.53", "Odes.9.54", "Odes.9.55", "Odes.9.56", "Odes.9.57", "Odes.9.58", "Odes.9.59", "Odes.9.60", "Odes.9.61", "Odes.9.62", "Odes.9.63", "Odes.9.64", "Odes.9.65", "Odes.9.66", "Odes.9.67", "Odes.9.68", "Odes.9.69", "Odes.9.70", "Odes.9.71", "Odes.9.72", "Odes.9.73", "Odes.9.74", "Odes.9.75", "Odes.9.76", "Odes.9.77", "Odes.9.78", "Odes.9.79", "Odes.10.1", "Odes.10.2", "Odes.10.3", "Odes.10.4", "Odes.10.5", "Odes.10.6", "Odes.10.7", "Odes.10.8", "Odes.10.9", "Odes.11.10", "Odes.11.11", "Odes.11.12", "Odes.11.13", "Odes.11.14", "Odes.11.15", "Odes.11.16", "Odes.11.17", "Odes.11.18", "Odes.11.19", "Odes.11.20", "Odes.12.1", "Odes.12.2", "Odes.12.3", "Odes.12.4", "Odes.12.5", "Odes.12.6", "Odes.12.7", "Odes.12.8", "Odes.12.9", "Odes.12.10", "Odes.12.11", "Odes.12.12", "Odes.12.13", "Odes.12.14", "Odes.12.15", "Odes.13.29", "Odes.13.30", "Odes.13.31", "Odes.13.32", "Odes.14.1", "Odes.14.2", "Odes.14.3", "Odes.14.4", "Odes.14.5", "Odes.14.6", "Odes.14.7", "Odes.14.8", "Odes.14.9", "Odes.14.10", "Odes.14.11", "Odes.14.12", "Odes.14.13", "Odes.14.14", "Odes.14.15", "Odes.14.16", "Odes.14.17", "Odes.14.18", "Odes.14.19", "Odes.14.20", "Odes.14.21", "Odes.14.22", "Odes.14.23", "Odes.14.24", "Odes.14.25", "Odes.14.26", "Odes.14.27", "Odes.14.28", "Odes.14.29", "Odes.14.30", "Odes.14.31", "Odes.14.32", "Odes.14.33", "Odes.14.34", "Odes.14.35", "Odes.14.36", "Odes.14.37", "Odes.14.38", "Odes.14.39", "Odes.14.40", "Odes.14.41", "Odes.14.42", "Odes.14.43", "Odes.14.44", "Odes.14.45", "Odes.14.46"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Odes.1.1", "Odes.1.2", "Odes.1.3", "Odes.1.4", "Odes.1.5", "Odes.1.6", "Odes.1.7", "Odes.1.8", "Odes.1.9", "Odes.1.10", "Odes.1.11", "Odes.1.12", "Odes.1.13", "Odes.1.14", "Odes.1.15", "Odes.1.16", "Odes.1.17", "Odes.1.18", "Odes.1.19", "Odes.2.1", "Odes.2.2", "Odes.2.3", "Odes.2.4", "Odes.2.5", "Odes.2.6", "Odes.2.7", "Odes.2.8", "Odes.2.9", "Odes.2.10", "Odes.2.11", "Odes.2.12", "Odes.2.13", "Odes.2.14", "Odes.2.15", "Odes.2.16", "Odes.2.17", "Odes.2.18", "Odes.2.19", "Odes.2.20", "Odes.2.21", "Odes.2.22", "Odes.2.23", "Odes.2.24", "Odes.2.25", "Odes.2.26", "Odes.2.27", "Odes.2.28", "Odes.2.29", "Odes.2.30", "Odes.2.31", "Odes.2.32", "Odes.2.33", "Odes.2.34", "Odes.2.35", "Odes.2.36", "Odes.2.37", "Odes.2.38", "Odes.2.39", "Odes.2.40", "Odes.2.41", "Odes.2.42", "Odes.2.43", "Odes.3.1", "Odes.3.2", "Odes.3.3", "Odes.3.4", "Odes.3.5", "Odes.3.6", "Odes.3.7", "Odes.3.8", "Odes.3.9", "Odes.3.10", "Odes.4.1", "Odes.4.2", "Odes.4.3", "Odes.4.4", "Odes.4.5", "Odes.4.6", "Odes.4.7", "Odes.4.8", "Odes.4.9", "Odes.4.10", "Odes.4.11", "Odes.4.12", "Odes.4.13", "Odes.4.14", "Odes.4.15", "Odes.4.16", "Odes.4.17", "Odes.4.18", "Odes.4.19", "Odes.5.9", "Odes.5.10", "Odes.5.11", "Odes.5.12", "Odes.5.13", "Odes.5.14", "Odes.5.15", "Odes.5.16", "Odes.5.17", "Odes.5.18", "Odes.5.19", "Odes.5.20", "Odes.6.3", "Odes.6.4", "Odes.6.5", "Odes.6.6", "Odes.6.7", "Odes.6.8", "Odes.6.9", "Odes.6.10", "Odes.7.26", "Odes.7.27", "Odes.7.28", "Odes.7.29", "Odes.7.30", "Odes.7.31", "Odes.7.32", "Odes.7.33", "Odes.7.34", "Odes.7.35", "Odes.7.36", "Odes.7.37", "Odes.7.38", "Odes.7.39", "Odes.7.40", "Odes.7.41", "Odes.7.42", "Odes.7.43", "Odes.7.44", "Odes.7.45", "Odes.8.52", "Odes.8.53", "Odes.8.54", "Odes.8.55", "Odes.8.56", "Odes.8.57", "Odes.8.58", "Odes.8.59", "Odes.8.60", "Odes.8.61", "Odes.8.62", "Odes.8.63", "Odes.8.64", "Odes.8.65", "Odes.8.66", "Odes.8.67", "Odes.8.68", "Odes.8.69", "Odes.8.70", "Odes.8.71", "Odes.8.72", "Odes.8.73", "Odes.8.74", "Odes.8.75", "Odes.8.76", "Odes.8.77", "Odes.8.78", "Odes.8.79", "Odes.8.80", "Odes.8.81", "Odes.8.82", "Odes.8.83", "Odes.8.84", "Odes.8.85", "Odes.8.86", "Odes.8.87", "Odes.8.88", "Odes.9.46", "Odes.9.47", "Odes.9.48", "Odes.9.49", "Odes.9.50", "Odes.9.51", "Odes.9.52", "Odes.9.53", "Odes.9.54", "Odes.9.55", "Odes.9.56", "Odes.9.57", "Odes.9.58", "Odes.9.59", "Odes.9.60", "Odes.9.61", "Odes.9.62", "Odes.9.63", "Odes.9.64", "Odes.9.65", "Odes.9.66", "Odes.9.67", "Odes.9.68", "Odes.9.69", "Odes.9.70", "Odes.9.71", "Odes.9.72", "Odes.9.73", "Odes.9.74", "Odes.9.75", "Odes.9.76", "Odes.9.77", "Odes.9.78", "Odes.9.79", "Odes.10.1", "Odes.10.2", "Odes.10.3", "Odes.10.4", "Odes.10.5", "Odes.10.6", "Odes.10.7", "Odes.10.8", "Odes.10.9", "Odes.11.10", "Odes.11.11", "Odes.11.12", "Odes.11.13", "Odes.11.14", "Odes.11.15", "Odes.11.16", "Odes.11.17", "Odes.11.18", "Odes.11.19", "Odes.11.20", "Odes.12.1", "Odes.12.2", "Odes.12.3", "Odes.12.4", "Odes.12.5", "Odes.12.6", "Odes.12.7", "Odes.12.8", "Odes.12.9", "Odes.12.10", "Odes.12.11", "Odes.12.12", "Odes.12.13", "Odes.12.14", "Odes.12.15", "Odes.13.29", "Odes.13.30", "Odes.13.31", "Odes.13.32", "Odes.14.1", "Odes.14.2", "Odes.14.3", "Odes.14.4", "Odes.14.5", "Odes.14.6", "Odes.14.7", "Odes.14.8", "Odes.14.9", "Odes.14.10", "Odes.14.11", "Odes.14.12", "Odes.14.13", "Odes.14.14", "Odes.14.15", "Odes.14.16", "Odes.14.17", "Odes.14.18", "Odes.14.19", "Odes.14.20", "Odes.14.21", "Odes.14.22", "Odes.14.23", "Odes.14.24", "Odes.14.25", "Odes.14.26", "Odes.14.27", "Odes.14.28", "Odes.14.29", "Odes.14.30", "Odes.14.31", "Odes.14.32", "Odes.14.33", "Odes.14.34", "Odes.14.35", "Odes.14.36", "Odes.14.37", "Odes.14.38", "Odes.14.39", "Odes.14.40", "Odes.14.41", "Odes.14.42", "Odes.14.43", "Odes.14.44", "Odes.14.45", "Odes.14.46"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

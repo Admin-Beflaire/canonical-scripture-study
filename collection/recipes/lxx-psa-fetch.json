@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-psa-fetch",
+  "revision": "lxx-psa-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-psa.json"
+  },
+  "native_extent": {
+    "component": "lxx-psa:71285d41d0a3"
+  },
+  "dependencies": [
+    "lxx-psa-fetch/1"
+  ],
+  "manifest_revision": "lxx-psa-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-psa:71285d41d0a3"
+      },
+      "depends_on": []
+    }
+  ]
+}

@@ -1,11 +1,11 @@
 {
-  "manifest_revision": "lxx-2sa-fetch/1",
-  "source_revision": "lxx-2sa:c43d0f28b170",
+  "manifest_revision": "lxx-2sa-fetch/2",
+  "source_revision": "lxx-2sa:a4f09ed025e5",
   "provider": "Aligned Septuagint Witnesses, 2 Samuel",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "2 Samuel, Rahlfs 1935, Swete, Lagarde 1883, 16736816a0c7",
+  "version": "2 Samuel, Rahlfs 1935, Swete 1909 (word-level text, P. Amicarelli), Lagarde 1883, c94503568fb9",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/16736816a0c7a36e3629373b2ce66e50c6f48ede/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/16736816a0c7a36e3629373b2ce66e50c6f48ede/witnesses/B-swete-gpl/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/16736816a0c7a36e3629373b2ce66e50c6f48ede/witnesses/L-lucianic/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/witnesses/B-swete-gpl/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/witnesses/L-lucianic/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -23,17 +23,17 @@
       "Swete, The Old Testament in Greek (vol. I, 1909), word-level text supplied by Pasquale Amicarelli, https://github.com/eliranwong/lxx-swete-1930 (GPL-3.0).",
       "Lagarde, Librorum Veteris Testamenti canonicorum pars prior (1883), public-domain print; text read from the scan and checked against the page images.",
       "Swete's text is a digital text not yet checked against the printed pages: a word missing from Swete in this file is not a checked absence. Lagarde's text was checked against the page images.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/16736816a0c7a36e3629373b2ce66e50c6f48ede/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/16736816a0c7a36e3629373b2ce66e50c6f48ede/output/2Sam.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/2Sam.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
   "max_bytes": 3531075,
   "byte_count": 3531075,
-  "expected_sha256": "c43d0f28b170ab18d7604798b69636f3d0195038c415caa8264e5a22eb33844d",
+  "expected_sha256": "a4f09ed025e505ba8d776c46d63f2d62c04e26afca6ff5830a7b4f6b936c6936",
   "admission": "Owner decision in the Maintenance Control task"
 }

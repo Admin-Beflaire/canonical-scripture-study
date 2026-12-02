@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-amo-fetch",
+  "revision": "lxx-amo-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-amo.json"
+  },
+  "native_extent": {
+    "component": "lxx-amo:876090a8f2cc"
+  },
+  "dependencies": [
+    "lxx-amo-fetch/1"
+  ],
+  "manifest_revision": "lxx-amo-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-amo:876090a8f2cc"
+      },
+      "depends_on": []
+    }
+  ]
+}

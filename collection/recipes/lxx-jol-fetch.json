@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-jol-fetch",
+  "revision": "lxx-jol-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-jol.json"
+  },
+  "native_extent": {
+    "component": "lxx-jol:957db8f448ad"
+  },
+  "dependencies": [
+    "lxx-jol-fetch/1"
+  ],
+  "manifest_revision": "lxx-jol-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-jol:957db8f448ad"
+      },
+      "depends_on": []
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-ps2",
+  "revision": "stepbible-lxx-ps2/8ab97e10491d/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-ps2:8ab97e10491d",
+    "acquisition": "lxx-ps2-fetch/1",
+    "component": "lxx-ps2",
+    "sha256": "8ab97e10491df495f2c8032c52161db7daa3aa854942389f98cd3c7fb9002365",
+    "byte_count": 13014,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Ps2",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-ps2-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-ps2-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-ps2:8ab97e10491d"
+    }
+  ],
+  "manifest_revision": "lxx-ps2-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Ps2.151.1", "Ps2.151.2", "Ps2.151.3", "Ps2.151.4", "Ps2.151.5", "Ps2.151.6", "Ps2.151.7"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Ps2.151.1", "Ps2.151.2", "Ps2.151.3", "Ps2.151.4", "Ps2.151.5", "Ps2.151.6", "Ps2.151.7"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

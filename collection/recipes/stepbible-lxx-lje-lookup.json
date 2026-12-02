@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-lje-lookup",
+  "revision": "stepbible-lxx-lje-lookup/fbf59d9ebe6f",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-lje/3fce0826d78a/1",
+    "reader_recipe": "stepbible-lxx-lje-reader/3fce0826d78a/1",
+    "unit_rows": {
+      "prepare-01": 73
+    }
+  },
+  "native_extent": {
+    "book": "Lje",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-lje-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-lje-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-lje:3fce0826d78a"
+    }
+  ],
+  "manifest_revision": "lxx-lje-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["EpJer.1.1", "EpJer.1.2", "EpJer.1.3", "EpJer.1.4", "EpJer.1.5", "EpJer.1.6", "EpJer.1.7", "EpJer.1.8", "EpJer.1.9", "EpJer.1.10", "EpJer.1.11", "EpJer.1.12", "EpJer.1.13", "EpJer.1.14", "EpJer.1.15", "EpJer.1.16", "EpJer.1.17", "EpJer.1.18", "EpJer.1.19", "EpJer.1.20", "EpJer.1.21", "EpJer.1.22", "EpJer.1.23", "EpJer.1.24", "EpJer.1.25", "EpJer.1.26", "EpJer.1.27", "EpJer.1.28", "EpJer.1.29", "EpJer.1.30", "EpJer.1.31", "EpJer.1.32", "EpJer.1.33", "EpJer.1.34", "EpJer.1.35", "EpJer.1.36", "EpJer.1.37", "EpJer.1.38", "EpJer.1.39", "EpJer.1.40", "EpJer.1.41", "EpJer.1.42", "EpJer.1.43", "EpJer.1.44", "EpJer.1.45", "EpJer.1.46", "EpJer.1.47", "EpJer.1.48", "EpJer.1.49", "EpJer.1.50", "EpJer.1.51", "EpJer.1.52", "EpJer.1.53", "EpJer.1.54", "EpJer.1.55", "EpJer.1.56", "EpJer.1.57", "EpJer.1.58", "EpJer.1.59", "EpJer.1.60", "EpJer.1.61", "EpJer.1.62", "EpJer.1.63", "EpJer.1.64", "EpJer.1.65", "EpJer.1.66", "EpJer.1.67", "EpJer.1.68", "EpJer.1.69", "EpJer.1.70", "EpJer.1.71", "EpJer.1.72", "EpJer.1.73"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["EpJer.1.1", "EpJer.1.2", "EpJer.1.3", "EpJer.1.4", "EpJer.1.5", "EpJer.1.6", "EpJer.1.7", "EpJer.1.8", "EpJer.1.9", "EpJer.1.10", "EpJer.1.11", "EpJer.1.12", "EpJer.1.13", "EpJer.1.14", "EpJer.1.15", "EpJer.1.16", "EpJer.1.17", "EpJer.1.18", "EpJer.1.19", "EpJer.1.20", "EpJer.1.21", "EpJer.1.22", "EpJer.1.23", "EpJer.1.24", "EpJer.1.25", "EpJer.1.26", "EpJer.1.27", "EpJer.1.28", "EpJer.1.29", "EpJer.1.30", "EpJer.1.31", "EpJer.1.32", "EpJer.1.33", "EpJer.1.34", "EpJer.1.35", "EpJer.1.36", "EpJer.1.37", "EpJer.1.38", "EpJer.1.39", "EpJer.1.40", "EpJer.1.41", "EpJer.1.42", "EpJer.1.43", "EpJer.1.44", "EpJer.1.45", "EpJer.1.46", "EpJer.1.47", "EpJer.1.48", "EpJer.1.49", "EpJer.1.50", "EpJer.1.51", "EpJer.1.52", "EpJer.1.53", "EpJer.1.54", "EpJer.1.55", "EpJer.1.56", "EpJer.1.57", "EpJer.1.58", "EpJer.1.59", "EpJer.1.60", "EpJer.1.61", "EpJer.1.62", "EpJer.1.63", "EpJer.1.64", "EpJer.1.65", "EpJer.1.66", "EpJer.1.67", "EpJer.1.68", "EpJer.1.69", "EpJer.1.70", "EpJer.1.71", "EpJer.1.72", "EpJer.1.73"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

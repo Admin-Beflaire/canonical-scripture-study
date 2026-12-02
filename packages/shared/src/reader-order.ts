@@ -1,10 +1,10 @@
-import catalogue from '../../../schemas/reader-references/nrsva-1.json' with {type: 'json'};
+import {catalogueBooks} from './reader-catalogue.ts';
 
 let orders: Map<string, number> | null = null;
 
 function catalogueOrders(): Map<string, number> {
   const found = new Map<string, number>();
-  for (const book of catalogue.books) {
+  for (const book of catalogueBooks) {
     const overrides: Record<string, number> =
       'first_verse_overrides' in book
         ? (book.first_verse_overrides as Record<string, number>)

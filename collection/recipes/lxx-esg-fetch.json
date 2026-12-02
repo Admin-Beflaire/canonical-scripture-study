@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-esg-fetch",
+  "revision": "lxx-esg-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-esg.json"
+  },
+  "native_extent": {
+    "component": "lxx-esg:95624b36286f"
+  },
+  "dependencies": [
+    "lxx-esg-fetch/1"
+  ],
+  "manifest_revision": "lxx-esg-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-esg:95624b36286f"
+      },
+      "depends_on": []
+    }
+  ]
+}

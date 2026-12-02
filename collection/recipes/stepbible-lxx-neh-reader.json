@@ -1,0 +1,77 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-neh-reader",
+  "revision": "stepbible-lxx-neh-reader/d7a177099cff/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-neh:d7a177099cff",
+    "acquisition": "lxx-neh-fetch/1",
+    "component": "lxx-neh",
+    "sha256": "d7a177099cff1a90deec840e4a658d3eb647733664269c2dee88fa1695e7ca96",
+    "byte_count": 773051,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Neh",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "reader_reference"
+  ],
+  "dependencies": [
+    "lxx-neh-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-neh-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-neh:d7a177099cff"
+    }
+  ],
+  "manifest_revision": "lxx-neh-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Neh.11.1", "Neh.11.2", "Neh.11.3", "Neh.11.4", "Neh.11.5", "Neh.11.6", "Neh.11.7", "Neh.11.8", "Neh.11.9", "Neh.11.10", "Neh.11.11", "Neh.12.1", "Neh.12.2", "Neh.12.3", "Neh.12.4", "Neh.12.5", "Neh.12.6", "Neh.12.7", "Neh.12.8", "Neh.12.9", "Neh.12.10", "Neh.12.11", "Neh.12.12", "Neh.12.13", "Neh.12.14", "Neh.12.15", "Neh.12.16", "Neh.12.17", "Neh.12.18", "Neh.12.19", "Neh.12.20", "Neh.13.1", "Neh.13.2", "Neh.13.3", "Neh.13.4", "Neh.13.5", "Neh.13.6", "Neh.13.8", "Neh.13.9", "Neh.13.10", "Neh.13.11", "Neh.13.12", "Neh.13.13", "Neh.13.14", "Neh.13.15", "Neh.13.16", "Neh.13.17", "Neh.13.18", "Neh.13.19", "Neh.13.20", "Neh.13.21", "Neh.13.22", "Neh.13.23", "Neh.13.24", "Neh.13.25", "Neh.13.26", "Neh.13.27", "Neh.13.28", "Neh.13.29", "Neh.13.30", "Neh.13.31", "Neh.13.32", "Neh.13.33", "Neh.13.34", "Neh.13.35", "Neh.13.36", "Neh.13.37", "Neh.14.1", "Neh.14.2", "Neh.14.3", "Neh.14.4", "Neh.14.5", "Neh.14.6", "Neh.14.7", "Neh.14.8", "Neh.14.9", "Neh.14.10", "Neh.14.11", "Neh.14.12", "Neh.14.13", "Neh.14.14", "Neh.14.15", "Neh.14.16", "Neh.14.17", "Neh.15.1", "Neh.15.2", "Neh.15.3", "Neh.15.4", "Neh.15.5", "Neh.15.6", "Neh.15.7", "Neh.15.8", "Neh.15.9", "Neh.15.10", "Neh.15.11", "Neh.15.12", "Neh.15.13", "Neh.15.14", "Neh.15.15", "Neh.15.16", "Neh.15.17", "Neh.15.18", "Neh.15.19", "Neh.16.1", "Neh.16.2", "Neh.16.3", "Neh.16.4", "Neh.16.5", "Neh.16.6", "Neh.16.7", "Neh.16.8", "Neh.16.9", "Neh.16.10", "Neh.16.11", "Neh.16.12", "Neh.16.13", "Neh.16.14", "Neh.16.15", "Neh.16.16", "Neh.16.17", "Neh.16.18", "Neh.16.19", "Neh.17.1", "Neh.17.2", "Neh.17.3", "Neh.17.4", "Neh.17.5", "Neh.17.6", "Neh.17.7", "Neh.17.8", "Neh.17.9", "Neh.17.10", "Neh.17.11", "Neh.17.12", "Neh.17.13", "Neh.17.14", "Neh.17.15", "Neh.17.16", "Neh.17.17", "Neh.17.18", "Neh.17.19", "Neh.17.20", "Neh.17.21", "Neh.17.22", "Neh.17.23", "Neh.17.24", "Neh.17.25", "Neh.17.26", "Neh.17.27", "Neh.17.28", "Neh.17.29", "Neh.17.30", "Neh.17.31", "Neh.17.32", "Neh.17.33", "Neh.17.34", "Neh.17.35", "Neh.17.36", "Neh.17.37", "Neh.17.38", "Neh.17.39", "Neh.17.40", "Neh.17.41", "Neh.17.42", "Neh.17.43", "Neh.17.44", "Neh.17.45", "Neh.17.46", "Neh.17.47", "Neh.17.48", "Neh.17.49", "Neh.17.50", "Neh.17.51", "Neh.17.52", "Neh.17.53", "Neh.17.54", "Neh.17.55", "Neh.17.56", "Neh.17.57", "Neh.17.58", "Neh.17.59", "Neh.17.60", "Neh.17.61", "Neh.17.62", "Neh.17.63", "Neh.17.64", "Neh.17.65", "Neh.17.66", "Neh.17.67", "Neh.17.68", "Neh.17.69", "Neh.17.70", "Neh.17.71", "Neh.17.72", "Neh.17.73", "Neh.18.1"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "prepare-02",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Neh.18.2", "Neh.18.3", "Neh.18.4", "Neh.18.5", "Neh.18.6", "Neh.18.7", "Neh.18.8", "Neh.18.9", "Neh.18.10", "Neh.18.11", "Neh.18.12", "Neh.18.13", "Neh.18.14", "Neh.18.15", "Neh.18.16", "Neh.18.17", "Neh.18.18", "Neh.19.1", "Neh.19.2", "Neh.19.3", "Neh.19.4", "Neh.19.5", "Neh.19.6", "Neh.19.7", "Neh.19.8", "Neh.19.9", "Neh.19.10", "Neh.19.11", "Neh.19.12", "Neh.19.13", "Neh.19.14", "Neh.19.15", "Neh.19.16", "Neh.19.17", "Neh.19.18", "Neh.19.19", "Neh.19.20", "Neh.19.21", "Neh.19.22", "Neh.19.23", "Neh.19.24", "Neh.19.25", "Neh.19.26", "Neh.19.27", "Neh.19.28", "Neh.19.29", "Neh.19.30", "Neh.19.31", "Neh.19.32", "Neh.19.33", "Neh.19.34", "Neh.19.35", "Neh.19.36", "Neh.19.37", "Neh.20.1", "Neh.20.2", "Neh.20.3", "Neh.20.4", "Neh.20.5", "Neh.20.6", "Neh.20.7", "Neh.20.8", "Neh.20.9", "Neh.20.10", "Neh.20.11", "Neh.20.12", "Neh.20.13", "Neh.20.14", "Neh.20.15", "Neh.20.16", "Neh.20.17", "Neh.20.18", "Neh.20.19", "Neh.20.20", "Neh.20.21", "Neh.20.22", "Neh.20.23", "Neh.20.24", "Neh.20.25", "Neh.20.26", "Neh.20.27", "Neh.20.28", "Neh.20.29", "Neh.20.30", "Neh.20.31", "Neh.20.32", "Neh.20.33", "Neh.20.34", "Neh.20.35", "Neh.20.36", "Neh.20.37", "Neh.20.38", "Neh.20.39", "Neh.20.40", "Neh.21.1", "Neh.21.2", "Neh.21.3", "Neh.21.4", "Neh.21.5", "Neh.21.6", "Neh.21.7", "Neh.21.8", "Neh.21.9", "Neh.21.10", "Neh.21.11", "Neh.21.12", "Neh.21.13", "Neh.21.14", "Neh.21.15", "Neh.21.17", "Neh.21.18", "Neh.21.19", "Neh.21.22", "Neh.21.23", "Neh.21.24", "Neh.21.25", "Neh.21.26", "Neh.21.27", "Neh.21.30", "Neh.21.31", "Neh.21.36", "Neh.22.1", "Neh.22.2", "Neh.22.3", "Neh.22.7", "Neh.22.8", "Neh.22.9", "Neh.22.10", "Neh.22.11", "Neh.22.12", "Neh.22.13", "Neh.22.14", "Neh.22.15", "Neh.22.16", "Neh.22.17", "Neh.22.18", "Neh.22.19", "Neh.22.20", "Neh.22.21", "Neh.22.22", "Neh.22.23", "Neh.22.24", "Neh.22.25", "Neh.22.26", "Neh.22.27", "Neh.22.28", "Neh.22.29", "Neh.22.30", "Neh.22.31", "Neh.22.32", "Neh.22.33", "Neh.22.34", "Neh.22.35", "Neh.22.36", "Neh.22.37", "Neh.22.38", "Neh.22.39", "Neh.22.40", "Neh.22.41", "Neh.22.42", "Neh.22.43", "Neh.22.44", "Neh.22.45", "Neh.22.46", "Neh.22.47", "Neh.23.1", "Neh.23.2", "Neh.23.3", "Neh.23.4", "Neh.23.5", "Neh.23.6", "Neh.23.7", "Neh.23.8", "Neh.23.9", "Neh.23.10", "Neh.23.11", "Neh.23.12", "Neh.23.13", "Neh.23.14", "Neh.23.15", "Neh.23.16", "Neh.23.17", "Neh.23.18", "Neh.23.19", "Neh.23.20", "Neh.23.21", "Neh.23.22", "Neh.23.23", "Neh.23.24", "Neh.23.25", "Neh.23.26", "Neh.23.27", "Neh.23.28", "Neh.23.29", "Neh.23.30", "Neh.23.31"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Neh.11.1", "Neh.11.2", "Neh.11.3", "Neh.11.4", "Neh.11.5", "Neh.11.6", "Neh.11.7", "Neh.11.8", "Neh.11.9", "Neh.11.10", "Neh.11.11", "Neh.12.1", "Neh.12.2", "Neh.12.3", "Neh.12.4", "Neh.12.5", "Neh.12.6", "Neh.12.7", "Neh.12.8", "Neh.12.9", "Neh.12.10", "Neh.12.11", "Neh.12.12", "Neh.12.13", "Neh.12.14", "Neh.12.15", "Neh.12.16", "Neh.12.17", "Neh.12.18", "Neh.12.19", "Neh.12.20", "Neh.13.1", "Neh.13.2", "Neh.13.3", "Neh.13.4", "Neh.13.5", "Neh.13.6", "Neh.13.8", "Neh.13.9", "Neh.13.10", "Neh.13.11", "Neh.13.12", "Neh.13.13", "Neh.13.14", "Neh.13.15", "Neh.13.16", "Neh.13.17", "Neh.13.18", "Neh.13.19", "Neh.13.20", "Neh.13.21", "Neh.13.22", "Neh.13.23", "Neh.13.24", "Neh.13.25", "Neh.13.26", "Neh.13.27", "Neh.13.28", "Neh.13.29", "Neh.13.30", "Neh.13.31", "Neh.13.32", "Neh.13.33", "Neh.13.34", "Neh.13.35", "Neh.13.36", "Neh.13.37", "Neh.14.1", "Neh.14.2", "Neh.14.3", "Neh.14.4", "Neh.14.5", "Neh.14.6", "Neh.14.7", "Neh.14.8", "Neh.14.9", "Neh.14.10", "Neh.14.11", "Neh.14.12", "Neh.14.13", "Neh.14.14", "Neh.14.15", "Neh.14.16", "Neh.14.17", "Neh.15.1", "Neh.15.2", "Neh.15.3", "Neh.15.4", "Neh.15.5", "Neh.15.6", "Neh.15.7", "Neh.15.8", "Neh.15.9", "Neh.15.10", "Neh.15.11", "Neh.15.12", "Neh.15.13", "Neh.15.14", "Neh.15.15", "Neh.15.16", "Neh.15.17", "Neh.15.18", "Neh.15.19", "Neh.16.1", "Neh.16.2", "Neh.16.3", "Neh.16.4", "Neh.16.5", "Neh.16.6", "Neh.16.7", "Neh.16.8", "Neh.16.9", "Neh.16.10", "Neh.16.11", "Neh.16.12", "Neh.16.13", "Neh.16.14", "Neh.16.15", "Neh.16.16", "Neh.16.17", "Neh.16.18", "Neh.16.19", "Neh.17.1", "Neh.17.2", "Neh.17.3", "Neh.17.4", "Neh.17.5", "Neh.17.6", "Neh.17.7", "Neh.17.8", "Neh.17.9", "Neh.17.10", "Neh.17.11", "Neh.17.12", "Neh.17.13", "Neh.17.14", "Neh.17.15", "Neh.17.16", "Neh.17.17", "Neh.17.18", "Neh.17.19", "Neh.17.20", "Neh.17.21", "Neh.17.22", "Neh.17.23", "Neh.17.24", "Neh.17.25", "Neh.17.26", "Neh.17.27", "Neh.17.28", "Neh.17.29", "Neh.17.30", "Neh.17.31", "Neh.17.32", "Neh.17.33", "Neh.17.34", "Neh.17.35", "Neh.17.36", "Neh.17.37", "Neh.17.38", "Neh.17.39", "Neh.17.40", "Neh.17.41", "Neh.17.42", "Neh.17.43", "Neh.17.44", "Neh.17.45", "Neh.17.46", "Neh.17.47", "Neh.17.48", "Neh.17.49", "Neh.17.50", "Neh.17.51", "Neh.17.52", "Neh.17.53", "Neh.17.54", "Neh.17.55", "Neh.17.56", "Neh.17.57", "Neh.17.58", "Neh.17.59", "Neh.17.60", "Neh.17.61", "Neh.17.62", "Neh.17.63", "Neh.17.64", "Neh.17.65", "Neh.17.66", "Neh.17.67", "Neh.17.68", "Neh.17.69", "Neh.17.70", "Neh.17.71", "Neh.17.72", "Neh.17.73", "Neh.18.1", "Neh.18.2", "Neh.18.3", "Neh.18.4", "Neh.18.5", "Neh.18.6", "Neh.18.7", "Neh.18.8", "Neh.18.9", "Neh.18.10", "Neh.18.11", "Neh.18.12", "Neh.18.13", "Neh.18.14", "Neh.18.15", "Neh.18.16", "Neh.18.17", "Neh.18.18", "Neh.19.1", "Neh.19.2", "Neh.19.3", "Neh.19.4", "Neh.19.5", "Neh.19.6", "Neh.19.7", "Neh.19.8", "Neh.19.9", "Neh.19.10", "Neh.19.11", "Neh.19.12", "Neh.19.13", "Neh.19.14", "Neh.19.15", "Neh.19.16", "Neh.19.17", "Neh.19.18", "Neh.19.19", "Neh.19.20", "Neh.19.21", "Neh.19.22", "Neh.19.23", "Neh.19.24", "Neh.19.25", "Neh.19.26", "Neh.19.27", "Neh.19.28", "Neh.19.29", "Neh.19.30", "Neh.19.31", "Neh.19.32", "Neh.19.33", "Neh.19.34", "Neh.19.35", "Neh.19.36", "Neh.19.37", "Neh.20.1", "Neh.20.2", "Neh.20.3", "Neh.20.4", "Neh.20.5", "Neh.20.6", "Neh.20.7", "Neh.20.8", "Neh.20.9", "Neh.20.10", "Neh.20.11", "Neh.20.12", "Neh.20.13", "Neh.20.14", "Neh.20.15", "Neh.20.16", "Neh.20.17", "Neh.20.18", "Neh.20.19", "Neh.20.20", "Neh.20.21", "Neh.20.22", "Neh.20.23", "Neh.20.24", "Neh.20.25", "Neh.20.26", "Neh.20.27", "Neh.20.28", "Neh.20.29", "Neh.20.30", "Neh.20.31", "Neh.20.32", "Neh.20.33", "Neh.20.34", "Neh.20.35", "Neh.20.36", "Neh.20.37", "Neh.20.38", "Neh.20.39", "Neh.20.40", "Neh.21.1", "Neh.21.2", "Neh.21.3", "Neh.21.4", "Neh.21.5", "Neh.21.6", "Neh.21.7", "Neh.21.8", "Neh.21.9", "Neh.21.10", "Neh.21.11", "Neh.21.12", "Neh.21.13", "Neh.21.14", "Neh.21.15", "Neh.21.17", "Neh.21.18", "Neh.21.19", "Neh.21.22", "Neh.21.23", "Neh.21.24", "Neh.21.25", "Neh.21.26", "Neh.21.27", "Neh.21.30", "Neh.21.31", "Neh.21.36", "Neh.22.1", "Neh.22.2", "Neh.22.3", "Neh.22.7", "Neh.22.8", "Neh.22.9", "Neh.22.10", "Neh.22.11", "Neh.22.12", "Neh.22.13", "Neh.22.14", "Neh.22.15", "Neh.22.16", "Neh.22.17", "Neh.22.18", "Neh.22.19", "Neh.22.20", "Neh.22.21", "Neh.22.22", "Neh.22.23", "Neh.22.24", "Neh.22.25", "Neh.22.26", "Neh.22.27", "Neh.22.28", "Neh.22.29", "Neh.22.30", "Neh.22.31", "Neh.22.32", "Neh.22.33", "Neh.22.34", "Neh.22.35", "Neh.22.36", "Neh.22.37", "Neh.22.38", "Neh.22.39", "Neh.22.40", "Neh.22.41", "Neh.22.42", "Neh.22.43", "Neh.22.44", "Neh.22.45", "Neh.22.46", "Neh.22.47", "Neh.23.1", "Neh.23.2", "Neh.23.3", "Neh.23.4", "Neh.23.5", "Neh.23.6", "Neh.23.7", "Neh.23.8", "Neh.23.9", "Neh.23.10", "Neh.23.11", "Neh.23.12", "Neh.23.13", "Neh.23.14", "Neh.23.15", "Neh.23.16", "Neh.23.17", "Neh.23.18", "Neh.23.19", "Neh.23.20", "Neh.23.21", "Neh.23.22", "Neh.23.23", "Neh.23.24", "Neh.23.25", "Neh.23.26", "Neh.23.27", "Neh.23.28", "Neh.23.29", "Neh.23.30", "Neh.23.31"]
+      },
+      "depends_on": [
+        "prepare-01",
+        "prepare-02"
+      ],
+      "required_capabilities": [
+        "reader_reference"
+      ]
+    }
+  ]
+}

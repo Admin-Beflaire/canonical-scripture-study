@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-hag-fetch",
+  "revision": "lxx-hag-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-hag.json"
+  },
+  "native_extent": {
+    "component": "lxx-hag:ed2d4b4c680d"
+  },
+  "dependencies": [
+    "lxx-hag-fetch/1"
+  ],
+  "manifest_revision": "lxx-hag-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-hag:ed2d4b4c680d"
+      },
+      "depends_on": []
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-sus",
+  "revision": "stepbible-lxx-sus/d1668ad11cd0/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-sus:d1668ad11cd0",
+    "acquisition": "lxx-sus-fetch/1",
+    "component": "lxx-sus",
+    "sha256": "d1668ad11cd0ca76ce1c3e57eaeeda548df9f74fe60a7cff127809d010bd5403",
+    "byte_count": 213220,
+    "editions": [
+      "Rahlfs",
+      "Theodotion"
+    ]
+  },
+  "native_extent": {
+    "book": "Sus",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-sus-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-sus-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-sus:d1668ad11cd0"
+    }
+  ],
+  "manifest_revision": "lxx-sus-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Sus.1.1", "Sus.1.2", "Sus.1.3", "Sus.1.4", "Sus.1.5", "Sus.1.6", "Sus.1.8", "Sus.1.9", "Sus.1.11", "Sus.1.12", "Sus.1.13", "Sus.1.19", "Sus.1.22", "Sus.1.23", "Sus.1.28", "Sus.1.29", "Sus.1.30", "Sus.1.31", "Sus.1.32", "Sus.1.33", "Sus.1.34", "Sus.1.35", "Sus.1.36", "Sus.1.37", "Sus.1.38", "Sus.1.39", "Sus.1.40", "Sus.1.41", "Sus.1.44", "Sus.1.48", "Sus.1.51", "Sus.1.52", "Sus.1.53", "Sus.1.54", "Sus.1.55", "Sus.1.56", "Sus.1.57", "Sus.1.58", "Sus.1.59", "Sus.1.60", "Sus.1.63"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Sus.1.1", "Sus.1.2", "Sus.1.3", "Sus.1.4", "Sus.1.5", "Sus.1.6", "Sus.1.8", "Sus.1.9", "Sus.1.11", "Sus.1.12", "Sus.1.13", "Sus.1.19", "Sus.1.22", "Sus.1.23", "Sus.1.28", "Sus.1.29", "Sus.1.30", "Sus.1.31", "Sus.1.32", "Sus.1.33", "Sus.1.34", "Sus.1.35", "Sus.1.36", "Sus.1.37", "Sus.1.38", "Sus.1.39", "Sus.1.40", "Sus.1.41", "Sus.1.44", "Sus.1.48", "Sus.1.51", "Sus.1.52", "Sus.1.53", "Sus.1.54", "Sus.1.55", "Sus.1.56", "Sus.1.57", "Sus.1.58", "Sus.1.59", "Sus.1.60", "Sus.1.63"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

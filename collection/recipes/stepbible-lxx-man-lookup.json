@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-man-lookup",
+  "revision": "stepbible-lxx-man-lookup/43da4a03c4ff",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-man/06806bac3703/1",
+    "reader_recipe": "stepbible-lxx-man-reader/06806bac3703/1",
+    "unit_rows": {
+      "prepare-01": 16
+    }
+  },
+  "native_extent": {
+    "book": "Man",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-man-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-man-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-man:06806bac3703"
+    }
+  ],
+  "manifest_revision": "lxx-man-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["PrMan.1.1", "PrMan.1.2", "PrMan.1.3", "PrMan.1.4", "PrMan.1.5", "PrMan.1.6", "PrMan.1.7", "PrMan.1.8", "PrMan.1.9", "PrMan.1.10", "PrMan.1.11", "PrMan.1.12", "PrMan.1.13", "PrMan.1.14", "PrMan.1.15"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["PrMan.1.1", "PrMan.1.2", "PrMan.1.3", "PrMan.1.4", "PrMan.1.5", "PrMan.1.6", "PrMan.1.7", "PrMan.1.8", "PrMan.1.9", "PrMan.1.10", "PrMan.1.11", "PrMan.1.12", "PrMan.1.13", "PrMan.1.14", "PrMan.1.15"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

@@ -158,6 +158,42 @@ class PassageLookupContractsTests(unittest.TestCase):
         with self.assertRaises(sqlite3.DatabaseError):
             self.db.execute("UPDATE passage_lookup SET units_json = '[]'")
 
+    def test_a_gap_may_carry_the_notes_of_a_verse_that_has_alternate_wording_only(self):
+        self.db.execute(
+            """INSERT INTO native_spans VALUES
+            ('gap', 'text', 'source', NULL, 'verse', 'Ps.11.9', 3, 'native/1',
+             '[{"unit_id":"Ps.11.9","start":0,"end":0}]', '{}', NULL, '[]', 'gap')"""
+        )
+        carrying = {
+            "status": "missing",
+            "gap_reason": "no base wording",
+            "native_ref": "Ps.11.9",
+            "span_id": "gap",
+            "mapped_span_id": None,
+            "text_content_id": None,
+            "notes_state": "present",
+            "notes_output_id": "text",
+        }
+        self.row(**carrying)
+        for changed in (
+            {"mapped_span_id": "verse"},  # a gap maps nothing
+            {
+                "notes_state": "empty",
+                "notes_output_id": None,
+            },  # it names the verse for its notes
+            {
+                "notes_state": None,
+                "notes_output_id": None,
+            },  # a named verse's notes are present, not unknown
+            {"native_ref": None},  # the verse is named whole or not at all
+            {"span_id": "verse", "text_content_id": PAYLOAD},  # a gap holds no wording
+        ):
+            with (
+                self.subTest(changed=changed),
+                self.assertRaises(sqlite3.DatabaseError),
+            ):
+                self.row(reader_order=12, **{**carrying, **changed})
+
     def test_selection_summarises_lookup_outputs_and_protects_their_rows(self):
         self.row()
         self.db.execute(

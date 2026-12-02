@@ -1,0 +1,75 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-ode",
+  "revision": "stepbible-lxx-ode/d3eac73e2c7a/1",
+  "adapter": {
+    "name": "stepbible-tagged",
+    "method_version": "stepbible-tagged/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-ode:d3eac73e2c7a",
+    "acquisition": "lxx-ode-fetch/1",
+    "component": "lxx-ode",
+    "sha256": "d3eac73e2c7a4a834d54289728f24ec10ebeaccc3aff9e2b15bfab6640d012f0",
+    "byte_count": 291103,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "Ode",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-ode-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-ode-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-ode:d3eac73e2c7a"
+    }
+  ],
+  "manifest_revision": "lxx-ode-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Ode.1.0", "Ode.1.1", "Ode.1.2", "Ode.1.3", "Ode.1.4", "Ode.1.5", "Ode.1.6", "Ode.1.7", "Ode.1.8", "Ode.1.9", "Ode.1.10", "Ode.1.11", "Ode.1.12", "Ode.1.13", "Ode.1.14", "Ode.1.15", "Ode.1.16", "Ode.1.17", "Ode.1.18", "Ode.1.19", "Ode.2.0", "Ode.2.1", "Ode.2.2", "Ode.2.3", "Ode.2.4", "Ode.2.5", "Ode.2.6", "Ode.2.7", "Ode.2.8", "Ode.2.9", "Ode.2.10", "Ode.2.11", "Ode.2.12", "Ode.2.13", "Ode.2.14", "Ode.2.15", "Ode.2.16", "Ode.2.17", "Ode.2.18", "Ode.2.19", "Ode.2.20", "Ode.2.21", "Ode.2.22", "Ode.2.23", "Ode.2.24", "Ode.2.25", "Ode.2.26", "Ode.2.27", "Ode.2.28", "Ode.2.29", "Ode.2.30", "Ode.2.31", "Ode.2.32", "Ode.2.33", "Ode.2.34", "Ode.2.35", "Ode.2.36", "Ode.2.37", "Ode.2.38", "Ode.2.39", "Ode.2.40", "Ode.2.41", "Ode.2.42", "Ode.2.43", "Ode.3.0", "Ode.3.1", "Ode.3.2", "Ode.3.3", "Ode.3.4", "Ode.3.5", "Ode.3.6", "Ode.3.7", "Ode.3.8", "Ode.3.9", "Ode.3.10", "Ode.4.1", "Ode.4.2", "Ode.4.3", "Ode.4.4", "Ode.4.5", "Ode.4.6", "Ode.4.7", "Ode.4.8", "Ode.4.9", "Ode.4.10", "Ode.4.11", "Ode.4.12", "Ode.4.13", "Ode.4.14", "Ode.4.15", "Ode.4.16", "Ode.4.17", "Ode.4.18", "Ode.4.19", "Ode.5.0", "Ode.5.9", "Ode.5.10", "Ode.5.11", "Ode.5.12", "Ode.5.13", "Ode.5.14", "Ode.5.15", "Ode.5.16", "Ode.5.17", "Ode.5.18", "Ode.5.19", "Ode.5.20", "Ode.6.0", "Ode.6.3", "Ode.6.4", "Ode.6.5", "Ode.6.6", "Ode.6.7", "Ode.6.8", "Ode.6.9", "Ode.6.10", "Ode.7.0", "Ode.7.26", "Ode.7.27", "Ode.7.28", "Ode.7.29", "Ode.7.30", "Ode.7.31", "Ode.7.32", "Ode.7.33", "Ode.7.34", "Ode.7.35", "Ode.7.36", "Ode.7.37", "Ode.7.38", "Ode.7.39", "Ode.7.40", "Ode.7.41", "Ode.7.42", "Ode.7.43", "Ode.7.44", "Ode.7.45", "Ode.8.0", "Ode.8.52", "Ode.8.53", "Ode.8.54", "Ode.8.55", "Ode.8.56", "Ode.8.57", "Ode.8.58", "Ode.8.59", "Ode.8.60", "Ode.8.61", "Ode.8.62", "Ode.8.63", "Ode.8.64", "Ode.8.65", "Ode.8.66", "Ode.8.67", "Ode.8.68", "Ode.8.69", "Ode.8.70", "Ode.8.71", "Ode.8.72", "Ode.8.73", "Ode.8.74", "Ode.8.75", "Ode.8.76", "Ode.8.77", "Ode.8.78", "Ode.8.79", "Ode.8.80", "Ode.8.81", "Ode.8.82", "Ode.8.83", "Ode.8.84", "Ode.8.85", "Ode.8.86", "Ode.8.87", "Ode.8.88", "Ode.9.0", "Ode.9.46", "Ode.9.47", "Ode.9.48", "Ode.9.49", "Ode.9.50", "Ode.9.51", "Ode.9.52", "Ode.9.53", "Ode.9.54", "Ode.9.55", "Ode.9.68", "Ode.9.69", "Ode.9.70", "Ode.9.71", "Ode.9.72", "Ode.9.73", "Ode.9.74", "Ode.9.75", "Ode.9.76", "Ode.9.77", "Ode.9.78", "Ode.9.79", "Ode.10.0", "Ode.10.1", "Ode.10.2", "Ode.10.3", "Ode.10.4", "Ode.10.5", "Ode.10.6", "Ode.10.7", "Ode.10.8", "Ode.10.9", "Ode.11.0", "Ode.11.10", "Ode.11.11", "Ode.11.12", "Ode.11.13", "Ode.11.14", "Ode.11.15", "Ode.11.16", "Ode.11.17", "Ode.11.18", "Ode.11.19", "Ode.11.20", "Ode.13.0", "Ode.13.29", "Ode.13.30", "Ode.13.31", "Ode.13.32", "Ode.14.0", "Ode.14.1", "Ode.14.2", "Ode.14.3", "Ode.14.4", "Ode.14.5", "Ode.14.6", "Ode.14.7", "Ode.14.8", "Ode.14.9", "Ode.14.10", "Ode.14.11", "Ode.14.12", "Ode.14.13", "Ode.14.14", "Ode.14.15", "Ode.14.16", "Ode.14.17", "Ode.14.18", "Ode.14.19", "Ode.14.20", "Ode.14.21", "Ode.14.22", "Ode.14.23", "Ode.14.24", "Ode.14.25", "Ode.14.26", "Ode.14.27", "Ode.14.28", "Ode.14.29", "Ode.14.30", "Ode.14.31", "Ode.14.32", "Ode.14.33", "Ode.14.34", "Ode.14.35", "Ode.14.36", "Ode.14.37", "Ode.14.38", "Ode.14.39", "Ode.14.40", "Ode.14.41", "Ode.14.42", "Ode.14.43", "Ode.14.44", "Ode.14.45", "Ode.14.46"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "unit_ids": ["Ode.1.0", "Ode.1.1", "Ode.1.2", "Ode.1.3", "Ode.1.4", "Ode.1.5", "Ode.1.6", "Ode.1.7", "Ode.1.8", "Ode.1.9", "Ode.1.10", "Ode.1.11", "Ode.1.12", "Ode.1.13", "Ode.1.14", "Ode.1.15", "Ode.1.16", "Ode.1.17", "Ode.1.18", "Ode.1.19", "Ode.2.0", "Ode.2.1", "Ode.2.2", "Ode.2.3", "Ode.2.4", "Ode.2.5", "Ode.2.6", "Ode.2.7", "Ode.2.8", "Ode.2.9", "Ode.2.10", "Ode.2.11", "Ode.2.12", "Ode.2.13", "Ode.2.14", "Ode.2.15", "Ode.2.16", "Ode.2.17", "Ode.2.18", "Ode.2.19", "Ode.2.20", "Ode.2.21", "Ode.2.22", "Ode.2.23", "Ode.2.24", "Ode.2.25", "Ode.2.26", "Ode.2.27", "Ode.2.28", "Ode.2.29", "Ode.2.30", "Ode.2.31", "Ode.2.32", "Ode.2.33", "Ode.2.34", "Ode.2.35", "Ode.2.36", "Ode.2.37", "Ode.2.38", "Ode.2.39", "Ode.2.40", "Ode.2.41", "Ode.2.42", "Ode.2.43", "Ode.3.0", "Ode.3.1", "Ode.3.2", "Ode.3.3", "Ode.3.4", "Ode.3.5", "Ode.3.6", "Ode.3.7", "Ode.3.8", "Ode.3.9", "Ode.3.10", "Ode.4.1", "Ode.4.2", "Ode.4.3", "Ode.4.4", "Ode.4.5", "Ode.4.6", "Ode.4.7", "Ode.4.8", "Ode.4.9", "Ode.4.10", "Ode.4.11", "Ode.4.12", "Ode.4.13", "Ode.4.14", "Ode.4.15", "Ode.4.16", "Ode.4.17", "Ode.4.18", "Ode.4.19", "Ode.5.0", "Ode.5.9", "Ode.5.10", "Ode.5.11", "Ode.5.12", "Ode.5.13", "Ode.5.14", "Ode.5.15", "Ode.5.16", "Ode.5.17", "Ode.5.18", "Ode.5.19", "Ode.5.20", "Ode.6.0", "Ode.6.3", "Ode.6.4", "Ode.6.5", "Ode.6.6", "Ode.6.7", "Ode.6.8", "Ode.6.9", "Ode.6.10", "Ode.7.0", "Ode.7.26", "Ode.7.27", "Ode.7.28", "Ode.7.29", "Ode.7.30", "Ode.7.31", "Ode.7.32", "Ode.7.33", "Ode.7.34", "Ode.7.35", "Ode.7.36", "Ode.7.37", "Ode.7.38", "Ode.7.39", "Ode.7.40", "Ode.7.41", "Ode.7.42", "Ode.7.43", "Ode.7.44", "Ode.7.45", "Ode.8.0", "Ode.8.52", "Ode.8.53", "Ode.8.54", "Ode.8.55", "Ode.8.56", "Ode.8.57", "Ode.8.58", "Ode.8.59", "Ode.8.60", "Ode.8.61", "Ode.8.62", "Ode.8.63", "Ode.8.64", "Ode.8.65", "Ode.8.66", "Ode.8.67", "Ode.8.68", "Ode.8.69", "Ode.8.70", "Ode.8.71", "Ode.8.72", "Ode.8.73", "Ode.8.74", "Ode.8.75", "Ode.8.76", "Ode.8.77", "Ode.8.78", "Ode.8.79", "Ode.8.80", "Ode.8.81", "Ode.8.82", "Ode.8.83", "Ode.8.84", "Ode.8.85", "Ode.8.86", "Ode.8.87", "Ode.8.88", "Ode.9.0", "Ode.9.46", "Ode.9.47", "Ode.9.48", "Ode.9.49", "Ode.9.50", "Ode.9.51", "Ode.9.52", "Ode.9.53", "Ode.9.54", "Ode.9.55", "Ode.9.68", "Ode.9.69", "Ode.9.70", "Ode.9.71", "Ode.9.72", "Ode.9.73", "Ode.9.74", "Ode.9.75", "Ode.9.76", "Ode.9.77", "Ode.9.78", "Ode.9.79", "Ode.10.0", "Ode.10.1", "Ode.10.2", "Ode.10.3", "Ode.10.4", "Ode.10.5", "Ode.10.6", "Ode.10.7", "Ode.10.8", "Ode.10.9", "Ode.11.0", "Ode.11.10", "Ode.11.11", "Ode.11.12", "Ode.11.13", "Ode.11.14", "Ode.11.15", "Ode.11.16", "Ode.11.17", "Ode.11.18", "Ode.11.19", "Ode.11.20", "Ode.13.0", "Ode.13.29", "Ode.13.30", "Ode.13.31", "Ode.13.32", "Ode.14.0", "Ode.14.1", "Ode.14.2", "Ode.14.3", "Ode.14.4", "Ode.14.5", "Ode.14.6", "Ode.14.7", "Ode.14.8", "Ode.14.9", "Ode.14.10", "Ode.14.11", "Ode.14.12", "Ode.14.13", "Ode.14.14", "Ode.14.15", "Ode.14.16", "Ode.14.17", "Ode.14.18", "Ode.14.19", "Ode.14.20", "Ode.14.21", "Ode.14.22", "Ode.14.23", "Ode.14.24", "Ode.14.25", "Ode.14.26", "Ode.14.27", "Ode.14.28", "Ode.14.29", "Ode.14.30", "Ode.14.31", "Ode.14.32", "Ode.14.33", "Ode.14.34", "Ode.14.35", "Ode.14.36", "Ode.14.37", "Ode.14.38", "Ode.14.39", "Ode.14.40", "Ode.14.41", "Ode.14.42", "Ode.14.43", "Ode.14.44", "Ode.14.45", "Ode.14.46"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

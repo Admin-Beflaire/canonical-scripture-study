@@ -13,9 +13,14 @@ MAX_VERSES = 300
 MAX_PREPARE_UNITS = 12  # Keep the quality job below its dependency reference limit.
 
 
-def native_units(book: str, chapters: dict[str, str]) -> list[str]:
+def native_units(
+    book: str, chapters: Mapping[str, str] | Sequence[Sequence[str]]
+) -> list[str]:
+    """The native verses in the source's own order: a mapping of chapter to verse ranges, or
+    pairs of them where a chapter is printed in more than one place."""
     units = []
-    for chapter, labels in chapters.items():
+    pairs = chapters.items() if isinstance(chapters, Mapping) else chapters
+    for chapter, labels in pairs:
         for label in labels.split(","):
             bounds = [int(part) for part in label.split("-")]
             if len(bounds) > 2 or not 0 <= bounds[0] <= bounds[-1] or int(chapter) < 1:
@@ -38,9 +43,18 @@ def _reader_boundaries(
         chapter = units[first].rsplit(".", 1)[0]
         while first and units[first - 1].rsplit(".", 1)[0] == chapter:
             first -= 1
+        after = (
+            last + 1
+        )  # or the start of the next chapter, if the earlier one overfills
+        chapter = units[last].rsplit(".", 1)[0]
+        while after < len(units) and units[after].rsplit(".", 1)[0] == chapter:
+            after += 1
         for index, boundary in enumerate(boundaries):
             if group_start < boundary <= last:
-                boundaries[index] = first
+                following = (
+                    boundaries[index + 1] if index + 1 < len(boundaries) else len(units)
+                )
+                boundaries[index] = first if following - first <= MAX_VERSES else after
     return boundaries
 
 

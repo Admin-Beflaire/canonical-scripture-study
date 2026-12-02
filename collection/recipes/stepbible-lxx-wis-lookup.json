@@ -1,0 +1,63 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "stepbible-lxx-wis-lookup",
+  "revision": "stepbible-lxx-wis-lookup/abf1bc83f4ab",
+  "adapter": {
+    "name": "passage-lookup",
+    "method_version": "passage-lookup/1"
+  },
+  "input_format": "prepared/bible-text-and-reader",
+  "parameters": {
+    "text_recipe": "stepbible-lxx-wis/037fe032176f/1",
+    "reader_recipe": "stepbible-lxx-wis-reader/037fe032176f/1",
+    "unit_rows": {
+      "prepare-01": 435
+    }
+  },
+  "native_extent": {
+    "book": "Wis",
+    "coordinate_version": "nrsva/1"
+  },
+  "capabilities": [
+    "passage_lookup"
+  ],
+  "dependencies": [
+    "lxx-wis-fetch/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-wis-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-wis:037fe032176f"
+    }
+  ],
+  "manifest_revision": "lxx-wis-fetch/1",
+  "units": [
+    {
+      "unit_id": "prepare-01",
+      "kind": "prepare",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Wis.1.1", "Wis.1.2", "Wis.1.3", "Wis.1.4", "Wis.1.5", "Wis.1.6", "Wis.1.7", "Wis.1.8", "Wis.1.9", "Wis.1.10", "Wis.1.11", "Wis.1.12", "Wis.1.13", "Wis.1.14", "Wis.1.15", "Wis.1.16", "Wis.2.1", "Wis.2.2", "Wis.2.3", "Wis.2.4", "Wis.2.5", "Wis.2.6", "Wis.2.7", "Wis.2.8", "Wis.2.9", "Wis.2.10", "Wis.2.11", "Wis.2.12", "Wis.2.13", "Wis.2.14", "Wis.2.15", "Wis.2.16", "Wis.2.17", "Wis.2.18", "Wis.2.19", "Wis.2.20", "Wis.2.21", "Wis.2.22", "Wis.2.23", "Wis.2.24", "Wis.3.1", "Wis.3.2", "Wis.3.3", "Wis.3.4", "Wis.3.5", "Wis.3.6", "Wis.3.7", "Wis.3.8", "Wis.3.9", "Wis.3.10", "Wis.3.11", "Wis.3.12", "Wis.3.13", "Wis.3.14", "Wis.3.15", "Wis.3.16", "Wis.3.17", "Wis.3.18", "Wis.3.19", "Wis.4.1", "Wis.4.2", "Wis.4.3", "Wis.4.4", "Wis.4.5", "Wis.4.6", "Wis.4.7", "Wis.4.8", "Wis.4.9", "Wis.4.10", "Wis.4.11", "Wis.4.12", "Wis.4.13", "Wis.4.14", "Wis.4.15", "Wis.4.16", "Wis.4.17", "Wis.4.18", "Wis.4.19", "Wis.4.20", "Wis.5.1", "Wis.5.2", "Wis.5.3", "Wis.5.4", "Wis.5.5", "Wis.5.6", "Wis.5.7", "Wis.5.8", "Wis.5.9", "Wis.5.10", "Wis.5.11", "Wis.5.12", "Wis.5.13", "Wis.5.14", "Wis.5.15", "Wis.5.16", "Wis.5.17", "Wis.5.18", "Wis.5.19", "Wis.5.20", "Wis.5.21", "Wis.5.22", "Wis.5.23", "Wis.6.1", "Wis.6.2", "Wis.6.3", "Wis.6.4", "Wis.6.5", "Wis.6.6", "Wis.6.7", "Wis.6.8", "Wis.6.9", "Wis.6.10", "Wis.6.11", "Wis.6.12", "Wis.6.13", "Wis.6.14", "Wis.6.15", "Wis.6.16", "Wis.6.17", "Wis.6.18", "Wis.6.19", "Wis.6.20", "Wis.6.21", "Wis.6.22", "Wis.6.23", "Wis.6.24", "Wis.6.25", "Wis.7.1", "Wis.7.2", "Wis.7.3", "Wis.7.4", "Wis.7.5", "Wis.7.6", "Wis.7.7", "Wis.7.8", "Wis.7.9", "Wis.7.10", "Wis.7.11", "Wis.7.12", "Wis.7.13", "Wis.7.14", "Wis.7.15", "Wis.7.16", "Wis.7.17", "Wis.7.18", "Wis.7.19", "Wis.7.20", "Wis.7.21", "Wis.7.22", "Wis.7.23", "Wis.7.24", "Wis.7.25", "Wis.7.26", "Wis.7.27", "Wis.7.28", "Wis.7.29", "Wis.7.30", "Wis.8.1", "Wis.8.2", "Wis.8.3", "Wis.8.4", "Wis.8.5", "Wis.8.6", "Wis.8.7", "Wis.8.8", "Wis.8.9", "Wis.8.10", "Wis.8.11", "Wis.8.12", "Wis.8.13", "Wis.8.14", "Wis.8.15", "Wis.8.16", "Wis.8.17", "Wis.8.18", "Wis.8.19", "Wis.8.20", "Wis.8.21", "Wis.9.1", "Wis.9.2", "Wis.9.3", "Wis.9.4", "Wis.9.5", "Wis.9.6", "Wis.9.7", "Wis.9.8", "Wis.9.9", "Wis.9.10", "Wis.9.11", "Wis.9.12", "Wis.9.13", "Wis.9.14", "Wis.9.15", "Wis.9.16", "Wis.9.17", "Wis.9.18", "Wis.10.1", "Wis.10.2", "Wis.10.3", "Wis.10.4", "Wis.10.5", "Wis.10.6", "Wis.10.7", "Wis.10.8", "Wis.10.9", "Wis.10.10", "Wis.10.11", "Wis.10.12", "Wis.10.13", "Wis.10.14", "Wis.10.15", "Wis.10.16", "Wis.10.17", "Wis.10.18", "Wis.10.19", "Wis.10.20", "Wis.10.21", "Wis.11.1", "Wis.11.2", "Wis.11.3", "Wis.11.4", "Wis.11.5", "Wis.11.6", "Wis.11.7", "Wis.11.8", "Wis.11.9", "Wis.11.10", "Wis.11.11", "Wis.11.12", "Wis.11.13", "Wis.11.14", "Wis.11.15", "Wis.11.16", "Wis.11.17", "Wis.11.18", "Wis.11.19", "Wis.11.20", "Wis.11.21", "Wis.11.22", "Wis.11.23", "Wis.11.24", "Wis.11.25", "Wis.11.26", "Wis.12.1", "Wis.12.2", "Wis.12.3", "Wis.12.4", "Wis.12.5", "Wis.12.6", "Wis.12.7", "Wis.12.8", "Wis.12.9", "Wis.12.10", "Wis.12.11", "Wis.12.12", "Wis.12.13", "Wis.12.14", "Wis.12.15", "Wis.12.16", "Wis.12.17", "Wis.12.18", "Wis.12.19", "Wis.12.20", "Wis.12.21", "Wis.12.22", "Wis.12.23", "Wis.12.24", "Wis.12.25", "Wis.12.26", "Wis.12.27", "Wis.13.1", "Wis.13.2", "Wis.13.3", "Wis.13.4", "Wis.13.5", "Wis.13.6", "Wis.13.7", "Wis.13.8", "Wis.13.9", "Wis.13.10", "Wis.13.11", "Wis.13.12", "Wis.13.13", "Wis.13.14", "Wis.13.15", "Wis.13.16", "Wis.13.17", "Wis.13.18", "Wis.13.19", "Wis.14.1", "Wis.14.2", "Wis.14.3", "Wis.14.4", "Wis.14.5", "Wis.14.6", "Wis.14.7", "Wis.14.8", "Wis.14.9", "Wis.14.10", "Wis.14.11", "Wis.14.12", "Wis.14.13", "Wis.14.14", "Wis.14.15", "Wis.14.16", "Wis.14.17", "Wis.14.18", "Wis.14.19", "Wis.14.20", "Wis.14.21", "Wis.14.22", "Wis.14.23", "Wis.14.24", "Wis.14.25", "Wis.14.26", "Wis.14.27", "Wis.14.28", "Wis.14.29", "Wis.14.30", "Wis.14.31", "Wis.15.1", "Wis.15.2", "Wis.15.3", "Wis.15.4", "Wis.15.5", "Wis.15.6", "Wis.15.7", "Wis.15.8", "Wis.15.9", "Wis.15.10", "Wis.15.11", "Wis.15.12", "Wis.15.13", "Wis.15.14", "Wis.15.15", "Wis.15.16", "Wis.15.17", "Wis.15.18", "Wis.15.19", "Wis.16.1", "Wis.16.2", "Wis.16.3", "Wis.16.4", "Wis.16.5", "Wis.16.6", "Wis.16.7", "Wis.16.8", "Wis.16.9", "Wis.16.10", "Wis.16.11", "Wis.16.12", "Wis.16.13", "Wis.16.14", "Wis.16.15", "Wis.16.16", "Wis.16.17", "Wis.16.18", "Wis.16.19", "Wis.16.20", "Wis.16.21", "Wis.16.22", "Wis.16.23", "Wis.16.24", "Wis.16.25", "Wis.16.26", "Wis.16.27", "Wis.16.28", "Wis.16.29", "Wis.17.1", "Wis.17.2", "Wis.17.3", "Wis.17.4", "Wis.17.5", "Wis.17.6", "Wis.17.7", "Wis.17.8", "Wis.17.9", "Wis.17.10", "Wis.17.11", "Wis.17.12", "Wis.17.13", "Wis.17.14", "Wis.17.15", "Wis.17.16", "Wis.17.17", "Wis.17.18", "Wis.17.19", "Wis.17.20", "Wis.17.21", "Wis.18.1", "Wis.18.2", "Wis.18.3", "Wis.18.4", "Wis.18.5", "Wis.18.6", "Wis.18.7", "Wis.18.8", "Wis.18.9", "Wis.18.10", "Wis.18.11", "Wis.18.12", "Wis.18.13", "Wis.18.14", "Wis.18.15", "Wis.18.16", "Wis.18.17", "Wis.18.18", "Wis.18.19", "Wis.18.20", "Wis.18.21", "Wis.18.22", "Wis.18.23", "Wis.18.24", "Wis.18.25", "Wis.19.1", "Wis.19.2", "Wis.19.3", "Wis.19.4", "Wis.19.5", "Wis.19.6", "Wis.19.7", "Wis.19.8", "Wis.19.9", "Wis.19.10", "Wis.19.11", "Wis.19.12", "Wis.19.13", "Wis.19.14", "Wis.19.15", "Wis.19.16", "Wis.19.17", "Wis.19.18", "Wis.19.19", "Wis.19.20", "Wis.19.21", "Wis.19.22"]
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "coordinate_version": "nrsva/1",
+        "unit_ids": ["Wis.1.1", "Wis.1.2", "Wis.1.3", "Wis.1.4", "Wis.1.5", "Wis.1.6", "Wis.1.7", "Wis.1.8", "Wis.1.9", "Wis.1.10", "Wis.1.11", "Wis.1.12", "Wis.1.13", "Wis.1.14", "Wis.1.15", "Wis.1.16", "Wis.2.1", "Wis.2.2", "Wis.2.3", "Wis.2.4", "Wis.2.5", "Wis.2.6", "Wis.2.7", "Wis.2.8", "Wis.2.9", "Wis.2.10", "Wis.2.11", "Wis.2.12", "Wis.2.13", "Wis.2.14", "Wis.2.15", "Wis.2.16", "Wis.2.17", "Wis.2.18", "Wis.2.19", "Wis.2.20", "Wis.2.21", "Wis.2.22", "Wis.2.23", "Wis.2.24", "Wis.3.1", "Wis.3.2", "Wis.3.3", "Wis.3.4", "Wis.3.5", "Wis.3.6", "Wis.3.7", "Wis.3.8", "Wis.3.9", "Wis.3.10", "Wis.3.11", "Wis.3.12", "Wis.3.13", "Wis.3.14", "Wis.3.15", "Wis.3.16", "Wis.3.17", "Wis.3.18", "Wis.3.19", "Wis.4.1", "Wis.4.2", "Wis.4.3", "Wis.4.4", "Wis.4.5", "Wis.4.6", "Wis.4.7", "Wis.4.8", "Wis.4.9", "Wis.4.10", "Wis.4.11", "Wis.4.12", "Wis.4.13", "Wis.4.14", "Wis.4.15", "Wis.4.16", "Wis.4.17", "Wis.4.18", "Wis.4.19", "Wis.4.20", "Wis.5.1", "Wis.5.2", "Wis.5.3", "Wis.5.4", "Wis.5.5", "Wis.5.6", "Wis.5.7", "Wis.5.8", "Wis.5.9", "Wis.5.10", "Wis.5.11", "Wis.5.12", "Wis.5.13", "Wis.5.14", "Wis.5.15", "Wis.5.16", "Wis.5.17", "Wis.5.18", "Wis.5.19", "Wis.5.20", "Wis.5.21", "Wis.5.22", "Wis.5.23", "Wis.6.1", "Wis.6.2", "Wis.6.3", "Wis.6.4", "Wis.6.5", "Wis.6.6", "Wis.6.7", "Wis.6.8", "Wis.6.9", "Wis.6.10", "Wis.6.11", "Wis.6.12", "Wis.6.13", "Wis.6.14", "Wis.6.15", "Wis.6.16", "Wis.6.17", "Wis.6.18", "Wis.6.19", "Wis.6.20", "Wis.6.21", "Wis.6.22", "Wis.6.23", "Wis.6.24", "Wis.6.25", "Wis.7.1", "Wis.7.2", "Wis.7.3", "Wis.7.4", "Wis.7.5", "Wis.7.6", "Wis.7.7", "Wis.7.8", "Wis.7.9", "Wis.7.10", "Wis.7.11", "Wis.7.12", "Wis.7.13", "Wis.7.14", "Wis.7.15", "Wis.7.16", "Wis.7.17", "Wis.7.18", "Wis.7.19", "Wis.7.20", "Wis.7.21", "Wis.7.22", "Wis.7.23", "Wis.7.24", "Wis.7.25", "Wis.7.26", "Wis.7.27", "Wis.7.28", "Wis.7.29", "Wis.7.30", "Wis.8.1", "Wis.8.2", "Wis.8.3", "Wis.8.4", "Wis.8.5", "Wis.8.6", "Wis.8.7", "Wis.8.8", "Wis.8.9", "Wis.8.10", "Wis.8.11", "Wis.8.12", "Wis.8.13", "Wis.8.14", "Wis.8.15", "Wis.8.16", "Wis.8.17", "Wis.8.18", "Wis.8.19", "Wis.8.20", "Wis.8.21", "Wis.9.1", "Wis.9.2", "Wis.9.3", "Wis.9.4", "Wis.9.5", "Wis.9.6", "Wis.9.7", "Wis.9.8", "Wis.9.9", "Wis.9.10", "Wis.9.11", "Wis.9.12", "Wis.9.13", "Wis.9.14", "Wis.9.15", "Wis.9.16", "Wis.9.17", "Wis.9.18", "Wis.10.1", "Wis.10.2", "Wis.10.3", "Wis.10.4", "Wis.10.5", "Wis.10.6", "Wis.10.7", "Wis.10.8", "Wis.10.9", "Wis.10.10", "Wis.10.11", "Wis.10.12", "Wis.10.13", "Wis.10.14", "Wis.10.15", "Wis.10.16", "Wis.10.17", "Wis.10.18", "Wis.10.19", "Wis.10.20", "Wis.10.21", "Wis.11.1", "Wis.11.2", "Wis.11.3", "Wis.11.4", "Wis.11.5", "Wis.11.6", "Wis.11.7", "Wis.11.8", "Wis.11.9", "Wis.11.10", "Wis.11.11", "Wis.11.12", "Wis.11.13", "Wis.11.14", "Wis.11.15", "Wis.11.16", "Wis.11.17", "Wis.11.18", "Wis.11.19", "Wis.11.20", "Wis.11.21", "Wis.11.22", "Wis.11.23", "Wis.11.24", "Wis.11.25", "Wis.11.26", "Wis.12.1", "Wis.12.2", "Wis.12.3", "Wis.12.4", "Wis.12.5", "Wis.12.6", "Wis.12.7", "Wis.12.8", "Wis.12.9", "Wis.12.10", "Wis.12.11", "Wis.12.12", "Wis.12.13", "Wis.12.14", "Wis.12.15", "Wis.12.16", "Wis.12.17", "Wis.12.18", "Wis.12.19", "Wis.12.20", "Wis.12.21", "Wis.12.22", "Wis.12.23", "Wis.12.24", "Wis.12.25", "Wis.12.26", "Wis.12.27", "Wis.13.1", "Wis.13.2", "Wis.13.3", "Wis.13.4", "Wis.13.5", "Wis.13.6", "Wis.13.7", "Wis.13.8", "Wis.13.9", "Wis.13.10", "Wis.13.11", "Wis.13.12", "Wis.13.13", "Wis.13.14", "Wis.13.15", "Wis.13.16", "Wis.13.17", "Wis.13.18", "Wis.13.19", "Wis.14.1", "Wis.14.2", "Wis.14.3", "Wis.14.4", "Wis.14.5", "Wis.14.6", "Wis.14.7", "Wis.14.8", "Wis.14.9", "Wis.14.10", "Wis.14.11", "Wis.14.12", "Wis.14.13", "Wis.14.14", "Wis.14.15", "Wis.14.16", "Wis.14.17", "Wis.14.18", "Wis.14.19", "Wis.14.20", "Wis.14.21", "Wis.14.22", "Wis.14.23", "Wis.14.24", "Wis.14.25", "Wis.14.26", "Wis.14.27", "Wis.14.28", "Wis.14.29", "Wis.14.30", "Wis.14.31", "Wis.15.1", "Wis.15.2", "Wis.15.3", "Wis.15.4", "Wis.15.5", "Wis.15.6", "Wis.15.7", "Wis.15.8", "Wis.15.9", "Wis.15.10", "Wis.15.11", "Wis.15.12", "Wis.15.13", "Wis.15.14", "Wis.15.15", "Wis.15.16", "Wis.15.17", "Wis.15.18", "Wis.15.19", "Wis.16.1", "Wis.16.2", "Wis.16.3", "Wis.16.4", "Wis.16.5", "Wis.16.6", "Wis.16.7", "Wis.16.8", "Wis.16.9", "Wis.16.10", "Wis.16.11", "Wis.16.12", "Wis.16.13", "Wis.16.14", "Wis.16.15", "Wis.16.16", "Wis.16.17", "Wis.16.18", "Wis.16.19", "Wis.16.20", "Wis.16.21", "Wis.16.22", "Wis.16.23", "Wis.16.24", "Wis.16.25", "Wis.16.26", "Wis.16.27", "Wis.16.28", "Wis.16.29", "Wis.17.1", "Wis.17.2", "Wis.17.3", "Wis.17.4", "Wis.17.5", "Wis.17.6", "Wis.17.7", "Wis.17.8", "Wis.17.9", "Wis.17.10", "Wis.17.11", "Wis.17.12", "Wis.17.13", "Wis.17.14", "Wis.17.15", "Wis.17.16", "Wis.17.17", "Wis.17.18", "Wis.17.19", "Wis.17.20", "Wis.17.21", "Wis.18.1", "Wis.18.2", "Wis.18.3", "Wis.18.4", "Wis.18.5", "Wis.18.6", "Wis.18.7", "Wis.18.8", "Wis.18.9", "Wis.18.10", "Wis.18.11", "Wis.18.12", "Wis.18.13", "Wis.18.14", "Wis.18.15", "Wis.18.16", "Wis.18.17", "Wis.18.18", "Wis.18.19", "Wis.18.20", "Wis.18.21", "Wis.18.22", "Wis.18.23", "Wis.18.24", "Wis.18.25", "Wis.19.1", "Wis.19.2", "Wis.19.3", "Wis.19.4", "Wis.19.5", "Wis.19.6", "Wis.19.7", "Wis.19.8", "Wis.19.9", "Wis.19.10", "Wis.19.11", "Wis.19.12", "Wis.19.13", "Wis.19.14", "Wis.19.15", "Wis.19.16", "Wis.19.17", "Wis.19.18", "Wis.19.19", "Wis.19.20", "Wis.19.21", "Wis.19.22"]
+      },
+      "depends_on": [
+        "prepare-01"
+      ],
+      "required_capabilities": [
+        "passage_lookup"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "lxx-man-fetch",
+  "revision": "lxx-man-fetch/1",
+  "adapter": {
+    "name": "acquire-only",
+    "method_version": "acquire-only/1"
+  },
+  "input_format": "archive/opaque",
+  "parameters": {
+    "manifest": "lxx-man.json"
+  },
+  "native_extent": {
+    "component": "lxx-man:06806bac3703"
+  },
+  "dependencies": [
+    "lxx-man-fetch/1"
+  ],
+  "manifest_revision": "lxx-man-fetch/1",
+  "capabilities": [],
+  "units": [
+    {
+      "unit_id": "acquire",
+      "kind": "acquire",
+      "native_extent": {
+        "component": "lxx-man:06806bac3703"
+      },
+      "depends_on": []
+    }
+  ]
+}

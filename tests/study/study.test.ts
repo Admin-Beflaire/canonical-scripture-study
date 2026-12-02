@@ -97,6 +97,8 @@ test('references parse into native unit candidates; unknown books and bad ranges
 test('host keys are normalized like the stored keys', () => {
   assert.equal(normalizeKey('word', 'Λόγος'), 'λογοσ');
   assert.equal(normalizeKey('word', 'κἀγώ'), 'καγω');
+  assert.equal(normalizeKey('lemma', 'δειλιν\u1f79ς'), 'δειλινός');
+  assert.equal(normalizeKey('lemma', ' G2532 '), 'G2532');
   const pointed = String.fromCodePoint(
     0x5d1,
     0x5bc,

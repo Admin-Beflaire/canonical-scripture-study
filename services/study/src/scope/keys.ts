@@ -20,17 +20,29 @@ export function scriptOf(text: string): Script {
  *  sigma, as Python's casefold did when the keys were built), one elision mark. */
 function greekKey(text: string): string {
   const bare = text.normalize('NFD').replace(/\p{Mn}/gu, '');
-  return bare.toLowerCase().replace(/ς/gu, 'σ').replace(ELISION, '’').normalize('NFC');
+  return bare
+    .toLowerCase()
+    .replace(/ς/gu, 'σ')
+    .replace(ELISION, '’')
+    .normalize('NFC');
 }
 
 function hebrewKey(text: string): string {
   return text.replace(HEBREW_UNSEARCHED, '').normalize('NFC');
 }
 
-/** The stored key for a word or form typed by the host. Lemma and grammar codes are kept as given. */
+/** The stored key for a word or form typed by the host. A Greek lemma is kept with its accents but in
+ *  the usual Unicode form (NFC), as the lemma-only keys are stored. Strong numbers and grammar codes
+ *  are kept as given. */
 export function normalizeKey(lookup: string, key: string): string {
   const trimmed = key.trim();
-  if (lookup !== 'word' && lookup !== 'form') return trimmed;
   const script = scriptOf(trimmed);
-  return script === 'hebrew' ? hebrewKey(trimmed) : script === 'greek' ? greekKey(trimmed) : trimmed;
+  if (lookup === 'lemma')
+    return script === 'greek' ? trimmed.normalize('NFC') : trimmed;
+  if (lookup !== 'word' && lookup !== 'form') return trimmed;
+  return script === 'hebrew'
+    ? hebrewKey(trimmed)
+    : script === 'greek'
+      ? greekKey(trimmed)
+      : trimmed;
 }

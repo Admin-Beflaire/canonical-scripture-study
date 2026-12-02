@@ -184,9 +184,11 @@ def lemma_analysis(
     """The lemma the row prints, for a Greek word whose combined tag is empty.
 
     The lemma text itself is the lemma key (no number is made up); the word has no grammar code.
-    An empty tag does not prove that the word has no Strong's number.
+    An empty tag does not prove that the word has no Strong's number. The file prints some accents
+    as separate characters (oxia); the key uses the usual form, as a searcher types it.
     """
-    lemma = word.cells[3].split("=")[0].strip() if len(word.cells) > 3 else ""
+    printed = word.cells[3].split("=")[0].strip() if len(word.cells) > 3 else ""
+    lemma = unicodedata.normalize("NFC", printed)
     if not lemma:
         return ()
     return (

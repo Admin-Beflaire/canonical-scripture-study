@@ -7,11 +7,11 @@
       "language": "greek",
       "title": "Aligned Septuagint Witnesses",
       "edition": "rahlfs-words",
-      "edition_name": "Rahlfs 1935 words, with Swete and Lagarde aligned per word",
+      "edition_name": "Rahlfs 1935 words, with the readings of other editions as annotations",
       "versification": "rahlfs",
       "base_text": "Amalgam word rows whose editions include Rahlfs; other editions' words are annotations",
       "analysis_basis": "Rahlfs 1935 tags (CenterBLC)",
-      "provider": "Aligned Septuagint Witnesses (Rahlfs 1935, Swete, Lagarde 1883)",
+      "provider": "Aligned Septuagint Witnesses (Rahlfs 1935 with other editions' readings)",
       "base_edition": "Rahlfs",
       "books": [
         "Gen",

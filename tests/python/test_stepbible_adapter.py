@@ -397,7 +397,12 @@ class PrepareTest(unittest.TestCase):
         rahlfs = [
             fixture.row("2Sa.1.1#01=R", "Καὶ ()", "", "G2532=C", "καί=", "Rahlfs"),
             fixture.row(
-                "2Sa.1.1#02=R", "δειλινὸν ()", "", second_row_tag, "δειλινός=", "Rahlfs"
+                "2Sa.1.1#02=R",
+                "δειλινὸν ()",
+                "",
+                second_row_tag,
+                "δειλιν\u1f79ς=",
+                "Rahlfs",
             ),
         ]
         component, raw, storage = fixture.lxx_component(

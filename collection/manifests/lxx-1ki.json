@@ -1,11 +1,11 @@
 {
-  "manifest_revision": "lxx-1ki-fetch/1",
-  "source_revision": "lxx-1ki:fd53d0307f61",
+  "manifest_revision": "lxx-1ki-fetch/2",
+  "source_revision": "lxx-1ki:3e2a6c626ec7",
   "provider": "Aligned Septuagint Witnesses, 1 Kings",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "1 Kings, Rahlfs 1935, c94503568fb9",
+  "version": "1 Kings, Rahlfs 1935, Lagarde 1883 (verse notes on kaige verses), 7a2fab7157f7",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/tagging/rahlfs-centerblc/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/7a2fab7157f76137040316ae37395cf0f1a082e9/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/7a2fab7157f76137040316ae37395cf0f1a082e9/witnesses/L-lucianic/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -20,17 +20,18 @@
     ],
     "notices": [
       "Rahlfs (1935), Septuagint, 1 Kings. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/FORMAT.md"
+      "Lagarde, Librorum Veteris Testamenti canonicorum pars prior (1883), public-domain print; text read from the scan. Lagarde appears as one verse note on each kaige verse; (?) marks a word whose text layer matches Rahlfs but whose second reading differs.",
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/7a2fab7157f76137040316ae37395cf0f1a082e9/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/c94503568fb93e9ec71e8b207efa0674f5a9eb10/output/1Kgs.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/7a2fab7157f76137040316ae37395cf0f1a082e9/output/1Kgs.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
-  "max_bytes": 1666594,
-  "byte_count": 1666594,
-  "expected_sha256": "fd53d0307f612b54e56189816721fc080e8cb09c90da073ad193f0df3759e06a",
+  "max_bytes": 1725568,
+  "byte_count": 1725568,
+  "expected_sha256": "3e2a6c626ec7db2bbb6cf52b51431b599e7d5ef2f60000c00f04b6275d992446",
   "admission": "Owner decision in the Maintenance Control task"
 }

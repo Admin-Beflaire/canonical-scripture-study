@@ -400,6 +400,19 @@ def unit_evidence(
     return UnitEvidence(text, chosen, basis, records)
 
 
+def _lemma_key_rule(component: Component) -> dict[str, str]:
+    """A Septuagint word index names the rule that writes its lemma-only keys.
+
+    Rebuilding a book loaded with the earlier keys then gives a new output identity, not a
+    different index under the old one. TAHOT and TAGNT have no lemma-only keys and keep theirs.
+    """
+    return (
+        {"lemma_key_version": "stepbible-lemma-nfc/1"}
+        if getattr(component, "editions", ())
+        else {}
+    )
+
+
 def prepare_unit(
     data: bytes, component: Component, book: str, unit_ids: Sequence[str]
 ) -> RecordSet:
@@ -447,6 +460,7 @@ def prepare_unit(
             **rule_names,
             "grammar_key_version": GRAMMAR_KEY_VERSION,
             "index_routing": "key-output/1",
+            **_lemma_key_rule(component),
         },
         extent,
         (evidence_basis.output_id,),

@@ -392,15 +392,21 @@ class PrepareTest(unittest.TestCase):
         first, second = text.order_bases
         self.assertEqual(second - first, len("ἰδοὺ"))
 
-    def test_lxx_word_without_strong_number_is_found_by_its_printed_lemma(self):
+    @staticmethod
+    def _lxx_records(second_row_tag):
         rahlfs = [
             fixture.row("2Sa.1.1#01=R", "Καὶ ()", "", "G2532=C", "καί=", "Rahlfs"),
-            fixture.row("2Sa.1.1#02=R", "δειλινὸν ()", "", "", "δειλινός=", "Rahlfs"),
+            fixture.row(
+                "2Sa.1.1#02=R", "δειλινὸν ()", "", second_row_tag, "δειλινός=", "Rahlfs"
+            ),
         ]
         component, raw, storage = fixture.lxx_component(
             fixture.HEADER + rahlfs, editions=["Rahlfs"]
         )
-        records = prepare_unit(raw, component.with_storage(storage), "2Sa", ["2Sa.1.1"])
+        return prepare_unit(raw, component.with_storage(storage), "2Sa", ["2Sa.1.1"])
+
+    def test_lxx_word_with_an_empty_tag_is_found_by_its_printed_lemma(self):
+        records = self._lxx_records("")
         states = {row["capability"]: row["state"] for row in records.rows("coverage")}
         self.assertEqual(states["lemma_exact"], "available")
         lemmas = {
@@ -409,6 +415,11 @@ class PrepareTest(unittest.TestCase):
             if row["lookup_kind"] == "lemma"
         }
         self.assertEqual(lemmas, {"lemma:G2532", "lemma:δειλινός"})
+
+    def test_lxx_word_with_an_unreadable_tag_is_not_replaced_by_its_lemma(self):
+        records = self._lxx_records("G2532=")
+        states = {row["capability"]: row["state"] for row in records.rows("coverage")}
+        self.assertEqual(states["lemma_exact"], "partial")
 
     def test_word_present_in_every_edition_needs_no_annotation(self):
         lines = fixture.tagnt_lines()

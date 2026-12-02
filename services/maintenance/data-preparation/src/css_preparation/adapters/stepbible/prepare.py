@@ -334,8 +334,13 @@ def _observations(
             component.source.analysis_basis,
             (start - span[0], end - span[0]),
         )
-        if not alternatives and component.source.key == "lxx":
-            # Septuagint vocabulary beyond Strong's numbering is found by its printed lemma.
+        if (
+            not alternatives
+            and component.source.key == "lxx"
+            and not word.cells[2].strip()
+        ):
+            # A Septuagint word whose combined tag is empty is found by its printed lemma;
+            # a tag that is present but cannot be read keeps the partial signal.
             alternatives = lemma_analysis(
                 word,
                 posting["occurrence_id"],

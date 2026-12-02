@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "lxx-jos-fetch",
-  "revision": "lxx-jos-fetch/1",
+  "revision": "lxx-jos-fetch/2",
   "adapter": {
     "name": "acquire-only",
     "method_version": "acquire-only/1"
@@ -11,19 +11,19 @@
     "manifest": "lxx-jos.json"
   },
   "native_extent": {
-    "component": "lxx-jos:591106e5f67e"
+    "component": "lxx-jos:c483d00935ed"
   },
   "dependencies": [
-    "lxx-jos-fetch/1"
+    "lxx-jos-fetch/2"
   ],
-  "manifest_revision": "lxx-jos-fetch/1",
+  "manifest_revision": "lxx-jos-fetch/2",
   "capabilities": [],
   "units": [
     {
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-jos:591106e5f67e"
+        "component": "lxx-jos:c483d00935ed"
       },
       "depends_on": []
     }

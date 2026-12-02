@@ -34,7 +34,7 @@ export const WITNESS_POINTS = `- Witnesses are weighed, not counted: many copies
 export const TRANSLATION_KEY = `- YHWH is always "Yahweh"; never LORD, the LORD, HEERE or de HEERE.
 - kyrios is Lord, lord or master by context. Identify it with Yahweh only where an Old Testament quotation or strong context warrants it, and say so.
 - Keep Sheol, Hades, Gehenna, the abyss and Tartarus-related verbs distinct; explain each in context without importing a later doctrine of hell or of the afterlife.
-- nephesh/psyche, ruach/pneuma/neshamah and basar/sarx/soma: decide each occurrence from its context (life, person, self, breath, wind, spirit, flesh, body ...) under the Key terms rules. One known trap: where a conventional rendering brings in Platonic soul-body dualism (an immortal, separable soul, such as "soul" for nephesh where the context means a living being or life), use the contextual meaning and note the conventional rendering. This concerns dualism only. It does not make ruach, pneuma or any other word suspect in itself, and does not rule out renderings such as "the Spirit of God" where the context supports them.
+- nephesh/psyche, ruach/pneuma/neshamah and basar/sarx/soma: decide each occurrence from its context under the Key terms rules.
 - aion/aionios: by context and construction; neither "always endless" nor "always age-long".
 - torah, hesed, emet, and the vocabulary of faith, works, righteousness, justification, testing and temptation: follow the argument, subject, object and agency; no single universal gloss.
 - A word's lexical range is not its meaning here; etymology is not proof; one English word may hide different source words, and one source word may carry different senses.`;

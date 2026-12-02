@@ -74,7 +74,8 @@
       ],
       "retained": true,
       "verse_labels": {
-        "kaige": 8
+        "kaige": 8,
+        "lagarde_alternative": 9
       }
     }
   },
@@ -488,9 +489,7 @@
         "24": "1-25"
       },
       "editions": [
-        "Rahlfs",
-        "Swete",
-        "Lagarde"
+        "Rahlfs"
       ]
     },
     "1Ki": {

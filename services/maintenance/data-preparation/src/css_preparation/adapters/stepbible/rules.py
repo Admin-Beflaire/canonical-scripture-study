@@ -135,6 +135,20 @@ def analyses(word: TaggedWord, language: Language, occurrence_id: str, analysis_
                  for index, (lemma, grammar) in enumerate(parts))
 
 
+def lemma_analysis(word: TaggedWord, occurrence_id: str, analysis_revision_id: str,
+                   provider: str, basis: str) -> tuple[AnalysisAlternative, ...]:
+    """The lemma the row prints, for a Greek word that has no Strong's number.
+
+    The lemma text itself is the lemma key (no number is made up); the word has no grammar code.
+    """
+    lemma = word.cells[3].split('=')[0].strip() if len(word.cells) > 3 else ''
+    if not lemma:
+        return ()
+    return (AnalysisAlternative(f'{occurrence_id}:1', analysis_revision_id, lemma,
+                                {'language': 'greek'}, provider,
+                                f'{basis}; lemma only, without a Strong number'),)
+
+
 def grammar_keys(alternative: AnalysisAlternative) -> tuple[str, ...]:
     code = alternative.grammar.get('morphology')
     return (f"grammar:{alternative.grammar['language']}:{code}",) if code else ()

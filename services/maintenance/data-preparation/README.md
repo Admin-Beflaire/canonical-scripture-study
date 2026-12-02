@@ -92,7 +92,7 @@ source search and word/lemma/grammar indexes in one D1 batch:
   the wording but are not tokens.
 - Each tagged morpheme (Hebrew) or crasis component (Greek) is one attributed analysis
   with its lemma, so `lemma:` and `grammar:<language>:<code>` lookups find the word.
-  A word with no tag is a partial word index, which Study does not use. In a Septuagint book such a word has no analysis to declare (its vocabulary lies outside Strong's numbering): the word index covers the tagged words and is complete; the word stays in the text and in exact search.
+  A Septuagint word with no Strong's number (its vocabulary lies outside Strong's numbering) is analysed by the lemma its row prints, used as the lemma key with no grammar code; no number is made up. Any other untagged word makes the word index partial, which Study does not use.
 
 The `preparation` environment needs two secrets and six plain variables.
 

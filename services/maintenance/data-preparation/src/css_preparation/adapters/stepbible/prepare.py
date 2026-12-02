@@ -42,7 +42,13 @@ from .format import (
     outer_type_letters,
     read_words,
 )
-from .rules import GRAMMAR_KEY_VERSION, RULES, analyses, grammar_keys
+from .rules import (
+    GRAMMAR_KEY_VERSION,
+    RULES,
+    analyses,
+    grammar_keys,
+    lemma_analysis,
+)
 from .source import BOOK_STRIDE, Component
 
 METHOD_VERSION = "stepbible-tagged/1"
@@ -328,6 +334,15 @@ def _observations(
             component.source.analysis_basis,
             (start - span[0], end - span[0]),
         )
+        if not alternatives and component.source.key == "lxx":
+            # Septuagint vocabulary beyond Strong's numbering is found by its printed lemma.
+            alternatives = lemma_analysis(
+                word,
+                posting["occurrence_id"],
+                component.analysis_revision_id,
+                component.source.provider,
+                component.source.analysis_basis,
+            )
         if alternatives:
             form = text.unit(unit)[start:end]
             result.append(
@@ -431,16 +446,15 @@ def prepare_unit(
         extent,
         (evidence_basis.output_id,),
     )
-    declared = frozenset(row["occurrence_id"] for row in postings)
-    if component.source.key == "lxx":
-        # Septuagint vocabulary beyond Strong's numbering has no analysis to declare;
-        # such a word stays in the text and in exact search, and in no lemma lookup.
-        declared = frozenset(item.occurrence_id for item in observations)
     words = build_word_postings(
         text,
         sources,
         observations,
-        {component.analysis_revision_id: declared},
+        {
+            component.analysis_revision_id: frozenset(
+                row["occurrence_id"] for row in postings
+            )
+        },
         (component.analysis_revision_id,),
         word_basis,
         normalize=rules.normalize,

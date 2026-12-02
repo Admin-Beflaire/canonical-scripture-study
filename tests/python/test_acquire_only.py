@@ -245,6 +245,26 @@ class AcquireOnlyTest(unittest.TestCase):
         with self.assertRaises(RecordError):
             recipe.acquire(bad, storage)
 
+    def test_a_private_route_sends_the_token_its_manifest_names(self):
+        recipe = AcquireRecipe.from_recipe(recipe_value("lxx-2sa-fetch"))
+        self.assertEqual(recipe.manifest["credential_env"], "LXX_BUILD_READ_TOKEN")
+        data, sent = b"synthetic book", []
+
+        def fake_transfer(route, destination, credential=None):
+            sent.append(credential)
+            destination.write_bytes(data)
+            digest = hashlib.sha256(data).hexdigest()
+            return TransferResult(
+                destination, len(data), digest, "etag:synthetic", True, False, False
+            )
+
+        with patch("css_preparation.acquire.fetch.transfer", fake_transfer):
+            with patch.dict("os.environ", {"LXX_BUILD_READ_TOKEN": "synthetic-token"}):
+                recipe._download()
+            self.assertEqual(sent, [("Authorization", "token synthetic-token")])
+            with patch.dict("os.environ", clear=True), self.assertRaises(RecordError):
+                recipe._download()
+
     def test_a_kept_original_is_verified_and_nothing_is_downloaded(self):
         # A real route that pins no digest: the saved revision records what was kept.
         recipe = AcquireRecipe.from_recipe(recipe_value("sblgnt-d7f35adca9ec"))

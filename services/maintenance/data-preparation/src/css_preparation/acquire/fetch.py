@@ -10,11 +10,14 @@ from ..prepare.records import RecordError
 from .transfer import Route, TransferError, TransferResult, transfer
 
 
-def fetch_original(route: Route) -> tuple[bytes, TransferResult]:
+def fetch_original(
+    route: Route, credential: tuple[str, str] | None = None
+) -> tuple[bytes, TransferResult]:
     """The route's bytes with the transfer receipt; an interrupted transfer is retryable."""
     with tempfile.TemporaryDirectory() as directory:
         try:
-            result = transfer(route, Path(directory) / "original")
+            options = {"credential": credential} if credential else {}
+            result = transfer(route, Path(directory) / "original", **options)
         except TransferError as error:
             raise RecordError(f"Acquisition failed: {error}") from None
         if not result.complete:

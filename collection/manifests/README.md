@@ -9,6 +9,8 @@ them), `notices` (the first is the source's attribution), `both_hosts_eligible` 
 `parameters.admission_record`. Preparation saves the block as it stands and Control compares
 it with the saved record, so changing it means the owner is asked for admission again.
 
+A manifest for a private repository may name `credential_env`: the environment variable (a masked secret of the `preparation` environment) that holds a read token. The fetch sends it only to the declared host, never to a redirect, and stops if the variable is not set.
+
 `stepbible-data-5de0a47f35f0.json` records the pinned STEPBible-Data files used by the
 STEPBible recipes, their licence basis and storage rule. The owner's admission decision is
 given in the Maintenance Control task, not here.

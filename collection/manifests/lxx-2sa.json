@@ -30,6 +30,7 @@
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
+  "credential_env": "LXX_BUILD_READ_TOKEN",
   "max_bytes": 1698834,
   "byte_count": 1698834,
   "expected_sha256": "5391d3a3201a3d473b1302e2af5da71ffbfa7f93401ae87130d17510899b95ab",

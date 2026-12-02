@@ -47,6 +47,7 @@ jobs:
           R2_BUCKET: ${{ vars.R2_BUCKET }}
           R2_ACCESS_KEY_ID: ${{ vars.R2_ACCESS_KEY_ID }}
           PREPARATION_CLOUDFLARE_TOKEN: ${{ secrets.PREPARATION_CLOUDFLARE_TOKEN }}
+          LXX_BUILD_READ_TOKEN: ${{ secrets.LXX_BUILD_READ_TOKEN }}
         shell: bash
         run: |
           set -uo pipefail

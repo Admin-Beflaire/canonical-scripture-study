@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 import re
 from typing import Any, Mapping
 from pathlib import PurePosixPath
@@ -85,11 +86,27 @@ def _route_valid(manifest: Mapping[str, Any]) -> bool:
         and type(limit) is int
         and 0 < limit <= 64_000_000
         and (size is None or (type(size) is int and 0 < size <= limit))
+        and re.fullmatch(
+            r"(?:[A-Z][A-Z0-9_]{2,63})?", manifest.get("credential_env", "")
+        )
+        is not None
         and (
             expected is None
             or (isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{64}", expected))
         )
     )
+
+
+def _credential(manifest: Mapping[str, Any]) -> tuple[str, str] | None:
+    """The read token a private route needs, from the environment variable its manifest names.
+    It goes only to the declared host on the first request, never to a redirect."""
+    name = manifest.get("credential_env")
+    if not name:
+        return None
+    token = os.environ.get(name)
+    if not token:
+        raise RecordError(f"The manifest names the credential {name}, which is not set")
+    return ("Authorization", f"token {token}")
 
 
 def _recipe_matches(recipe: Mapping[str, Any], manifest: Mapping[str, Any]) -> bool:
@@ -240,7 +257,7 @@ class AcquireRecipe:
             m["max_bytes"],
             m.get("expected_sha256"),
         )
-        data, result = fetch_original(route)
+        data, result = fetch_original(route, _credential(m))
         if (
             len(data) != result.byte_count
             or hashlib.sha256(data).hexdigest() != result.sha256

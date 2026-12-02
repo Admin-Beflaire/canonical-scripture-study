@@ -392,6 +392,24 @@ class PrepareTest(unittest.TestCase):
         first, second = text.order_bases
         self.assertEqual(second - first, len("ἰδοὺ"))
 
+    def test_lxx_word_without_strong_number_stays_out_of_the_word_index_only(self):
+        rahlfs = [
+            fixture.row("2Sa.1.1#01=R", "Καὶ ()", "", "G2532=C", "καί=", "Rahlfs"),
+            fixture.row("2Sa.1.1#02=R", "δειλινὸν ()", "", "", "δειλινός=", "Rahlfs"),
+        ]
+        component, raw, storage = fixture.lxx_component(
+            fixture.HEADER + rahlfs, editions=["Rahlfs"]
+        )
+        records = prepare_unit(raw, component.with_storage(storage), "2Sa", ["2Sa.1.1"])
+        states = {row["capability"]: row["state"] for row in records.rows("coverage")}
+        self.assertEqual(states["lemma_exact"], "available")
+        forms = {row["form"] for row in self._postings(records, "word_index")}
+        self.assertEqual(forms, {"Καὶ"})
+        found = {
+            row["occurrence_id"] for row in self._postings(records, "source_search")
+        }
+        self.assertEqual(len(found), 2)
+
     def test_word_present_in_every_edition_needs_no_annotation(self):
         lines = fixture.tagnt_lines()
         lines[-2] = fixture.row(

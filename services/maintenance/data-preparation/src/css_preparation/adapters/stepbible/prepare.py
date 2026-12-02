@@ -431,15 +431,16 @@ def prepare_unit(
         extent,
         (evidence_basis.output_id,),
     )
+    declared = frozenset(row["occurrence_id"] for row in postings)
+    if component.source.key == "lxx":
+        # Septuagint vocabulary beyond Strong's numbering has no analysis to declare;
+        # such a word stays in the text and in exact search, and in no lemma lookup.
+        declared = frozenset(item.occurrence_id for item in observations)
     words = build_word_postings(
         text,
         sources,
         observations,
-        {
-            component.analysis_revision_id: frozenset(
-                row["occurrence_id"] for row in postings
-            )
-        },
+        {component.analysis_revision_id: declared},
         (component.analysis_revision_id,),
         word_basis,
         normalize=rules.normalize,

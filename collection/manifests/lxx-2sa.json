@@ -1,11 +1,11 @@
 {
-  "manifest_revision": "lxx-2sa-fetch/4",
-  "source_revision": "lxx-2sa:ef46eda1540c",
+  "manifest_revision": "lxx-2sa-fetch/5",
+  "source_revision": "lxx-2sa:b139d0cc9374",
   "provider": "Aligned Septuagint Witnesses, 2 Samuel",
   "origin": "https://github.com/Admin-Beflaire/canonical-lxx-build",
-  "version": "2 Samuel, Rahlfs 1935, Lagarde 1883 (verse notes on kaige verses), 7a2fab7157f7",
+  "version": "2 Samuel, Rahlfs 1935, Lagarde 1883 (verse notes on kaige verses), f200462a33b0",
   "admission_record": {
-    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/7a2fab7157f76137040316ae37395cf0f1a082e9/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/7a2fab7157f76137040316ae37395cf0f1a082e9/witnesses/L-lucianic/SOURCE.md",
+    "terms_basis": "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE and upstream wording/annotation terms. Edition notices: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/f200462a33b065c188ed46ae2ed22ad470c73703/tagging/rahlfs-centerblc/SOURCE.md; https://github.com/Admin-Beflaire/canonical-lxx-build/blob/f200462a33b065c188ed46ae2ed22ad470c73703/witnesses/L-lucianic/SOURCE.md",
     "permitted_uses": [
       "acquire",
       "retain",
@@ -21,17 +21,17 @@
     "notices": [
       "Rahlfs (1935), Septuagint, 2 Samuel. Source chain: TLG/CATSS/CCAT; Eliran Wong (LXX-Rahlfs-1935, CC BY-NC-SA 4.0); CenterBLC Text-Fabric conversion (MIT for its contribution). Tags from the same source.",
       "Lagarde, Librorum Veteris Testamenti canonicorum pars prior (1883), public-domain print; text read from the scan. In this file Lagarde appears only as one verse note on each kaige verse; a word marked (?) was not looked at in the scan.",
-      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/7a2fab7157f76137040316ae37395cf0f1a082e9/output/FORMAT.md"
+      "This amalgam (STEPBible tagged layout) is a converted representation: https://github.com/Admin-Beflaire/canonical-lxx-build/blob/f200462a33b065c188ed46ae2ed22ad470c73703/output/FORMAT.md"
     ],
     "both_hosts_eligible": true,
     "public_redistribution": "not_allowed"
   },
-  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/7a2fab7157f76137040316ae37395cf0f1a082e9/output/2Sam.txt",
+  "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-lxx-build/f200462a33b065c188ed46ae2ed22ad470c73703/output/2Sam.txt",
   "allowed_hosts": [
     "raw.githubusercontent.com"
   ],
-  "max_bytes": 1705699,
-  "byte_count": 1705699,
-  "expected_sha256": "ef46eda1540c5880d2a4be8c58cbabbb33a04da8635c039691173346022f4664",
+  "max_bytes": 1705713,
+  "byte_count": 1705713,
+  "expected_sha256": "b139d0cc9374ff0db5db824cd5a8fc2bb072655dd09f698e5999ea9eda0b5131",
   "admission": "Owner decision in the Maintenance Control task"
 }

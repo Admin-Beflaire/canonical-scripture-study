@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "stepbible-lxx-2ki",
-  "revision": "stepbible-lxx-2ki/988fd3f0b140/1",
+  "revision": "stepbible-lxx-2ki/524a6962e4ec/1",
   "adapter": {
     "name": "stepbible-tagged",
     "method_version": "stepbible-tagged/1"
@@ -9,11 +9,11 @@
   "input_format": "stepbible/tagged-tsv",
   "parameters": {
     "source": "lxx",
-    "source_revision": "lxx-2ki:988fd3f0b140",
-    "acquisition": "lxx-2ki-fetch/1",
+    "source_revision": "lxx-2ki:524a6962e4ec",
+    "acquisition": "lxx-2ki-fetch/2",
     "component": "lxx-2ki",
-    "sha256": "988fd3f0b1409819656d6ed3b9721a773c11e10f593bb68a36570c54f230f88d",
-    "byte_count": 1645760,
+    "sha256": "524a6962e4eca5918566817b7a9e6d3d8c35da3cf89143f95a749e3f0b9d98d0",
+    "byte_count": 2041275,
     "editions": [
       "Rahlfs"
     ]
@@ -30,19 +30,19 @@
     "grammar_exact"
   ],
   "dependencies": [
-    "lxx-2ki-fetch/1"
+    "lxx-2ki-fetch/2"
   ],
   "task_inputs": [
     {
       "kind": "acquisition",
-      "id": "lxx-2ki-fetch/1"
+      "id": "lxx-2ki-fetch/2"
     },
     {
       "kind": "source_revision",
-      "id": "lxx-2ki:988fd3f0b140"
+      "id": "lxx-2ki:524a6962e4ec"
     }
   ],
-  "manifest_revision": "lxx-2ki-fetch/1",
+  "manifest_revision": "lxx-2ki-fetch/2",
   "units": [
     {
       "unit_id": "prepare-01",

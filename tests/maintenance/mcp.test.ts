@@ -140,3 +140,27 @@ test("tidy_releases cleans up on the owner's call, reports when more remains, an
   assert.ok(refused.error || refused.result.isError);
   for (const h of [handler, service]) await h.close();
 });
+
+test('completed task detail reads only saved task and jobs', async () => {
+  const db = localD1();
+  const handler = protocolHandler(() => controlServer(db, owner, false), false);
+  const created = await callTool(handler, 'request_task', {
+    request_key: 'done',
+    instruction: 'Roll back',
+    steps: ['rollback'],
+  });
+  assert.equal(created.data.state, 'completed');
+  const reads: string[] = [];
+  const prepare = db.prepare;
+  db.prepare = sql => {
+    reads.push(sql);
+    return prepare(sql);
+  };
+  const report = await callTool(handler, 'get_task', {
+    task_id: created.data.task_id,
+  });
+  assert.equal(report.data.state, 'completed');
+  assert.equal(reads.length, 2);
+  assert.ok(reads.every(sql => /^SELECT/i.test(sql.trim())));
+  await handler.close();
+});

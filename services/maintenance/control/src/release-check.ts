@@ -1,4 +1,4 @@
-import {type D1Database} from './d1.ts';
+import {type D1Database, type D1Statement} from './d1.ts';
 import {partOf, units} from './release-members.ts';
 import type {DecisionRef} from './tasks.ts';
 import readerCatalogue from '../../../../schemas/reader-references/nrsva-1.json' with {type: 'json'};
@@ -125,16 +125,17 @@ export async function inChunks<T>(
 ): Promise<T[]> {
   const rows: T[] = [];
   const unique = [...new Set(ids)];
+  const statements: D1Statement[] = [];
   for (let start = 0; start < unique.length; start += CHUNK) {
     const chunk = unique.slice(start, start + CHUNK);
-    rows.push(
-      ...(
-        await db
-          .prepare(sql(chunk.map(() => '?').join(',')))
-          .bind(...chunk)
-          .all<T>()
-      ).results,
+    statements.push(
+      db.prepare(sql(chunk.map(() => '?').join(','))).bind(...chunk),
     );
+  }
+  // Keep each statement within the binding limit and each request bounded.
+  for (let start = 0; start < statements.length; start += 10) {
+    const results = await db.batch(statements.slice(start, start + 10));
+    for (const result of results) rows.push(...(result.results as T[]));
   }
   return rows;
 }
@@ -265,7 +266,15 @@ export async function validateMembers(
 async function savedAndClosed(db: D1Database, items: Output[]) {
   const problems: string[] = [];
   const ids = items.map(item => item.id);
-  const found = new Set((await outputs(db, ids)).map(item => item.id));
+  const found = new Set(
+    (
+      await inChunks<{id: string}>(
+        db,
+        marks => `SELECT id FROM prepared_outputs WHERE id IN (${marks})`,
+        ids,
+      )
+    ).map(item => item.id),
+  );
   for (const id of ids)
     if (!found.has(id)) problems.push(`output ${id} is not saved`);
   const memberIds = new Set(ids);

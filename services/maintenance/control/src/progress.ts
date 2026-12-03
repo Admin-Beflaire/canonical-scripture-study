@@ -6,7 +6,7 @@ import {
   type Recipe,
   type RecipeUnit,
 } from './contracts.ts';
-import {tidyReleases} from './cleanup.ts';
+import {tidyWorkflow} from './cleanup.ts';
 import {fetchesOnly, recipeInputs} from './recipe-inputs.ts';
 import {dispatchUnit, type DispatchResult, type UnitPlan} from './dispatch.ts';
 import {GitHubError, runTitle, type GitHubActions} from './github.ts';
@@ -20,8 +20,6 @@ import {
 } from './selection.ts';
 import {
   ALONE_STEPS,
-  OPEN_STATES,
-  TASK_STATES,
   has,
   type Outcome,
   type Scope,
@@ -34,8 +32,6 @@ import {
  *  and conditional selection follow (selection.ts, MC-03). */
 export const MAX_ATTEMPTS = 3;
 const ACTIVE = new Set(['intended', 'dispatched', 'running']);
-const OPEN = new Set<string>(OPEN_STATES);
-const ENDED = new Set<string>(TASK_STATES.filter(state => !OPEN.has(state)));
 const RETRYABLE = new Set(['failed', 'cancelled']);
 
 interface JobView {
@@ -89,8 +85,17 @@ export async function advance(
   taskId: string,
   objects: ObjectStore | null = null,
 ): Promise<Progress> {
-  const progress = await advanceTask(db, github, taskId, objects);
-  if (ENDED.has(progress.state)) await tidyReleases(db, objects);
+  const row = await task(db, taskId);
+  if (!row) return stop('unknown');
+  if (!['queued', 'running', 'checked'].includes(row.state))
+    return stop(row.state);
+  const progress = await advanceTask(db, github, row, objects);
+  const scope = JSON.parse(row.scope_json) as Scope;
+  if (
+    progress.state === 'completed' &&
+    scope.steps.some(step => step !== 'fetch' && step !== 'analyse')
+  )
+    await tidyWorkflow(db, objects);
   return progress;
 }
 
@@ -119,13 +124,10 @@ async function blockWith(
 async function advanceTask(
   db: D1Database,
   github: GitHubActions | null,
-  taskId: string,
+  row: TaskRow,
   objects: ObjectStore | null,
 ): Promise<Progress> {
-  const row = await task(db, taskId);
-  if (!row) return stop('unknown');
-  if (!['queued', 'running', 'checked'].includes(row.state))
-    return stop(row.state);
+  const taskId = row.id;
   const scope = JSON.parse(row.scope_json) as Scope;
   if (!Array.isArray(scope.steps))
     return blockWith(
@@ -755,17 +757,20 @@ async function settleRun(
   taskId: string,
   job: JobView,
   stopped: boolean,
-): Promise<string | null> {
+): Promise<{note: string | null; ended: boolean}> {
   let status: string;
   try {
     status = (await github.run(job.run_id!)).status;
   } catch {
-    return null;
+    return {note: null, ended: false};
   }
   if (status !== 'completed')
-    return stopped
-      ? `unit ${job.unit_id} attempt ${job.attempt}: ${(await github.cancel(job.run_id!)) ? 'cancellation requested again' : 'cancellation request failed; retried on the next check'}`
-      : null;
+    return {
+      note: stopped
+        ? `unit ${job.unit_id} attempt ${job.attempt}: ${(await github.cancel(job.run_id!)) ? 'cancellation requested again' : 'cancellation request failed; retried on the next check'}`
+        : null,
+      ended: false,
+    };
   const changed = await db
     .prepare(
       `UPDATE maintenance_jobs SET state = ?
@@ -779,9 +784,12 @@ async function settleRun(
       job.run_id,
     )
     .run();
-  return changed.meta.changes
-    ? `unit ${job.unit_id} attempt ${job.attempt}: run ended ${stopped ? 'after cancellation' : 'without a result'}`
-    : null;
+  return {
+    note: changed.meta.changes
+      ? `unit ${job.unit_id} attempt ${job.attempt}: run ended ${stopped ? 'after cancellation' : 'without a result'}`
+      : null,
+    ended: !!changed.meta.changes,
+  };
 }
 
 /** Bring recorded jobs in line with actual runs: a dispatch whose response was lost and that no
@@ -790,6 +798,7 @@ export async function reconcile(
   db: D1Database,
   github: GitHubActions | null,
   taskId: string,
+  objects: ObjectStore | null = null,
 ): Promise<string[]> {
   if (!github) return [];
   const row = await task(db, taskId);
@@ -810,9 +819,12 @@ export async function reconcile(
     !stopped && jobs.some(job => job.run_id === null)
       ? await lostDispatches(db, github, taskId, jobs)
       : [];
+  let ended = false;
   for (const job of jobs.filter(item => item.run_id !== null)) {
-    const note = await settleRun(db, github, taskId, job, stopped);
-    if (note) notes.push(note);
+    const settled = await settleRun(db, github, taskId, job, stopped);
+    if (settled.note) notes.push(settled.note);
+    ended ||= settled.ended;
   }
+  if (stopped && ended) await tidyWorkflow(db, objects);
   return notes;
 }

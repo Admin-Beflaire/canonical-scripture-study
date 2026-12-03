@@ -110,6 +110,54 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
             },
         )
 
+    def test_selection_skips_existing_families_and_builds_missing_ones(self):
+        self.text("text", "ot", ["Gen.1.1"])
+        self.output("index", "ot", "word_index")
+        self.db.execute(
+            "INSERT INTO coverage VALUES ('index', 'ot', '{}', 'form_exact', 'available', 'm1', NULL, '[]', NULL)"
+        )
+        self.db.execute(
+            "INSERT INTO prepared_outputs VALUES ('lookup', 'passage_lookup', ?, 'fixture/1', '{}', ?, '{}')",
+            (
+                json.dumps(["ot"]),
+                json.dumps({"source_revision_id": "ot", "reader_order_range": [1, 1]}),
+            ),
+        )
+        self.release("old", ["text", "index", "lookup"])
+        self.release("new", ["text", "index", "lookup"])
+        self.db.execute("UPDATE release_selection SET current_release_id = 'old'")
+        self.assertEqual(
+            self.db.execute(
+                "SELECT COUNT(*) FROM release_index_summary WHERE release_id = 'old'"
+            ).fetchone()[0],
+            3,
+        )
+        # Fail if any trigger attempts to reinsert an existing summary: OR IGNORE
+        # would otherwise hide the redundant work.
+        self.db.executescript("""
+            CREATE TRIGGER fail_duplicate_summary BEFORE INSERT ON release_index_summary
+            WHEN EXISTS (
+                SELECT 1 FROM release_index_summary
+                WHERE release_id = NEW.release_id
+                    AND source_revision_id = NEW.source_revision_id
+                    AND capability = NEW.capability
+            )
+            BEGIN SELECT RAISE(ABORT, 'recomputed summary'); END;
+        """)
+        self.db.execute(
+            "UPDATE release_selection SET current_release_id = 'new', previous_release_id = 'old'"
+        )
+        self.db.execute(
+            "DELETE FROM release_index_summary WHERE release_id = 'new' AND capability = 'books'"
+        )
+        self.db.execute(
+            "UPDATE release_selection SET current_release_id = current_release_id"
+        )
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM release_index_summary").fetchone()[0],
+            6,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

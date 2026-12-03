@@ -115,3 +115,8 @@ lacks). The gap keeps its status, reason and missing text; it also names that ve
 with the changed check; its rows, index and guards stay as they were. Apply it with either
 deployment before the matching Study deployment; an earlier Study build reports such a gap
 without the notes.
+
+`0023_skip_existing_release_summaries.sql` skips each already-computed summary family
+for a selected release (P15-0a). Existing rows and all summary shapes are unchanged;
+missing families are still computed by the selection triggers. Apply with either
+deployment. No source rebuild or backfill is needed.

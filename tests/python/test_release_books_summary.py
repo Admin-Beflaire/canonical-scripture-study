@@ -110,7 +110,6 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
             },
         )
 
-
     def test_selection_skips_existing_families_and_builds_missing_ones(self):
         self.text("text", "ot", ["Gen.1.1"])
         self.output("index", "ot", "word_index")
@@ -121,9 +120,7 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
             "INSERT INTO prepared_outputs VALUES ('lookup', 'passage_lookup', ?, 'fixture/1', '{}', ?, '{}')",
             (
                 json.dumps(["ot"]),
-                json.dumps(
-                    {"source_revision_id": "ot", "reader_order_range": [1, 1]}
-                ),
+                json.dumps({"source_revision_id": "ot", "reader_order_range": [1, 1]}),
             ),
         )
         self.release("old", ["text", "index", "lookup"])
@@ -153,7 +150,9 @@ class ReleaseBooksSummaryTests(unittest.TestCase):
         self.db.execute(
             "DELETE FROM release_index_summary WHERE release_id = 'new' AND capability = 'books'"
         )
-        self.db.execute("UPDATE release_selection SET current_release_id = current_release_id")
+        self.db.execute(
+            "UPDATE release_selection SET current_release_id = current_release_id"
+        )
         self.assertEqual(
             self.db.execute("SELECT COUNT(*) FROM release_index_summary").fetchone()[0],
             6,

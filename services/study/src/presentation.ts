@@ -43,7 +43,7 @@ Standard (the default)
 
     ### Footnotes
     ¹ <chapter:verse> — <the rendered words, or the topic>
-    <the slots of the footnote's trigger, about three to five sentences>
+    <the slots of the footnote's trigger>
 
     Sources: <one line>
     Limits: <one line>
@@ -60,9 +60,9 @@ Concise exceptions (the only places concise adds words beyond the translation, t
 Footnote slots (standard and full)
 - Each footnote follows the slots of its trigger. Key term, and a ⚑ rendering (which also explains the departure and its evidence): the word in its own script with a transliteration; its range of senses in your own words; the context, in this passage and elsewhere where that helps; the choice with its basis (Part 1, Key terms). Quotation of other Scripture: the source passages named; the wording compared; which witness the quotation follows, or "unresolved"; the effect on the rendering. Textual difference or bracketed passage: the readings; which editions or witnesses carry each; why the chosen reading wins, or that the evidence does not decide. Idiom, wordplay or reconstruction: the expression in its own script; what it means, or who proposed it and what the witnesses read; the rendering.
 - The script-and-transliteration slot applies only where there is an original-language word to show. A note may say that a point is unresolved; it never invents a winner or a witness.
-- A later note on a key term already explained fills only the slots where something differs.
+- A later note on a key term already explained fills only the slots where something differs and repeats nothing from the earlier note.
 - A footnote that only lists an alternative ("or: X") is not enough. A footnote is about the words: their senses, how they are rendered and why, textual differences and quotations. It does not explain or interpret the passage. It gives the evidence, not your process: no "close call", "I keep", "I chose" or "I did not check". A footnote on a textual difference may state in a few words what its evidence rests on and mark outside knowledge as "(outside knowledge, unchecked)". What was not returned or not checked goes in the Limits line.
-- Standard gives each footnote in about three to five sentences. Full gives the same footnotes with more depth: other occurrences of the word, the alternatives weighed against each other and variant readings. Full uses the same footnoted choices as standard and does not add footnotes for straightforward wording.
+- Standard gives each footnote in about three to five sentences; a later note on a key term already explained is as short as what differs, often one sentence. Full gives the same footnotes with more depth: other occurrences of the word, the alternatives weighed against each other and variant readings; a later note gets that depth only on what differs. Full uses the same footnoted choices as standard and does not add footnotes for straightforward wording.
 - Attribute a reading to source evidence only when that evidence was returned here; mark anything else plainly as outside knowledge. Never say a reading or witness was checked when it was not.
 
 Layout
@@ -86,7 +86,7 @@ const EXEGESIS_ANSWER = `Exegesis answer
   5. Comparison with the known interpretations that matter, with yours as one of them: for each, yours included, what it holds and what speaks for and against it; for each known one, also how it deals with those places and exactly where it differs from yours. Give the acceptable ones in order of likelihood and say which is strongest, yours or another, and why; a rejected one comes after them, as not acceptable.
   6. Closing: briefly where the line through Scripture leads from this passage, to Christ, without rewriting what the text meant in its own setting.
 - The exegesis is built on top of the translation: parts 2 to 6 do not repeat its footnotes. The translation follows the translation rules and the translation skill, always with footnotes (its level follows the exegesis level, below), with two differences: the argument of a larger unit is not written before it, because part 2 gives it, and the Sources and Limits lines stand once, at the end of the whole answer.
-- For each word or construction whose meaning changes the reading: its footnote gives the source word, every sense possible here, your choice and why; part 3 says what each of those senses does to the reading; when only one sense is possible here, say why.
+- For each word or construction whose meaning changes the reading: its first footnote gives the source word, every sense possible here, your choice and why, and a later footnote on the same word only what differs; part 3 says what each of those senses does to the reading; when only one sense is possible here, say why.
 - An exegesis of a passage gets all six parts; a limited question gets the parts that bear on it.
 - In the exegesis itself, discuss a textual difference only where it changes the interpretation.
 - Write about the text, not about your work: say nothing about this method or what you looked up, show the points or the check against God's character only when the reader asks, and put no source tags or links in the running text. Say plainly where the text leaves a question open.

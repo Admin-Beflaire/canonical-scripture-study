@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "lxx-2sa-fetch",
-  "revision": "lxx-2sa-fetch/4",
+  "revision": "lxx-2sa-fetch/5",
   "adapter": {
     "name": "acquire-only",
     "method_version": "acquire-only/1"
@@ -11,19 +11,19 @@
     "manifest": "lxx-2sa.json"
   },
   "native_extent": {
-    "component": "lxx-2sa:ef46eda1540c"
+    "component": "lxx-2sa:b139d0cc9374"
   },
   "dependencies": [
-    "lxx-2sa-fetch/4"
+    "lxx-2sa-fetch/5"
   ],
-  "manifest_revision": "lxx-2sa-fetch/4",
+  "manifest_revision": "lxx-2sa-fetch/5",
   "capabilities": [],
   "units": [
     {
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "lxx-2sa:ef46eda1540c"
+        "component": "lxx-2sa:b139d0cc9374"
       },
       "depends_on": []
     }

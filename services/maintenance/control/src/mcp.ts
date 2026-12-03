@@ -17,7 +17,7 @@ import {
   type GitHubActions,
   type RecipeFiles,
 } from './github.ts';
-import {formatBytes, tidyReleases} from './cleanup.ts';
+import {formatBytes, tidyReleases, tidyWorkflow} from './cleanup.ts';
 import {advance, reconcile} from './progress.ts';
 import {
   ANALYSE_SOURCE,
@@ -268,7 +268,7 @@ async function requestTaskTool(tools: Tools, request: TaskRequest) {
   if (result.status === 'needs_information')
     return reply('Required information is missing from this request.', result);
   if (result.status === 'conflict') return reply(result.message, result, true);
-  if (request.supersedes) await tidyReleases(db, objects);
+  if (result.superseded.length) await tidyWorkflow(db, objects);
   const attempt = await progressSafely('advance', result.task.id, () =>
     advance(db, github, result.task.id, objects),
   );
@@ -298,7 +298,7 @@ async function refreshTask(tools: Tools, taskId: string) {
   const {db, github, objects} = tools;
   const failures: ProgressFailure[] = [];
   const reconciliation = await progressSafely('reconcile', taskId, () =>
-    reconcile(db, github, taskId),
+    reconcile(db, github, taskId, objects),
   );
   const notes = reconciliation.value ?? [];
   if (reconciliation.failure) failures.push(reconciliation.failure);
@@ -329,9 +329,13 @@ async function getTaskTool(
   }
   const existing = await taskReport(db, tools.owner(), task_id);
   if (!existing) return reply('No task with this ID.', {task_id}, true);
-  const {notes, failures} = await refreshTask(tools, task_id);
-  const {analysis_report_ref: reference, ...report} =
-    (await taskReport(db, tools.owner(), task_id)) ?? existing;
+  const completed = existing.state === 'completed';
+  const {notes, failures} = completed
+    ? {notes: [], failures: []}
+    : await refreshTask(tools, task_id);
+  const {analysis_report_ref: reference, ...report} = completed
+    ? existing
+    : ((await taskReport(db, tools.owner(), task_id)) ?? existing);
   const analysis = reference
     ? await analysisPage(tools.objects, reference, cursor)
     : null;
@@ -408,13 +412,13 @@ async function tidyTool(tools: Tools) {
 async function cancelRuns(tools: Tools, outcomeJson: string) {
   const cancelled: string[] = [];
   const failed: string[] = [];
-  await tidyReleases(tools.db, tools.objects);
   const runs = (JSON.parse(outcomeJson) as Outcome).cancel_requested_runs ?? [];
   for (const run of runs)
     (tools.github && (await tools.github.cancel(run))
       ? cancelled
       : failed
     ).push(run);
+  await tidyWorkflow(tools.db, tools.objects);
   return {cancelled, failed};
 }
 
@@ -422,7 +426,7 @@ async function cancelRuns(tools: Tools, outcomeJson: string) {
 async function resumeProgress(tools: Tools, taskId: string) {
   const {db, github, objects} = tools;
   const reconciliation = await progressSafely('reconcile', taskId, () =>
-    reconcile(db, github, taskId),
+    reconcile(db, github, taskId, objects),
   );
   const progression = await progressSafely('advance', taskId, () =>
     advance(db, github, taskId, objects),

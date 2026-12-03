@@ -233,3 +233,14 @@ export async function tidyReleases(
   }
   return done;
 }
+
+/** A workflow that changed retained data drains bounded cleanup batches, not status reads.
+ * If the bound is reached, the next data-changing workflow continues the safe backlog. */
+export async function tidyWorkflow(
+  db: D1Database,
+  objects: ObjectStore | null,
+): Promise<void> {
+  for (let batch = 0; batch < 4; batch++) {
+    if (!(await tidyReleases(db, objects)).more) break;
+  }
+}

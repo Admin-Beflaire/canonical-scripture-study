@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   OUTPUT_ROWS,
   tidyReleases,
+  tidyWorkflow,
 } from '../../services/maintenance/control/src/cleanup.ts';
 import {advance} from '../../services/maintenance/control/src/progress.ts';
 import {
@@ -412,7 +413,7 @@ test('a release is removed whole or not at all, also when a call reaches its lim
   assert.equal(w.count('release_outputs'), 0);
 });
 
-test('a task that ends clears what it left behind, and the selection is unchanged', async () => {
+test('ended task progression does not clean up; workflow cleanup drains batches', async () => {
   const w = world();
   const kept = w.output('kept', 'kept');
   w.output('leftover', 'leftover');
@@ -422,6 +423,10 @@ test('a task that ends clears what it left behind, and the selection is unchange
   w.task('ended', 'cancelled', 'release-old', null);
   const progress = await advance(w.db, null, 'ended', bucket());
   assert.equal(progress.state, 'cancelled');
+  assert.equal(w.count('release_outputs'), 2);
+  assert.equal(w.count('prepared_outputs'), 2);
+  for (let n = 0; n < 5; n++) w.output(`extra-${n}`, `extra ${n}`);
+  await tidyWorkflow(w.db, bucket());
   assert.equal(w.count('release_outputs'), 1);
   assert.equal(w.count('prepared_outputs'), 1);
   const selected = w.sql

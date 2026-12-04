@@ -402,7 +402,7 @@ async function tidyTool(tools: Tools) {
   tools.owner();
   const done = await tidyReleases(tools.db, tools.objects);
   return reply(
-    `Removed the membership of ${done.memberships} row(s) and ${done.outputs} saved output(s) and asked the bucket to delete ${done.objects} stored object(s) (${formatBytes(done.bytes)} as recorded, not measured)${done.objectsLeft ? `, ${done.objectsLeft} object(s) left after a bucket error` : ''}${done.skipped ? `; ${done.skipped} blocked for now` : ''}${done.more ? '; more may remain, the next scheduled round can continue' : ''}.`,
+    `Removed the membership of ${done.memberships} row(s) and ${done.outputs} saved output(s) and asked the bucket to delete ${done.objects} stored object(s) (${formatBytes(done.bytes)} as recorded, not measured)${done.objectsLeft ? `, ${done.objectsLeft} object(s) left after a bucket error` : ''}${done.skipped ? `; ${done.skipped} not removed` : ''}${done.more ? '; more may remain, the next scheduled round can continue' : ''}.`,
     done,
   );
 }

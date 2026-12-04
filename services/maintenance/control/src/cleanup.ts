@@ -53,7 +53,32 @@ const UNUSED_OUTPUTS = `SELECT po.id FROM prepared_outputs po
         JOIN json_each(j.result_json, '$.output_refs') ref
         JOIN artifacts a ON a.id = json_extract(ref.value, '$.artifact_id')
       WHERE a.output_id = po.id AND j.state = 'succeeded' AND t.state IN ${OPEN})
+  ORDER BY CASE WHEN po.kind = 'passage_lookup' THEN 0 ELSE 1 END, po.id
   LIMIT ?`;
+
+/** A known cross-output foreign-key dependency is not a failed delete. Check the
+ * bounded candidates with the existing child-key indexes before attempting removal. */
+const OUTPUT_REFERENCED = `WITH candidate(id) AS (VALUES (?)), owned_spans AS (
+    SELECT id FROM native_spans WHERE output_id = (SELECT id FROM candidate)
+  )
+  SELECT 1 FROM owned_spans s CROSS JOIN passage_lookup l
+    WHERE l.span_id = s.id AND l.output_id <> (SELECT id FROM candidate)
+  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN passage_lookup l
+    WHERE l.mapped_span_id = s.id AND l.output_id <> (SELECT id FROM candidate)
+  UNION ALL SELECT 1 FROM passage_lookup l
+    WHERE l.notes_output_id = (SELECT id FROM candidate) AND l.output_id <> (SELECT id FROM candidate)
+  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN annotation_rows a
+    WHERE a.span_id = s.id AND a.output_id <> (SELECT id FROM candidate)
+  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN reader_reference_links r
+    WHERE r.span_id = s.id AND r.output_id <> (SELECT id FROM candidate)
+  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN native_spans child
+    WHERE child.parent_id = s.id AND child.output_id <> (SELECT id FROM candidate)
+  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN relation_members m
+    JOIN relationships r ON r.id = m.relationship_id
+    WHERE m.span_id = s.id AND r.output_id <> (SELECT id FROM candidate)
+  UNION ALL SELECT 1 FROM artifacts a CROSS JOIN coverage c
+    WHERE a.output_id = (SELECT id FROM candidate) AND c.index_artifact_id = a.id AND c.output_id <> (SELECT id FROM candidate)
+  LIMIT 1`;
 
 /** The D1 rows of one saved output, children first. */
 export const OUTPUT_ROWS = [
@@ -109,7 +134,7 @@ async function removeObjects(
 export interface Tidied {
   memberships: number;
   outputs: number;
-  /** Saved outputs tried in this call that could not be removed (another output refers to them). */
+  /** Saved outputs blocked by another output, or whose removal failed. */
   skipped: number;
   /**
    * Stored objects the bucket accepted a delete for, the bytes recorded for them, and objects left after a
@@ -146,6 +171,10 @@ async function tidyOutputs(
     }
     let stored: Array<{key: string; bytes: number}>;
     try {
+      if (await db.prepare(OUTPUT_REFERENCED).bind(id).first()) {
+        done.skipped += 1;
+        continue;
+      }
       stored = (
         await db
           .prepare(OUTPUT_OBJECTS)
@@ -174,14 +203,16 @@ async function tidyOutputs(
         );
       await db.batch(rows);
     } catch (error) {
-      done.skipped += 1; // Blocked for now: tried again on a later call.
+      done.skipped += 1;
       reportError(error, {
         tool: 'control',
         stage: 'cleanup',
         code: 'output_cleanup_failed',
         ids: {output: id},
       });
-      continue;
+      // A failed database operation can signal overload. Do not try more deletes in this round.
+      done.more = false;
+      return;
     }
     done.outputs += 1;
     await removeObjects(objects, stored, done);

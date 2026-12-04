@@ -120,3 +120,9 @@ without the notes.
 for a selected release (P15-0a). Existing rows and all summary shapes are unchanged;
 missing families are still computed by the selection triggers. Apply with either
 deployment. No source rebuild or backfill is needed.
+
+`0024_passage_lookup_cleanup_indexes.sql` indexes the non-null span, mapped span, notes
+output and text payload foreign keys in `passage_lookup` (P15-0c, R161-3), so
+cleanup checks use indexed seeks rather than scanning the full lookup table for
+each deleted parent. It changes no table, row or guard. Apply with Control
+deployment before scheduled cleanup resumes. Earlier Study builds are compatible.

@@ -352,7 +352,8 @@ test('cleanup removes an unused aid output, its compact keys and file, and keeps
   assert.equal(w.count('aid_entry_rows'), 2);
 });
 
-test('nothing is removed from saved outputs while a job is unfinished', async () => {
+test('nothing is removed from saved outputs while a job is unfinished', async t => {
+  const log = t.mock.method(console, 'log', (_record: unknown) => {});
   const w = world();
   w.output('half-saved', 'not reported yet');
   w.task('open', 'running', null, null);
@@ -360,9 +361,19 @@ test('nothing is removed from saved outputs while a job is unfinished', async ()
   const done = await tidyReleases(w.db, bucket());
   assert.equal(done.outputs, 0);
   assert.equal(w.count('prepared_outputs'), 1);
+  assert.ok(
+    log.mock.calls.some(call => {
+      const record = call.arguments[0] as {
+        event?: string;
+        waiting_for_job?: boolean;
+      };
+      return record.event === 'control_cleanup_round' && record.waiting_for_job;
+    }),
+  );
 });
 
-test('an output another unused output points at is skipped, then removed on the next call', async () => {
+test('an output another unused output points at is skipped, then removed on the next call', async t => {
+  const errors = t.mock.method(console, 'error', (_record: string) => {});
   const w = world();
   w.output('first', 'first text');
   w.output('second', 'second text');
@@ -374,6 +385,14 @@ test('an output another unused output points at is skipped, then removed on the 
     .run();
   const store = bucket(['prepared/first.json', 'prepared/second.json']);
   const one = await tidyReleases(w.db, store);
+  assert.ok(
+    errors.mock.calls.some(call => {
+      const record = JSON.parse(call.arguments[0]);
+      return (
+        record.code === 'output_cleanup_failed' && record.ids.output === 'first'
+      );
+    }),
+  );
   // The first output could not be removed, so its object is still there with its record.
   assert.deepEqual([...store.held], ['prepared/first.json']);
   assert.equal(w.count('prepared_outputs'), 1);

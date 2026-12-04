@@ -173,8 +173,14 @@ async function tidyOutputs(
             .bind(JSON.stringify(content)),
         );
       await db.batch(rows);
-    } catch {
+    } catch (error) {
       done.skipped += 1; // Blocked for now: tried again on a later call.
+      reportError(error, {
+        tool: 'control',
+        stage: 'cleanup',
+        code: 'output_cleanup_failed',
+        ids: {output: id},
+      });
       continue;
     }
     done.outputs += 1;
@@ -190,7 +196,7 @@ async function tidyOutputs(
 async function tidyRound(
   db: D1Database,
   objects: ObjectStore | null,
-): Promise<Tidied> {
+): Promise<Tidied & {waitingForJob?: boolean}> {
   const done: Tidied = {
     memberships: 0,
     outputs: 0,
@@ -234,7 +240,8 @@ async function tidyRound(
         `SELECT 1 AS found FROM maintenance_jobs WHERE state IN ${UNFINISHED} LIMIT 1`,
       )
       .first();
-    if (running || !objects?.remove) return done;
+    if (running) return {...done, waitingForJob: true};
+    if (!objects?.remove) return done;
     await tidyOutputs(db, objects, done);
   } catch (error) {
     reportError(error, {
@@ -252,12 +259,17 @@ export async function tidyReleases(
   objects: ObjectStore | null = null,
   origin: 'interactive' | 'scheduled' = 'interactive',
 ): Promise<Tidied> {
-  const done = await measureD1(
+  const {waitingForJob = false, ...done} = await measureD1(
     db,
     'cleanup',
     measured => tidyRound(measured, objects),
     origin,
   );
-  console.log({event: 'control_cleanup_round', origin, ...done});
+  console.log({
+    event: 'control_cleanup_round',
+    origin,
+    waiting_for_job: waitingForJob,
+    ...done,
+  });
   return done;
 }

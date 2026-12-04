@@ -1,6 +1,7 @@
 """P15-1 isolated cost/contract probe; no production reader, builder or migration.
 
 A uses the real release/output contracts with one small output per record.
+AD models A with delta membership instead of copying the full release.
 B uses fixture-only immutable revisions. The common payloads are logical records,
 not a substitute for the production passage and word-index implementations.
 """
@@ -46,6 +47,10 @@ class Probe:
             CREATE TEMP TABLE pilot_values (
                 slot TEXT, version INTEGER, value TEXT, evidence_id TEXT,
                 PRIMARY KEY(slot, version));
+            CREATE INDEX pilot_value_identity ON pilot_values(evidence_id);
+            CREATE TEMP TABLE pilot_membership (
+                slot TEXT, version INTEGER, output_id TEXT,
+                PRIMARY KEY(slot,version));
             CREATE TEMP TABLE pilot_selection (
                 id INTEGER PRIMARY KEY, current INTEGER, previous INTEGER);
             INSERT INTO pilot_selection VALUES(1,0,NULL);
@@ -91,6 +96,20 @@ class Probe:
         )
 
     def read(self, version, slot=None):
+        query, params = self.read_query(version, slot)
+        return {
+            tuple(json.loads(row[0])): (json.loads(row[1]), row[2])
+            for row in self.sql(query, params)
+            if row[1] != "null"
+        }
+
+    def read_query(self, version, slot):
+        if slot is not None and self.mode == "B":
+            return (
+                "SELECT slot,value,evidence_id FROM pilot_values "
+                "WHERE slot=? AND version<=? ORDER BY version DESC LIMIT 1",
+                (encoded(slot), version),
+            )
         if self.mode == "A":
             query = """
                 SELECT v.slot,v.value,v.evidence_id FROM pilot_values v
@@ -98,6 +117,14 @@ class Probe:
                 WHERE r.release_id=?
             """
             params = (f"pilot-{version}",)
+        elif self.mode == "AD":
+            query = """
+                SELECT v.slot,v.value,v.evidence_id FROM pilot_values v
+                JOIN pilot_membership m ON m.output_id=v.evidence_id
+                WHERE m.version=(SELECT MAX(p.version) FROM pilot_membership p
+                    WHERE p.slot=m.slot AND p.version<=?)
+            """
+            params = (version,)
         else:
             query = """
                 SELECT v.slot,v.value,v.evidence_id FROM pilot_values v
@@ -109,15 +136,11 @@ class Probe:
             query += " AND v.slot=?"
             params += (encoded(slot),)
         query += " ORDER BY v.slot"
-        return {
-            tuple(json.loads(row[0])): (json.loads(row[1]), row[2])
-            for row in self.sql(query, params)
-            if row[1] != "null"
-        }
+        return query, params
 
     def add_value(self, version, slot, value):
         identity = digest([slot, value])
-        if self.mode == "A":
+        if self.mode != "B":
             if (
                 value is None
                 or self.sql(
@@ -129,7 +152,7 @@ class Probe:
             "INSERT INTO pilot_values VALUES(?,?,?,?)",
             (encoded(slot), version, encoded(value), identity),
         )
-        if self.mode == "A" and value is not None:
+        if self.mode != "B" and value is not None:
             self.sql(
                 """INSERT OR IGNORE INTO prepared_outputs
                    VALUES(?, ?, ?, 'pilot/1', '{}', '{}', '{}')""",
@@ -163,6 +186,11 @@ class Probe:
             )
         for slot, value in sorted(changes.items()):
             identity = self.add_value(version, slot, value)
+            if self.mode == "AD":
+                self.sql(
+                    "INSERT INTO pilot_membership VALUES(?,?,?)",
+                    (encoded(slot), version, identity if value is not None else None),
+                )
             if self.mode == "A":
                 if value is None:
                     members.pop(slot, None)
@@ -170,6 +198,13 @@ class Probe:
                     members[slot] = identity
         if self.mode == "A":
             self.release(version, members.values())
+        elif self.mode == "AD":
+            # Candidate release metadata remains, but delta membership is a proposed
+            # contract; do not select an incomplete real release in this fixture.
+            self.sql(
+                "INSERT INTO releases VALUES(?, 'fixture','fixture','{}','fixture','q','s')",
+                (f"pilot-{version}",),
+            )
         self.sql(
             "INSERT INTO pilot_basis VALUES(?,?)",
             (version, encoded(changes_as_list(changes))),
@@ -211,7 +246,10 @@ class Probe:
             "SELECT COUNT(*), SUM(length(CAST(value AS BLOB))) FROM pilot_values"
         ).fetchone()
         memberships = self.sql("SELECT COUNT(*) FROM release_outputs").fetchone()[0]
-        return count, size, memberships
+        delta_memberships = self.sql(
+            "SELECT COUNT(*) FROM pilot_membership"
+        ).fetchone()[0]
+        return count, size, memberships + delta_memberships
 
 
 def changes_as_list(changes):
@@ -228,13 +266,16 @@ WORD = {
 
 class ScopedChangePilotTests(unittest.TestCase):
     def probes(self):
-        for mode in ("A", "B"):
+        for mode in ("A", "AD", "B"):
             probe = Probe(mode)
             self.addCleanup(probe.close)
             yield probe
 
     def exercise(self, probe):
         start = probe.read(0)
+        query, params = probe.read_query(0, ("heb:1.2", "note"))
+        plan = probe.sql("EXPLAIN QUERY PLAN " + query, params).fetchall()
+        print(f"P15-1 {probe.mode} note lookup plan:", [row[3] for row in plan])
         before = probe.retained()
         note = probe.change(NOTE, scope="heb:1.2")
         note_calls = probe.last_calls
@@ -259,12 +300,15 @@ class ScopedChangePilotTests(unittest.TestCase):
     def test_same_note_word_and_unchanged_records(self):
         results = [self.exercise(probe) for probe in self.probes()]
         self.assertEqual(results[0][0], results[1][0])
+        self.assertEqual(results[1][0], results[2][0])
         print(
-            "P15-1 fixture A/B note,word,retained before/after:",
+            "P15-1 fixture A/AD/B note,word,retained before/after:",
             [r[1] for r in results],
         )
         self.assertGreater(results[0][1][0], results[1][1][0])
         self.assertGreater(results[0][1][1], results[1][1][1])
+        self.assertGreater(results[1][1][0], results[2][1][0])
+        self.assertGreater(results[1][1][1], results[2][1][1])
 
     def test_insert_and_remove_note(self):
         slot = ("heb:1.1", "note")

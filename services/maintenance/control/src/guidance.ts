@@ -192,7 +192,7 @@ Tools (each tool and field description holds its rules; read them before the cal
 - request_task: starts a task; one request_key per instruction.
 - get_task: the task list, or one task's state, checks and progress.
 - control_task: pause, cancel or resume.
-- tidy_releases: optional instructed cleanup; automatic hourly cleanup also runs independently.
+- tidy_releases: extra cleanup on instruction.
 
 A task lists only the steps it needs, in order: fetch, build, select, or fetch then analyse; analyse may also run alone; remove, rollback and validate_restore each stand alone. A task that lists select makes its checked result current at once: the owner's instruction is the permission, no second go is needed. Work runs by itself in GitHub Actions and continues without an open chat; check back with get_task.
 

@@ -44,6 +44,9 @@
     "MAX_SUBREQUESTS": "{{MAX_SUBREQUESTS}}",
     "CPU_BUDGET_MS": "{{CPU_BUDGET_MS}}"
   },
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
   "observability": {
     "enabled": true,
     "logs": {
@@ -56,3 +59,4 @@
     }
   }
 }
+

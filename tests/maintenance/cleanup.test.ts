@@ -4,9 +4,9 @@ import test from 'node:test';
 import {
   OUTPUT_ROWS,
   tidyReleases,
-  tidyWorkflow,
 } from '../../services/maintenance/control/src/cleanup.ts';
 import {advance} from '../../services/maintenance/control/src/progress.ts';
+import controlWorker from '../../services/maintenance/control/src/index.ts';
 import {
   validateRelease,
   type ObjectStore,
@@ -201,6 +201,10 @@ test('saved outputs nothing kept uses are removed with their rows; shared text s
   const kept = w.output('kept', 'shared text');
   w.output('orphan', 'shared text');
   w.output('lonely', 'only here');
+  const unrelated = createHash('sha256').update('unrelated').digest('hex');
+  w.sql
+    .prepare('INSERT INTO text_payloads VALUES (?, ?)')
+    .run(unrelated, 'unrelated');
   const opened = w.output('opened', 'open task text');
   w.output('statement', 'owner text', 'character_statement');
   w.release('release-current', [kept]);
@@ -221,7 +225,12 @@ test('saved outputs nothing kept uses are removed with their rows; shared text s
     .prepare(`SELECT exact_text FROM text_payloads ORDER BY exact_text`)
     .all()
     .map(row => row.exact_text);
-  assert.deepEqual(payloads, ['open task text', 'owner text', 'shared text']);
+  assert.deepEqual(payloads, [
+    'open task text',
+    'owner text',
+    'shared text',
+    'unrelated',
+  ]);
 });
 
 test('the stored objects of a removed output are removed; others stay', async () => {
@@ -413,7 +422,7 @@ test('a release is removed whole or not at all, also when a call reaches its lim
   assert.equal(w.count('release_outputs'), 0);
 });
 
-test('ended task progression does not clean up; workflow cleanup drains batches', async () => {
+test('ended task progression does not clean up; each scheduled round is bounded', async () => {
   const w = world();
   const kept = w.output('kept', 'kept');
   w.output('leftover', 'leftover');
@@ -426,8 +435,22 @@ test('ended task progression does not clean up; workflow cleanup drains batches'
   assert.equal(w.count('release_outputs'), 2);
   assert.equal(w.count('prepared_outputs'), 2);
   for (let n = 0; n < 5; n++) w.output(`extra-${n}`, `extra ${n}`);
-  await tidyWorkflow(w.db, bucket());
+  const store = {
+    async list() {
+      return {objects: [], truncated: false};
+    },
+    async get() {
+      return null;
+    },
+    async delete() {},
+  };
+  const settings = {DATA_DB: w.db, PRIVATE_OBJECTS: store};
+  await controlWorker.scheduled({}, settings);
   assert.equal(w.count('release_outputs'), 1);
+  assert.equal(w.count('prepared_outputs'), 3);
+  await controlWorker.scheduled({}, settings);
+  assert.equal(w.count('prepared_outputs'), 1);
+  await controlWorker.scheduled({}, settings);
   assert.equal(w.count('prepared_outputs'), 1);
   const selected = w.sql
     .prepare(`SELECT current_release_id AS c FROM release_selection`)

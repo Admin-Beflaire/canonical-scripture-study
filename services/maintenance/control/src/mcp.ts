@@ -17,7 +17,7 @@ import {
   type GitHubActions,
   type RecipeFiles,
 } from './github.ts';
-import {formatBytes, tidyReleases, tidyWorkflow} from './cleanup.ts';
+import {formatBytes, tidyReleases} from './cleanup.ts';
 import {advance, reconcile} from './progress.ts';
 import {
   ANALYSE_SOURCE,
@@ -268,7 +268,6 @@ async function requestTaskTool(tools: Tools, request: TaskRequest) {
   if (result.status === 'needs_information')
     return reply('Required information is missing from this request.', result);
   if (result.status === 'conflict') return reply(result.message, result, true);
-  if (result.superseded.length) await tidyWorkflow(db, objects);
   const attempt = await progressSafely('advance', result.task.id, () =>
     advance(db, github, result.task.id, objects),
   );
@@ -298,7 +297,7 @@ async function refreshTask(tools: Tools, taskId: string) {
   const {db, github, objects} = tools;
   const failures: ProgressFailure[] = [];
   const reconciliation = await progressSafely('reconcile', taskId, () =>
-    reconcile(db, github, taskId, objects),
+    reconcile(db, github, taskId),
   );
   const notes = reconciliation.value ?? [];
   if (reconciliation.failure) failures.push(reconciliation.failure);
@@ -403,7 +402,7 @@ async function tidyTool(tools: Tools) {
   tools.owner();
   const done = await tidyReleases(tools.db, tools.objects);
   return reply(
-    `Removed the membership of ${done.memberships} row(s) and ${done.outputs} saved output(s) and asked the bucket to delete ${done.objects} stored object(s) (${formatBytes(done.bytes)} as recorded, not measured)${done.objectsLeft ? `, ${done.objectsLeft} object(s) left after a bucket error` : ''}${done.skipped ? `; ${done.skipped} blocked for now` : ''}${done.more ? '; more may remain, call again' : ''}.`,
+    `Removed the membership of ${done.memberships} row(s) and ${done.outputs} saved output(s) and asked the bucket to delete ${done.objects} stored object(s) (${formatBytes(done.bytes)} as recorded, not measured)${done.objectsLeft ? `, ${done.objectsLeft} object(s) left after a bucket error` : ''}${done.skipped ? `; ${done.skipped} blocked for now` : ''}${done.more ? '; more may remain, the next scheduled round can continue' : ''}.`,
     done,
   );
 }
@@ -418,7 +417,6 @@ async function cancelRuns(tools: Tools, outcomeJson: string) {
       ? cancelled
       : failed
     ).push(run);
-  await tidyWorkflow(tools.db, tools.objects);
   return {cancelled, failed};
 }
 
@@ -426,7 +424,7 @@ async function cancelRuns(tools: Tools, outcomeJson: string) {
 async function resumeProgress(tools: Tools, taskId: string) {
   const {db, github, objects} = tools;
   const reconciliation = await progressSafely('reconcile', taskId, () =>
-    reconcile(db, github, taskId, objects),
+    reconcile(db, github, taskId),
   );
   const progression = await progressSafely('advance', taskId, () =>
     advance(db, github, taskId, objects),

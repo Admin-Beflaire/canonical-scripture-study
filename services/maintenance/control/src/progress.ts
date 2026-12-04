@@ -6,7 +6,6 @@ import {
   type Recipe,
   type RecipeUnit,
 } from './contracts.ts';
-import {tidyWorkflow} from './cleanup.ts';
 import {fetchesOnly, recipeInputs} from './recipe-inputs.ts';
 import {dispatchUnit, type DispatchResult, type UnitPlan} from './dispatch.ts';
 import {GitHubError, runTitle, type GitHubActions} from './github.ts';
@@ -78,7 +77,7 @@ function addLimitation(outcome: Outcome, text: string) {
   if (!outcome.limitations.includes(text)) outcome.limitations.push(text);
 }
 
-/** Move a task on, then clear what its end left behind (release cleanup, see cleanup.ts). */
+/** Move a task on. Release cleanup runs independently on its schedule. */
 export async function advance(
   db: D1Database,
   github: GitHubActions | null,
@@ -89,14 +88,7 @@ export async function advance(
   if (!row) return stop('unknown');
   if (!['queued', 'running', 'checked'].includes(row.state))
     return stop(row.state);
-  const progress = await advanceTask(db, github, row, objects);
-  const scope = JSON.parse(row.scope_json) as Scope;
-  if (
-    progress.state === 'completed' &&
-    scope.steps.some(step => step !== 'fetch' && step !== 'analyse')
-  )
-    await tidyWorkflow(db, objects);
-  return progress;
+  return advanceTask(db, github, row, objects);
 }
 
 const stop = (state: string, limitation?: string, dispatched: string[] = []) =>
@@ -757,20 +749,17 @@ async function settleRun(
   taskId: string,
   job: JobView,
   stopped: boolean,
-): Promise<{note: string | null; ended: boolean}> {
+): Promise<string | null> {
   let status: string;
   try {
     status = (await github.run(job.run_id!)).status;
   } catch {
-    return {note: null, ended: false};
+    return null;
   }
   if (status !== 'completed')
-    return {
-      note: stopped
-        ? `unit ${job.unit_id} attempt ${job.attempt}: ${(await github.cancel(job.run_id!)) ? 'cancellation requested again' : 'cancellation request failed; retried on the next check'}`
-        : null,
-      ended: false,
-    };
+    return stopped
+      ? `unit ${job.unit_id} attempt ${job.attempt}: ${(await github.cancel(job.run_id!)) ? 'cancellation requested again' : 'cancellation request failed; retried on the next check'}`
+      : null;
   const changed = await db
     .prepare(
       `UPDATE maintenance_jobs SET state = ?
@@ -784,12 +773,9 @@ async function settleRun(
       job.run_id,
     )
     .run();
-  return {
-    note: changed.meta.changes
-      ? `unit ${job.unit_id} attempt ${job.attempt}: run ended ${stopped ? 'after cancellation' : 'without a result'}`
-      : null,
-    ended: !!changed.meta.changes,
-  };
+  return changed.meta.changes
+    ? `unit ${job.unit_id} attempt ${job.attempt}: run ended ${stopped ? 'after cancellation' : 'without a result'}`
+    : null;
 }
 
 /** Bring recorded jobs in line with actual runs: a dispatch whose response was lost and that no
@@ -798,7 +784,6 @@ export async function reconcile(
   db: D1Database,
   github: GitHubActions | null,
   taskId: string,
-  objects: ObjectStore | null = null,
 ): Promise<string[]> {
   if (!github) return [];
   const row = await task(db, taskId);
@@ -819,12 +804,9 @@ export async function reconcile(
     !stopped && jobs.some(job => job.run_id === null)
       ? await lostDispatches(db, github, taskId, jobs)
       : [];
-  let ended = false;
   for (const job of jobs.filter(item => item.run_id !== null)) {
-    const settled = await settleRun(db, github, taskId, job, stopped);
-    if (settled.note) notes.push(settled.note);
-    ended ||= settled.ended;
+    const note = await settleRun(db, github, taskId, job, stopped);
+    if (note) notes.push(note);
   }
-  if (stopped && ended) await tidyWorkflow(db, objects);
   return notes;
 }

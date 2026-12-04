@@ -57,28 +57,28 @@ const UNUSED_OUTPUTS = `SELECT po.id FROM prepared_outputs po
   LIMIT ?`;
 
 /** A known cross-output foreign-key dependency is not a failed delete. Check the
- * bounded candidates with the existing child-key indexes before attempting removal. */
+ * bounded candidates with the existing child-key indexes before attempting removal.
+ * D1 permits only five terms in a compound SELECT; use EXISTS instead. */
 const OUTPUT_REFERENCED = `WITH candidate(id) AS (VALUES (?)), owned_spans AS (
     SELECT id FROM native_spans WHERE output_id = (SELECT id FROM candidate)
   )
-  SELECT 1 FROM owned_spans s CROSS JOIN passage_lookup l
-    WHERE l.span_id = s.id AND l.output_id <> (SELECT id FROM candidate)
-  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN passage_lookup l
-    WHERE l.mapped_span_id = s.id AND l.output_id <> (SELECT id FROM candidate)
-  UNION ALL SELECT 1 FROM passage_lookup l
-    WHERE l.notes_output_id = (SELECT id FROM candidate) AND l.output_id <> (SELECT id FROM candidate)
-  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN annotation_rows a
-    WHERE a.span_id = s.id AND a.output_id <> (SELECT id FROM candidate)
-  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN reader_reference_links r
-    WHERE r.span_id = s.id AND r.output_id <> (SELECT id FROM candidate)
-  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN native_spans child
-    WHERE child.parent_id = s.id AND child.output_id <> (SELECT id FROM candidate)
-  UNION ALL SELECT 1 FROM owned_spans s CROSS JOIN relation_members m
+  SELECT 1 WHERE EXISTS (SELECT 1 FROM owned_spans s CROSS JOIN passage_lookup l
+    WHERE l.span_id = s.id AND l.output_id <> (SELECT id FROM candidate))
+  OR EXISTS (SELECT 1 FROM owned_spans s CROSS JOIN passage_lookup l
+    WHERE l.mapped_span_id = s.id AND l.output_id <> (SELECT id FROM candidate))
+  OR EXISTS (SELECT 1 FROM passage_lookup l
+    WHERE l.notes_output_id = (SELECT id FROM candidate) AND l.output_id <> (SELECT id FROM candidate))
+  OR EXISTS (SELECT 1 FROM owned_spans s CROSS JOIN annotation_rows a
+    WHERE a.span_id = s.id AND a.output_id <> (SELECT id FROM candidate))
+  OR EXISTS (SELECT 1 FROM owned_spans s CROSS JOIN reader_reference_links r
+    WHERE r.span_id = s.id AND r.output_id <> (SELECT id FROM candidate))
+  OR EXISTS (SELECT 1 FROM owned_spans s CROSS JOIN native_spans child
+    WHERE child.parent_id = s.id AND child.output_id <> (SELECT id FROM candidate))
+  OR EXISTS (SELECT 1 FROM owned_spans s CROSS JOIN relation_members m
     JOIN relationships r ON r.id = m.relationship_id
-    WHERE m.span_id = s.id AND r.output_id <> (SELECT id FROM candidate)
-  UNION ALL SELECT 1 FROM artifacts a CROSS JOIN coverage c
-    WHERE a.output_id = (SELECT id FROM candidate) AND c.index_artifact_id = a.id AND c.output_id <> (SELECT id FROM candidate)
-  LIMIT 1`;
+    WHERE m.span_id = s.id AND r.output_id <> (SELECT id FROM candidate))
+  OR EXISTS (SELECT 1 FROM artifacts a CROSS JOIN coverage c
+    WHERE a.output_id = (SELECT id FROM candidate) AND c.index_artifact_id = a.id AND c.output_id <> (SELECT id FROM candidate))`;
 
 /** The D1 rows of one saved output, children first. */
 export const OUTPUT_ROWS = [

@@ -4,9 +4,9 @@ import test from 'node:test';
 import {
   OUTPUT_ROWS,
   tidyReleases,
-  tidyWorkflow,
 } from '../../services/maintenance/control/src/cleanup.ts';
 import {advance} from '../../services/maintenance/control/src/progress.ts';
+import controlWorker from '../../services/maintenance/control/src/index.ts';
 import {
   validateRelease,
   type ObjectStore,
@@ -201,6 +201,10 @@ test('saved outputs nothing kept uses are removed with their rows; shared text s
   const kept = w.output('kept', 'shared text');
   w.output('orphan', 'shared text');
   w.output('lonely', 'only here');
+  const unrelated = createHash('sha256').update('unrelated').digest('hex');
+  w.sql
+    .prepare('INSERT INTO text_payloads VALUES (?, ?)')
+    .run(unrelated, 'unrelated');
   const opened = w.output('opened', 'open task text');
   w.output('statement', 'owner text', 'character_statement');
   w.release('release-current', [kept]);
@@ -221,7 +225,12 @@ test('saved outputs nothing kept uses are removed with their rows; shared text s
     .prepare(`SELECT exact_text FROM text_payloads ORDER BY exact_text`)
     .all()
     .map(row => row.exact_text);
-  assert.deepEqual(payloads, ['open task text', 'owner text', 'shared text']);
+  assert.deepEqual(payloads, [
+    'open task text',
+    'owner text',
+    'shared text',
+    'unrelated',
+  ]);
 });
 
 test('the stored objects of a removed output are removed; others stay', async () => {
@@ -343,7 +352,10 @@ test('cleanup removes an unused aid output, its compact keys and file, and keeps
   assert.equal(w.count('aid_entry_rows'), 2);
 });
 
-test('nothing is removed from saved outputs while a job is unfinished', async () => {
+test('nothing is removed from saved outputs while a job is unfinished', async t => {
+  const log = t.mock.method(console, 'log', (record: unknown) => {
+    void record;
+  });
   const w = world();
   w.output('half-saved', 'not reported yet');
   w.task('open', 'running', null, null);
@@ -351,9 +363,21 @@ test('nothing is removed from saved outputs while a job is unfinished', async ()
   const done = await tidyReleases(w.db, bucket());
   assert.equal(done.outputs, 0);
   assert.equal(w.count('prepared_outputs'), 1);
+  assert.ok(
+    log.mock.calls.some(call => {
+      const record = call.arguments[0] as {
+        event?: string;
+        waiting_for_job?: boolean;
+      };
+      return record.event === 'control_cleanup_round' && record.waiting_for_job;
+    }),
+  );
 });
 
-test('an output another unused output points at is skipped, then removed on the next call', async () => {
+test('an output another unused output points at is skipped, then removed on the next call', async t => {
+  const errors = t.mock.method(console, 'error', (record: string) => {
+    void record;
+  });
   const w = world();
   w.output('first', 'first text');
   w.output('second', 'second text');
@@ -365,6 +389,14 @@ test('an output another unused output points at is skipped, then removed on the 
     .run();
   const store = bucket(['prepared/first.json', 'prepared/second.json']);
   const one = await tidyReleases(w.db, store);
+  assert.ok(
+    errors.mock.calls.some(call => {
+      const record = JSON.parse(call.arguments[0]);
+      return (
+        record.code === 'output_cleanup_failed' && record.ids.output === 'first'
+      );
+    }),
+  );
   // The first output could not be removed, so its object is still there with its record.
   assert.deepEqual([...store.held], ['prepared/first.json']);
   assert.equal(w.count('prepared_outputs'), 1);
@@ -413,7 +445,7 @@ test('a release is removed whole or not at all, also when a call reaches its lim
   assert.equal(w.count('release_outputs'), 0);
 });
 
-test('ended task progression does not clean up; workflow cleanup drains batches', async () => {
+test('ended task progression does not clean up; each scheduled round is bounded', async () => {
   const w = world();
   const kept = w.output('kept', 'kept');
   w.output('leftover', 'leftover');
@@ -426,8 +458,22 @@ test('ended task progression does not clean up; workflow cleanup drains batches'
   assert.equal(w.count('release_outputs'), 2);
   assert.equal(w.count('prepared_outputs'), 2);
   for (let n = 0; n < 5; n++) w.output(`extra-${n}`, `extra ${n}`);
-  await tidyWorkflow(w.db, bucket());
+  const store = {
+    async list() {
+      return {objects: [], truncated: false};
+    },
+    async get() {
+      return null;
+    },
+    async delete() {},
+  };
+  const settings = {DATA_DB: w.db, PRIVATE_OBJECTS: store};
+  await controlWorker.scheduled({}, settings);
   assert.equal(w.count('release_outputs'), 1);
+  assert.equal(w.count('prepared_outputs'), 3);
+  await controlWorker.scheduled({}, settings);
+  assert.equal(w.count('prepared_outputs'), 1);
+  await controlWorker.scheduled({}, settings);
   assert.equal(w.count('prepared_outputs'), 1);
   const selected = w.sql
     .prepare(`SELECT current_release_id AS c FROM release_selection`)

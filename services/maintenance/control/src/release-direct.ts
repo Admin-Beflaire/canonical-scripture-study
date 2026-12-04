@@ -149,11 +149,11 @@ export async function restoreOrRollBack(
 ): Promise<SelectResult> {
   const outcome = JSON.parse(task.outcome_json) as Outcome;
   if (has(scope, 'rollback'))
-    return makeCurrent(db, task, current =>
-      rollbackPlan(db, stored, outcome, current),
+    return makeCurrent(db, task, (current, measured) =>
+      rollbackPlan(measured, stored, outcome, current),
     );
   const blocked = await blockRestored(db, task.id);
-  return makeCurrent(db, task, current =>
-    restorePlan(db, stored, outcome, scope, blocked, current),
+  return makeCurrent(db, task, (current, measured) =>
+    restorePlan(measured, stored, outcome, scope, blocked, current),
   );
 }

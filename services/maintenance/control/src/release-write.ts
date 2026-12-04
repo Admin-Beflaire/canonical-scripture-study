@@ -12,6 +12,7 @@ import {
   type TaskRow,
 } from './tasks.ts';
 import {selection} from './release-check.ts';
+import {measureD1} from './d1-metrics.ts';
 
 /** The one way Control changes what is selected (Maintenance Control To-Be §4, MC-03).
  *
@@ -348,14 +349,23 @@ async function write(
 export async function makeCurrent(
   db: D1Database,
   task: TaskRow,
-  plan: (current: {
-    current_release_id: string | null;
-    previous_release_id: string | null;
-  }) => Promise<Plan>,
+  plan: (
+    current: {
+      current_release_id: string | null;
+      previous_release_id: string | null;
+    },
+    db: D1Database,
+  ) => Promise<Plan>,
 ): Promise<SelectResult> {
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    const current = await selection(db);
-    const planned = await plan(current);
+    const {current, planned} = await measureD1(
+      db,
+      'release_validation',
+      async measured => {
+        const current = await selection(measured);
+        return {current, planned: await plan(current, measured)};
+      },
+    );
     if (!planned.change)
       return block(
         db,
@@ -365,13 +375,16 @@ export async function makeCurrent(
         planned.report,
         planned.quality,
       );
-    const written = await write(
-      db,
-      task,
-      current.current_release_id,
-      planned.change,
-      planned.staged ?? null,
-      planned.outcome,
+    const change = planned.change;
+    const written = await measureD1(db, 'release_write', measured =>
+      write(
+        measured,
+        task,
+        current.current_release_id,
+        change,
+        planned.staged ?? null,
+        planned.outcome,
+      ),
     );
     if (written) return written;
   }

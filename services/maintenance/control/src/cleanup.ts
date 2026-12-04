@@ -1,5 +1,6 @@
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
 import type {D1Database} from './d1.ts';
+import {measureD1} from './d1-metrics.ts';
 import type {ObjectStore} from './selection.ts';
 import {OPEN_STATES} from './tasks.ts';
 
@@ -153,9 +154,33 @@ async function tidyOutputs(
       ).results;
       // All of the output or none of it: if another saved output still refers to it,
       // nothing changes and its objects stay.
-      await db.batch(OUTPUT_ROWS.map(sql => db.prepare(sql).bind(id)));
-    } catch {
+      const content = (
+        await db
+          .prepare(
+            'SELECT DISTINCT content_id FROM native_spans WHERE output_id = ? AND content_id IS NOT NULL',
+          )
+          .bind(id)
+          .all<{content_id: string}>()
+      ).results.map(row => row.content_id);
+      const rows = OUTPUT_ROWS.map(sql => db.prepare(sql).bind(id));
+      if (content.length)
+        rows.push(
+          db
+            .prepare(
+              `DELETE FROM text_payloads WHERE content_id IN (SELECT value FROM json_each(?))
+                AND NOT EXISTS (SELECT 1 FROM native_spans s WHERE s.content_id = text_payloads.content_id)`,
+            )
+            .bind(JSON.stringify(content)),
+        );
+      await db.batch(rows);
+    } catch (error) {
       done.skipped += 1; // Blocked for now: tried again on a later call.
+      reportError(error, {
+        tool: 'control',
+        stage: 'cleanup',
+        code: 'output_cleanup_failed',
+        ids: {output: id},
+      });
       continue;
     }
     done.outputs += 1;
@@ -165,20 +190,13 @@ async function tidyOutputs(
   done.more ||=
     done.outputs > 0 &&
     (untried > 0 || done.skipped > 0 || unused.length === OUTPUTS_LOOKED_AT);
-  if (done.outputs)
-    await db
-      .prepare(
-        `DELETE FROM text_payloads WHERE NOT EXISTS (
-          SELECT 1 FROM native_spans s WHERE s.content_id = text_payloads.content_id)`,
-      )
-      .run();
 }
 
 /** Remove what nothing kept uses. Never throws and never changes the selection. */
-export async function tidyReleases(
+async function tidyRound(
   db: D1Database,
-  objects: ObjectStore | null = null,
-): Promise<Tidied> {
+  objects: ObjectStore | null,
+): Promise<Tidied & {waitingForJob?: boolean}> {
   const done: Tidied = {
     memberships: 0,
     outputs: 0,
@@ -222,7 +240,8 @@ export async function tidyReleases(
         `SELECT 1 AS found FROM maintenance_jobs WHERE state IN ${UNFINISHED} LIMIT 1`,
       )
       .first();
-    if (running || !objects?.remove) return done;
+    if (running) return {...done, waitingForJob: true};
+    if (!objects?.remove) return done;
     await tidyOutputs(db, objects, done);
   } catch (error) {
     reportError(error, {
@@ -234,13 +253,23 @@ export async function tidyReleases(
   return done;
 }
 
-/** A workflow that changed retained data drains bounded cleanup batches, not status reads.
- * If the bound is reached, the next data-changing workflow continues the safe backlog. */
-export async function tidyWorkflow(
+/** One bounded cleanup round, independent of task progression and selection. */
+export async function tidyReleases(
   db: D1Database,
-  objects: ObjectStore | null,
-): Promise<void> {
-  for (let batch = 0; batch < 4; batch++) {
-    if (!(await tidyReleases(db, objects)).more) break;
-  }
+  objects: ObjectStore | null = null,
+  origin: 'interactive' | 'scheduled' = 'interactive',
+): Promise<Tidied> {
+  const {waitingForJob = false, ...done} = await measureD1(
+    db,
+    'cleanup',
+    measured => tidyRound(measured, objects),
+    origin,
+  );
+  console.log({
+    event: 'control_cleanup_round',
+    origin,
+    waiting_for_job: waitingForJob,
+    ...done,
+  });
+  return done;
 }

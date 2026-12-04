@@ -141,26 +141,56 @@ test("tidy_releases cleans up on the owner's call, reports when more remains, an
   for (const h of [handler, service]) await h.close();
 });
 
-test('completed task detail reads only saved task and jobs', async () => {
+function trackedControl() {
   const db = localD1();
   const handler = protocolHandler(() => controlServer(db, owner, false), false);
-  const created = await callTool(handler, 'request_task', {
-    request_key: 'done',
-    instruction: 'Roll back',
-    steps: ['rollback'],
-  });
-  assert.equal(created.data.state, 'completed');
   const reads: string[] = [];
   const prepare = db.prepare;
   db.prepare = sql => {
     reads.push(sql);
     return prepare(sql);
   };
+  return {handler, reads};
+}
+
+test('completed task detail reads only saved task and jobs', async () => {
+  const {handler, reads} = trackedControl();
+  const created = await callTool(handler, 'request_task', {
+    request_key: 'done',
+    instruction: 'Roll back',
+    steps: ['rollback'],
+  });
+  assert.equal(created.data.state, 'completed');
+  assert.ok(
+    !reads.some(sql => sql.includes('SELECT r.id FROM releases r WHERE')),
+  );
+  reads.length = 0;
   const report = await callTool(handler, 'get_task', {
     task_id: created.data.task_id,
   });
   assert.equal(report.data.state, 'completed');
   assert.equal(reads.length, 2);
   assert.ok(reads.every(sql => /^SELECT/i.test(sql.trim())));
+  await handler.close();
+});
+
+test('superseding and cancelling work do not run cleanup in the request', async () => {
+  const {handler, reads} = trackedControl();
+  const created = await callTool(handler, 'request_task', {...prepareGenesis});
+  const replacement = await callTool(handler, 'request_task', {
+    ...prepareGenesis,
+    request_key: 'replacement',
+    supersedes: created.data.task_id,
+  });
+  assert.deepEqual(replacement.data.superseded, [created.data.task_id]);
+  const cancelled = await callTool(handler, 'control_task', {
+    task_id: replacement.data.task_id,
+    expected_revision: replacement.data.revision,
+    action: 'cancel',
+  });
+  assert.equal(cancelled.data.state, 'cancelled');
+  assert.ok(
+    !reads.some(sql => sql.includes('SELECT r.id FROM releases r WHERE')),
+  );
   await handler.close();
 });

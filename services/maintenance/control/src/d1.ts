@@ -1,7 +1,7 @@
 /** The small part of the D1 binding Control uses; tests supply a local stand-in. */
 export interface D1Result<T> {
   results: T[];
-  meta: {changes?: number};
+  meta: {changes?: number; rows_read?: number; rows_written?: number};
 }
 export interface D1Statement {
   bind(...values: unknown[]): D1Statement;

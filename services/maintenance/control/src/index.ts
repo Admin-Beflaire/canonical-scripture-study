@@ -4,6 +4,7 @@ import {
   type AccessSettings,
 } from '../../../../packages/shared/src/platform.ts';
 import type {D1Database} from './d1.ts';
+import {tidyReleases} from './cleanup.ts';
 import {GitHubActions} from './github.ts';
 import {jobRoutes} from './jobs.ts';
 import {controlServer} from './mcp.ts';
@@ -26,7 +27,9 @@ type ControlSettings = AccessSettings & {
 };
 
 /** The private bucket: object sizes for the scope check, and removal for release cleanup. */
-function objects(settings: ControlSettings): ObjectStore | null {
+function objects(
+  settings: Pick<ControlSettings, 'PRIVATE_OBJECTS'>,
+): ObjectStore | null {
   const bucket = settings.PRIVATE_OBJECTS;
   if (!bucket) return null;
   return {
@@ -66,7 +69,7 @@ function github(settings: ControlSettings): GitHubActions | null {
 
 /** The single Maintenance MCP and the preparation runner's internal job routes.
  *  Platform authenticates both before either handler runs. */
-export default protectedWorker('control', {
+const worker = protectedWorker('control', {
   host(request, settings, identity) {
     const config = settings as ControlSettings;
     if (!config.DATA_DB)
@@ -91,3 +94,15 @@ export default protectedWorker('control', {
     return jobRoutes(config.DATA_DB, github(config), objects(config))(request);
   },
 });
+
+/** The provider invokes this independently of the authenticated HTTP routes. */
+export default {
+  ...worker,
+  async scheduled(
+    _event: unknown,
+    settings: Pick<ControlSettings, 'DATA_DB' | 'PRIVATE_OBJECTS'>,
+  ): Promise<void> {
+    if (!settings.DATA_DB || !settings.PRIVATE_OBJECTS) return;
+    await tidyReleases(settings.DATA_DB, objects(settings), 'scheduled');
+  },
+};

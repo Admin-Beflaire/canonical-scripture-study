@@ -11,6 +11,7 @@ import {
   type Stored,
 } from './release-check.ts';
 import {lookupNote} from './guidance.ts';
+import {measureD1} from './d1-metrics.ts';
 import {membership} from './release-members.ts';
 import {replacementProblems} from './release-replace.ts';
 import {scopeCheck} from './release-scope.ts';
@@ -206,15 +207,17 @@ export async function checkAndSelect(
   select = true,
 ): Promise<SelectResult> {
   const stored = await storedSizes(objects);
-  const checked = await scopeCheck(db, stored, task, recipe, succeeded);
+  const checked = await measureD1(db, 'scope_validation', measured =>
+    scopeCheck(measured, stored, task, recipe, succeeded),
+  );
   const quality =
     checked.receipt &&
     !checked.problems.some(text => text.includes('quality receipt'))
       ? `${checked.receipt.artifact_id}@${checked.receipt.sha256}`
       : null;
-  return makeCurrent(db, task, current =>
+  return makeCurrent(db, task, (current, measured) =>
     buildPlan(
-      db,
+      measured,
       stored,
       task,
       recipe,
@@ -234,8 +237,8 @@ export async function selectDirect(
   const scope = JSON.parse(task.scope_json) as Scope;
   const stored = await storedSizes(objects);
   if (has(scope, 'remove'))
-    return makeCurrent(db, task, current =>
-      removePlan(db, stored, task, scope, current.current_release_id),
+    return makeCurrent(db, task, (current, measured) =>
+      removePlan(measured, stored, task, scope, current.current_release_id),
     );
   return restoreOrRollBack(db, stored, task, scope);
 }

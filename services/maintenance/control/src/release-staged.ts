@@ -283,7 +283,7 @@ export async function releaseCandidate(
   task: TaskRow,
 ): Promise<SelectResult> {
   const stored = await storedSizes(objects);
-  return makeCurrent(db, task, current =>
-    releasePlan(db, stored, task, current.current_release_id),
+  return makeCurrent(db, task, (current, measured) =>
+    releasePlan(measured, stored, task, current.current_release_id),
   );
 }

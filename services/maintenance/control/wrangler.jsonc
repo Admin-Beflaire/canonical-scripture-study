@@ -45,7 +45,7 @@
     "CPU_BUDGET_MS": "{{CPU_BUDGET_MS}}"
   },
   "triggers": {
-    "crons": ["0 * * * *"]
+    "crons": []
   },
   "observability": {
     "enabled": true,

@@ -51,7 +51,7 @@ test('one template renders two independent instance/binding sets', () => {
       assert.doesNotMatch(JSON.stringify(config[role]), /\{\{/);
     }
     assert.equal(config.study.triggers, undefined);
-    assert.deepEqual(config.control.triggers.crons, ['0 * * * *']);
+    assert.deepEqual(config.control.triggers.crons, []);
     assert.equal(config.study.vars.JOB_AUDIENCE, undefined);
     assert.notEqual(
       config.control.vars.HOST_AUDIENCE,

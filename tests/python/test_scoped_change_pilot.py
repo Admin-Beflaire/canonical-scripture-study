@@ -110,6 +110,14 @@ class Probe:
                 "WHERE slot=? AND version<=? ORDER BY version DESC LIMIT 1",
                 (encoded(slot), version),
             )
+        if slot is not None and self.mode == "AD":
+            return (
+                """SELECT v.slot,v.value,v.evidence_id FROM pilot_values v
+                JOIN (SELECT output_id FROM pilot_membership
+                    WHERE slot=? AND version<=? ORDER BY version DESC LIMIT 1) m
+                ON m.output_id=v.evidence_id""",
+                (encoded(slot), version),
+            )
         if self.mode == "A":
             query = """
                 SELECT v.slot,v.value,v.evidence_id FROM pilot_values v

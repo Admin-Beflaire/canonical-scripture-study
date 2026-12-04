@@ -374,10 +374,7 @@ test('nothing is removed from saved outputs while a job is unfinished', async t 
   );
 });
 
-test('an output another unused output points at is skipped, then removed on the next call', async t => {
-  const errors = t.mock.method(console, 'error', (record: string) => {
-    void record;
-  });
+test('an output another unused output points at is skipped, then removed on the next call', async () => {
   const w = world();
   w.output('first', 'first text');
   w.output('second', 'second text');
@@ -389,6 +386,61 @@ test('an output another unused output points at is skipped, then removed on the 
     .run();
   const store = bucket(['prepared/first.json', 'prepared/second.json']);
   const one = await tidyReleases(w.db, store);
+  assert.deepEqual([one.outputs, one.skipped], [1, 1]);
+  assert.deepEqual([...store.held], ['prepared/first.json']);
+  assert.equal(w.count('prepared_outputs'), 1);
+  assert.equal(w.count('artifacts'), 1);
+  const two = await tidyReleases(w.db, store);
+  assert.equal(one.outputs + two.outputs, 2);
+  assert.equal(w.count('prepared_outputs'), 0);
+  assert.equal(store.held.size, 0);
+});
+
+test('unused lookup outputs go before the text, mapped span and notes they reference', async () => {
+  const w = world();
+  w.output('a-text', 'text');
+  w.output('b-mapped', 'mapped');
+  w.output('c-notes', 'notes');
+  w.output('kept', 'kept');
+  w.release('current', ['kept']);
+  w.select('current');
+  // Same lookup row shape as the prepared passage lookup contract: its whole
+  // native verse, mapped span, text payload and notes output are distinct keys.
+  w.sql.exec(`
+    INSERT INTO prepared_outputs VALUES
+    ('z-lookup', 'passage_lookup', '["rev"]', 'm1', '{}',
+     '{"source_revision_id":"rev","reader_order_range":[1,1]}', '{}');
+    INSERT INTO passage_lookup
+    SELECT 'z-lookup', 'rev', 'nrsva/1', 1, 'numbered_text', 0,
+      'Ps.11.1', 'Ps.11.1', 'span-a-text', 'span-b-mapped', 'exact',
+      NULL, '{}', NULL, NULL, content_id, NULL, 'present', 'c-notes', '[]'
+    FROM native_spans WHERE id = 'span-a-text';`);
+  const done = await tidyReleases(w.db, bucket());
+  assert.deepEqual([done.outputs, done.skipped], [4, 0]);
+  assert.equal(w.count('prepared_outputs'), 1);
+  assert.equal(w.count('passage_lookup'), 0);
+  assert.equal(w.count('native_spans'), 1);
+  assert.equal(w.count('text_payloads'), 1);
+});
+
+test('a failed output delete ends the round and leaves later outputs alone', async t => {
+  const errors = t.mock.method(console, 'error', (record: string) => {
+    void record;
+  });
+  const w = world();
+  w.output('first', 'first text');
+  w.output('second', 'second text');
+  let batches = 0;
+  w.db.batch = async () => {
+    batches += 1;
+    throw new Error('database unavailable');
+  };
+  const store = bucket(['prepared/first.json', 'prepared/second.json']);
+  const done = await tidyReleases(w.db, store);
+  assert.deepEqual([done.outputs, done.skipped, done.more], [0, 1, false]);
+  assert.equal(batches, 1);
+  assert.equal(w.count('prepared_outputs'), 2);
+  assert.equal(store.held.size, 2);
   assert.ok(
     errors.mock.calls.some(call => {
       const record = JSON.parse(call.arguments[0]);
@@ -397,14 +449,6 @@ test('an output another unused output points at is skipped, then removed on the 
       );
     }),
   );
-  // The first output could not be removed, so its object is still there with its record.
-  assert.deepEqual([...store.held], ['prepared/first.json']);
-  assert.equal(w.count('prepared_outputs'), 1);
-  assert.equal(w.count('artifacts'), 1);
-  const two = await tidyReleases(w.db, store);
-  assert.equal(one.outputs + two.outputs, 2);
-  assert.equal(w.count('prepared_outputs'), 0);
-  assert.equal(store.held.size, 0);
 });
 
 test('a cleanup that fails is reported and never throws', async () => {

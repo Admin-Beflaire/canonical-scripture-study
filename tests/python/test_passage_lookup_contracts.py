@@ -194,6 +194,31 @@ class PassageLookupContractsTests(unittest.TestCase):
             ):
                 self.row(reader_order=12, **{**carrying, **changed})
 
+    def test_cleanup_foreign_key_checks_use_child_indexes(self):
+        for table, key, indexes in (
+            (
+                "native_spans",
+                "id",
+                ("passage_lookup_span", "passage_lookup_mapped_span"),
+            ),
+            ("prepared_outputs", "id", ("passage_lookup_notes_output",)),
+            ("text_payloads", "content_id", ("passage_lookup_payload",)),
+        ):
+            details = [
+                row[3]
+                for row in self.db.execute(
+                    f"EXPLAIN QUERY PLAN DELETE FROM {table} WHERE {key} = ?", ("key",)
+                )
+            ]
+            for index in indexes:
+                with self.subTest(index=index):
+                    self.assertTrue(
+                        any(
+                            "SEARCH" in detail and index in detail for detail in details
+                        ),
+                        details,
+                    )
+
     def test_selection_summarises_lookup_outputs_and_protects_their_rows(self):
         self.row()
         self.db.execute(

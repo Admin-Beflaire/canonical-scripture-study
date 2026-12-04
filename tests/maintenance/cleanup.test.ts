@@ -353,7 +353,9 @@ test('cleanup removes an unused aid output, its compact keys and file, and keeps
 });
 
 test('nothing is removed from saved outputs while a job is unfinished', async t => {
-  const log = t.mock.method(console, 'log', (_record: unknown) => {});
+  const log = t.mock.method(console, 'log', (record: unknown) => {
+    void record;
+  });
   const w = world();
   w.output('half-saved', 'not reported yet');
   w.task('open', 'running', null, null);
@@ -373,7 +375,9 @@ test('nothing is removed from saved outputs while a job is unfinished', async t 
 });
 
 test('an output another unused output points at is skipped, then removed on the next call', async t => {
-  const errors = t.mock.method(console, 'error', (_record: string) => {});
+  const errors = t.mock.method(console, 'error', (record: string) => {
+    void record;
+  });
   const w = world();
   w.output('first', 'first text');
   w.output('second', 'second text');

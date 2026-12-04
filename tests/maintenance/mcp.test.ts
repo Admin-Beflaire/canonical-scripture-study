@@ -141,7 +141,7 @@ test("tidy_releases cleans up on the owner's call, reports when more remains, an
   for (const h of [handler, service]) await h.close();
 });
 
-test('completed task detail reads only saved task and jobs', async () => {
+function trackedControl() {
   const db = localD1();
   const handler = protocolHandler(() => controlServer(db, owner, false), false);
   const reads: string[] = [];
@@ -150,6 +150,11 @@ test('completed task detail reads only saved task and jobs', async () => {
     reads.push(sql);
     return prepare(sql);
   };
+  return {handler, reads};
+}
+
+test('completed task detail reads only saved task and jobs', async () => {
+  const {handler, reads} = trackedControl();
   const created = await callTool(handler, 'request_task', {
     request_key: 'done',
     instruction: 'Roll back',
@@ -170,14 +175,7 @@ test('completed task detail reads only saved task and jobs', async () => {
 });
 
 test('superseding and cancelling work do not run cleanup in the request', async () => {
-  const db = localD1();
-  const handler = protocolHandler(() => controlServer(db, owner, false), false);
-  const reads: string[] = [];
-  const prepare = db.prepare;
-  db.prepare = sql => {
-    reads.push(sql);
-    return prepare(sql);
-  };
+  const {handler, reads} = trackedControl();
   const created = await callTool(handler, 'request_task', {...prepareGenesis});
   const replacement = await callTool(handler, 'request_task', {
     ...prepareGenesis,

@@ -35,10 +35,13 @@ class Counts {
 }
 
 class MeasuredStatement implements D1Statement {
-  constructor(
-    readonly raw: D1Statement,
-    private readonly counts: Counts,
-  ) {}
+  readonly raw: D1Statement;
+  private readonly counts: Counts;
+
+  constructor(raw: D1Statement, counts: Counts) {
+    this.raw = raw;
+    this.counts = counts;
+  }
 
   bind(...values: unknown[]): D1Statement {
     return new MeasuredStatement(this.raw.bind(...values), this.counts);

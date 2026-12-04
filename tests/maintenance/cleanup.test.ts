@@ -376,6 +376,16 @@ test('nothing is removed from saved outputs while a job is unfinished', async t 
 
 test('an output another unused output points at is skipped, then removed on the next call', async () => {
   const w = world();
+  // D1 allows five SELECT terms per compound statement; this cleanup SQL
+  // has no multiple independent compounds. Check the actual statements.
+  const prepare = w.db.prepare;
+  w.db.prepare = sql => {
+    assert.ok(
+      (sql.match(/\b(?:UNION|INTERSECT|EXCEPT)\b/gi) ?? []).length < 5,
+      'cleanup SQL exceeds the D1 compound SELECT limit',
+    );
+    return prepare(sql);
+  };
   w.output('first', 'first text');
   w.output('second', 'second text');
   // The second output's annotation points at the first output's span.

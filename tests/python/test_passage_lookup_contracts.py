@@ -3,7 +3,6 @@
 import json
 import sqlite3
 import unittest
-from pathlib import Path
 
 from preparation_fixture import database, source_tree
 
@@ -194,19 +193,6 @@ class PassageLookupContractsTests(unittest.TestCase):
                 self.assertRaises(sqlite3.DatabaseError),
             ):
                 self.row(reader_order=12, **{**carrying, **changed})
-
-    def test_cleanup_dependency_query_runs_with_d1_compound_select_limit(self):
-        # Exercise the actual Control query, not a copy, under D1's SQL limit.
-        path = (
-            Path(__file__).resolve().parents[2]
-            / "services/maintenance/control/src/cleanup.ts"
-        )
-        source = path.read_text(encoding="utf-8")
-        query = source.split("const OUTPUT_REFERENCED = `", 1)[1].split("`", 1)[0]
-        self.db.setlimit(sqlite3.SQLITE_LIMIT_COMPOUND_SELECT, 5)
-        self.row()
-        self.assertIsNone(self.db.execute(query, ("lookup",)).fetchone())
-        self.assertIsNotNone(self.db.execute(query, ("text",)).fetchone())
 
     def test_cleanup_foreign_key_checks_use_child_indexes(self):
         for table, key, indexes in (

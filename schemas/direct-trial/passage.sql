@@ -1,7 +1,8 @@
 -- Read all requested anchors for applicable active Bible scopes in one statement.
 -- :references is a JSON array of full keys. A null source_id means all applicable texts.
 SELECT p.*, o.r2_key, o.input_revision, o.adapter_version,
-       o.header_length, o.header_digest, s.source_id, s.current_revision
+       o.header_length, o.header_digest, s.source_id, s.current_revision,
+       src.source_key, src.attribution_json, src.format
 FROM book_route b
 JOIN scope s ON s.id = b.scope_id AND s.active_generation = b.generation
 JOIN source src ON src.id = s.source_id AND src.kind = 'bible'

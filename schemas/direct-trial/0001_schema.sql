@@ -109,7 +109,8 @@ CREATE TABLE passage (
      AND (object_id IS NULL) = (byte_length IS NULL)
      AND (object_id IS NULL) = (digest IS NULL)),
   CHECK ((role IN ('unit_link', 'unit_span')) = (unit_key <> '')),
-  CHECK (role NOT IN ('word_lines', 'notes') OR reference_ordinal IS NOT NULL),
+  -- The target text's recorded delivery order includes explicit gaps; a gap has no invented native identity.
+  CHECK (role NOT IN ('word_lines', 'notes') OR (reference_ordinal IS NOT NULL AND native_order IS NOT NULL)),
   CHECK (role NOT IN ('word_lines', 'notes') OR coverage_state <> 'available' OR object_id IS NOT NULL),
   CHECK (role NOT IN ('word_lines', 'notes') OR object_id IS NULL OR
     (native_identity IS NOT NULL AND native_order IS NOT NULL)),

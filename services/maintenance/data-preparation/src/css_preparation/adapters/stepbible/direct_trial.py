@@ -299,7 +299,7 @@ def verify_byte_ranges(book: PreparedBook) -> None:
         stop = locator.byte_start + locator.byte_length
         if not shard.header_length <= locator.byte_start < stop <= len(shard.body):
             raise RecordError("Candidate locator outside word-line body")
-        if digest(shard.body[locator.byte_start:stop]) != locator.sha256:
+        if digest(shard.body[locator.byte_start : stop]) != locator.sha256:
             raise RecordError("Candidate locator digest mismatch")
         if locator.reader_role == "native":
             native[locator.chapter].append(locator)
@@ -308,9 +308,10 @@ def verify_byte_ranges(book: PreparedBook) -> None:
 
 
 def _verify_chapter(shard: ChapterShard, locators: list[Locator]) -> None:
-    if digest(shard.body) != shard.sha256 or digest(
-        shard.body[:shard.header_length]
-    ) != shard.header_digest:
+    if (
+        digest(shard.body) != shard.sha256
+        or digest(shard.body[: shard.header_length]) != shard.header_digest
+    ):
         raise RecordError("Candidate chapter or header digest mismatch")
     position = shard.header_length
     for locator in locators:

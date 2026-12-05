@@ -60,12 +60,15 @@ class DirectPreparationTests(unittest.TestCase):
         catalogue, book = reader_catalogue("Exo")
         marker = f"{book['book_id']}.1.2"
         native = next(
-            r for r in result.locators
+            r
+            for r in result.locators
             if r.scheme == component.coordinate_version and r.reference_key == "Exo.1.3"
         )
         mapped = next(
-            r for r in result.locators
-            if r.scheme == catalogue["reader_scheme_version"] and r.reference_key == marker
+            r
+            for r in result.locators
+            if r.scheme == catalogue["reader_scheme_version"]
+            and r.reference_key == marker
         )
         self.assertEqual(
             (mapped.byte_start, mapped.byte_length),
@@ -89,12 +92,13 @@ class DirectPreparationTests(unittest.TestCase):
     def test_greek_keeps_variant_only_words_but_not_their_search_hits(self):
         component, raw, result = prepare("tagnt")
         shard = result.shards[0]
-        body = shard.body[shard.header_length:].decode()
+        body = shard.body[shard.header_length :].decode()
         self.assertIn("Mat.1.1#02=K\tδεζ (dez)", body)
         self.assertIn("Mat.1.4#01=K\tλμν (lmn)", body)
         self.assertNotIn("\tfirst\t", body)
         native = next(
-            p for p in result.locators
+            p
+            for p in result.locators
             if p.scheme == component.coordinate_version and p.reference_key == "Mat.1.4"
         )
         self.assertEqual(native.coverage_state, "known_empty")

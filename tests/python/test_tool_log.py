@@ -185,7 +185,10 @@ class FailureRecordTests(unittest.TestCase):
                 "too many terms in compound SELECT",
                 "D1 compound SELECT exceeds five terms.",
             ),
-            ("no such table: private_table", "A required SQL table or view is missing."),
+            (
+                "no such table: private_table",
+                "A required SQL table or view is missing.",
+            ),
             ("unexpected private_detail", "D1 reported an unclassified SQLite error."),
         ):
             with self.subTest(detail=detail):

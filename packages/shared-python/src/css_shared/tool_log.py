@@ -172,7 +172,11 @@ def _wrangler_failures(text: str) -> list[dict]:
             failure["provider_code"] = int(code[1])
         if "SQLITE_" in line.upper():
             failure["sqlite_message"] = next(
-                (message for phrase, message in _SQLITE_KINDS if phrase in line.lower()),
+                (
+                    message
+                    for phrase, message in _SQLITE_KINDS
+                    if phrase in line.lower()
+                ),
                 "D1 reported an unclassified SQLite error.",
             )
     return found

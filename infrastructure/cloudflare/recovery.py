@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "github/recovery"))
-from common import descriptor, environment, load, run, save
+from common import descriptor, environment, load, phase, run, save
 
 
 def configuration(path):
@@ -116,7 +116,10 @@ def captured_basis(cfg):
     if cfg["family"] == "legacy":
         return {
             "selection": query(cfg, "SELECT * FROM release_selection"),
-            "objects": [],
+            "objects": query(
+                cfg,
+                "SELECT registered_locator AS object_key, byte_count, sha256 FROM artifacts ORDER BY id",
+            ),
         }
     scopes = query(
         cfg,
@@ -189,6 +192,7 @@ def export_bucket(role, bucket, out):
 
 
 def export_data(cfg, out):
+    phase("data_export")
     out.mkdir()
     before = captured_basis(cfg)
     d1(cfg, "export", "--output", out / "database.sql", "--skip-confirmation")
@@ -201,15 +205,7 @@ def export_data(cfg, out):
     ]
     if captured_basis(cfg) != before:
         raise RuntimeError("Selected data changed during export")
-    serving = {obj["key"]: obj for obj in objects if obj["role"] == "serving"}
-    for obj in before["objects"]:
-        match = serving.get(obj["object_key"])
-        if (
-            not match
-            or match["sha256"] != obj["sha256"]
-            or match["bytes"] != obj["byte_count"]
-        ):
-            raise RuntimeError("Referenced object missing or unverified")
+    verify_referenced_objects(before, objects)
     # Explicit allowlist: no credentials or state, only source-use and resource inventory.
     save(
         out / "inventory.json",
@@ -227,6 +223,18 @@ def export_data(cfg, out):
     )
 
 
+def verify_referenced_objects(basis, objects):
+    serving = {obj["key"]: obj for obj in objects if obj["role"] == "serving"}
+    for obj in basis["objects"]:
+        match = serving.get(obj["object_key"])
+        if (
+            not match
+            or match["sha256"] != obj["sha256"]
+            or match["bytes"] != obj["byte_count"]
+        ):
+            raise RuntimeError("Referenced object missing or unverified")
+
+
 def validate_replacement(cfg, inventory):
     if inventory["family"] != cfg["family"] or set(inventory["buckets"]) != set(
         cfg["buckets"]
@@ -241,8 +249,10 @@ def validate_replacement(cfg, inventory):
 
 def import_data(cfg, source):
     """A separately authorized bootstrap into empty replacement resources only."""
+    phase("restore_preflight")
     inventory = load(source / "inventory.json")
     validate_replacement(cfg, inventory)
+    verify_referenced_objects(inventory["basis"], inventory["objects"])
     tables = query(
         cfg,
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT GLOB '_cf_*'",
@@ -263,6 +273,7 @@ def import_data(cfg, source):
         ) != {"bytes": obj["bytes"], "sha256": obj["sha256"]}:
             raise RuntimeError("Object export integrity mismatch")
         valid_key(obj["key"])
+    phase("r2_import")
     for obj in inventory["objects"]:
         remote = "r2:" + cfg["buckets"][obj["role"]] + "/" + obj["key"]
         rclone("copyto", source / obj["file"], remote, "--immutable")
@@ -272,7 +283,9 @@ def import_data(cfg, source):
                 rclone("cat", remote, output=stream)
             if descriptor(check) != {"bytes": obj["bytes"], "sha256": obj["sha256"]}:
                 raise RuntimeError("Restored object readback mismatch")
+    phase("d1_import")
     d1(cfg, "execute", "--file", source / "database.sql", "--yes")
+    phase("basis_verify")
     if captured_basis(cfg) != inventory["basis"]:
         raise RuntimeError("Restored database basis mismatch")
     # This does NOT resume tasks, enable routes, deploy or validate restored corrections.

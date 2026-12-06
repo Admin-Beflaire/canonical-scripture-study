@@ -82,7 +82,14 @@ jobs:
           printf '%s  %s\n' "$RCLONE_SHA256" "$WORK/rclone.zip" | sha256sum -c - > "$WORK/install.log" 2>&1
           unzip -q "$WORK/rclone.zip" 'rclone-v1.69.1-linux-amd64/rclone' -d "$WORK" >> "$WORK/install.log" 2>&1
           npm ci --ignore-scripts --no-audit --no-fund >> "$WORK/install.log" 2>&1
+      - name: Verify private receipt destination and record begin
+        id: recovery_begin
+        env:
+          PLATFORM_STATE_REPO: ${{ secrets.RECOVERY_DIAGNOSTICS_REPO }}
+          PLATFORM_STATE_TOKEN: ${{ secrets.RECOVERY_DIAGNOSTICS_TOKEN }}
+        run: PYTHONPATH=packages/shared-python/src python3 infrastructure/github/recovery/diagnostics.py begin "$WORK/progress.json"
       - name: Copy or restore only the instructed protected instance
+        id: recover
         env:
           GH_TOKEN: ${{ inputs.operation == 'copy' && github.token || '' }}
           RECOVERY_HISTORY_TOKEN: ${{ inputs.operation == 'copy' && secrets.RECOVERY_HISTORY_TOKEN || '' }}
@@ -106,6 +113,7 @@ jobs:
           export RECOVERY_RCLONE="$WORK/rclone-v1.69.1-linux-amd64/rclone"
           export RECOVERY_R2_CONFIG="$WORK/r2.conf"
           export RECOVERY_EXTERNAL_CONFIG="$WORK/external.conf"
+          export RECOVERY_JOURNAL="$WORK/progress.json"
           python3 -c 'import json,sys,os; sys.exit(json.load(open(sys.argv[1]))["family"] != os.environ["INSTANCE_SLOT"])' "$WORK/instance.json" > "$WORK/validate.log" 2>&1
           if [[ "$OPERATION" == copy ]]; then
             python3 infrastructure/github/recovery/kit.py copy "$WORK/instance.json"
@@ -114,6 +122,13 @@ jobs:
             archive="$(python3 -c 'import json,os; print(json.load(open(os.environ["GITHUB_EVENT_PATH"]))["inputs"]["archive"])')"
             python3 infrastructure/github/recovery/kit.py restore "$WORK/instance.json" --archive "$archive"
           fi
+      - name: Retain private outcome even if recovery failed
+        if: always() && steps.recovery_begin.outcome == 'success'
+        env:
+          PLATFORM_STATE_REPO: ${{ secrets.RECOVERY_DIAGNOSTICS_REPO }}
+          PLATFORM_STATE_TOKEN: ${{ secrets.RECOVERY_DIAGNOSTICS_TOKEN }}
+          RECOVERY_OUTCOME: ${{ steps.recover.outcome }}
+        run: PYTHONPATH=packages/shared-python/src python3 infrastructure/github/recovery/diagnostics.py finish "$WORK/progress.json"
       - name: Remove private temporary files
         if: always()
         shell: bash

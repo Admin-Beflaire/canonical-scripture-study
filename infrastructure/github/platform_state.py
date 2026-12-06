@@ -88,7 +88,18 @@ def request(method, path, data=None, binary=False, upload=False):
         raise StateError("Private state API request failed") from None
 
 
+def require_private():
+    metadata = request("GET", "/repos/" + REPOSITORY)
+    if (
+        not isinstance(metadata, dict)
+        or metadata.get("private") is not True
+        or metadata.get("visibility") != "private"
+    ):
+        raise StateError("Protected state destination is not verified private")
+
+
 def release(create=False):
+    require_private()
     path = "/repos/" + REPOSITORY + "/releases/tags/" + TAG
     obj = request("GET", path)
     if obj is None and create:
@@ -134,6 +145,7 @@ def names(key, run):
 
 
 def upload(rel, name, data):
+    require_private()
     # Never overwrite an asset. Concurrent runs are serialized by Actions;
     # the duplicate check also prevents stale or accidental replay.
     existing = {x["name"] for x in assets(rel)}
@@ -334,13 +346,7 @@ def main():
     p.add_argument("--allow-empty", action="store_true")
     p.add_argument("--success", action="store_true")
     a = p.parse_args()
-    metadata = request("GET", "/repos/" + REPOSITORY)
-    if (
-        not isinstance(metadata, dict)
-        or metadata.get("private") is not True
-        or metadata.get("visibility") != "private"
-    ):
-        raise StateError("Protected state destination is not verified private")
+    require_private()
     if a.command in ("begin", "finish") and (not a.run or not SAFE_ID.fullmatch(a.run)):
         raise StateError("Run must be the fixed GitHub run-id/attempt")
     if a.command in ("restore", "finish") and not a.path:

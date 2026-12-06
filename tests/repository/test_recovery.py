@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 RECOVERY = ROOT / "infrastructure/github/recovery"
@@ -15,6 +16,7 @@ sys.path.insert(0, str(RECOVERY))
 common = importlib.import_module("common")
 history = importlib.import_module("history")
 recovery = importlib.import_module("kit")
+diagnostics = importlib.import_module("diagnostics")
 
 sys.path.remove(str(RECOVERY))
 
@@ -50,7 +52,32 @@ class RecoveryTests(unittest.TestCase):
                 git("add", "fixture.txt")
                 git("commit", "-m", "synthetic")
                 git("tag", "retained")
+                sha = history.refs(repo)["refs/heads/main"]
+                comments = [
+                    {
+                        "id": 1,
+                        "user": {"login": "owner"},
+                        "body": f"**ChatGPT — Review** · #184 · `{sha}`",
+                    },
+                    {
+                        "id": 2,
+                        "user": {"login": "owner"},
+                        "body": f"**Claude — Re-review** · #184 · `{sha[:8]}`",
+                    },
+                    {
+                        "id": 3,
+                        "user": {"login": "bot"},
+                        "body": f"**Claude — Review** · #184 · `{sha}`",
+                    },
+                ]
+                with patch.object(history, "api", return_value={"sha": sha}):
+                    history.retain_comment_heads(
+                        "owner/repo", "token", repo, comments, "owner", {}
+                    )
                 expected = history.refs(repo)
+                self.assertEqual(expected[f"refs/recovery/comment/1/{sha}"], sha)
+                self.assertEqual(expected[f"refs/recovery/comment/2/{sha[:8]}"], sha)
+                self.assertNotIn(f"refs/recovery/comment/3/{sha}", expected)
                 bundle = dest / "history.bundle"
                 git("bundle", "create", str(bundle), "--all")
                 common.save(dest / "refs.json", expected)
@@ -65,6 +92,33 @@ class RecoveryTests(unittest.TestCase):
             (kit / "database.sql").write_text("tampered")
             with self.assertRaises(RuntimeError):
                 recovery.verify(kit)
+
+    def test_subprocess_credentials_and_failure_record_are_scoped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            journal = Path(tmp) / "progress.json"
+            values = {
+                "RECOVERY_JOURNAL": str(journal),
+                "CLOUDFLARE_API_TOKEN": "unexpected",
+                "RECOVERY_HISTORY_TOKEN": "unexpected",
+            }
+            with patch.dict(os.environ, values):
+                common.phase("d1_import")
+                with patch.object(common.subprocess, "run") as child:
+                    child.return_value.returncode = 4
+                    child.return_value.stderr = b"unexpected secret"
+                    with self.assertRaises(RuntimeError):
+                        common.run(["git", "--version"])
+                    self.assertNotIn(
+                        "CLOUDFLARE_API_TOKEN", child.call_args.kwargs["env"]
+                    )
+                    self.assertNotIn(
+                        "RECOVERY_HISTORY_TOKEN", child.call_args.kwargs["env"]
+                    )
+                self.assertEqual(
+                    diagnostics.progress(journal),
+                    {"phase": "d1_import", "exit_code": 4},
+                )
+                self.assertNotIn("unexpected", journal.read_text())
 
     def test_privileged_copy_has_no_pr_trigger_or_artifact(self):
         workflow = (ROOT / ".github/workflows/recovery.yml").read_text()
@@ -112,7 +166,7 @@ class RecoveryTests(unittest.TestCase):
                 },
             )
 
-    def test_restore_refuses_original_bucket_even_with_new_database(self):
+    def test_legacy_reference_integrity_and_restore_isolation(self):
         spec = importlib.util.spec_from_file_location(
             "cloudflare_recovery", ROOT / "infrastructure/cloudflare/recovery.py"
         )
@@ -122,6 +176,24 @@ class RecoveryTests(unittest.TestCase):
             spec.loader.exec_module(cloudflare)
         finally:
             sys.path[:] = saved_path
+        artifact = {
+            "object_key": "prepared/source/fixture.json",
+            "byte_count": 3,
+            "sha256": "a" * 64,
+        }
+        with patch.object(cloudflare, "query", side_effect=[[], [artifact]]) as query:
+            basis = cloudflare.captured_basis({"family": "legacy"})
+        self.assertIn("registered_locator AS object_key", query.call_args.args[1])
+        stored = {
+            "role": "serving",
+            "key": artifact["object_key"],
+            "bytes": artifact["byte_count"],
+            "sha256": artifact["sha256"],
+        }
+        cloudflare.verify_referenced_objects(basis, [stored])
+        for objects in ([], [{**stored, "bytes": 2}]):
+            with self.assertRaisesRegex(RuntimeError, "Referenced object missing"):
+                cloudflare.verify_referenced_objects(basis, objects)
         source = {
             "account_id": "a" * 32,
             "database_id": "old",

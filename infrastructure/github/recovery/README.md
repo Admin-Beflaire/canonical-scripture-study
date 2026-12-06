@@ -23,7 +23,8 @@ by merging the code.
    on private design, app read via the automatic token, D1 export/read and R2
    object/list read. The external copy credential needs read/write and delete
    within the dedicated folder only; restore needs external read and target
-   D1/R2 writes. No credential value belongs in the kit.
+   D1/R2 writes. Configure separate private-receipt credentials for both
+   operations; no credential value belongs in the kit.
 3. Owner creates or reissues scoped secrets; record actual permissions and
    verify the private folder's access policy. The external rclone config must
    name one `external` Google Drive remote rooted at the dedicated private
@@ -39,6 +40,7 @@ by merging the code.
 | `RECOVERY_CLOUDFLARE_TOKEN` | Selected account's D1 access, read/export for copy, import for separate restore. |
 | `RECOVERY_R2_CONFIG` | Separate rclone config with the scoped account/bucket R2 credentials. |
 | `RECOVERY_EXTERNAL_CONFIG` | Separate rclone config for the verified private Drive folder. |
+| `RECOVERY_DIAGNOSTICS_REPO`, `RECOVERY_DIAGNOSTICS_TOKEN` | Verified private receipt repository and dedicated release-write credential (separate from history/data/external credentials). |
 | `RECOVERY_DATA_CONFIGURATION` | Non-secret account/binding and checkpoint inventory JSON, stored masked to avoid public log disclosure. |
 
 Configuration shape (replace synthetic values privately; the configuration is
@@ -71,7 +73,11 @@ its single serving/private bucket. Candidate has separate serving and retained
 inputs. Never include Terraform state, tokens or login secrets. The copied
 archives contain repository bundles, readable issue/PR/review records, D1
 SQL with indexes, data inventory and portable original object keys/digests.
-Each saved referenced candidate object is checked against D1. The stable
+Each retained legacy artifact and available candidate object is checked against
+D1 for exact key, byte count and digest. A missing or corrupt reference blocks
+copy verification, rather than claiming it was included. Both Git bundles retain
+exact review commits from attributed issue-comment review headings as well as
+native reviews and final PR heads. The stable
 checkpoint assertion and before/after inventory are required together; a
 successful export alone is not proof of coherent live data.
 
@@ -82,7 +88,15 @@ clones/verifies both Git bundles against captured refs. It publishes a small
 checked receipt only after this succeeds, then retains the latest two verified
 copies; interrupted/unverified material is not automatically removed. Record
 actual copy outcome and any interruption/omission privately. No artifacts are
-uploaded to public Actions.
+uploaded to public Actions. Before either workflow operation, the private
+`recovery-diagnostics` release receives a verified attempt begin receipt. On
+completion or failure it receives a fixed-field outcome with the last phase,
+archive/retention subject where known, and numerical subprocess exit code if
+available. No raw command output, private resource identifiers, or credential
+values are retained in this receipt. A missing finish after a begin is uncertain;
+reconcile actual external archive/receipt and/or replacement D1/R2 state before
+retrying. A failed receipt upload is itself a failed workflow; do not assume
+that a failed copy or restore had no side effects.
 
 ## Standalone bootstrap (before Actions exists)
 

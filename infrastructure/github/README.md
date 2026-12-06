@@ -299,15 +299,14 @@ its original resource lookup; candidate hostnames use the isolated suffix.
 
 ### Required owner-run setup receipt
 
-Read-only GitHub observations on 2026-12-06: main branch protection exists but
-the required-status-checks endpoint returned 404 (checks not enabled); no
-rulesets were listed. Actions permissions reported SHA pinning enabled but
+GitHub observations on 2026-12-06: public main branch protection now
+requires strict, up-to-date `Application checks`, bound to GitHub Actions
+and independently read back; no rulesets were listed. Actions permissions reported SHA pinning enabled but
 allowed actions unrestricted. Existing preparation, deployment and provisioning
 had custom branch policies (deployment readback: exactly branch main); candidate/recovery environments did not exist.
-These are **configuration gaps**, not claimed provider enforcement. The owner
-must separately authorize/provider-apply the existing GitHub Terraform settings
-(public `Application checks` required) and configure/verify the environments and
-action allowlist; no provider changes in this work package. Before any privileged
+Remaining **configuration gaps** are not claimed provider enforcement. The
+owner must separately authorize configuration/verification of the environments and
+action allowlist; no Terraform apply or deployment in this work package. Before any privileged
 dispatch, read back the protected environments/branch policies, required check
 and actual token scopes. Private-plan unsupported settings require a recorded
 owner-run receipt, not bypass. Public PR checks stay credential-free; the

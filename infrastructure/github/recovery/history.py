@@ -61,6 +61,50 @@ def verify_bundle(path, expected):
             raise RuntimeError("Restorable refs differ from captured history")
 
 
+REVIEW_HEADER = re.compile(
+    r"^\*{0,2}(?:ChatGPT|Claude)\s*(?:—|–|-)\s*(?:Final\s+)?(?:Re-review|Review)\b",
+    re.IGNORECASE,
+)
+REVIEW_SHA = re.compile(r"`([0-9a-f]{7,40})`|\b([0-9a-f]{40})\b")
+
+
+def comment_heads(comments, owner):
+    """Use attributed review headings, not arbitrary SHAs or bot comments."""
+    for comment in comments:
+        header = comment["body"].split("\n", 1)[0]
+        if (comment.get("user") or {}).get("login") == owner and REVIEW_HEADER.match(
+            header
+        ):
+            for short, full in REVIEW_SHA.findall(header):
+                yield int(comment["id"]), short or full
+
+
+def retain_commit(directory, sha, ref, git_env):
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise RuntimeError("Invalid review commit")
+    try:
+        run(
+            ["git", "-C", directory, "cat-file", "-e", sha + "^{commit}"],
+            record_failure=False,
+        )
+    except RuntimeError:
+        run(
+            ["git", "-C", directory, "fetch", "--no-tags", "origin", sha],
+            env=git_env,
+        )
+    run(["git", "-C", directory, "update-ref", ref, sha])
+
+
+def retain_comment_heads(repo, token, directory, comments, owner, git_env):
+    for ident, prefix in comment_heads(comments, owner):
+        sha = prefix
+        if len(prefix) != 40:
+            sha = api(repo, token, "/commits/" + prefix)["sha"]
+            if not sha.startswith(prefix):
+                raise RuntimeError("Review commit prefix mismatch")
+        retain_commit(directory, sha, f"refs/recovery/comment/{ident}/{prefix}", git_env)
+
+
 def capture_repo(repo, token, destination, private):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise RuntimeError("Invalid repository identity")
@@ -73,7 +117,8 @@ def capture_repo(repo, token, destination, private):
     pulls = pages(repo, token, "/pulls?state=all")
     save(destination / "issues.json", issues)
     save(destination / "pulls.json", pulls)
-    save(destination / "issue-comments.json", pages(repo, token, "/issues/comments"))
+    comments = pages(repo, token, "/issues/comments")
+    save(destination / "issue-comments.json", comments)
     save(destination / "review-comments.json", pages(repo, token, "/pulls/comments"))
     reviews = {
         str(p["number"]): pages(repo, token, f"/pulls/{p['number']}/reviews")
@@ -128,36 +173,12 @@ def capture_repo(repo, token, destination, private):
             for review in reviews[str(number)]:
                 reviewed = review.get("commit_id")
                 if reviewed is not None:
-                    if not re.fullmatch(r"[0-9a-f]{40}", reviewed):
-                        raise RuntimeError("Invalid review commit")
-                    # An unreachable reviewed commit must not silently disappear.
-                    try:
-                        run(
-                            ["git", "-C", tmp, "cat-file", "-e", reviewed + "^{commit}"]
-                        )
-                    except RuntimeError:
-                        run(
-                            [
-                                "git",
-                                "-C",
-                                tmp,
-                                "fetch",
-                                "--no-tags",
-                                "origin",
-                                reviewed,
-                            ],
-                            env=git_env,
-                        )
-                    run(
-                        [
-                            "git",
-                            "-C",
-                            tmp,
-                            "update-ref",
-                            f"refs/recovery/review/{review['id']}",
-                            reviewed,
-                        ]
+                    retain_commit(
+                        tmp, reviewed, f"refs/recovery/review/{review['id']}", git_env
                     )
+        retain_comment_heads(
+            repo, token, tmp, comments, metadata["owner"]["login"], git_env
+        )
         expected = refs(tmp)
         if "refs/heads/main" not in expected:
             raise RuntimeError("Main history missing")

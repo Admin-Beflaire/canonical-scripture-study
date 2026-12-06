@@ -11,14 +11,13 @@ import sys
 import tarfile
 import tempfile
 
-from common import descriptor, environment, load, run, save
+from common import ARCHIVE, descriptor, environment, load, phase, run, save
 from history import capture_repo, verify_bundle
 
 ROOT = (
     Path(__file__).resolve().parents[min(3, len(Path(__file__).resolve().parents) - 1)]
 )
 HERE = Path(__file__).resolve().parent
-ARCHIVE = re.compile(r"css-recovery-[0-9]{8}T[0-9]{6}Z-[0-9]+-[0-9]+\.tar\.gz")
 
 
 def files(directory):
@@ -79,16 +78,20 @@ def destination():
 
 def checked_copy(archive, name, temp):
     remote = destination() + name
+    phase("external_archive_write", archive=name)
     external("copyto", archive, remote, "--immutable")
     downloaded = temp / "downloaded.tar.gz"
+    phase("external_archive_readback")
     external("copyto", remote, downloaded)
     if descriptor(downloaded) != descriptor(archive):
         raise RuntimeError("External copy digest mismatch")
     unpack(downloaded, temp / "checked")
     marker = temp / "checked-receipt.json"
     save(marker, {"archive": name, **descriptor(archive), "outcome": "verified"})
+    phase("external_receipt_write")
     external("copyto", marker, remote + ".verified.json", "--immutable")
     readback = temp / "readback-receipt.json"
+    phase("external_receipt_readback")
     external("copyto", remote + ".verified.json", readback)
     if descriptor(readback) != descriptor(marker):
         raise RuntimeError("External receipt verification failed")
@@ -118,11 +121,14 @@ def prune(temp):
         receipts.append((archive, name))
     for archive, marker in receipts[:-2]:
         # Delete receipt first: interruption cannot misrepresent a missing archive as verified.
+        phase("retention_receipt_delete", subject=archive)
         external("deletefile", destination() + marker)
+        phase("retention_archive_delete", subject=archive)
         external("deletefile", destination() + archive)
 
 
 def build(kit, configuration, commit):
+    phase("history")
     repos = kit / "repositories"
     repos.mkdir(parents=True)
     app = os.environ["GITHUB_REPOSITORY"]
@@ -139,7 +145,10 @@ def build(kit, configuration, commit):
     }
     # Reuse the approved Cloudflare interface. Do not forward either GitHub token.
     data_env = environment(
-        "CLOUDFLARE_API_TOKEN", "RECOVERY_RCLONE", "RECOVERY_R2_CONFIG"
+        "CLOUDFLARE_API_TOKEN",
+        "RECOVERY_RCLONE",
+        "RECOVERY_R2_CONFIG",
+        "RECOVERY_JOURNAL",
     )
     run(
         [
@@ -213,6 +222,7 @@ def copy(configuration, temp):
     label = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     name = f"css-recovery-{label}-{attempt}.tar.gz"
     archive = temp / name
+    phase("archive_create", archive=name)
     with tarfile.open(archive, "w:gz") as tar:
         for p in sorted(kit.iterdir()):
             tar.add(p, arcname=p.name)
@@ -224,6 +234,7 @@ def copy(configuration, temp):
 def restore(configuration, name, temp):
     if not ARCHIVE.fullmatch(name):
         raise RuntimeError("Invalid recovery archive identity")
+    phase("external_archive_readback", archive=name)
     marker = temp / "receipt.json"
     archive = temp / name
     external("copyto", destination() + name + ".verified.json", marker)
@@ -245,6 +256,7 @@ def restore(configuration, name, temp):
             "RECOVERY_RCLONE",
             "RECOVERY_R2_CONFIG",
             "RECOVERY_RESTORE_APPROVAL",
+            "RECOVERY_JOURNAL",
         ),
     )
 
@@ -263,6 +275,7 @@ def main():
             restore(args.configuration, args.archive or "", temp)
         else:
             raise RuntimeError("Restore requires separate authorization")
+        phase("complete")
 
 
 if __name__ == "__main__":

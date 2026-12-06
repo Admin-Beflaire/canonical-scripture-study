@@ -24,8 +24,14 @@ class FakePrivateRelease:
         self.release = None
         self.items = []
         self.next_id = 1
+        self.private = True
 
     def request(self, method, path, data=None, binary=False, upload=False):
+        if method == "GET" and path == "/repos/" + state.REPOSITORY:
+            return {
+                "private": self.private,
+                "visibility": "private" if self.private else "public",
+            }
         if "/releases/tags/" in path:
             return self.release
         if method == "POST" and path.endswith("/releases"):
@@ -58,6 +64,15 @@ class StateTests(unittest.TestCase):
         p = patch.object(state, "request", side_effect=self.fake.request)
         p.start()
         self.addCleanup(p.stop)
+
+    def test_unverified_state_destination_blocks_direct_transport_writes(self):
+        self.fake.private = False
+        with self.assertRaisesRegex(state.StateError, "not verified private"):
+            state.release(create=True)
+        self.assertIsNone(self.fake.release)
+        with self.assertRaisesRegex(state.StateError, "not verified private"):
+            state.upload({"id": 1}, "state", b"private")
+        self.assertEqual(self.fake.items, [])
 
     def test_missing_state_requires_explicit_approval_for_both_targets(self):
         with tempfile.TemporaryDirectory() as tmp:

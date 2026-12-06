@@ -1,0 +1,181 @@
+"""Candidate shard preparation from synthetic source-shaped STEPBible fixtures."""
+
+from dataclasses import replace
+import hashlib
+import json
+import unittest
+
+from css_preparation.adapters.stepbible.direct_shards import (
+    prepare_book,
+    verify_byte_ranges,
+)
+from css_preparation.adapters.stepbible.direct_format import HEADINGS, KEPT
+from css_preparation.adapters.stepbible.direct_keys import key_pages
+from css_shared.direct_positions import decode_positions
+from css_preparation.adapters.stepbible.prepare import book_verses, read_component
+from css_preparation.prepare.reader_references import reader_catalogue
+from css_preparation.prepare.records import RecordError
+import stepbible_fixture as fixture
+
+
+def headed(source, extra=()):
+    heading = [""] * 17
+    for column, title in zip(KEPT[source], HEADINGS[source], strict=True):
+        heading[column] = title
+    rows = fixture.tahot_lines() if source == "tahot" else fixture.tagnt_lines()
+    return [
+        "Synthetic documentation; not source material.",
+        "\tSynthetic rights notice",
+        "\t".join(heading),
+        *extra,
+        *rows[len(fixture.HEADER) :],
+    ]
+
+
+def prepare(source, extra=()):
+    component, raw = fixture.component(source, headed(source, extra))
+    book = "Exo" if source == "tahot" else "Mat"
+    return component, raw, prepare_book(raw, component, book)
+
+
+class DirectPreparationTests(unittest.TestCase):
+    def test_hebrew_retains_word_rows_and_verified_mapped_ranges(self):
+        component, raw, result = prepare("tahot")
+        self.assertEqual(len(result.shards), 1)
+        shard = result.shards[0]
+        header = shard.body[: shard.header_length]
+        self.assertEqual(hashlib.sha256(header).hexdigest(), shard.header_digest)
+        self.assertEqual(hashlib.sha256(shard.body).hexdigest(), shard.sha256)
+        self.assertEqual(json.loads(header[2:])["revision"], component.revision_id)
+        self.assertIn(b"Synthetic rights notice", result.documentation)
+        retained = shard.body[shard.header_length :].decode().splitlines()
+        self.assertEqual(
+            retained[0].split("\t"),
+            ["Exo.1.1#01=L", "אָ/בֹג", "a.bog", "H9002/{H1234}", "HC/Ncmsa", "", "", ""],
+        )
+        self.assertEqual(len(retained), len(read_component(raw, component)))
+        self.assertNotIn("and/ synthetic", shard.body.decode())
+        catalogue, book = reader_catalogue("Exo")
+        marker = f"{book['book_id']}.1.2"
+        native = next(
+            r
+            for r in result.locators
+            if r.scheme == component.coordinate_version and r.reference_key == "Exo.1.3"
+        )
+        mapped = next(
+            r
+            for r in result.locators
+            if r.scheme == catalogue["reader_scheme_version"]
+            and r.reference_key == marker
+        )
+        self.assertEqual(
+            (mapped.byte_start, mapped.byte_length),
+            (native.byte_start, native.byte_length),
+        )
+        self.assertEqual(mapped.native_identity, "Exo.1.3")
+        for locator in result.locators:
+            part = shard.body[
+                locator.byte_start : locator.byte_start + locator.byte_length
+            ]
+            self.assertEqual(hashlib.sha256(part).hexdigest(), locator.sha256)
+            self.assertTrue(part.endswith(b"\n"))
+        aramaic = next(p for p in result.keys if p.key == "H66667")
+        self.assertEqual(aramaic.language, "aramaic")
+        self.assertEqual(decode_positions(aramaic.positions, 1), ((5, 1, 2, 0, 0),))
+        self.assertNotEqual(result.unresolved_reader_refs, ())  # partial fixture
+        broken = replace(shard, body=shard.body + b"x")
+        with self.assertRaises(RecordError):
+            verify_byte_ranges(replace(result, shards=(broken,)))
+
+    def test_greek_keeps_variant_only_words_but_not_their_search_hits(self):
+        component, raw, result = prepare("tagnt")
+        shard = result.shards[0]
+        body = shard.body[shard.header_length :].decode()
+        self.assertIn("Mat.1.1#02=K\tδεζ (dez)", body)
+        self.assertIn("Mat.1.4#01=K\tλμν (lmn)", body)
+        self.assertNotIn("\tfirst\t", body)
+        native = next(
+            p
+            for p in result.locators
+            if p.scheme == component.coordinate_version and p.reference_key == "Mat.1.4"
+        )
+        self.assertEqual(native.coverage_state, "partial")
+        self.assertGreater(native.byte_length, 0)
+        lemmas = {p.key: p for p in result.keys if p.family == "lemma"}
+        self.assertNotIn("G2222", lemmas)
+        self.assertNotIn("G4444", lemmas)
+        self.assertEqual(
+            decode_positions(lemmas["G2532"].positions, 1), ((1, 0, 2, 0, 0),)
+        )
+        self.assertEqual(
+            lemmas["G2532"].positions, lemmas["G1473"].positions
+        )
+        verses = book_verses(read_component(raw, component), component, "Mat")
+        pages, _ = key_pages(verses, component, page_hits=1)
+        self.assertTrue(all(len(p.positions) == 20 and p.hit_count == 1 for p in pages))
+
+    def test_title_and_numbered_text_keep_distinct_mapped_ranges(self):
+        lines = headed("tahot")[:3] + [
+            fixture.row("Psa.3.0(3.1)#01=L", "אָב", "ab", "", "{H1234}", "HNcmsa"),
+            fixture.row("Psa.3.1(3.2)#01=L", "גַד", "gad", "", "{H3333}", "HNcmsa"),
+        ]
+        component, raw = fixture.component("tahot", lines)
+        result = prepare_book(raw, component, "Psa")
+        catalogue, book = reader_catalogue("Psa")
+        ref = f"{book['book_id']}.3.1"
+        pieces = [
+            row
+            for row in result.locators
+            if row.scheme == catalogue["reader_scheme_version"]
+            and row.reference_key == ref
+        ]
+        self.assertEqual(
+            [(row.reader_role, row.native_identity, row.piece) for row in pieces],
+            [("superscription", "Psa.3.1", 0), ("numbered_text", "Psa.3.2", 1)],
+        )
+        self.assertLess(pieces[0].byte_start, pieces[1].byte_start)
+
+    def test_two_tokens_in_one_row_keep_distinct_positions(self):
+        lines = headed("tahot")[:3] + [
+            fixture.row(
+                "Exo.1.1#01=L",
+                "אָב//גַד",
+                "ab gad",
+                "",
+                "{H1234}//{H3333}",
+                "HNcmsa//Ncmsa",
+            )
+        ]
+        component, raw = fixture.component("tahot", lines)
+        result = prepare_book(raw, component, "Exo")
+        keys = {p.key: p for p in result.keys if p.family == "lemma"}
+        self.assertEqual(decode_positions(keys["H1234"].positions, 1), ((0, 0, 0, 0, 0),))
+        self.assertEqual(decode_positions(keys["H3333"].positions, 1), ((1, 0, 0, 0, 1),))
+
+    def test_summary_notes_remain_attributed_and_unknown_data_fails(self):
+        _, _, result = prepare(
+            "tahot",
+            (
+                "# Exo.1.1\tduplicate wording",
+                "#_Translation\ttranslation summary",
+                "#_Word+Grammar\tduplicate grammar",
+                "#_Significant variant\tK= וָזז (synthetic)\tunique summary note",
+            ),
+        )
+        self.assertEqual(len(result.supplemental_notes), 2)
+        duplicate, unique = result.supplemental_notes
+        self.assertTrue(duplicate.matches_retained_cell)
+        self.assertFalse(unique.matches_retained_cell)
+        self.assertEqual(unique.note.column, 2)
+        self.assertEqual(unique.native_refs, ("Exo.1.1",))
+        self.assertNotIn("translation summary", result.shards[0].body.decode())
+        for extra in (("unknown data line",), ("Eng (Heb) Ref & Type\twrong",)):
+            with self.subTest(extra=extra), self.assertRaises(RecordError):
+                prepare("tahot", extra)
+        component, raw, _ = prepare("tahot")
+        with self.assertRaises(RecordError):
+            prepare_book(raw + b"x", component, "Exo")
+
+
+if __name__ == "__main__":
+    unittest.main()

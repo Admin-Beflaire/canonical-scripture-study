@@ -112,3 +112,9 @@ UNION ALL
 SELECT r.scope_id, r.generation, u.component_id, r.object_id
 FROM unit_text_range r JOIN literary_unit u ON u.scope_id = r.scope_id
   AND u.generation = r.generation AND u.unit_key = r.unit_key;
+
+-- Find overlapping/contained independently attributed units without walking
+-- verse links. The target scheme/book and ordinal interval are the search keys.
+CREATE INDEX unit_span_overlap ON passage(scope_id, generation, target_scheme,
+  target_book, target_start_ordinal, target_end_ordinal)
+  WHERE role = 'unit_span';

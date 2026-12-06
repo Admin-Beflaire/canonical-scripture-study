@@ -389,14 +389,14 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             [],
         )
 
-    def add_structure(self):
+    def add_structure(self, unit="unit", spans=((0, 3, "first"), (1, 1, "second"))):
         self.insert(
             "literary_unit",
             scope_id="structure",
             generation=1,
             component_id="structure-v1",
-            unit_key="unit",
-            native_ref_json=encoded(reference("structure", "unit.1")),
+            unit_key=unit,
+            native_ref_json=encoded(reference("structure", f"{unit}.1")),
             kind="relationship",
             direction="forward",
             basis_json="{}",
@@ -407,9 +407,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             byte_start=3,
             byte_length=4,
             sha256=LOCATOR["range"]["sha256"],
-            dependency_id=dependency("unit", revision("structure")),
+            dependency_id=dependency(unit, revision("structure")),
         )
-        for piece, end, label in ((0, 3, "first"), (1, 1, "second")):
+        for piece, end, label in spans:
             self.insert(
                 "passage",
                 scope_id="structure",
@@ -418,7 +418,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 scheme="nrsva/1",
                 reference_key="Ps.3.1",
                 role="unit_span",
-                unit_key="unit",
+                unit_key=unit,
                 piece=piece,
                 mapping_state="exact",
                 mapping_basis="fixture",
@@ -430,7 +430,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 target_start_ordinal=1,
                 target_end_ordinal=end,
                 participant_role=label,
-                dependency_id=dependency(["unit", piece], revision("structure")),
+                dependency_id=dependency([unit, piece], revision("structure")),
             )
         self.insert(
             "passage",
@@ -440,12 +440,12 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             scheme="nrsva/1",
             reference_key="Ps.3.1",
             role="unit_link",
-            unit_key="unit",
+            unit_key=unit,
             piece=0,
             mapping_state="exact",
             mapping_basis="fixture",
             coverage_state="available",
-            dependency_id=dependency("unit-link", revision("structure")),
+            dependency_id=dependency([unit, "link"], revision("structure")),
         )
 
     def test_object_identity_attachment_and_publication_guards(self):
@@ -750,6 +750,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.route("structure")
         self.add_object("structure", "unit-object")
         self.add_structure()
+        self.add_structure("nested", ((0, 1, "nested"),))
         self.publish("structure", 1)
         links = self.scope_query(
             "unit-links",
@@ -764,10 +765,11 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             after_piece=-1,
             limit=10,
         )
+        self.assertEqual({link["unit_key"] for link in links}, {"unit", "nested"})
         members = self.scope_query(
             "unit-members",
             scope="structure",
-            unit_key=links[0]["unit_key"],
+            unit_key="unit",
             after_piece=-1,
             limit=10,
         )
@@ -785,6 +787,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         )
         self.assertEqual(self.passage_query(), before)
         self.assertEqual(self.direct_unit_ranges(limit=1), direct[:1])
+        self.check_nested_ranges(direct)
         # The query must still resolve the direct ranges without verse-index rows.
         self.db.execute("DELETE FROM passage WHERE scope_id = 'text'")
         self.assertEqual(self.direct_unit_ranges(), direct)
@@ -805,6 +808,32 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             ],
             [(0, None, "unresolved"), (1, None, "unresolved")],
         )
+
+    def check_nested_ranges(self, outer):
+        overlaps = self.scope_query(
+            "unit-overlap",
+            scope="structure",
+            scheme="nrsva/1",
+            book="Ps",
+            first_ordinal=1,
+            last_ordinal=3,
+            target_source_id="text",
+            after_start=-1,
+            after_end=-1,
+            after_unit="",
+            after_piece=-1,
+            limit=10,
+        )
+        self.assertEqual({row["unit_key"] for row in overlaps}, {"unit", "nested"})
+        nested = next(row for row in overlaps if row["unit_key"] == "nested")
+        self.add_direct_range(nested, "object-1", 0, 1)
+        both = self.direct_unit_ranges(unit_keys=encoded(["unit", "nested"]))
+        self.assertEqual(
+            [row["unit_key"] for row in both], ["unit", "unit", "unit", "nested"]
+        )
+        self.assertEqual(both[-1]["object_id"], outer[1]["object_id"])
+        self.assertEqual(both[-1]["byte_start"], outer[1]["byte_start"])
+        self.assertEqual(both[-1]["byte_length"], outer[1]["byte_length"])
 
     def add_direct_range(self, span, object_id, piece, count):
         values = {
@@ -833,10 +862,11 @@ class ActiveScopeSchemaTests(unittest.TestCase):
 
     def direct_unit_ranges(self, **overrides):
         params = {
-            "unit_key": "unit",
+            "unit_keys": encoded(["unit"]),
             "target_source_id": "text",
             "language": "grc",
             "capability": "reference",
+            "after_request": -1,
             "after_source": "",
             "after_span": -1,
             "after_extent": -1,
@@ -844,7 +874,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             "after_range": -1,
             "limit": 10,
         }
-        return self.scope_query("unit-ranges", scope="structure", **{**params, **overrides})
+        return self.scope_query(
+            "unit-ranges", scope="structure", **{**params, **overrides}
+        )
 
     def test_statement_is_separate_approved_and_unique(self):
         for scope in ("draft", "statement"):

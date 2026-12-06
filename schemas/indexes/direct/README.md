@@ -97,10 +97,22 @@ an entry or chunk count.
   and unit-to-ordered structural spans in the independent active scope.
   Structural references, direction, basis and participant roles remain the
   authoritative assertions; no text or word index rewrite.
+  `unit-overlap.sql` seeks intersecting structural spans by their checked
+  target-book/ordinal interval, including smaller nested or overlapping units,
+  without traversing links for each covered verse. Preserve their independent
+  assertion identity, direction, roles, span order, levels and uncertainty;
+  sharing source text does not merge their metadata.
 - `unit-ranges.sql`: the normal literary-unit text read. Directly returns the
   checked ordered multi-value list of target-source shard ranges, each with
   object key, byte offset, length and digest. A contiguous unit spanning two
   chapter shards normally has two ranges per source, not one row per verse.
+  Bind a distinct ordered JSON array of unit keys to retrieve outer and
+  nested units' ranges together. Study (#177) groups their selected locators
+  by exact immutable object and coverage: fetch a containing range once,
+  reuse its verified bytes for nested ranges and verify each exact subrange
+  digest before providing separately labelled unit metadata. Overlapping
+  locators must not imply duplicate R2 requests or duplicate evidence;
+  do not merge the attribution or uncertainty of independent units.
   Split only at shard boundaries, a real discontinuity, separately needed
   evidence or the verified range/byte limit. The native range carries exact
   attributed identity and explicit mapping/coverage. No scan or expansion of
@@ -128,7 +140,7 @@ Bind parameters only; callers use validated bounded request lists, positive
 page limits and a byte budget. Start numeric cursors at -1 and text cursors
 at the empty string; continue strictly after the last returned ordered tuple
 (reference: native order, reference ordinal, key, role, piece; scope routes: source key, extent order, scope ID; key: page ordinal;
-unit links: source, scope, reference, unit, piece; member: piece; unit ranges: source key, span piece, target extent order, target scope, range piece).
+unit links: source, scope, reference, unit, piece; member: piece; unit overlaps: start ordinal, end ordinal, unit key, piece; unit ranges: request index, source key, span piece, target extent order, target scope, range piece).
 For an interrupted key page also retain the tuple offset. Preserve query,
 scope/generation, basis and all relevant active dependencies in continuation.
 Discover applicable scopes before each coherent read and verify they and the

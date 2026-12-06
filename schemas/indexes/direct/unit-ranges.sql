@@ -1,7 +1,10 @@
 -- Direct unit -> checked text ranges. The only passage seek is the
 -- independently stored unit_span; never expand the target verse index.
-WITH targets AS MATERIALIZED (
-  SELECT u.scope_id, u.generation, u.unit_key, g.basis_digest AS unit_basis,
+WITH requests AS MATERIALIZED (
+  SELECT CAST(j.key AS INTEGER) AS request_index, j.value AS unit_key
+  FROM json_each(:unit_keys) j
+), targets AS MATERIALIZED (
+  SELECT q.request_index, u.scope_id, u.generation, u.unit_key, g.basis_digest AS unit_basis,
     p.piece AS span_piece, p.dependency_id AS span_dependency_id,
     p.target_scheme, p.target_book, p.target_start, p.target_end,
     p.participant_role, p.mapping_state AS span_mapping_state,
@@ -10,15 +13,15 @@ WITH targets AS MATERIALIZED (
     s.source_key, v.extent_order, b.coverage_state AS route_coverage,
     EXISTS (SELECT 1 FROM json_each(t.capabilities_json) WHERE value = :capability)
       AS capability_supported
-  FROM active_literary_unit u
+  FROM requests q CROSS JOIN active_literary_unit u
   JOIN active_scope g ON g.scope_id = u.scope_id AND g.generation = u.generation
   CROSS JOIN passage p INDEXED BY scope_unit_span
-  CROSS JOIN active_book_route b
+  CROSS JOIN book_route b
   JOIN active_scope t ON t.scope_id = b.scope_id AND t.generation = b.generation
   JOIN source s ON s.id = t.source_id
   JOIN scope_generation v ON v.scope_id = t.scope_id AND v.generation = t.generation
   WHERE u.scope_id = :scope_id AND u.generation = :generation AND g.basis_digest = :basis
-    AND u.unit_key = :unit_key
+    AND u.unit_key = q.unit_key
     AND p.scope_id = u.scope_id AND p.generation = u.generation AND p.unit_key = u.unit_key
     AND p.role = 'unit_span' AND p.component_id = u.component_id
     AND b.scheme = p.target_scheme AND b.book_alias = p.target_book
@@ -66,7 +69,7 @@ LEFT JOIN matched r ON r.scope_id = t.scope_id AND r.generation = t.generation
   AND r.min_count = r.max_count AND r.actual_count = r.range_count
 LEFT JOIN eligible_component c ON c.id = r.component_id
 LEFT JOIN object o ON o.id = r.object_id AND o.state = 'available'
-WHERE (t.source_key, t.span_piece, t.extent_order, t.target_scope_id, COALESCE(r.range_piece, -1))
-    > (:after_source, :after_span, :after_extent, :after_scope, :after_range)
-ORDER BY t.source_key, t.span_piece, t.extent_order, t.target_scope_id, range_piece
+WHERE (t.request_index, t.source_key, t.span_piece, t.extent_order, t.target_scope_id, COALESCE(r.range_piece, -1))
+    > (:after_request, :after_source, :after_span, :after_extent, :after_scope, :after_range)
+ORDER BY t.request_index, t.source_key, t.span_piece, t.extent_order, t.target_scope_id, range_piece
 LIMIT :limit;

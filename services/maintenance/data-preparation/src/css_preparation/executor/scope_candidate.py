@@ -23,17 +23,39 @@ KEYS = {
     "scope_generation": ("scope_id", "generation"),
     "book_route": ("scheme", "book_alias", "scope_id", "generation"),
     "literary_unit": ("scope_id", "generation", "unit_key"),
-    "passage": ("scope_id", "generation", "scheme", "reference_key", "role", "unit_key", "piece"),
+    "passage": (
+        "scope_id",
+        "generation",
+        "scheme",
+        "reference_key",
+        "role",
+        "unit_key",
+        "piece",
+    ),
     "exact_key": (
-        "scope_id", "generation", "family", "language", "key", "method_version",
-        "qualifier_kind", "qualifier_id", "ordinal",
+        "scope_id",
+        "generation",
+        "family",
+        "language",
+        "key",
+        "method_version",
+        "qualifier_kind",
+        "qualifier_id",
+        "ordinal",
     ),
     "scope_package": ("scope_id", "generation"),
     "package_entry": ("scope_id", "generation", "ordinal"),
     "scope_statement": ("scope_id", "generation"),
     "unit_text_range": (
-        "scope_id", "generation", "unit_key", "span_piece", "span_dependency_id",
-        "target_scope_id", "target_generation", "target_basis_digest", "range_piece",
+        "scope_id",
+        "generation",
+        "unit_key",
+        "span_piece",
+        "span_dependency_id",
+        "target_scope_id",
+        "target_generation",
+        "target_basis_digest",
+        "range_piece",
     ),
 }
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")
@@ -96,7 +118,10 @@ class ScopeCandidate:
             {
                 "generation": self.generation,
                 "records": {
-                    table: [_jsonable(row) for row in sorted(rows, key=lambda r: _row_key(table, r))]
+                    table: [
+                        _jsonable(row)
+                        for row in sorted(rows, key=lambda r: _row_key(table, r))
+                    ]
                     for table, rows in self.records.items()
                 },
                 "objects": sorted(self.objects, key=lambda row: row["id"]),
@@ -114,7 +139,8 @@ class ScopeCandidate:
             and not _DIGEST.fullmatch(self.expected_scope_basis)
             or type(self.number) is not int
             or self.number < 1
-            or self.generation.keys() & {"basis_digest", "quality_receipt", "command_scope_receipt"}
+            or self.generation.keys()
+            & {"basis_digest", "quality_receipt", "command_scope_receipt"}
             or set(self.records) - (KEYS.keys() - {"scope_generation"})
         ):
             raise RecordError("Invalid candidate generation or basis")
@@ -151,9 +177,13 @@ class ScopeCandidate:
                 or len(data) != row["byte_count"]
                 or _digest(data) != row["sha256"]
                 or (header is None) != (row.get("header_digest") is None)
-                or (header is not None and (
-                    not 0 < header <= len(data) or _digest(data[:header]) != row["header_digest"]
-                ))
+                or (
+                    header is not None
+                    and (
+                        not 0 < header <= len(data)
+                        or _digest(data[:header]) != row["header_digest"]
+                    )
+                )
             ):
                 raise RecordError("Candidate object or header differs from its bytes")
 
@@ -193,7 +223,9 @@ def _parameter(key: str, value: Any) -> tuple[str, Any]:
         # than interpolating a large BLOB literal into SQL.
         return "unhex(?)", value.hex()
     if key.endswith("_json") and value is not None:
-        value = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        value = json.dumps(
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
     return "?", value
 
 
@@ -258,7 +290,9 @@ def _object_row(row: dict, storage) -> dict | None:
     if not found:
         return None
     if len(found) != 1 or not _same(row, found[0]):
-        raise RecordError("Object identity unavailable or different; use a fresh immutable key")
+        raise RecordError(
+            "Object identity unavailable or different; use a fresh immutable key"
+        )
     return found[0]
 
 

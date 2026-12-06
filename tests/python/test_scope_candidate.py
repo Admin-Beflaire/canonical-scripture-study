@@ -6,7 +6,11 @@ from hashlib import sha256
 import sqlite3
 import unittest
 
-from css_preparation.executor.scope_candidate import ScopeCandidate, stage_candidate, verify_candidate
+from css_preparation.executor.scope_candidate import (
+    ScopeCandidate,
+    stage_candidate,
+    verify_candidate,
+)
 from css_preparation.prepare.records import RecordError, decoded
 from css_shared import position_pages
 import test_active_scope_schema as schema
@@ -49,7 +53,7 @@ class ScopeCandidateTests(unittest.TestCase):
         data = "# synthetic\nאב\n".encode()
         digest = sha256(data).hexdigest()
         header = b"# synthetic\n"
-        word = data[len(header):]
+        word = data[len(header) :]
         namespace = {
             "family": "word",
             "language": "grc",
@@ -67,57 +71,71 @@ class ScopeCandidateTests(unittest.TestCase):
                 "coordinate_version": BASIS["coordinate_version"],
                 "format": BASIS["format"],
                 "capabilities_json": ["reference", "word_exact"],
-                "coverage_json": {"exact_keys": [{**namespace, "component_ids": ["text-v1"], "state": "available"}]},
+                "coverage_json": {
+                    "exact_keys": [
+                        {
+                            **namespace,
+                            "component_ids": ["text-v1"],
+                            "state": "available",
+                        }
+                    ]
+                },
                 "coverage_state": "available",
             },
-            objects=({
-                "id": "staged-object",
-                "scope_id": "text",
-                "component_id": "text-v1",
-                "object_key": f"direct/{digest}/words.tsv",
-                "byte_count": len(data),
-                "sha256": digest,
-                "format": BASIS["format"],
-                "input_method_digest": digest,
-                "header_length": len(header),
-                "header_digest": sha256(header).hexdigest(),
-                "state": "available",
-            },),
+            objects=(
+                {
+                    "id": "staged-object",
+                    "scope_id": "text",
+                    "component_id": "text-v1",
+                    "object_key": f"direct/{digest}/words.tsv",
+                    "byte_count": len(data),
+                    "sha256": digest,
+                    "format": BASIS["format"],
+                    "input_method_digest": digest,
+                    "header_length": len(header),
+                    "header_digest": sha256(header).hexdigest(),
+                    "state": "available",
+                },
+            ),
             blobs={"staged-object": data},
             records={
-                "passage": ({
-                    "scope_id": "text",
-                    "generation": 1,
-                    "component_id": "text-v1",
-                    "scheme": BASIS["reader_scheme_version"],
-                    "reference_key": "Ps.3.1",
-                    "role": "word_lines",
-                    "piece": 0,
-                    "reference_ordinal": 1,
-                    "native_order": 1,
-                    "native_ref_json": reference("text", "Ps.3.1"),
-                    "mapping_state": "exact",
-                    "mapping_basis": "fixture",
-                    "coverage_state": "available",
-                    "object_id": "staged-object",
-                    "byte_start": len(header),
-                    "byte_length": len(word),
-                    "sha256": sha256(word).hexdigest(),
-                    "dependency_id": dependency("passage"),
-                },),
-                "exact_key": ({
-                    "scope_id": "text",
-                    "generation": 1,
-                    "component_id": "text-v1",
-                    **namespace,
-                    "key": "אב",
-                    "ordinal": 0,
-                    "kind": "positions",
-                    "coverage_state": "available",
-                    "positions": next(position_pages([(0, 0, 0, 0, 0)], 1)),
-                    "hit_count": 1,
-                    "dependency_id": dependency("positions"),
-                },),
+                "passage": (
+                    {
+                        "scope_id": "text",
+                        "generation": 1,
+                        "component_id": "text-v1",
+                        "scheme": BASIS["reader_scheme_version"],
+                        "reference_key": "Ps.3.1",
+                        "role": "word_lines",
+                        "piece": 0,
+                        "reference_ordinal": 1,
+                        "native_order": 1,
+                        "native_ref_json": reference("text", "Ps.3.1"),
+                        "mapping_state": "exact",
+                        "mapping_basis": "fixture",
+                        "coverage_state": "available",
+                        "object_id": "staged-object",
+                        "byte_start": len(header),
+                        "byte_length": len(word),
+                        "sha256": sha256(word).hexdigest(),
+                        "dependency_id": dependency("passage"),
+                    },
+                ),
+                "exact_key": (
+                    {
+                        "scope_id": "text",
+                        "generation": 1,
+                        "component_id": "text-v1",
+                        **namespace,
+                        "key": "אב",
+                        "ordinal": 0,
+                        "kind": "positions",
+                        "coverage_state": "available",
+                        "positions": next(position_pages([(0, 0, 0, 0, 0)], 1)),
+                        "hit_count": 1,
+                        "dependency_id": dependency("positions"),
+                    },
+                ),
             },
         )
         self.candidate = candidate
@@ -141,7 +159,11 @@ class ScopeCandidateTests(unittest.TestCase):
 
     def test_stale_basis_and_deleted_object_are_refused(self):
         with self.assertRaises(RecordError):
-            stage_candidate(replace(self.candidate, expected_scope_basis="a" * 64), self.storage, lambda: None)
+            stage_candidate(
+                replace(self.candidate, expected_scope_basis="a" * 64),
+                self.storage,
+                lambda: None,
+            )
         stage_candidate(self.candidate, self.storage, lambda: None)
         self.db.execute("UPDATE object SET state = 'deleting'")
         with self.assertRaises(RecordError):
@@ -153,4 +175,6 @@ class ScopeCandidateTests(unittest.TestCase):
         rows = deepcopy(self.candidate.records)
         rows["passage"][0]["mapping_basis"] = "different"
         with self.assertRaises(RecordError):
-            stage_candidate(replace(self.candidate, records=rows), self.storage, lambda: None)
+            stage_candidate(
+                replace(self.candidate, records=rows), self.storage, lambda: None
+            )

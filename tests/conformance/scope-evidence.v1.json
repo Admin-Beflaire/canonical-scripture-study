@@ -559,6 +559,46 @@
         ],
         "gap_reason": null
       }
+    },
+    {
+      "name": "serving_object",
+      "valid": false,
+      "value": {
+        "object_id": "object-1",
+        "scope_id": "scope-1",
+        "object_key": "serving/scope-1\u0085/object-1",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byte_count": 20,
+        "format": "serving/1",
+        "source_revision_id": "synthetic:α😀",
+        "input_method_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "header": {
+          "byte_length": 3,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "state": "available",
+        "retire_after": null
+      }
+    },
+    {
+      "name": "serving_object",
+      "valid": false,
+      "value": {
+        "object_id": "object-1",
+        "scope_id": "scope-1",
+        "object_key": "serving/scope-1\uFEFF/object-1",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "byte_count": 20,
+        "format": "serving/1",
+        "source_revision_id": "synthetic:α😀",
+        "input_method_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "header": {
+          "byte_length": 3,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "state": "available",
+        "retire_after": null
+      }
     }
   ],
   "jobs": [

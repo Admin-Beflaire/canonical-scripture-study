@@ -329,6 +329,37 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             [("Ps.3.1", "Ps.3.3", "first", None), ("Ps.3.1", "Ps.3.1", "second", None)],
         )
 
+        self.assertEqual(
+            self.rows(
+                """SELECT role FROM active_passage WHERE scope_id = 'structure'
+                ORDER BY role, piece"""
+            ),
+            [("unit_link",), ("unit_span",), ("unit_span",)],
+        )
+        self.component("structure", "v2")
+        self.add_object("structure", "unit-object-v2", "v2")
+        corrected_ref = {
+            **reference("structure", "unit.1"),
+            "source_revision_id": revision("structure", "v2"),
+        }
+        self.db.execute(
+            """UPDATE literary_unit SET component_id = 'structure-v2',
+            object_id = 'unit-object-v2', native_ref_json = ?, dependency_id = ?
+            WHERE scope_id = 'structure' AND unit_key = 'unit'""",
+            (
+                encoded(corrected_ref),
+                dependency("corrected-unit", revision("structure", "v2")),
+            ),
+        )
+        self.assertEqual(
+            self.rows("SELECT component_id FROM active_literary_unit"),
+            [("structure-v2",)],
+        )
+        self.assertEqual(
+            self.rows("SELECT * FROM active_passage WHERE scope_id = 'structure'"),
+            [],
+        )
+
     def add_structure(self):
         self.insert(
             "literary_unit",

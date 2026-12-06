@@ -660,7 +660,8 @@ JOIN eligible_component c ON c.id = r.component_id AND c.source_id = g.source_id
 LEFT JOIN object o ON o.id = r.object_id AND o.state = 'available'
 WHERE (r.object_id IS NULL OR o.id IS NOT NULL) AND (r.role NOT IN ('unit_link', 'unit_span') OR EXISTS (
   SELECT 1 FROM active_literary_unit u WHERE u.scope_id = r.scope_id
-    AND u.generation = r.generation AND u.unit_key = r.unit_key));
+    AND u.generation = r.generation AND u.unit_key = r.unit_key
+    AND u.component_id = r.component_id));
 
 CREATE VIEW active_literary_unit AS
 SELECT r.* FROM literary_unit r JOIN active_scope g

@@ -119,11 +119,12 @@ def captured_basis(cfg):
             "objects": [],
         }
     scopes = query(
-        cfg, "SELECT * FROM scope WHERE active_generation IS NOT NULL ORDER BY id"
+        cfg,
+        "SELECT s.*, g.component_id, g.format, g.coordinate_version, g.reader_scheme_version, g.basis_digest, g.coverage_state FROM scope s JOIN scope_generation g ON g.scope_id=s.id AND g.generation=s.active_generation ORDER BY s.id",
     )
     objects = query(
         cfg,
-        "SELECT object_key, byte_count, sha256, state FROM object WHERE state != 'retired' ORDER BY object_key",
+        "SELECT object_key, byte_count, sha256, state, format, input_method_digest, header_length, header_digest FROM object WHERE state != 'retired' ORDER BY object_key",
     )
     if any(obj["state"] != "available" for obj in objects):
         raise RuntimeError("Unresolved object deletion; reconcile before export")

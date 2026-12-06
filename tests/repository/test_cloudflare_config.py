@@ -46,6 +46,26 @@ class CloudflareConfigTests(unittest.TestCase):
             self.assertEqual(cfg["owner_email"], "control@example.invalid")
             self.assertEqual(cfg["study_owner_email"], "study@example.invalid")
             self.assertEqual(cfg["deployment_service_token_id"], tokens[1]["id"])
+            # The same resolver accepts an isolated second configuration with explicit
+            # resource suffix and service identities, never legacy routes.
+            with patch.dict(
+                os.environ,
+                {
+                    "INSTANCE_SLOT": "candidate",
+                    "PLATFORM_CF_INSTANCE": "isolated",
+                    "PLATFORM_CF_JOB_TOKEN_ID": tokens[0]["id"],
+                    "PLATFORM_CF_DEPLOYMENT_TOKEN_ID": tokens[1]["id"],
+                },
+            ):
+                candidate = inputs.build(zones, tokens)
+                self.assertEqual(candidate["instance"], "isolated")
+                self.assertEqual(
+                    candidate["hostnames"]["study"], "study-isolated.example.invalid"
+                )
+                self.assertNotEqual(candidate["hostnames"], cfg["hostnames"])
+                with patch.dict(os.environ, {"PLATFORM_CF_INSTANCE": "main"}):
+                    with self.assertRaises(inputs.InputError):
+                        inputs.build(zones, tokens)
             with patch.dict(os.environ, {"PLATFORM_CF_STUDY_OWNER_EMAIL": ""}):
                 with self.assertRaises(inputs.InputError):
                     inputs.build(zones, tokens)

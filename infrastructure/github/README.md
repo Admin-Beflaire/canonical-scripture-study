@@ -303,7 +303,7 @@ Read-only GitHub observations on 2026-12-06: main branch protection exists but
 the required-status-checks endpoint returned 404 (checks not enabled); no
 rulesets were listed. Actions permissions reported SHA pinning enabled but
 allowed actions unrestricted. Existing preparation, deployment and provisioning
-had custom branch policies; candidate/recovery environments did not exist.
+had custom branch policies (deployment readback: exactly branch main); candidate/recovery environments did not exist.
 These are **configuration gaps**, not claimed provider enforcement. The owner
 must separately authorize/provider-apply the existing GitHub Terraform settings
 (public `Application checks` required) and configure/verify the environments and

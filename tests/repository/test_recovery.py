@@ -1,5 +1,6 @@
 """Offline recovery checks (synthetic histories; no external or provider credentials)."""
 
+import importlib
 import os
 from pathlib import Path
 import subprocess
@@ -10,9 +11,9 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 RECOVERY = ROOT / "infrastructure/github/recovery"
 sys.path.insert(0, str(RECOVERY))
-from common import save  # noqa: E402
-from history import refs, verify_bundle  # noqa: E402
-from kit import files, verify  # noqa: E402
+common = importlib.import_module("common")
+history = importlib.import_module("history")
+recovery = importlib.import_module("kit")
 
 sys.path.remove(str(RECOVERY))
 
@@ -48,21 +49,21 @@ class RecoveryTests(unittest.TestCase):
                 git("add", "fixture.txt")
                 git("commit", "-m", "synthetic")
                 git("tag", "retained")
-                expected = refs(repo)
+                expected = history.refs(repo)
                 bundle = dest / "history.bundle"
                 git("bundle", "create", str(bundle), "--all")
-                save(dest / "refs.json", expected)
-                verify_bundle(bundle, expected)
+                common.save(dest / "refs.json", expected)
+                history.verify_bundle(bundle, expected)
 
             (kit / "database.sql").write_text("CREATE TABLE fixture(id);")
-            save(
+            common.save(
                 kit / "inventory.json",
-                {"format": "css-recovery/1", "files": files(kit)},
+                {"format": "css-recovery/1", "files": recovery.files(kit)},
             )
-            verify(kit)
+            recovery.verify(kit)
             (kit / "database.sql").write_text("tampered")
             with self.assertRaises(RuntimeError):
-                verify(kit)
+                recovery.verify(kit)
 
     def test_privileged_copy_has_no_pr_trigger_or_artifact(self):
         workflow = (ROOT / ".github/workflows/recovery.yml").read_text()

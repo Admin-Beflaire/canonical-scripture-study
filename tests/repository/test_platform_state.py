@@ -168,6 +168,8 @@ class StateTests(unittest.TestCase):
         ]
         state.begin("github", "501-1")
         self.assertEqual(self.fake.items[-1]["name"], "github--501-1--begin.json")
+        # Independent capacity case: 997 unrelated assets, no unfinished apply.
+        self.fake.items[-1]["name"] = "other--dummy-last"
         with self.assertRaisesRegex(state.StateError, "capacity exhausted"):
             state.begin("cloudflare", "502-1")
 
@@ -178,6 +180,7 @@ class StateTests(unittest.TestCase):
             {"name": "attempt-123", "id": 2, "payload": b"legacy"},
             {"name": "complete-123", "id": 3, "payload": b"legacy"},
         ]
+        self.fake.next_id = 4
         self.assertEqual(state.restore("github", "/unused", True), "empty")
         state.begin("github", "700-1")
         self.assertEqual(len(self.fake.items), 4)

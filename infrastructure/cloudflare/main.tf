@@ -9,6 +9,21 @@ resource "cloudflare_r2_bucket" "private" {
   name       = "css-private-${var.instance}"
   lifecycle { prevent_destroy = true }
 }
+# Retained originals, corrections, receipts and private checkpoints are never served.
+# The existing legacy bucket and its state addresses remain unchanged.
+resource "cloudflare_r2_bucket" "inputs" {
+  count      = var.instance == "main" ? 0 : 1
+  account_id = var.account_id
+  name       = "css-inputs-${var.instance}"
+  lifecycle { prevent_destroy = true }
+}
+resource "cloudflare_r2_managed_domain" "inputs" {
+  count       = length(cloudflare_r2_bucket.inputs)
+  account_id  = var.account_id
+  bucket_name = cloudflare_r2_bucket.inputs[count.index].name
+  enabled     = false
+}
+
 # Optional short-lived cache for fully verified, unfinished Study language aids.
 # Terraform owns only the namespace; Wrangler owns the Study binding.
 resource "cloudflare_workers_kv_namespace" "verified_word_cache" {

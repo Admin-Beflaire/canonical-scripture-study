@@ -208,13 +208,37 @@ def selection(query, supported):
 
 def check_bindings(settings, config):
     bindings = {b["name"]: b for b in settings["bindings"]}
-    expected = config["d1_databases"][0]
-    if bindings.get("DATA_DB", {}).get("id") != expected["database_id"]:
+    expected_d1 = {
+        entry["binding"]: entry["database_id"] for entry in config["d1_databases"]
+    }
+    actual_d1 = {
+        name: entry.get("id")
+        for name, entry in bindings.items()
+        if entry.get("type") == "d1"
+    }
+    if actual_d1 != expected_d1:
         raise DeploymentError("D1 binding mismatch")
-    for entry in config["r2_buckets"]:
-        name = entry.get("binding", "PRIVATE_OBJECTS")
-        if bindings.get(name, {}).get("bucket_name") != entry["bucket_name"]:
-            raise DeploymentError("R2 binding mismatch")
+    expected_buckets = {
+        entry.get("binding", "PRIVATE_OBJECTS"): entry["bucket_name"]
+        for entry in config["r2_buckets"]
+    }
+    actual_buckets = {
+        name: entry["bucket_name"]
+        for name, entry in bindings.items()
+        if "bucket_name" in entry
+    }
+    if actual_buckets != expected_buckets:
+        raise DeploymentError("R2 binding mismatch")
+    expected_kv = {
+        entry["binding"]: entry["id"] for entry in config.get("kv_namespaces", [])
+    }
+    actual_kv = {
+        name: entry.get("namespace_id")
+        for name, entry in bindings.items()
+        if entry.get("type") == "kv_namespace"
+    }
+    if actual_kv != expected_kv:
+        raise DeploymentError("KV binding mismatch")
     for key, value in config["vars"].items():
         actual = bindings.get(key, {})
         if actual.get("type") == "json":

@@ -29,7 +29,7 @@ def env(name):
     return value
 
 
-def api(path, params=None):
+def api_result(path, params=None):
     url = "https://api.cloudflare.com/client/v4/" + path
     if params:
         url += "?" + urlencode(params)
@@ -46,26 +46,32 @@ def api(path, params=None):
             req, timeout=30
         ) as response:
             data = json.load(response)
-        if data.get("success") is not True or not isinstance(data.get("result"), list):
+        if data.get("success") is not True:
             raise InputError("Invalid Cloudflare inventory")
-        records = data["result"]
-        info = data.get("result_info")
-        # Both supported Cloudflare inventory endpoints report result_info;
-        # without it, a single page does not prove an identity is unique.
-        if not isinstance(info, dict) or not all(
-            isinstance(info.get(key), int)
-            for key in ("page", "total_pages", "total_count")
-        ):
-            raise InputError("Cloudflare inventory pagination is unknown")
-        if (
-            info["page"] != 1
-            or info["total_pages"] != 1
-            or info["total_count"] != len(records)
-        ):
-            raise InputError("Cloudflare inventory has additional pages")
-        return records
+        return data
     except (OSError, ValueError, KeyError):
         raise InputError("Cloudflare inventory unavailable") from None
+
+
+def api(path, params=None):
+    data = api_result(path, params)
+    records = data.get("result")
+    if not isinstance(records, list):
+        raise InputError("Invalid Cloudflare inventory")
+    info = data.get("result_info")
+    # Both supported Cloudflare inventory endpoints report result_info;
+    # without it, a single page does not prove an identity is unique.
+    if not isinstance(info, dict) or not all(
+        isinstance(info.get(key), int) for key in ("page", "total_pages", "total_count")
+    ):
+        raise InputError("Cloudflare inventory pagination is unknown")
+    if (
+        info["page"] != 1
+        or info["total_pages"] != 1
+        or info["total_count"] != len(records)
+    ):
+        raise InputError("Cloudflare inventory has additional pages")
+    return records
 
 
 def build(zones, tokens):
@@ -92,7 +98,12 @@ def build(zones, tokens):
     ):
         if slot == "candidate":
             token_id = env("PLATFORM_CF_" + kind.upper() + "_TOKEN_ID")
-            found = [t for t in tokens if t.get("id") == token_id]
+            found = [
+                t
+                for t in tokens
+                if t.get("id") == token_id
+                and t.get("name") not in ("CSS Internal Jobs", "CSS Deployment Check")
+            ]
         else:
             found = [t for t in tokens if t.get("name") == name]
         if len(found) != 1 or not re.fullmatch(
@@ -128,7 +139,7 @@ def build(zones, tokens):
     if ids["job"] == ids["deployment"]:
         raise InputError("Separate service identities required")
     suffix = "" if slot == "legacy" else "-" + instance
-    return {
+    result = {
         "account_id": account,
         "zone_id": matched[0]["id"],
         "zone_name": zone,
@@ -144,14 +155,47 @@ def build(zones, tokens):
         "job_service_token_id": ids["job"],
         "deployment_service_token_id": ids["deployment"],
     }
+    if slot == "candidate":
+        result.update(candidate_options(instance))
+    return result
+
+
+def candidate_options(instance):
+    enabled = os.environ.get("PLATFORM_CF_AID_KV_CACHE_ENABLED", "") or "true"
+    if enabled not in ("true", "false"):
+        raise InputError("Invalid aid KV plan setting")
+    result = {"aid_kv_cache_enabled": enabled == "true"}
+    trial_id = os.environ.get("PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID", "")
+    if trial_id:
+        if instance != "direct" or not re.fullmatch(r"[a-f0-9-]{36}", trial_id):
+            raise InputError("Trial adoption requires the direct instance")
+        result["adopt_trial_database_id"] = trial_id
+    return result
+
+
+def verify_trial(config):
+    trial_id = config.get("adopt_trial_database_id")
+    if not trial_id:
+        return
+    record = api_result(
+        "accounts/" + config["account_id"] + "/d1/database/" + trial_id
+    ).get("result")
+    if (
+        not isinstance(record, dict)
+        or record.get("uuid") != trial_id
+        or record.get("name") != "css-data-direct"
+    ):
+        raise InputError("Trial database identity mismatch")
 
 
 def main(path):
     account = env("PLATFORM_CF_ACCOUNT_ID")
     zones = api("zones", {"name": env("PLATFORM_CF_ZONE_NAME"), "per_page": 50})
     tokens = api("accounts/" + account + "/access/service_tokens", {"per_page": 100})
+    config = build(zones, tokens)
+    verify_trial(config)
     target = Path(path)
-    target.write_text(json.dumps(build(zones, tokens)), encoding="utf8")
+    target.write_text(json.dumps(config), encoding="utf8")
     target.chmod(0o600)
 
 

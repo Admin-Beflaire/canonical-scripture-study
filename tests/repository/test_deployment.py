@@ -240,7 +240,7 @@ class DeploymentTests(unittest.TestCase):
         config = {
             "account_id": "a" * 32,
             "name": "css-study-test",
-            "d1_databases": [{"database_id": "database"}],
+            "d1_databases": [{"binding": "DATA_DB", "database_id": "database"}],
             "r2_buckets": [{"bucket_name": "bucket"}],
             "vars": {
                 "HOSTNAME": "study.example.invalid",
@@ -265,7 +265,7 @@ class DeploymentTests(unittest.TestCase):
             _, config = self.fixture(tmp)
             settings = {
                 "bindings": [
-                    {"name": "DATA_DB", "id": "database"},
+                    {"name": "DATA_DB", "type": "d1", "id": "database"},
                     {"name": "PRIVATE_OBJECTS", "bucket_name": "bucket"},
                     {"name": "HOSTNAME", "text": "study.example.invalid"},
                     {"name": "ENHANCEMENTS", "type": "json", "json": False},
@@ -273,6 +273,18 @@ class DeploymentTests(unittest.TestCase):
                 ]
             }
             d.check_bindings(settings, config)
+            settings["bindings"].append(
+                {"name": "INPUT_OBJECTS", "bucket_name": "input"}
+            )
+            with self.assertRaises(d.DeploymentError):
+                d.check_bindings(settings, config)
+            settings["bindings"].pop()
+            settings["bindings"].append(
+                {"name": "LEGACY_DB", "type": "d1", "id": "legacy-database"}
+            )
+            with self.assertRaisesRegex(d.DeploymentError, "D1 binding mismatch"):
+                d.check_bindings(settings, config)
+            settings["bindings"].pop()
             settings["bindings"][0]["id"] = "wrong"
             with self.assertRaises(d.DeploymentError):
                 d.check_bindings(settings, config)

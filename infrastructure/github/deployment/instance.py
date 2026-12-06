@@ -56,6 +56,18 @@ def instance(bindings, client):
                 if type(enabled) is not bool:
                     raise InstanceError("Invalid aid KV plan setting")
                 result["AID_KV_CACHE_ENABLED"] = enabled
+        if result["INSTANCE"] != "main":
+            input_bucket = bindings["input_bucket_name"]
+            if input_bucket != "css-inputs-" + result["INSTANCE"]:
+                raise InstanceError("Candidate input storage must be distinct")
+            result["INPUT_BUCKET_NAME"] = input_bucket
+            enabled = bindings.get("aid_kv_cache_enabled", True)
+            if type(enabled) is not bool:
+                raise InstanceError("Invalid aid KV plan setting")
+            result["AID_KV_CACHE_ENABLED"] = enabled
+            namespace = bindings.get("verified_word_cache_namespace_id")
+            if namespace:
+                result["VERIFIED_WORD_CACHE_NAMESPACE_ID"] = namespace
         if (
             bindings["database_name"] != "css-data-" + result["INSTANCE"]
             or bindings["bucket_name"] != "css-private-" + result["INSTANCE"]

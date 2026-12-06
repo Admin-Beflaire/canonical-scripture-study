@@ -83,3 +83,14 @@ variable "aid_kv_cache_enabled" {
   type    = bool
   default = true
 }
+
+# Explicit adoption of the empty direct-evidence trial, only in its own state.
+variable "adopt_trial_database_id" {
+  type     = string
+  default  = null
+  nullable = true
+  validation {
+    condition     = var.adopt_trial_database_id == null ? true : var.instance == "direct" && can(regex("^[a-f0-9-]{36}$", var.adopt_trial_database_id))
+    error_message = "Trial adoption is restricted to the direct candidate instance."
+  }
+}

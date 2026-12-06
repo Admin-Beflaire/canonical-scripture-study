@@ -87,5 +87,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        print("Private recovery receipt unavailable; reconcile privately", file=sys.stderr)
+        print(
+            "Private recovery receipt unavailable; reconcile privately", file=sys.stderr
+        )
         sys.exit(1)

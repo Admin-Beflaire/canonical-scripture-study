@@ -102,7 +102,9 @@ def retain_comment_heads(repo, token, directory, comments, owner, git_env):
             sha = api(repo, token, "/commits/" + prefix)["sha"]
             if not sha.startswith(prefix):
                 raise RuntimeError("Review commit prefix mismatch")
-        retain_commit(directory, sha, f"refs/recovery/comment/{ident}/{prefix}", git_env)
+        retain_commit(
+            directory, sha, f"refs/recovery/comment/{ident}/{prefix}", git_env
+        )
 
 
 def capture_repo(repo, token, destination, private):

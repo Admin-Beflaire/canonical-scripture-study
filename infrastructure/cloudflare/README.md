@@ -134,3 +134,57 @@ them in code only after measured Worker/host fit requires it.
 ## Verified language-aid KV plan switch
 
 Study reads continued language-aid wording from R2 and verifies it against the selected D1 row. The current Worker has no KV binding. The older namespace remains provisioned for rollback to a version that used it.
+
+## Isolated candidate resources
+
+The candidate uses its own protected Terraform state (`cloudflare-candidate`),
+D1 `css-data-<instance>`, private serving R2 `css-private-<instance>`, retained
+input/archive R2 `css-inputs-<instance>`, and a separate verified-word KV
+namespace. Study receives only serving R2 and D1; Control also receives
+`INPUT_OBJECTS`. The renderer supplies the aid KV binding only when enabled
+and the namespace is available. The optional shared passage cache has no
+binding and is off. Candidate cleanup is disabled until authorized cutover.
+Legacy configuration and state addresses are unchanged.
+
+For adoption, use the protected `provisioning-candidate` environment and
+`PLATFORM_CF_INSTANCE=direct` with the separately verified trial D1 UUID in
+`PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID`. The reviewed Terraform import declarations
+adopt only that D1 and the matching existing serving bucket. Do not initialize
+empty state over existing resources without the authorized imports. Set
+`PLATFORM_CF_AID_KV_CACHE_ENABLED=false` to omit the cache binding (default true).
+For a fresh replacement instance omit the adoption ID. No IDs are committed.
+
+Before approval, inspect the trial D1 tables/ledger and serving bucket inventory,
+verify no retained rows/objects or live bindings, and capture the schema and
+private recovery evidence. The trial schema has no candidate migration ledger:
+its removal/reset is a separate authorized operation, never an implicit migration
+or import. Recheck empty rows immediately before any reset; stop if data, new
+bindings or unexpected tables exist. Use the existing migration-only workflow
+with `instance=candidate, target=control, migration_only=true, approval=MIGRATE`
+on the exact reviewed SHA after provision/readback. It must see an empty
+application schema and records the complete candidate-only migration ledger.
+No Worker is deployed by that operation.
+
+Create protected main-only candidate environments and distinct credentials only
+with owner approval. Provisioning needs account D1/R2/KV and Access configuration
+rights, not Worker deployment; deployment needs Worker/custom-domain and D1
+migration rights, separate deployment-check Access token. Preparation receives
+a D1 API token and a separate R2 object token scoped to the two candidate buckets
+(`PREPARATION_R2_TOKEN`, its `R2_ACCESS_KEY_ID`, `R2_BUCKET` serving and
+`R2_INPUT_BUCKET` retained inputs) plus a separate internal-job Access identity.
+The candidate preparation implementation consumes these inputs before enabling
+its compatibility marker. Control's repository-scoped Actions credential may
+only be held by Control and its application dispatches the fixed prepare workflow
+on trusted main; GitHub Actions permission itself is repository-wide, not
+workflow-specific. No GitHub dispatch token belongs to Study or Preparation.
+Recovery uses separate scoped credentials. Record actual provider permission
+groups, bucket scopes, protected branch settings and credential identities
+privately before using them; account-level D1/Worker grants do not guarantee
+instance-level provider isolation. Never share legacy credentials or widen them.
+
+After an authorized candidate plan/apply, inspect both buckets' managed-domain
+settings and custom domains (none), D1/serving/input/KV identity, distinct Access
+applications/audiences and owner/service policies, and confirm no alternate
+Worker scripts/routes are exposed. A Terraform plan is not a readback. Later
+candidate deployment verifies exact binding sets; live identity checks and
+production switch remain separate acceptance steps.

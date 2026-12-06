@@ -162,6 +162,8 @@ jobs:
           PLATFORM_CF_INSTANCE: ${{ secrets.PLATFORM_CF_INSTANCE }}
           PLATFORM_CF_JOB_TOKEN_ID: ${{ secrets.PLATFORM_CF_JOB_TOKEN_ID }}
           PLATFORM_CF_DEPLOYMENT_TOKEN_ID: ${{ secrets.PLATFORM_CF_DEPLOYMENT_TOKEN_ID }}
+          PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID: ${{ secrets.PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID }}
+          PLATFORM_CF_AID_KV_CACHE_ENABLED: ${{ secrets.PLATFORM_CF_AID_KV_CACHE_ENABLED }}
         shell: bash
         run: |
           set -euo pipefail

@@ -54,6 +54,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_INPUT_BUCKET: ${{ secrets.R2_INPUT_BUCKET }}
+          PREPARATION_R2_TOKEN: ${{ secrets.PREPARATION_R2_TOKEN }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           PREPARATION_CLOUDFLARE_TOKEN: ${{ secrets.PREPARATION_CLOUDFLARE_TOKEN }}
         shell: bash
@@ -67,6 +69,9 @@ jobs:
           # The target preparation package installs this capability marker.
           [[ -f services/maintenance/data-preparation/active-scope-compatible ]] || {
             echo "Candidate preparation code is not yet compatible"; exit 1;
+          }
+          [[ -n "$R2_INPUT_BUCKET" && -n "$R2_BUCKET" && "$R2_INPUT_BUCKET" != "$R2_BUCKET" && -n "$PREPARATION_R2_TOKEN" && -n "$PREPARATION_CLOUDFLARE_TOKEN" && "$PREPARATION_R2_TOKEN" != "$PREPARATION_CLOUDFLARE_TOKEN" ]] || {
+            echo "Separate candidate storage and credentials required"; exit 1;
           }
           code=0
           python3 -m css_preparation.runner --status "$status" > "$RUNNER_TEMP/preparation-private.log" 2>&1 || code=$?

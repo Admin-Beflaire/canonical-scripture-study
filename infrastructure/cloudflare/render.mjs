@@ -62,10 +62,33 @@ export function validateInstance(input) {
     throw new Error('Inconsistent request budgets');
   if (typeof v.ENHANCEMENTS !== 'boolean')
     throw new Error('Explicit ENHANCEMENTS boolean required');
+  const candidate = v.INPUT_BUCKET_NAME !== undefined;
+  if (candidate) {
+    if (
+      v.INSTANCE === 'main' ||
+      v.INPUT_BUCKET_NAME !== `css-inputs-${v.INSTANCE}` ||
+      typeof v.AID_KV_CACHE_ENABLED !== 'boolean'
+    )
+      throw new Error('Invalid candidate storage settings');
+    if (
+      v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== undefined &&
+      (typeof v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== 'string' ||
+        !/^[a-f0-9]{32}$/.test(v.VERIFIED_WORD_CACHE_NAMESPACE_ID))
+    )
+      throw new Error('Invalid verified-word cache identity');
+  } else if (
+    v.AID_KV_CACHE_ENABLED !== undefined ||
+    v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== undefined
+  ) {
+    throw new Error('Candidate cache requires isolated storage');
+  }
   const known = new Set([
     ...Object.keys(patterns),
     ...Object.keys(caps),
     'ENHANCEMENTS',
+    'INPUT_BUCKET_NAME',
+    'AID_KV_CACHE_ENABLED',
+    'VERIFIED_WORD_CACHE_NAMESPACE_ID',
   ]);
   if (Object.keys(v).some(k => !known.has(k)))
     throw new Error('Unknown instance input (secrets do not belong here)');
@@ -91,7 +114,30 @@ export function renderWorkerConfigs(input, root) {
         .replace(/\{\{INSTANCE\}\}/g, String(v.INSTANCE));
       if (/\{\{|\}\}/.test(rendered))
         throw new Error('Unresolved configuration placeholder');
-      return [role, JSON.parse(rendered)];
+      const config = JSON.parse(rendered);
+      if (v.INPUT_BUCKET_NAME !== undefined) {
+        if (role === 'control') {
+          config.r2_buckets.push({
+            binding: 'INPUT_OBJECTS',
+            bucket_name: v.INPUT_BUCKET_NAME,
+          });
+          // Candidate cleanup stays off until explicitly activated at cutover.
+          config.triggers = {crons: []};
+        } else {
+          const enabled =
+            v.AID_KV_CACHE_ENABLED === true &&
+            typeof v.VERIFIED_WORD_CACHE_NAMESPACE_ID === 'string';
+          config.vars.AID_KV_CACHE_ENABLED = enabled;
+          if (enabled)
+            config.kv_namespaces = [
+              {
+                binding: 'VERIFIED_WORD_CACHE',
+                id: v.VERIFIED_WORD_CACHE_NAMESPACE_ID,
+              },
+            ];
+        }
+      }
+      return [role, config];
     }),
   );
 }

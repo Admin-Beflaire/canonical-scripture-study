@@ -40,6 +40,10 @@ class CloudflareConfigTests(unittest.TestCase):
                 "id": "22222222-2222-4222-8222-222222222222",
             },
         ]
+        candidate_tokens = [
+            {"name": "candidate jobs", "id": "33333333-3333-4333-8333-333333333333"},
+            {"name": "candidate deploy", "id": "44444444-4444-4444-8444-444444444444"},
+        ]
         with patch.dict(os.environ, fields):
             cfg = inputs.build(zones, tokens)
             self.assertEqual(cfg["hostnames"]["study"], "study.example.invalid")
@@ -53,11 +57,16 @@ class CloudflareConfigTests(unittest.TestCase):
                 {
                     "INSTANCE_SLOT": "candidate",
                     "PLATFORM_CF_INSTANCE": "isolated",
-                    "PLATFORM_CF_JOB_TOKEN_ID": tokens[0]["id"],
-                    "PLATFORM_CF_DEPLOYMENT_TOKEN_ID": tokens[1]["id"],
+                    "PLATFORM_CF_JOB_TOKEN_ID": candidate_tokens[0]["id"],
+                    "PLATFORM_CF_DEPLOYMENT_TOKEN_ID": candidate_tokens[1]["id"],
                 },
             ):
-                candidate = inputs.build(zones, tokens)
+                candidate = inputs.build(zones, tokens + candidate_tokens)
+                with patch.dict(
+                    os.environ, {"PLATFORM_CF_JOB_TOKEN_ID": tokens[0]["id"]}
+                ):
+                    with self.assertRaises(inputs.InputError):
+                        inputs.build(zones, tokens + candidate_tokens)
                 self.assertEqual(candidate["instance"], "isolated")
                 self.assertEqual(
                     candidate["hostnames"]["study"], "study-isolated.example.invalid"
@@ -65,7 +74,7 @@ class CloudflareConfigTests(unittest.TestCase):
                 self.assertNotEqual(candidate["hostnames"], cfg["hostnames"])
                 with patch.dict(os.environ, {"PLATFORM_CF_INSTANCE": "main"}):
                     with self.assertRaises(inputs.InputError):
-                        inputs.build(zones, tokens)
+                        inputs.build(zones, tokens + candidate_tokens)
             with patch.dict(os.environ, {"PLATFORM_CF_STUDY_OWNER_EMAIL": ""}):
                 with self.assertRaises(inputs.InputError):
                     inputs.build(zones, tokens)
@@ -105,6 +114,18 @@ class CloudflareConfigTests(unittest.TestCase):
         self.assertEqual(result["DEPLOYMENT_CLIENT_ID"], "f" * 32 + ".access")
         self.assertNotIn("VERIFIED_WORD_CACHE_NAMESPACE_ID", result)
         self.assertNotIn("AID_KV_CACHE_ENABLED", result)
+        candidate = instance.instance(
+            {
+                **binding,
+                "instance": "isolated",
+                "database_name": "css-data-isolated",
+                "bucket_name": "css-private-isolated",
+                "input_bucket_name": "css-inputs-isolated",
+            },
+            "f" * 32 + ".access",
+        )
+        self.assertEqual(candidate["INPUT_BUCKET_NAME"], "css-inputs-isolated")
+        self.assertIs(candidate["AID_KV_CACHE_ENABLED"], True)
         # Rollbacks render the reviewed target template, including its older bindings.
         with patch.object(
             instance.Path,

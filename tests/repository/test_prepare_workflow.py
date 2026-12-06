@@ -11,13 +11,18 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = (ROOT / ".github/workflows/prepare.yml").read_text(encoding="utf-8")
 JOB = "preparation"
-SECRETS = ("PREPARATION_ACCESS_CLIENT_SECRET", "PREPARATION_CLOUDFLARE_TOKEN")
+SECRETS = (
+    "PREPARATION_ACCESS_CLIENT_SECRET",
+    "PREPARATION_CLOUDFLARE_TOKEN",
+    "PREPARATION_R2_TOKEN",
+)
 VARIABLES = (
     "CONTROL_ORIGIN",
     "PREPARATION_ACCESS_CLIENT_ID",
     "CLOUDFLARE_ACCOUNT_ID",
     "D1_DATABASE_ID",
     "R2_BUCKET",
+    "R2_INPUT_BUCKET",
     "R2_ACCESS_KEY_ID",
 )
 

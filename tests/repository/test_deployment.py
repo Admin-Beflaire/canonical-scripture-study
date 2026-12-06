@@ -273,6 +273,12 @@ class DeploymentTests(unittest.TestCase):
                 ]
             }
             d.check_bindings(settings, config)
+            settings["bindings"].append(
+                {"name": "INPUT_OBJECTS", "bucket_name": "input"}
+            )
+            with self.assertRaises(d.DeploymentError):
+                d.check_bindings(settings, config)
+            settings["bindings"].pop()
             settings["bindings"][0]["id"] = "wrong"
             with self.assertRaises(d.DeploymentError):
                 d.check_bindings(settings, config)

@@ -59,6 +59,49 @@ test('one template renders two independent instance/binding sets', () => {
     );
   }
 });
+test('candidate binds private inputs only to Control and verified aid KV only to Study', () => {
+  const candidate = {
+    ...input,
+    INPUT_BUCKET_NAME: `css-inputs-${input.INSTANCE}`,
+    AID_KV_CACHE_ENABLED: true,
+    VERIFIED_WORD_CACHE_NAMESPACE_ID: 'f'.repeat(32),
+  };
+  const enabled = renderWorkerConfigs(candidate, root);
+  assert.deepEqual(enabled.study.r2_buckets, [
+    {binding: 'PRIVATE_OBJECTS', bucket_name: `css-private-${input.INSTANCE}`},
+  ]);
+  assert.deepEqual(enabled.control.r2_buckets[1], {
+    binding: 'INPUT_OBJECTS',
+    bucket_name: candidate.INPUT_BUCKET_NAME,
+  });
+  assert.deepEqual(enabled.study.kv_namespaces, [
+    {
+      binding: 'VERIFIED_WORD_CACHE',
+      id: candidate.VERIFIED_WORD_CACHE_NAMESPACE_ID,
+    },
+  ]);
+  assert.equal(enabled.control.kv_namespaces, undefined);
+  assert.deepEqual(enabled.control.triggers.crons, []);
+  const disabled = renderWorkerConfigs(
+    {...candidate, AID_KV_CACHE_ENABLED: false},
+    root,
+  );
+  assert.equal(disabled.study.kv_namespaces, undefined);
+  assert.equal(disabled.study.vars.AID_KV_CACHE_ENABLED, false);
+  const fallback = renderWorkerConfigs(
+    {...candidate, VERIFIED_WORD_CACHE_NAMESPACE_ID: undefined},
+    root,
+  );
+  assert.equal(fallback.study.kv_namespaces, undefined);
+  assert.equal(fallback.study.vars.AID_KV_CACHE_ENABLED, false);
+  assert.throws(() =>
+    renderWorkerConfigs(
+      {...candidate, INPUT_BUCKET_NAME: `css-private-${input.INSTANCE}`},
+      root,
+    ),
+  );
+});
+
 test('missing, injected, reused and oversized settings fail before rendering', () => {
   for (const key of Object.keys(input)) {
     const copy: Record<string, unknown> = {...input};

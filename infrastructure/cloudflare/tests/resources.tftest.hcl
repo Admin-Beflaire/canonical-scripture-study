@@ -15,7 +15,7 @@ variables {
 run "protected_instance_a" {
   command = plan
   assert {
-    condition     = cloudflare_r2_managed_domain.private.enabled == false
+    condition     = cloudflare_r2_managed_domain.private.enabled == false && one(cloudflare_r2_managed_domain.inputs[*].enabled) == false && one(cloudflare_r2_bucket.inputs[*].name) == "css-inputs-fixture-a"
     error_message = "Bucket must not be public."
   }
   assert {

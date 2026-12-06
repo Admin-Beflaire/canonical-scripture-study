@@ -92,7 +92,12 @@ def build(zones, tokens):
     ):
         if slot == "candidate":
             token_id = env("PLATFORM_CF_" + kind.upper() + "_TOKEN_ID")
-            found = [t for t in tokens if t.get("id") == token_id]
+            found = [
+                t
+                for t in tokens
+                if t.get("id") == token_id
+                and t.get("name") not in ("CSS Internal Jobs", "CSS Deployment Check")
+            ]
         else:
             found = [t for t in tokens if t.get("name") == name]
         if len(found) != 1 or not re.fullmatch(
@@ -128,7 +133,7 @@ def build(zones, tokens):
     if ids["job"] == ids["deployment"]:
         raise InputError("Separate service identities required")
     suffix = "" if slot == "legacy" else "-" + instance
-    return {
+    result = {
         "account_id": account,
         "zone_id": matched[0]["id"],
         "zone_name": zone,
@@ -144,6 +149,17 @@ def build(zones, tokens):
         "job_service_token_id": ids["job"],
         "deployment_service_token_id": ids["deployment"],
     }
+    if slot == "candidate":
+        enabled = os.environ.get("PLATFORM_CF_AID_KV_CACHE_ENABLED", "") or "true"
+        if enabled not in ("true", "false"):
+            raise InputError("Invalid aid KV plan setting")
+        result["aid_kv_cache_enabled"] = enabled == "true"
+        trial_id = os.environ.get("PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID", "")
+        if trial_id:
+            if instance != "direct" or not re.fullmatch(r"[a-f0-9-]{36}", trial_id):
+                raise InputError("Trial adoption requires the direct instance")
+            result["adopt_trial_database_id"] = trial_id
+    return result
 
 
 def main(path):

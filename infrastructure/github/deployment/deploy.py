@@ -208,8 +208,15 @@ def selection(query, supported):
 
 def check_bindings(settings, config):
     bindings = {b["name"]: b for b in settings["bindings"]}
-    expected = config["d1_databases"][0]
-    if bindings.get("DATA_DB", {}).get("id") != expected["database_id"]:
+    expected_d1 = {
+        entry["binding"]: entry["database_id"] for entry in config["d1_databases"]
+    }
+    actual_d1 = {
+        name: entry.get("id")
+        for name, entry in bindings.items()
+        if entry.get("type") == "d1"
+    }
+    if actual_d1 != expected_d1:
         raise DeploymentError("D1 binding mismatch")
     expected_buckets = {
         entry.get("binding", "PRIVATE_OBJECTS"): entry["bucket_name"]

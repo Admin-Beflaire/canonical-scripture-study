@@ -154,6 +154,7 @@ BEGIN SELECT RAISE(ABORT, 'Replace unit text range under its checked basis'); EN
 -- protection. The assertion component is the owning scope's component;
 -- the separate attachment guard checks the attributed text component.
 DROP VIEW scope_reference;
+-- D1 limits each compound SELECT to five terms; group the final two.
 CREATE VIEW scope_reference AS
 SELECT scope_id, generation, component_id, object_id FROM passage
 UNION ALL
@@ -163,11 +164,13 @@ SELECT scope_id, generation, component_id, object_id FROM exact_key
 UNION ALL
 SELECT scope_id, generation, component_id, object_id FROM scope_statement
 UNION ALL
-SELECT scope_id, generation, component_id, NULL FROM scope_package
-UNION ALL
-SELECT r.scope_id, r.generation, u.component_id, r.object_id
-FROM unit_text_range r JOIN literary_unit u ON u.scope_id = r.scope_id
-  AND u.generation = r.generation AND u.unit_key = r.unit_key;
+SELECT scope_id, generation, component_id, object_id FROM (
+  SELECT scope_id, generation, component_id, NULL AS object_id FROM scope_package
+  UNION ALL
+  SELECT r.scope_id, r.generation, u.component_id, r.object_id
+  FROM unit_text_range r JOIN literary_unit u ON u.scope_id = r.scope_id
+    AND u.generation = r.generation AND u.unit_key = r.unit_key
+);
 
 -- Find overlapping/contained independently attributed units without walking
 -- verse links. The target scheme/book and ordinal interval are the search keys.

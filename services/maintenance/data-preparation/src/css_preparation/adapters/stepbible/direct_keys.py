@@ -67,7 +67,9 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int):
     for alternative in alternatives:
         lang = alternative.grammar["language"]
         keys.add(("lemma", lang, alternative.lemma_id))
-        keys.update(("grammar", lang, key.split(":", 1)[1]) for key in grammar_keys(alternative))
+        keys.update(
+            ("grammar", lang, key.split(":", 1)[1]) for key in grammar_keys(alternative)
+        )
     return row, keys, bool(alternatives)
 
 
@@ -103,6 +105,13 @@ def key_pages(
     for (family, language, key), positions in sorted(hits.items()):
         for ordinal, payload in enumerate(position_pages(positions, page_hits)):
             result.append(
-                KeyPage(family, language, key, ordinal, payload, len(payload) // POSITION.size)
+                KeyPage(
+                    family,
+                    language,
+                    key,
+                    ordinal,
+                    payload,
+                    len(payload) // POSITION.size,
+                )
             )
     return tuple(result), incomplete

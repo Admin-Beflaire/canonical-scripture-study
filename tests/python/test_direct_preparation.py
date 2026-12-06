@@ -107,9 +107,7 @@ class DirectPreparationTests(unittest.TestCase):
         self.assertEqual(
             decode_positions(lemmas["G2532"].positions, 1), ((1, 0, 2, 0, 0),)
         )
-        self.assertEqual(
-            lemmas["G2532"].positions, lemmas["G1473"].positions
-        )
+        self.assertEqual(lemmas["G2532"].positions, lemmas["G1473"].positions)
         verses = book_verses(read_component(raw, component), component, "Mat")
         pages, _ = key_pages(verses, component, page_hits=1)
         self.assertTrue(all(len(p.positions) == 20 and p.hit_count == 1 for p in pages))
@@ -149,8 +147,12 @@ class DirectPreparationTests(unittest.TestCase):
         component, raw = fixture.component("tahot", lines)
         result = prepare_book(raw, component, "Exo")
         keys = {p.key: p for p in result.keys if p.family == "lemma"}
-        self.assertEqual(decode_positions(keys["H1234"].positions, 1), ((0, 0, 0, 0, 0),))
-        self.assertEqual(decode_positions(keys["H3333"].positions, 1), ((1, 0, 0, 0, 1),))
+        self.assertEqual(
+            decode_positions(keys["H1234"].positions, 1), ((0, 0, 0, 0, 0),)
+        )
+        self.assertEqual(
+            decode_positions(keys["H3333"].positions, 1), ((1, 0, 0, 0, 1),)
+        )
 
     def test_summary_notes_remain_attributed_and_unknown_data_fails(self):
         _, _, result = prepare(

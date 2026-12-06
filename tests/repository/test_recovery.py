@@ -1,6 +1,7 @@
 """Offline recovery checks (synthetic histories; no external or provider credentials)."""
 
 import importlib
+import importlib.util
 import os
 from pathlib import Path
 import subprocess
@@ -80,8 +81,6 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn("RESTORE-ISOLATED", workflow)
 
     def test_unprotected_environment_refused(self):
-        import importlib.util
-
         spec = importlib.util.spec_from_file_location(
             "trusted_environment", ROOT / "infrastructure/github/trusted_environment.py"
         )
@@ -112,3 +111,30 @@ class RecoveryTests(unittest.TestCase):
                     "branch_policies": [{"name": "main", "type": "tag"}],
                 },
             )
+
+    def test_restore_refuses_original_bucket_even_with_new_database(self):
+        spec = importlib.util.spec_from_file_location(
+            "cloudflare_recovery", ROOT / "infrastructure/cloudflare/recovery.py"
+        )
+        cloudflare = importlib.util.module_from_spec(spec)
+        saved_path = list(sys.path)
+        try:
+            spec.loader.exec_module(cloudflare)
+        finally:
+            sys.path[:] = saved_path
+        source = {
+            "account_id": "a" * 32,
+            "database_id": "old",
+            "family": "candidate",
+            "buckets": {"serving": "old-serving", "inputs": "old-inputs"},
+        }
+        with self.assertRaisesRegex(RuntimeError, "not an isolated replacement"):
+            cloudflare.validate_replacement({**source, "database_id": "new"}, source)
+        cloudflare.validate_replacement(
+            {
+                **source,
+                "database_id": "new",
+                "buckets": {"serving": "new-serving", "inputs": "new-inputs"},
+            },
+            source,
+        )

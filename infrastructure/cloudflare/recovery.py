@@ -227,18 +227,22 @@ def export_data(cfg, out):
     )
 
 
-def import_data(cfg, source):
-    """A separately authorized bootstrap into empty replacement resources only."""
-    inventory = load(source / "inventory.json")
+def validate_replacement(cfg, inventory):
     if inventory["family"] != cfg["family"] or set(inventory["buckets"]) != set(
         cfg["buckets"]
     ):
         raise RuntimeError("Replacement roles or migration family differ")
-    if (cfg["account_id"], cfg["database_id"]) == (
-        inventory["account_id"],
-        inventory["database_id"],
+    if cfg["account_id"] == inventory["account_id"] and (
+        cfg["database_id"] == inventory["database_id"]
+        or set(cfg["buckets"].values()) & set(inventory["buckets"].values())
     ):
-        raise RuntimeError("In-place overwrite is not a portable bootstrap")
+        raise RuntimeError("Original resources are not an isolated replacement")
+
+
+def import_data(cfg, source):
+    """A separately authorized bootstrap into empty replacement resources only."""
+    inventory = load(source / "inventory.json")
+    validate_replacement(cfg, inventory)
     tables = query(
         cfg,
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT GLOB '_cf_*'",
@@ -247,7 +251,12 @@ def import_data(cfg, source):
         raise RuntimeError("Replacement resources are not empty")
     if descriptor(source / "database.sql") != inventory["database"]:
         raise RuntimeError("Database export integrity mismatch")
+    keys = set()
     for obj in inventory["objects"]:
+        key = (obj["role"], obj["key"])
+        if obj["role"] not in cfg["buckets"] or key in keys:
+            raise RuntimeError("Invalid or duplicate portable object identity")
+        keys.add(key)
         local = source / obj["file"]
         if not local.resolve().is_relative_to(source.resolve()) or descriptor(
             local

@@ -90,7 +90,11 @@ class RecoveryTests(unittest.TestCase):
                 self.assertEqual(expected["refs/recovery/comment/184"], reviewed)
                 self.assertEqual(expected["refs/heads/main"], head)
                 self.assertEqual(
-                    [ref for ref in expected if ref.startswith("refs/recovery/comment/")],
+                    [
+                        ref
+                        for ref in expected
+                        if ref.startswith("refs/recovery/comment/")
+                    ],
                     ["refs/recovery/comment/184"],
                 )
                 bundle = dest / "history.bundle"

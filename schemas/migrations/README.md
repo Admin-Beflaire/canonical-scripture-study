@@ -126,3 +126,53 @@ output and text payload foreign keys in `passage_lookup` (P15-0c, R161-3), so
 cleanup checks use indexed seeks rather than scanning the full lookup table for
 each deleted parent. It changes no table, row or guard. Apply with Control
 deployment before scheduled cleanup resumes. Earlier Study builds are compatible.
+
+## Active-scope target baseline
+
+`0025_active_scope.sql` is the first migration of the isolated target instance.
+Apply it to a new empty D1, not to the existing production database. Files
+`0001`–`0024` remain the legacy migration history; no existing data is copied.
+The target migration sequence continues from `0025`. Instance-specific
+migration selection is part of the subsequent deployment workflow work; do
+not invoke the existing legacy deployment workflow with this new baseline.
+The current deployment enumerates all migration files, so the legacy
+Maintenance pause/drain/cleanup gate must be observed before merging the
+incompatible deployment contract; the running legacy Study is unaffected.
+
+The schema uses the Shared `scope-evidence/1` and `native-reference/1`
+identities. Source component admission, scope generation, coverage, direct
+range and header digests, independently attributed literary links, exact
+key records, source-only packages and the approved statement are separate
+record roles. Source kinds `package` and `statement` require their respective
+record before publication. Maintenance-private task and recovery records remain
+Maintenance-owned and are not introduced here.
+
+Stage under a nonactive generation; preserve exact component and native
+reference identities on reused records. The `eligible_*`,
+`scope_reference` and `publishable_scope_generation` views are internal
+guard inputs, not Study catalogue endpoints. The `active_*` views exclude
+unselected, ineligible and unavailable records, including stale held package
+references. They are selection projections, not proof of format compatibility
+or complete coverage. Readers must still restrict the requested source,
+scope, capability and supported catalogue/format versions; a missing row
+is unknown unless checked coverage establishes absence. Index layout and
+bounded access paths follow in the index work package.
+
+A publication transaction must bind the expected active generation and
+basis, checked quality and command-scope receipts, all required records,
+current exclusions and available objects, and check its affected-row count.
+The scope guard rejects an ineligible generation, invalid referenced
+objects, and draft or competing statements. SQL checks attachment and
+range bounds, not actual byte content, mapping correctness, admission
+authority or receipt validity. Small corrections update affected records
+and dependencies atomically; changed record fields require new dependency
+identities. Shared hashing and candidate validation establish the canonical
+identity across generations. Maintenance owns the complete publication,
+recovery, correction and deletion-claim protocol, including useful staged
+references, retention and durable receipts.
+
+Object headers and identity are immutable. Reference attachment rejects
+deleting/retired objects, including staged attachments; selection rejects
+unavailable objects. A claimed key remains registered and cannot be reissued.
+Actual R2 verification, protected-reference retirement and reconciliation
+belong to Maintenance, not SQL execution in this schema.

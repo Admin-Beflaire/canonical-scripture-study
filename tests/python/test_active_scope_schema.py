@@ -771,17 +771,80 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             after_piece=-1,
             limit=10,
         )
-        span = members[0]
-        self.assertEqual(
-            self.passage_query(
-                references=None,
-                first_ordinal=span["target_start_ordinal"],
-                last_ordinal=span["target_end_ordinal"],
-            ),
-            before,
-        )
         self.assertEqual([m["participant_role"] for m in members], ["first", "second"])
         self.assertEqual(self.passage_query(), before)
+        # No text reindex: publish direct checked ranges in the independent scope.
+        self.add_direct_range(members[0], "chapter-two", 0, 2)
+        self.assertTrue(all(r["object_id"] is None for r in self.direct_unit_ranges()))
+        self.add_direct_range(members[0], "object-1", 1, 2)
+        self.add_direct_range(members[1], "object-1", 0, 1)
+        direct = self.direct_unit_ranges()
+        self.assertEqual(
+            [(r["span_piece"], r["object_id"]) for r in direct],
+            [(0, "chapter-two"), (0, "object-1"), (1, "object-1")],
+        )
+        self.assertEqual(self.passage_query(), before)
+        self.assertEqual(self.direct_unit_ranges(limit=1), direct[:1])
+        # The query must still resolve the direct ranges without verse-index rows.
+        self.db.execute("DELETE FROM passage WHERE scope_id = 'text'")
+        self.assertEqual(self.direct_unit_ranges(), direct)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE object SET state = 'deleting' WHERE id = 'chapter-two'"
+            )
+        # A correction to the selected text basis must not return a stale locator.
+        self.db.execute(
+            "UPDATE scope_generation SET basis_digest = ? WHERE scope_id = 'text'",
+            (digest("corrected text basis"),),
+        )
+        unavailable = self.direct_unit_ranges()
+        self.assertEqual(
+            [
+                (row["span_piece"], row["object_id"], row["coverage_state"])
+                for row in unavailable
+            ],
+            [(0, None, "unresolved"), (1, None, "unresolved")],
+        )
+
+    def add_direct_range(self, span, object_id, piece, count):
+        values = {
+            "scope_id": "structure",
+            "generation": 1,
+            "unit_key": span["unit_key"],
+            "span_piece": span["piece"],
+            "span_dependency_id": span["dependency_id"],
+            "target_scope_id": "text",
+            "target_generation": 1,
+            "target_basis_digest": digest(["text", 1]),
+            "component_id": "text-v1",
+            "range_piece": piece,
+            "range_count": count,
+            "native_ref_json": encoded(reference("text", f"Psa.3.{piece + 1}")),
+            "mapping_state": "exact",
+            "mapping_basis": "checked fixture",
+            "coverage_state": "available",
+            "object_id": object_id,
+            "byte_start": 3,
+            "byte_length": 4,
+            "sha256": LOCATOR["range"]["sha256"],
+            "dependency_id": dependency([span["piece"], object_id]),
+        }
+        self.insert("unit_text_range", **values)
+
+    def direct_unit_ranges(self, **overrides):
+        params = {
+            "unit_key": "unit",
+            "target_source_id": "text",
+            "language": "grc",
+            "capability": "reference",
+            "after_source": "",
+            "after_span": -1,
+            "after_extent": -1,
+            "after_scope": "",
+            "after_range": -1,
+            "limit": 10,
+        }
+        return self.scope_query("unit-ranges", scope="structure", **{**params, **overrides})
 
     def test_statement_is_separate_approved_and_unique(self):
         for scope in ("draft", "statement"):

@@ -93,14 +93,34 @@ an entry or chunk count.
   a hit. Only selected pages/entries return payload and attributed range.
   Sum position counts across *disjoint eligible extents of the same namespace*,
   not across alternative analyses or witness/base namespaces.
-- `unit-links.sql` and `unit-members.sql`: seek reference-to-unit links and
-  unit-to-ordered spans in the independent active scope. Expand each resolved
-  span using `reference.sql` on its checked target scheme/book and numeric
-  endpoints, respecting target source if specified. Unresolved endpoints
-  remain limitations. Preserve span order, participant roles and direction;
-  target text retains native ordering within each span. No text or key rewrite. A unit spanning two chapters resolves to
-  ordered locator rows from both chapter shards (each row has its own object,
-  byte offset, length and digest); no duplicated shard list lives in the unit.
+- `unit-links.sql` and `unit-members.sql`: seek reference-to-unit links
+  and unit-to-ordered structural spans in the independent active scope.
+  Structural references, direction, basis and participant roles remain the
+  authoritative assertions; no text or word index rewrite.
+- `unit-ranges.sql`: the normal literary-unit text read. Directly returns the
+  checked ordered multi-value list of target-source shard ranges, each with
+  object key, byte offset, length and digest. A contiguous unit spanning two
+  chapter shards normally has two ranges per source, not one row per verse.
+  Split only at shard boundaries, a real discontinuity, separately needed
+  evidence or the verified range/byte limit. The native range carries exact
+  attributed identity and explicit mapping/coverage. No scan or expansion of
+  the target passage index on this read. Its only passage seek is the
+  independently stored structural span identity.
+  Preparation derives ranges when adding a unit or changing its covered text;
+  independent later units do not change the text index. Stage against the
+  checked assertion span and target scope generation/basis. Publication
+  makes the matching projection visible with the affected scope(s); reuse
+  unchanged range bytes/digests and dependency IDs when checking a new basis.
+  Each checked span/target-basis group declares its complete range count;
+  the read withholds the group unless all numbered ranges are present and
+  eligible. Do not serve stale or incomplete projections; a missing projection is a
+  reported unavailable extent, not an empty unit or a per-verse fallback.
+  A checked missing/partial range carries the reason. Validate the complete
+  declared span/source extent and range order before selecting it; the
+  declarative checks do not prove source-byte completeness.
+  Maintenance protects projected objects through `scope_reference`;
+  reconcile and remove superseded projection references when no longer
+  required under the normal staging/recovery retention policy.
 - Object and scope cleanup seeks use the new object-reference, route scope and
   retirement indexes, not release membership.
 
@@ -108,7 +128,7 @@ Bind parameters only; callers use validated bounded request lists, positive
 page limits and a byte budget. Start numeric cursors at -1 and text cursors
 at the empty string; continue strictly after the last returned ordered tuple
 (reference: native order, reference ordinal, key, role, piece; scope routes: source key, extent order, scope ID; key: page ordinal;
-unit links: source, scope, reference, unit, piece; member: piece).
+unit links: source, scope, reference, unit, piece; member: piece; unit ranges: source key, span piece, target extent order, target scope, range piece).
 For an interrupted key page also retain the tuple offset. Preserve query,
 scope/generation, basis and all relevant active dependencies in continuation.
 Discover applicable scopes before each coherent read and verify they and the
@@ -117,4 +137,6 @@ retry within bounds or report unavailable rather than continue mixed data.
 Never use OFFSET or interpret a missing scope/basis as an empty result.
 Use a bounded look-ahead or the remaining count for explicit continuation;
 never silently truncate a scope list or key. Verify exact range and header
-digests before use. Actual D1 query plans, limits, cost and size follow #179.
+digests before use. Actual D1 query plans, limits, cost and size follow #179. In particular,
+measure a long multi-chapter literary unit: row reads should scale with its
+needed shard ranges and structural spans, not the number of covered verses.

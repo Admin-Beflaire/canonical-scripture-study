@@ -1,5 +1,5 @@
--- Assertion -> ordered member spans. Resolve targets through reference.sql in ordinal mode using
--- the recorded scheme/book, numeric endpoints and optional target source.
+-- Assertion -> ordered member spans (structure metadata, not text expansion).
+-- Use unit-ranges.sql for the corresponding direct serving locators.
 SELECT p.*, u.kind, u.direction, u.level, u.basis_json, u.uncertainty,
   u.native_ref_json AS assertion_reference, u.dependency_id AS unit_dependency,
   u.object_id AS evidence_object, u.byte_start AS evidence_start,

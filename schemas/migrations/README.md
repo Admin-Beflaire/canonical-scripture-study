@@ -180,6 +180,6 @@ belong to Maintenance, not SQL execution in this schema.
 
 `0026_direct_indexes.sql` continues the isolated target from 0025 with source
 extent order, the direct reference/ordinal, structural and object-reference
-indexes, and the bounded direct position page constraint. The target query
+indexes, direct checked unit-to-shard range projections, and the bounded direct position page constraint. The target query
 and encoding declarations are in [Direct index format 1](../indexes/direct/README.md).
 Historical migrations remain unchanged. No production migration or data copy.

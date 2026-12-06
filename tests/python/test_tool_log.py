@@ -179,6 +179,41 @@ class FailureRecordTests(unittest.TestCase):
         self.assertNotIn("message", record)
         self.assertNotIn("0123456789abcdef", lines[0])
 
+    def test_d1_migration_failure_keeps_safe_reason_and_migration_number(self):
+        for detail, expected in (
+            (
+                "too many terms in compound SELECT",
+                "D1 compound SELECT exceeds five terms.",
+            ),
+            (
+                "no such table: private_table",
+                "A required SQL table or view is missing.",
+            ),
+            ("unexpected private_detail", "D1 reported an unclassified SQLite error."),
+        ):
+            with self.subTest(detail=detail):
+                text = (
+                    "✘ [ERROR] Migration 0026_direct_indexes.sql failed.\n"
+                    "✘ [ERROR] A request to the Cloudflare API failed.\n\n"
+                    f"  {detail}: SQLITE_ERROR [code: 7500]\n"
+                )
+                _, lines = run_tool(
+                    "wrangler",
+                    "--tool",
+                    "deploy",
+                    "--stage",
+                    "migrations",
+                    "--exit",
+                    "1",
+                    text=text,
+                )
+                record = parsed(lines[-1])
+                self.assertEqual(record["provider_code"], 7500)
+                self.assertEqual(record["ids"]["migration"], "0026")
+                self.assertEqual(record["message"], expected)
+                self.assertNotIn("private_table", "\n".join(lines))
+                self.assertNotIn("private_detail", "\n".join(lines))
+
     def test_the_summary_never_changes_the_exit_status(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

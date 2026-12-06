@@ -42,7 +42,8 @@ export function mappingsFor(
       typeof mapping.basis !== 'string' ||
       !mapping.basis.trim() ||
       (mapping.gap_reason !== undefined &&
-        (typeof mapping.gap_reason !== 'string' || !mapping.gap_reason.trim())) ||
+        (typeof mapping.gap_reason !== 'string' ||
+          !mapping.gap_reason.trim())) ||
       (mapping.status === 'missing' &&
         (mapping.to.length !== 0 || !mapping.gap_reason)) ||
       (['exact', 'partial', 'reordered', 'disputed'].includes(mapping.status) &&

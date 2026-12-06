@@ -156,15 +156,20 @@ def build(zones, tokens):
         "deployment_service_token_id": ids["deployment"],
     }
     if slot == "candidate":
-        enabled = os.environ.get("PLATFORM_CF_AID_KV_CACHE_ENABLED", "") or "true"
-        if enabled not in ("true", "false"):
-            raise InputError("Invalid aid KV plan setting")
-        result["aid_kv_cache_enabled"] = enabled == "true"
-        trial_id = os.environ.get("PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID", "")
-        if trial_id:
-            if instance != "direct" or not re.fullmatch(r"[a-f0-9-]{36}", trial_id):
-                raise InputError("Trial adoption requires the direct instance")
-            result["adopt_trial_database_id"] = trial_id
+        result.update(candidate_options(instance))
+    return result
+
+
+def candidate_options(instance):
+    enabled = os.environ.get("PLATFORM_CF_AID_KV_CACHE_ENABLED", "") or "true"
+    if enabled not in ("true", "false"):
+        raise InputError("Invalid aid KV plan setting")
+    result = {"aid_kv_cache_enabled": enabled == "true"}
+    trial_id = os.environ.get("PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID", "")
+    if trial_id:
+        if instance != "direct" or not re.fullmatch(r"[a-f0-9-]{36}", trial_id):
+            raise InputError("Trial adoption requires the direct instance")
+        result["adopt_trial_database_id"] = trial_id
     return result
 
 

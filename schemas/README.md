@@ -154,3 +154,10 @@ supplied when known. The existing job basis digest binds the instructed scope an
 inputs; a result repeats it. These formats are staged for consumer migration; the
 version 1 contracts and existing Worker/executor paths remain unchanged. The shared
 synthetic fixtures exercise both languages without provider operations.
+
+## Active-scope target
+
+The target baseline is `migrations/0025_active_scope.sql`; the earlier
+declarations and manifest describe legacy evidence only. New target instances
+use the scoped identities in `scope-evidence.v1.schema.json` and the shared
+native-reference contract. See [migration boundaries](migrations/README.md#active-scope-target-baseline).

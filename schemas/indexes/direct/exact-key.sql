@@ -1,5 +1,7 @@
 -- One routed scope, an array of independently paged exact namespaces and keys.
--- Counts read all eligible page metadata; only selected pages return their BLOB.
+-- Namespace coverage depends on every declared input component, even with
+-- no hits for this key. Withhold the namespace and all counts if any is ineligible.
+-- Counts read matching eligible page metadata; only selected pages return their BLOB.
 WITH requests AS MATERIALIZED (
   SELECT CAST(j.key AS INTEGER) AS request_index,
     json_extract(j.value, '$.family') AS family,
@@ -19,7 +21,14 @@ WITH requests AS MATERIALIZED (
         AND json_extract(j.value, '$.language') = r.language
         AND json_extract(j.value, '$.method_version') = r.method_version
         AND json_extract(j.value, '$.qualifier_kind') = r.qualifier_kind
-        AND json_extract(j.value, '$.qualifier_id') = r.qualifier_id) AS namespace
+        AND json_extract(j.value, '$.qualifier_id') = r.qualifier_id
+        AND json_type(j.value, '$.component_ids') = 'array'
+        AND json_array_length(j.value, '$.component_ids') > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM json_each(j.value, '$.component_ids') d
+          WHERE d.type <> 'text' OR NOT EXISTS (
+            SELECT 1 FROM eligible_component c
+            WHERE c.id = d.value AND c.source_id = g.source_id))) AS namespace
   FROM active_scope g JOIN source s ON s.id = g.source_id CROSS JOIN requests r
   WHERE g.scope_id = :scope_id AND g.generation = :generation AND g.basis_digest = :basis
     AND EXISTS (SELECT 1 FROM json_each(s.languages_json) WHERE value = r.language)
@@ -28,7 +37,7 @@ WITH requests AS MATERIALIZED (
   SELECT s.request_index, s.after_ordinal, s.page_limit, k.ordinal,
     k.hit_count, k.kind, k.coverage_state
   FROM selected s CROSS JOIN active_exact_key k
-  WHERE k.scope_id = s.scope_id AND k.generation = s.generation
+  WHERE s.namespace IS NOT NULL AND k.scope_id = s.scope_id AND k.generation = s.generation
     AND k.family = s.family AND k.language = s.language AND k.key = s.key
     AND k.method_version = s.method_version
     AND k.qualifier_kind = s.qualifier_kind AND k.qualifier_id = s.qualifier_id
@@ -46,9 +55,11 @@ WITH requests AS MATERIALIZED (
 )
 SELECT s.request_index, s.scope_id, s.generation, s.basis_digest,
   s.family, s.language, s.key, s.method_version, s.qualifier_kind, s.qualifier_id,
-  s.namespace, t.key_gap, COALESCE(t.position_count, 0) AS position_count,
-  COALESCE(t.matching_rows, 0) AS matching_rows,
-  COALESCE(t.remaining_rows, 0) AS remaining_rows, COALESCE(t.incomplete_rows, 0) AS incomplete_rows,
+  s.namespace, t.key_gap,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.position_count, 0) END AS position_count,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.matching_rows, 0) END AS matching_rows,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.remaining_rows, 0) END AS remaining_rows,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.incomplete_rows, 0) END AS incomplete_rows,
   k.ordinal, k.kind, k.coverage_state, k.gap_reason, k.hit_count, k.positions,
   k.native_ref_json, k.object_id, k.byte_start, k.byte_length, k.sha256, k.dependency_id,
   c.source_revision_id, c.attribution_json,

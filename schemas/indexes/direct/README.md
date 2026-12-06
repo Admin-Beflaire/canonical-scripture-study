@@ -23,12 +23,24 @@ identified by `family, language, method_version, qualifier_kind, qualifier_id`.
 Each has a checked `state` (available, known_empty, partial, missing, unresolved),
 a gap reason where applicable, the exact checked extent, normalization rule,
 tokenizer version, analysis/input basis and index encoding (`direct-positions/1`
-for position pages). Method versions distinguish changed normalization,
-tokenization or analysis basis. These attributes are shared once per namespace;
+for position pages). The nonempty `component_ids` array declares all exact
+admitted input components of the namespace, including components with no hits.
+Declare this set before writing pages. SQL rejects undeclared page components
+and prevents coverage updates from dropping a component with remaining pages.
+Preparation validates the set against the complete input basis (including
+zero-hit components); Control publishes it with its checked pages/coverage
+and maintains it in the guarded correction transaction. Method versions
+distinguish changed normalization, tokenization or analysis basis. These attributes are shared once per namespace;
 each page retains its own component, coverage, dependency and exact key.
 Only a compatible checked namespace with complete coverage can establish
 absence of an unlisted key. Explicit gap records can narrow that coverage.
 No namespace, unsupported format or missing capability means unknown/unindexed.
+If any declared component stops being eligible (including withdrawal), withhold
+the entire affected namespace, pages and counts until a checked correction.
+The read checks only the small component set by identity, not every key's pages;
+a null namespace/count is unknown, never zero. Unrelated namespaces retain their
+independently checked coverage. Route discovery omits exact namespace metadata;
+only the eligibility-aware exact-key seek establishes its coverage.
 
 Retain the existing script-aware normalization: use the same named source
 rules as the existing indexes (Hebrew pointed without cantillation/meteg/puncta,
@@ -120,9 +132,12 @@ an entry or chunk count.
   independently stored structural span identity.
   Preparation derives ranges when adding a unit or changing its covered text;
   independent later units do not change the text index. Stage against the
-  checked assertion span and target scope generation/basis. Publication
-  makes the matching projection visible with the affected scope(s); reuse
-  unchanged range bytes/digests and dependency IDs when checking a new basis.
+  checked assertion span and target scope generation/basis, with at least
+  one generation inactive. Inserts for two already-selected generations and
+  in-place locator updates are rejected. The existing checked scope selection
+  exposes the matching complete projection; row count alone cannot publish it.
+  A refresh stages a replacement generation on the changed side and reuses
+  unchanged range bytes/digests and dependency IDs when checking its basis.
   Each checked span/target-basis group declares its complete range count;
   the read withholds the group unless all numbered ranges are present and
   eligible. Do not serve stale or incomplete projections; a missing projection is a

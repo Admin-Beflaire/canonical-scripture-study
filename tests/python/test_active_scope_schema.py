@@ -481,6 +481,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
 
     def test_exact_key_qualifiers_and_source_only_packages(self):
         self.stage_text()
+        self.declare_exact_namespaces(
+            ("base", "", ["text-v1"]), ("witness", "w1", ["text-v1"])
+        )
         for qualifier, qualifier_id in (("base", ""), ("witness", "w1")):
             self.insert(
                 "exact_key",
@@ -581,13 +584,15 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             self.rows("SELECT kind FROM active_package_entry"), [("not_held",)]
         )
 
-    def add_key_pages(self, qualifier, qualifier_id, positions, *, key="G3056a"):
+    def add_key_pages(
+        self, qualifier, qualifier_id, positions, *, key="G3056a", components=None
+    ):
         for ordinal, data in enumerate(position_pages(positions, 2)):
             self.insert(
                 "exact_key",
                 scope_id="text",
                 generation=1,
-                component_id="text-v1",
+                component_id=components[ordinal] if components else "text-v1",
                 family="lemma",
                 language="grc",
                 key=key,
@@ -620,16 +625,10 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             ]
         )
 
-    def test_direct_keys_count_distinct_positions_across_pages(self):
-        self.stage_text()
-        base = [(3, 1, 2, 0, 0), (1, 1, 0, 0, 0), (1, 1, 0, 0, 1)]
-        self.add_key_pages("base", "", [*base, base[0]])
-        # A witness-only word and a shared row with a different native order.
-        witness = [(1, 1, 2, 1, 0), (2, 1, 0, 1, 0)]
-        self.add_key_pages("witness", "ms", witness)
+    def declare_exact_namespaces(self, *namespaces):
         self.db.execute(
             """UPDATE scope_generation SET capabilities_json = ?,
-              coverage_json = ? WHERE scope_id = 'text'""",
+              coverage_json = ? WHERE scope_id = 'text' AND generation = 1""",
             (
                 encoded(["reference", "lemma_search"]),
                 encoded(
@@ -643,13 +642,28 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                                 "qualifier_id": identity,
                                 "state": "available",
                                 "index_encoding": "direct-positions/1",
+                                "component_ids": components,
                             }
-                            for kind, identity in (("base", ""), ("witness", "ms"))
+                            for kind, identity, components in namespaces
                         ]
                     }
                 ),
             ),
         )
+
+    def test_direct_keys_count_distinct_positions_across_pages(self):
+        self.stage_text()
+        base = [(3, 1, 2, 0, 0), (1, 1, 0, 0, 0), (1, 1, 0, 0, 1)]
+        self.component("text", "v2")
+        self.declare_exact_namespaces(
+            ("base", "", ["text-v1", "text-v2"]), ("witness", "ms", ["text-v1"])
+        )
+        self.add_key_pages(
+            "base", "", [*base, base[0]], components=("text-v1", "text-v2")
+        )
+        # A witness-only word and a shared row with a different native order.
+        witness = [(1, 1, 2, 1, 0), (2, 1, 0, 1, 0)]
+        self.add_key_pages("witness", "ms", witness)
         self.publish("text", 1)
         requests = (
             ("G3056a", "base", ""),
@@ -658,7 +672,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             ("absent", "witness", "unindexed"),
         )
         rows = self.scope_query("exact-key", requests=self.direct_requests(*requests))
-        self.assertEqual([r["position_count"] for r in rows], [3, 2, 0, 0])
+        self.assertEqual([r["position_count"] for r in rows], [3, 2, 0, None])
         self.assertEqual(
             decode_positions(rows[0]["positions"], 2), tuple(sorted(base)[:2])
         )
@@ -677,6 +691,30 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.assertEqual(exhausted["position_count"], 3)
         self.assertEqual(exhausted["remaining_rows"], 0)
         self.assertIsNone(exhausted["ordinal"])
+        # A page component can be withdrawn without withdrawing the scope's
+        # generation component. Even an unlisted key loses complete coverage.
+        self.db.execute(
+            "UPDATE source_component SET withdrawn = 1 WHERE id = 'text-v2'"
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "Coverage omits"):
+            self.declare_exact_namespaces(
+                ("base", "", ["text-v1"]), ("witness", "ms", ["text-v1"])
+            )
+        withheld = self.scope_query(
+            "exact-key", requests=self.direct_requests(*requests)
+        )
+        self.assertEqual([r["position_count"] for r in withheld], [None, 2, None, None])
+        for row in (withheld[0], withheld[2]):
+            for field in (
+                "namespace",
+                "ordinal",
+                "positions",
+                "matching_rows",
+                "remaining_rows",
+                "incomplete_rows",
+                "source_revision_id",
+            ):
+                self.assertIsNone(row[field])
 
     def passage_query(self, **overrides):
         params = {
@@ -745,13 +783,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             [p["dependency_id"] for p in narrow], [p["dependency_id"] for p in before]
         )
         self.assertTrue(all(p["object_key"] is None for p in narrow))
-        self.add_scope("structure", "literary")
-        self.stage("structure", 1)
-        self.route("structure")
-        self.add_object("structure", "unit-object")
-        self.add_structure()
-        self.add_structure("nested", ((0, 1, "nested"),))
-        self.publish("structure", 1)
+        self.stage_checked_structure()
         links = self.scope_query(
             "unit-links",
             scope="structure",
@@ -775,11 +807,8 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         )
         self.assertEqual([m["participant_role"] for m in members], ["first", "second"])
         self.assertEqual(self.passage_query(), before)
-        # No text reindex: publish direct checked ranges in the independent scope.
-        self.add_direct_range(members[0], "chapter-two", 0, 2)
-        self.assertTrue(all(r["object_id"] is None for r in self.direct_unit_ranges()))
-        self.add_direct_range(members[0], "object-1", 1, 2)
-        self.add_direct_range(members[1], "object-1", 0, 1)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "inactive scope"):
+            self.add_direct_range("unit", 0, "object-1", 2, 3)
         direct = self.direct_unit_ranges()
         self.assertEqual(
             [(r["span_piece"], r["object_id"]) for r in direct],
@@ -795,6 +824,15 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             self.db.execute(
                 "UPDATE object SET state = 'deleting' WHERE id = 'chapter-two'"
             )
+        self.db.execute(
+            """DELETE FROM unit_text_range WHERE unit_key = 'unit'
+            AND span_piece = 0 AND range_piece = 1"""
+        )
+        partial = self.direct_unit_ranges()
+        self.assertEqual(
+            [(row["span_piece"], row["object_id"]) for row in partial],
+            [(0, None), (1, "object-1")],
+        )
         # A correction to the selected text basis must not return a stale locator.
         self.db.execute(
             "UPDATE scope_generation SET basis_digest = ? WHERE scope_id = 'text'",
@@ -808,6 +846,28 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             ],
             [(0, None, "unresolved"), (1, None, "unresolved")],
         )
+
+    def stage_checked_structure(self):
+        self.add_scope("structure", "literary")
+        self.stage("structure", 1, checked=False)
+        self.route("structure")
+        self.add_object("structure", "unit-object")
+        self.add_structure()
+        self.add_structure("nested", ((0, 1, "nested"),))
+        # A complete range list is not a publication receipt.
+        self.add_direct_range("unit", 0, "chapter-two", 0, 2)
+        self.add_direct_range("unit", 0, "object-1", 1, 2)
+        self.add_direct_range("unit", 1, "object-1", 0, 1)
+        self.add_direct_range("nested", 0, "object-1", 0, 1)
+        self.assertEqual(self.direct_unit_ranges(), [])
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.publish("structure", 1)
+        self.db.execute(
+            """UPDATE scope_generation SET quality_receipt = 'fixture',
+              command_scope_receipt = 'fixture' WHERE scope_id = 'structure'"""
+        )
+        self.assertEqual(self.direct_unit_ranges(), [])
+        self.assertEqual(self.publish("structure", 1), 1)
 
     def check_nested_ranges(self, outer):
         overlaps = self.scope_query(
@@ -825,8 +885,6 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             limit=10,
         )
         self.assertEqual({row["unit_key"] for row in overlaps}, {"unit", "nested"})
-        nested = next(row for row in overlaps if row["unit_key"] == "nested")
-        self.add_direct_range(nested, "object-1", 0, 1)
         both = self.direct_unit_ranges(unit_keys=encoded(["unit", "nested"]))
         self.assertEqual(
             [row["unit_key"] for row in both], ["unit", "unit", "unit", "nested"]
@@ -835,13 +893,19 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.assertEqual(both[-1]["byte_start"], outer[1]["byte_start"])
         self.assertEqual(both[-1]["byte_length"], outer[1]["byte_length"])
 
-    def add_direct_range(self, span, object_id, piece, count):
+    def add_direct_range(self, unit, span_piece, object_id, piece, count):
+        span_dependency = self.rows(
+            """SELECT dependency_id FROM passage WHERE scope_id = 'structure'
+            AND generation = 1 AND unit_key = ? AND role = 'unit_span' AND piece = ?""",
+            unit,
+            span_piece,
+        )[0][0]
         values = {
             "scope_id": "structure",
             "generation": 1,
-            "unit_key": span["unit_key"],
-            "span_piece": span["piece"],
-            "span_dependency_id": span["dependency_id"],
+            "unit_key": unit,
+            "span_piece": span_piece,
+            "span_dependency_id": span_dependency,
             "target_scope_id": "text",
             "target_generation": 1,
             "target_basis_digest": digest(["text", 1]),
@@ -856,7 +920,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             "byte_start": 3,
             "byte_length": 4,
             "sha256": LOCATOR["range"]["sha256"],
-            "dependency_id": dependency([span["piece"], object_id]),
+            "dependency_id": dependency([unit, span_piece, object_id]),
         }
         self.insert("unit_text_range", **values)
 

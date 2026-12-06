@@ -26,6 +26,52 @@ WHEN NEW.kind = 'positions' AND (
   NEW.hit_count > 4096 OR length(NEW.positions) <> NEW.hit_count * 20)
 BEGIN SELECT RAISE(ABORT, 'Invalid direct position page'); END;
 
+-- Coverage explicitly declares the exact component set; page writes cannot
+-- introduce an undeclared component, and a coverage change cannot hide one.
+-- This is a write-side guard, not a scan on the Study read path.
+CREATE VIEW exact_namespace_component AS
+SELECT g.scope_id, g.generation,
+  json_extract(n.value, '$.family') AS family,
+  json_extract(n.value, '$.language') AS language,
+  json_extract(n.value, '$.method_version') AS method_version,
+  json_extract(n.value, '$.qualifier_kind') AS qualifier_kind,
+  json_extract(n.value, '$.qualifier_id') AS qualifier_id,
+  c.value AS component_id
+FROM scope_generation g
+CROSS JOIN json_each(g.coverage_json, '$.exact_keys') n
+CROSS JOIN json_each(n.value, '$.component_ids') c
+WHERE json_type(n.value, '$.component_ids') = 'array' AND c.type = 'text';
+
+CREATE TRIGGER exact_key_namespace_insert BEFORE INSERT ON exact_key
+WHEN NOT EXISTS (
+  SELECT 1 FROM exact_namespace_component n
+  WHERE n.scope_id = NEW.scope_id AND n.generation = NEW.generation
+    AND n.family = NEW.family AND n.language = NEW.language
+    AND n.method_version = NEW.method_version AND n.qualifier_kind = NEW.qualifier_kind
+    AND n.qualifier_id = NEW.qualifier_id AND n.component_id = NEW.component_id)
+BEGIN SELECT RAISE(ABORT, 'Exact key component is not declared by namespace'); END;
+
+CREATE TRIGGER exact_key_namespace_update BEFORE UPDATE ON exact_key
+WHEN NOT EXISTS (
+  SELECT 1 FROM exact_namespace_component n
+  WHERE n.scope_id = NEW.scope_id AND n.generation = NEW.generation
+    AND n.family = NEW.family AND n.language = NEW.language
+    AND n.method_version = NEW.method_version AND n.qualifier_kind = NEW.qualifier_kind
+    AND n.qualifier_id = NEW.qualifier_id AND n.component_id = NEW.component_id)
+BEGIN SELECT RAISE(ABORT, 'Exact key component is not declared by namespace'); END;
+
+CREATE TRIGGER exact_key_namespace_coverage AFTER UPDATE OF coverage_json ON scope_generation
+WHEN EXISTS (
+  SELECT 1 FROM exact_key k
+  WHERE k.scope_id = NEW.scope_id AND k.generation = NEW.generation
+    AND NOT EXISTS (
+      SELECT 1 FROM exact_namespace_component n
+      WHERE n.scope_id = k.scope_id AND n.generation = k.generation
+        AND n.family = k.family AND n.language = k.language
+        AND n.method_version = k.method_version AND n.qualifier_kind = k.qualifier_kind
+        AND n.qualifier_id = k.qualifier_id AND n.component_id = k.component_id))
+BEGIN SELECT RAISE(ABORT, 'Coverage omits an existing exact key component'); END;
+
 -- A literary span is source-independent. Its checked serving projection is one
 -- ordered record per contiguous shard range (or explicit gap), not per verse.
 -- Multiple target bases may be staged; only the current compatible pair serves.
@@ -89,6 +135,16 @@ WHEN NOT EXISTS (
     AND (NEW.object_id IS NULL OR (o.scope_id = s.id AND o.component_id = c.id
       AND o.state = 'available' AND NEW.byte_start <= o.byte_count - NEW.byte_length)))
 BEGIN SELECT RAISE(ABORT, 'Unavailable or mismatched unit text range'); END;
+
+-- A complete row list is not a publication receipt. At least one of the
+-- two scope generations must be staged; existing checked selection is the
+-- only operation that exposes a newly prepared pair.
+CREATE TRIGGER unit_text_range_stage BEFORE INSERT ON unit_text_range
+WHEN EXISTS (
+  SELECT 1 FROM scope u CROSS JOIN scope t
+  WHERE u.id = NEW.scope_id AND u.active_generation = NEW.generation
+    AND t.id = NEW.target_scope_id AND t.active_generation = NEW.target_generation)
+BEGIN SELECT RAISE(ABORT, 'Stage unit text range under an inactive scope'); END;
 
 -- Replacement by a new verified basis, not in-place mutation of a locator.
 CREATE TRIGGER unit_text_range_immutable BEFORE UPDATE ON unit_text_range

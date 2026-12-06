@@ -9,7 +9,12 @@ WITH routed AS (
   UNION ALL
   SELECT g.*, NULL, NULL, NULL FROM active_scope g WHERE :book IS NULL
 )
-SELECT g.*, s.source_key, s.native_scheme, s.kind, s.attribution_json,
+-- Namespace coverage is returned only by the eligibility-aware exact-key seek.
+SELECT g.scope_id, g.source_id, g.native_scope, g.generation, g.component_id,
+  g.source_revision_id, g.reader_scheme_version, g.coordinate_version, g.format,
+  g.basis_digest, g.capabilities_json, json_remove(g.coverage_json, '$.exact_keys') AS coverage_json,
+  g.coverage_state, g.gap_reason, g.route_state, g.route_gap, g.route_dependency,
+  s.source_key, s.native_scheme, s.kind, s.attribution_json,
   v.extent_order,
   EXISTS (SELECT 1 FROM json_each(g.capabilities_json)
     WHERE value = :capability) AS capability_supported

@@ -33,6 +33,18 @@ _TERRAFORM_ERROR = re.compile(r"Error: (.+)\Z")
 _TERRAFORM_WITH = re.compile(r"with (.+?),?\Z")
 _WRANGLER_ERROR = re.compile(r"(?:✘|X) \[ERROR\] (.+)\Z")
 _PROVIDER_CODE = re.compile(r"\[code: (\d+)\]")
+_MIGRATION_ERROR = re.compile(r"Migration (\d{4})_[a-z0-9_]+\.sql failed\b")
+# Only fixed classifications leave the runner, never SQL or provider detail.
+_SQLITE_KINDS = (
+    ("too many terms in compound select", "D1 compound SELECT exceeds five terms."),
+    ("too many sql variables", "D1 SQL parameter limit exceeded."),
+    ("no such table", "A required SQL table or view is missing."),
+    ("no such column", "A required SQL column is missing."),
+    ("already exists", "A SQL schema object already exists."),
+    ("constraint failed", "A SQL constraint rejected the operation."),
+    ("foreign key mismatch", "A SQL foreign key definition is incompatible."),
+    ("syntax error", "D1 rejected SQL syntax."),
+)
 _PLAN_TOTALS = re.compile(r"Plan: (\d+) to add, (\d+) to change, (\d+) to destroy")
 _PLAN_HEADER = re.compile(r" {2}# (\S+) (.*)\Z")
 _ATTRIBUTE = re.compile(r"(?:[~+-]|-/\+|\+/-) +([a-z][a-z0-9_]*) *(?:=|\{)")
@@ -133,20 +145,36 @@ def _terraform_failures(text: str) -> list[dict]:
 
 
 def _wrangler_failures(text: str) -> list[dict]:
-    """Each `[ERROR]` line (Wrangler and esbuild) with a provider code under it."""
+    """Wrangler summaries, provider codes and fixed SQLite error classifications."""
     found: list[dict] = []
     lines_left = 0
+    migration = None
     for raw in text.splitlines():
         line = raw.strip()
         if error := _WRANGLER_ERROR.match(line):
-            found.append({"summary": error[1], "address": None, "provider_code": None})
+            if match := _MIGRATION_ERROR.match(error[1]):
+                migration = match[1]
+            found.append(
+                {
+                    "summary": error[1],
+                    "address": None,
+                    "provider_code": None,
+                    "migration": migration,
+                }
+            )
             lines_left = 6
         elif found and lines_left:
             lines_left -= 1
-            if found[-1]["provider_code"] is None and (
-                code := _PROVIDER_CODE.search(line)
-            ):
-                found[-1]["provider_code"] = int(code[1])
+        else:
+            continue
+        failure = found[-1]
+        if failure["provider_code"] is None and (code := _PROVIDER_CODE.search(line)):
+            failure["provider_code"] = int(code[1])
+        if "SQLITE_" in line.upper():
+            failure["sqlite_message"] = next(
+                (message for phrase, message in _SQLITE_KINDS if phrase in line.lower()),
+                "D1 reported an unclassified SQLite error.",
+            )
     return found
 
 
@@ -208,6 +236,11 @@ def failure_records(
             **(ids or {}),
             **({"resource": failure["address"]} if failure["address"] else {}),
         }
+        if parser == "wrangler" and stage == "migrations":
+            if migration := failure.get("migration"):
+                fields["migration"] = migration
+            if failure.get("provider_code") == 7500:
+                summary = failure.get("sqlite_message") or summary
         records.append(
             error_record(
                 ToolSummaryError(summary) if summary else None,

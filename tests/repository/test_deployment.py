@@ -483,31 +483,6 @@ class DeploymentTests(unittest.TestCase):
                     with self.assertRaises(d.DeploymentError):
                         d.selection(query, supported)
 
-    def test_receipt_capacity_blocks_before_any_upload(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            trusted = root
-            (trusted / "infrastructure/github").mkdir(parents=True)
-            # A small fake private transport tests capacity with no GitHub API.
-            (trusted / "infrastructure/github/platform_state.py").write_text("""
-import re
-REPOSITORY = "fixture/private"
-SAFE_ID = re.compile(r"^[0-9]+-[0-9]+$")
-def request(*args): return {"private": True, "visibility": "private"}
-def release(create=False): return {"id": 1}
-def assets(*args): return list(range(1000))
-def upload(*args): raise AssertionError("unexpected partial upload")
-""")
-            (root / "receipt.json").write_text("{}")
-            with patch.dict(
-                os.environ,
-                {"PLATFORM_STATE_REPO": "fixture/private", "ATTEMPT_ID": "1-1"},
-            ):
-                with self.assertRaisesRegex(
-                    d.DeploymentError, "receipt release is full"
-                ):
-                    d.receipt(trusted, root)
-
     def test_shared_package_loads_from_the_trusted_copy_without_repository_files(self):
         # The workflow copies only css_shared next to the deploy scripts; importing it must not need schemas.
         with tempfile.TemporaryDirectory() as directory:

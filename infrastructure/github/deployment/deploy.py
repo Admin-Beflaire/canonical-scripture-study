@@ -426,28 +426,14 @@ def receipt(trusted, work):
     )
     transport = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(transport)
-    transport.TAG = "deployment-diagnostics"
-    metadata = transport.request("GET", "/repos/" + transport.REPOSITORY)
-    if (
-        not metadata
-        or metadata.get("private") is not True
-        or metadata.get("visibility") != "private"
-    ):
-        raise DeploymentError("Receipt destination must be private")
-    rel = transport.release(create=True)
+    transport.TAG = transport.DIAGNOSTICS_TAG
     attempt = os.environ["ATTEMPT_ID"]
     if not transport.SAFE_ID.fullmatch(attempt):
         raise DeploymentError("Invalid run identity")
     path = work / "receipt.json"
     if not path.exists():
         return
-    # Reserve room before uploading; only the receipt is kept, never tool output.
-    if len(transport.assets(rel)) + 1 > 1000:
-        raise DeploymentError("Private receipt release is full")
-    data = path.read_bytes()
-    saved = transport.upload(rel, f"deploy--{attempt}--receipt.json", data)
-    if transport.digest(transport.download(saved)) != transport.digest(data):
-        raise DeploymentError("Private receipt integrity failed")
+    transport.retain_receipt(f"deploy--{attempt}--receipt.json", path.read_bytes())
 
 
 def main():

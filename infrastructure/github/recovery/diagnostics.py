@@ -47,40 +47,30 @@ def progress(path):
     return record
 
 
-def retain(stage, path):
+def retain(path):
     record = identity()
-    transport.TAG = "recovery-diagnostics"
-    release = transport.release(create=stage == "begin")
-    if release is None:
-        raise RuntimeError("Private recovery receipt release unavailable")
-    names = {asset["name"] for asset in transport.assets(release)}
-    prefix = "recovery--" + record["run"] + "--"
-    if stage == "begin":
-        if len(names) + 2 > 1000 or prefix + "begin.json" in names:
-            raise RuntimeError("Private recovery receipt capacity or identity conflict")
-        record["outcome"] = "started"
-    else:
-        if prefix + "begin.json" not in names:
-            raise RuntimeError("Missing recovery begin receipt")
-        outcome = os.environ["RECOVERY_OUTCOME"]
-        if outcome not in ("success", "failure", "cancelled", "skipped"):
-            raise RuntimeError("Invalid recovery outcome")
-        record["outcome"] = outcome
-        record.update(progress(path))
-        if outcome == "success" and record.get("phase") != "complete":
-            raise RuntimeError("Missing recovery completion evidence")
+    outcome = os.environ["RECOVERY_OUTCOME"]
+    if outcome not in ("success", "failure", "cancelled", "skipped"):
+        raise RuntimeError("Invalid recovery outcome")
+    record["outcome"] = outcome
+    record.update(progress(path))
+    if outcome == "success" and record.get("phase") != "complete":
+        raise RuntimeError("Missing recovery completion evidence")
     data = json.dumps(record, sort_keys=True).encode()
-    saved = transport.upload(release, prefix + stage + ".json", data)
-    if transport.download(saved) != data:
-        raise RuntimeError("Private recovery receipt verification failed")
+    transport.retain_receipt(f"recovery--{record['run']}--receipt.json", data)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("begin", "finish"))
+    parser.add_argument("stage", choices=("preflight", "receipt"))
     parser.add_argument("journal", type=Path)
     args = parser.parse_args()
-    retain(args.stage, args.journal)
+    transport.TAG = transport.DIAGNOSTICS_TAG
+    if args.stage == "preflight":
+        identity()
+        transport.receipt_release()
+    else:
+        retain(args.journal)
 
 
 if __name__ == "__main__":

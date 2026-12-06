@@ -20,6 +20,7 @@ from css_shared.error_record import OwnMessage, annotation, error_record
 
 REPOSITORY = os.environ.get("PLATFORM_STATE_REPO", "")
 TAG = "platform-state-v1"
+DIAGNOSTICS_TAG = "deployment-diagnostics"
 ROOT = "https://api.github.com"
 KEYS = {"github", "cloudflare", "cloudflare-candidate"}
 COMMANDS = ("restore", "begin", "finish")
@@ -106,7 +107,9 @@ def release(create=False):
         payload = json.dumps(
             {
                 "tag_name": TAG,
-                "name": "Operational Terraform state",
+                "name": "Operational Terraform state"
+                if TAG != DIAGNOSTICS_TAG
+                else "Operational workflow diagnostics",
                 "draft": False,
                 "prerelease": True,
             }
@@ -169,6 +172,21 @@ def download(asset):
     if not isinstance(data, bytes):
         raise StateError("State asset unavailable")
     return data
+
+
+def receipt_release():
+    """Existing checked private release for both deployment and recovery receipts."""
+    rel = release(create=True)
+    if rel is None or len(assets(rel)) >= 1000:
+        raise StateError("Private receipt release is full or unavailable")
+    return rel
+
+
+def retain_receipt(name, data):
+    rel = receipt_release()
+    saved = upload(rel, name, data)
+    if download(saved) != data:
+        raise StateError("Private receipt integrity failed")
 
 
 def inventory(key, allow_missing=False):  # noqa: C901
@@ -346,7 +364,6 @@ def main():
     p.add_argument("--allow-empty", action="store_true")
     p.add_argument("--success", action="store_true")
     a = p.parse_args()
-    require_private()
     if a.command in ("begin", "finish") and (not a.run or not SAFE_ID.fullmatch(a.run)):
         raise StateError("Run must be the fixed GitHub run-id/attempt")
     if a.command in ("restore", "finish") and not a.path:

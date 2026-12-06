@@ -52,32 +52,47 @@ class RecoveryTests(unittest.TestCase):
                 git("add", "fixture.txt")
                 git("commit", "-m", "synthetic")
                 git("tag", "retained")
-                sha = history.refs(repo)["refs/heads/main"]
+                reviewed = history.refs(repo)["refs/heads/main"]
+                git("commit", "--allow-empty", "-m", "minor followup")
+                head = history.refs(repo)["refs/heads/main"]
+                url = "https://api.github.com/repos/owner/repo/issues/184"
                 comments = [
                     {
                         "id": 1,
+                        "issue_url": url,
                         "user": {"login": "owner"},
-                        "body": f"**ChatGPT — Review** · #184 · `{sha}`",
+                        "body": "**ChatGPT — Review** · #184 · `" + "a" * 40 + "`",
                     },
                     {
                         "id": 2,
+                        "issue_url": url,
                         "user": {"login": "owner"},
-                        "body": f"**Claude — Re-review** · #184 · `{sha[:8]}`",
+                        "body": f"**Claude — Re-review** · #184 · `{reviewed[:8]}`",
                     },
                     {
                         "id": 3,
+                        "issue_url": url,
                         "user": {"login": "bot"},
-                        "body": f"**Claude — Review** · #184 · `{sha}`",
+                        "body": f"**Claude — Review** · #184 · `{head}`",
                     },
                 ]
-                with patch.object(history, "api", return_value={"sha": sha}):
+                with patch.object(history, "api", return_value={"sha": reviewed}):
                     history.retain_comment_heads(
-                        "owner/repo", "token", repo, comments, "owner", {}
+                        "owner/repo",
+                        "token",
+                        repo,
+                        comments,
+                        "owner",
+                        {"184": head},
+                        {},
                     )
                 expected = history.refs(repo)
-                self.assertEqual(expected[f"refs/recovery/comment/1/{sha}"], sha)
-                self.assertEqual(expected[f"refs/recovery/comment/2/{sha[:8]}"], sha)
-                self.assertNotIn(f"refs/recovery/comment/3/{sha}", expected)
+                self.assertEqual(expected["refs/recovery/comment/184"], reviewed)
+                self.assertEqual(expected["refs/heads/main"], head)
+                self.assertEqual(
+                    [ref for ref in expected if ref.startswith("refs/recovery/comment/")],
+                    ["refs/recovery/comment/184"],
+                )
                 bundle = dest / "history.bundle"
                 git("bundle", "create", str(bundle), "--all")
                 common.save(dest / "refs.json", expected)
@@ -119,6 +134,25 @@ class RecoveryTests(unittest.TestCase):
                     {"phase": "d1_import", "exit_code": 4},
                 )
                 self.assertNotIn("unexpected", journal.read_text())
+                with (
+                    patch.dict(
+                        os.environ,
+                        {
+                            "OPERATION": "restore",
+                            "INSTANCE_SLOT": "candidate",
+                            "SELECTED_SHA": "a" * 40,
+                            "ATTEMPT_ID": "1-1",
+                            "RECOVERY_OUTCOME": "failure",
+                        },
+                    ),
+                    patch.object(diagnostics.transport, "retain_receipt") as retain,
+                ):
+                    diagnostics.retain(journal)
+                    name, payload = retain.call_args.args
+                    self.assertEqual(name, "recovery--1-1--receipt.json")
+                    self.assertIn(b'"phase": "d1_import"', payload)
+                    self.assertIn(b'"outcome": "failure"', payload)
+                    self.assertNotIn(b"unexpected", payload)
 
     def test_privileged_copy_has_no_pr_trigger_or_artifact(self):
         workflow = (ROOT / ".github/workflows/recovery.yml").read_text()

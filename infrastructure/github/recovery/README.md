@@ -16,15 +16,17 @@ by merging the code.
    Copy requires authority for the full contents of the configured roles;
    if any item cannot be retained, do not dispatch an all-bucket copy.
 2. Restrict `recovery` and `recovery-candidate` to branch `main` only.
-   Use distinct recovery credentials, not preparation/deployment/provisioning
-   credentials. Configure separately the `recovery-restore` and
+   Use distinct recovery data/history/external credentials. Configure separately
+   the `recovery-restore` and
    `recovery-restore-candidate` environments for an authorized replacement
    with write credentials. Copy needs GitHub Contents, Issues and PR read
    on private design, app read via the automatic token, D1 export/read and R2
    object/list read. The external copy credential needs read/write and delete
    within the dedicated folder only; restore needs external read and target
-   D1/R2 writes. Configure separate private-receipt credentials for both
-   operations; no credential value belongs in the kit.
+   D1/R2 writes. For private receipts, reuse the existing deployment
+   receipt destination and scoped release-write credential, supplied only
+   to the receipt steps in each protected recovery environment. No new
+   diagnostic credential is required and no credential belongs in the kit.
 3. Owner creates or reissues scoped secrets; record actual permissions and
    verify the private folder's access policy. The external rclone config must
    name one `external` Google Drive remote rooted at the dedicated private
@@ -40,7 +42,7 @@ by merging the code.
 | `RECOVERY_CLOUDFLARE_TOKEN` | Selected account's D1 access, read/export for copy, import for separate restore. |
 | `RECOVERY_R2_CONFIG` | Separate rclone config with the scoped account/bucket R2 credentials. |
 | `RECOVERY_EXTERNAL_CONFIG` | Separate rclone config for the verified private Drive folder. |
-| `RECOVERY_DIAGNOSTICS_REPO`, `RECOVERY_DIAGNOSTICS_TOKEN` | Verified private receipt repository and dedicated release-write credential (separate from history/data/external credentials). |
+| `DEPLOYMENT_DIAGNOSTICS_REPO`, `DEPLOYMENT_DIAGNOSTICS_TOKEN` | Reuse the existing private GitHub receipt destination and release-write credential; step-scoped, separate from history/data/external credentials. |
 | `RECOVERY_DATA_CONFIGURATION` | Non-secret account/binding and checkpoint inventory JSON, stored masked to avoid public log disclosure. |
 
 Configuration shape (replace synthetic values privately; the configuration is
@@ -76,8 +78,10 @@ SQL with indexes, data inventory and portable original object keys/digests.
 Each retained legacy artifact and available candidate object is checked against
 D1 for exact key, byte count and digest. A missing or corrupt reference blocks
 copy verification, rather than claiming it was included. Both Git bundles retain
-exact review commits from attributed issue-comment review headings as well as
-native reviews and final PR heads. The stable
+the latest named review head per PR from attributed issue-comment review
+headings when it differs from the captured final PR head, as well as native
+review commits. All readable review records are retained; superseded comment
+heads need no independent ref. The stable
 checkpoint assertion and before/after inventory are required together; a
 successful export alone is not proof of coherent live data.
 
@@ -88,15 +92,15 @@ clones/verifies both Git bundles against captured refs. It publishes a small
 checked receipt only after this succeeds, then retains the latest two verified
 copies; interrupted/unverified material is not automatically removed. Record
 actual copy outcome and any interruption/omission privately. No artifacts are
-uploaded to public Actions. Before either workflow operation, the private
-`recovery-diagnostics` release receives a verified attempt begin receipt. On
-completion or failure it receives a fixed-field outcome with the last phase,
-archive/retention subject where known, and numerical subprocess exit code if
-available. No raw command output, private resource identifiers, or credential
-values are retained in this receipt. A missing finish after a begin is uncertain;
-reconcile actual external archive/receipt and/or replacement D1/R2 state before
-retrying. A failed receipt upload is itself a failed workflow; do not assume
-that a failed copy or restore had no side effects.
+uploaded to public Actions. GitHub Actions records run/step status natively.
+Before either operation, check the existing private `deployment-diagnostics`
+release and receipt capacity. Retain one verified recovery outcome receipt
+there, with the last phase, archive/retention subject where known and
+numerical subprocess exit code if available. No raw command output, private
+resource identifiers or credential values are retained. A failed/cancelled
+run or missing receipt after the operation started is uncertain; reconcile
+the actual external archive/receipt and/or replacement D1/R2 state before
+retrying. Failure to save the receipt fails the workflow.
 
 ## Standalone bootstrap (before Actions exists)
 

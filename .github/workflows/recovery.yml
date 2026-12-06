@@ -82,12 +82,12 @@ jobs:
           printf '%s  %s\n' "$RCLONE_SHA256" "$WORK/rclone.zip" | sha256sum -c - > "$WORK/install.log" 2>&1
           unzip -q "$WORK/rclone.zip" 'rclone-v1.69.1-linux-amd64/rclone' -d "$WORK" >> "$WORK/install.log" 2>&1
           npm ci --ignore-scripts --no-audit --no-fund >> "$WORK/install.log" 2>&1
-      - name: Verify private receipt destination and record begin
-        id: recovery_begin
+      - name: Check existing private receipt destination
+        id: receipt_preflight
         env:
-          PLATFORM_STATE_REPO: ${{ secrets.RECOVERY_DIAGNOSTICS_REPO }}
-          PLATFORM_STATE_TOKEN: ${{ secrets.RECOVERY_DIAGNOSTICS_TOKEN }}
-        run: PYTHONPATH=packages/shared-python/src python3 infrastructure/github/recovery/diagnostics.py begin "$WORK/progress.json"
+          PLATFORM_STATE_REPO: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_REPO }}
+          PLATFORM_STATE_TOKEN: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_TOKEN }}
+        run: PYTHONPATH=packages/shared-python/src python3 infrastructure/github/recovery/diagnostics.py preflight "$WORK/progress.json"
       - name: Copy or restore only the instructed protected instance
         id: recover
         env:
@@ -123,12 +123,12 @@ jobs:
             python3 infrastructure/github/recovery/kit.py restore "$WORK/instance.json" --archive "$archive"
           fi
       - name: Retain private outcome even if recovery failed
-        if: always() && steps.recovery_begin.outcome == 'success'
+        if: always() && steps.receipt_preflight.outcome == 'success'
         env:
-          PLATFORM_STATE_REPO: ${{ secrets.RECOVERY_DIAGNOSTICS_REPO }}
-          PLATFORM_STATE_TOKEN: ${{ secrets.RECOVERY_DIAGNOSTICS_TOKEN }}
+          PLATFORM_STATE_REPO: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_REPO }}
+          PLATFORM_STATE_TOKEN: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_TOKEN }}
           RECOVERY_OUTCOME: ${{ steps.recover.outcome }}
-        run: PYTHONPATH=packages/shared-python/src python3 infrastructure/github/recovery/diagnostics.py finish "$WORK/progress.json"
+        run: PYTHONPATH=packages/shared-python/src python3 infrastructure/github/recovery/diagnostics.py receipt "$WORK/progress.json"
       - name: Remove private temporary files
         if: always()
         shell: bash

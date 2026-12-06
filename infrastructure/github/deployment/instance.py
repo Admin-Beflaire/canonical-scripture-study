@@ -71,13 +71,6 @@ def main(output, state_path):
     spec = importlib.util.spec_from_file_location("platform_state", trusted)
     transport = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(transport)
-    meta = transport.request("GET", "/repos/" + transport.REPOSITORY)
-    if (
-        not isinstance(meta, dict)
-        or meta.get("private") is not True
-        or meta.get("visibility") != "private"
-    ):
-        raise InstanceError("Private state repository not verified")
     try:
         slot = os.environ.get("INSTANCE_SLOT")
         if slot not in ("legacy", "candidate"):

@@ -68,15 +68,20 @@ REVIEW_HEADER = re.compile(
 REVIEW_SHA = re.compile(r"`([0-9a-f]{7,40})`|\b([0-9a-f]{40})\b")
 
 
-def comment_heads(comments, owner):
-    """Use attributed review headings, not arbitrary SHAs or bot comments."""
-    for comment in comments:
+def comment_heads(comments, owner, pr_heads):
+    """Keep the latest named review head for each PR; retain all comment text."""
+    latest = {}
+    for comment in sorted(comments, key=lambda item: item["id"]):
+        number = comment["issue_url"].rsplit("/", 1)[-1]
+        if number not in pr_heads or (comment.get("user") or {}).get("login") != owner:
+            continue
         header = comment["body"].split("\n", 1)[0]
-        if (comment.get("user") or {}).get("login") == owner and REVIEW_HEADER.match(
-            header
-        ):
-            for short, full in REVIEW_SHA.findall(header):
-                yield int(comment["id"]), short or full
+        if REVIEW_HEADER.match(header):
+            matches = REVIEW_SHA.findall(header)
+            if matches:
+                short, full = matches[-1]
+                latest[number] = short or full
+    return latest
 
 
 def retain_commit(directory, sha, ref, git_env):
@@ -95,16 +100,16 @@ def retain_commit(directory, sha, ref, git_env):
     run(["git", "-C", directory, "update-ref", ref, sha])
 
 
-def retain_comment_heads(repo, token, directory, comments, owner, git_env):
-    for ident, prefix in comment_heads(comments, owner):
+def retain_comment_heads(repo, token, directory, comments, owner, pr_heads, git_env):
+    for number, prefix in comment_heads(comments, owner, pr_heads).items():
+        # The final PR head is already retained, so no duplicate ref is needed.
         sha = prefix
         if len(prefix) != 40:
             sha = api(repo, token, "/commits/" + prefix)["sha"]
             if not sha.startswith(prefix):
                 raise RuntimeError("Review commit prefix mismatch")
-        retain_commit(
-            directory, sha, f"refs/recovery/comment/{ident}/{prefix}", git_env
-        )
+        if sha != pr_heads[number]:
+            retain_commit(directory, sha, f"refs/recovery/comment/{number}", git_env)
 
 
 def capture_repo(repo, token, destination, private):
@@ -179,7 +184,13 @@ def capture_repo(repo, token, destination, private):
                         tmp, reviewed, f"refs/recovery/review/{review['id']}", git_env
                     )
         retain_comment_heads(
-            repo, token, tmp, comments, metadata["owner"]["login"], git_env
+            repo,
+            token,
+            tmp,
+            comments,
+            metadata["owner"]["login"],
+            {str(pull["number"]): pull["head"]["sha"] for pull in pulls},
+            git_env,
         )
         expected = refs(tmp)
         if "refs/heads/main" not in expected:

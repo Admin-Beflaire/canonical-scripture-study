@@ -188,6 +188,18 @@ class StateTests(unittest.TestCase):
         with self.assertRaisesRegex(state.StateError, "capacity exhausted"):
             state.begin("cloudflare", "502-1")
 
+    def test_private_receipt_capacity_and_readback(self):
+        self.fake.release = {"id": 1}
+        self.fake.items = [
+            {"name": "dummy-" + str(i), "id": 10000 + i, "payload": b""}
+            for i in range(999)
+        ]
+        state.retain_receipt("deploy--1-1--receipt.json", b"{}")
+        self.assertEqual(self.fake.items[-1]["payload"], b"{}")
+        with self.assertRaisesRegex(state.StateError, "receipt release is full"):
+            state.retain_receipt("recovery--2-1--receipt.json", b"{}")
+        self.assertEqual(len(self.fake.items), 1000)
+
     def test_existing_legacy_assets_untouched_by_explicit_empty_start(self):
         self.fake.release = {"id": 1}
         self.fake.items = [
@@ -229,25 +241,13 @@ class StateTests(unittest.TestCase):
 
     def test_private_visibility_required(self):
         with patch.object(
-            sys, "argv", ["state.py", "restore", "--key", "github", "--path", "/unused"]
+            state,
+            "request",
+            return_value={"private": True, "visibility": "internal"},
         ):
-            with patch.object(
-                state,
-                "request",
-                return_value={"private": True, "visibility": "internal"},
-            ):
-                with self.assertRaisesRegex(state.StateError, "not verified private"):
-                    state.main()
-            with patch.object(
-                state,
-                "request",
-                return_value={"private": True, "visibility": "private"},
-            ):
-                with patch.object(
-                    state, "restore", return_value="verified"
-                ) as restored:
-                    state.main()
-                    restored.assert_called_once()
+            with self.assertRaisesRegex(state.StateError, "not verified private"):
+                state.release()
+        self.assertIsNone(state.release())
 
     def test_redirect_strips_cross_host_bearer(self):
         handler = state.SafeRedirectHandler()

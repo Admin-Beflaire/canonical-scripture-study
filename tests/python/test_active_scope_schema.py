@@ -72,6 +72,8 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.db = sqlite3.connect(":memory:")
         self.addCleanup(self.db.close)
         self.db.execute("PRAGMA foreign_keys = ON")
+        # Match the D1 compound SELECT limit, including expanded views.
+        self.db.setlimit(sqlite3.SQLITE_LIMIT_COMPOUND_SELECT, 5)
         for migration in ("0025_active_scope.sql", "0026_direct_indexes.sql"):
             self.db.executescript(
                 (ROOT / "schemas/migrations" / migration).read_text(encoding="utf-8")

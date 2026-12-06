@@ -818,4 +818,3 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.assertEqual(
             self.rows("SELECT scope_id FROM active_scope_statement"), [("statement",)]
         )
-

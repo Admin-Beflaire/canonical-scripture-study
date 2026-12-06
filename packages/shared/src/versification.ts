@@ -1,17 +1,28 @@
 import {assertReference, serializeReference} from './references.ts';
 import type {NativeReference} from './references.ts';
 
+type MappingStatus =
+  | 'exact'
+  | 'partial'
+  | 'reordered'
+  | 'disputed'
+  | 'missing'
+  | 'unresolved';
+
+const MAPPING_STATUSES: readonly MappingStatus[] = [
+  'exact',
+  'partial',
+  'reordered',
+  'disputed',
+  'missing',
+  'unresolved',
+];
+
 /** In-memory correspondence input; storage relationship records remain domain-owned. */
 export interface VersificationMapping {
   from: NativeReference;
   to: NativeReference[];
-  status:
-    | 'exact'
-    | 'partial'
-    | 'reordered'
-    | 'disputed'
-    | 'missing'
-    | 'unresolved';
+  status: MappingStatus;
   basis: string;
   gap_reason?: string;
 }
@@ -27,14 +38,7 @@ export function mappingsFor(
     assertReference(mapping.from);
     for (const target of mapping.to) assertReference(target);
     if (
-      ![
-        'exact',
-        'partial',
-        'reordered',
-        'disputed',
-        'missing',
-        'unresolved',
-      ].includes(mapping.status) ||
+      !MAPPING_STATUSES.includes(mapping.status) ||
       typeof mapping.basis !== 'string' ||
       !mapping.basis.trim() ||
       (mapping.gap_reason !== undefined &&
@@ -47,8 +51,9 @@ export function mappingsFor(
     ) {
       throw new Error('Invalid versification mapping');
     }
-    if (serializeReference(mapping.from) === key)
+    if (serializeReference(mapping.from) === key) {
       result.push(structuredClone(mapping));
+    }
   }
   return result;
 }

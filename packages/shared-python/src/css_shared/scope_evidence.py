@@ -49,14 +49,15 @@ def dependency_id(basis):
         defs["dependency_basis"]["required"]
     ):
         raise ValueError("Invalid dependency basis")
-    if not all(
+    identifiers_valid = all(
         _identifier(basis[key])
         for key in ("source_revision_id", "coordinate_version", "format")
-    ) or not all(
-        isinstance(basis[key], str)
-        and re.fullmatch(defs["digest"]["pattern"], basis[key])
+    )
+    digests_valid = all(
+        isinstance(basis[key], str) and re.fullmatch(defs["digest"]["pattern"], basis[key])
         for key in ("input_method_digest", "record_digest")
-    ):
+    )
+    if not identifiers_valid or not digests_valid:
         raise ValueError("Invalid dependency basis")
     # The declared keys are ASCII and all values are scalar strings.
     canonical = json.dumps(

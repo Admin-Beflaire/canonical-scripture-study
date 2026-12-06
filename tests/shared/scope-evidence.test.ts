@@ -33,7 +33,8 @@ test('scoped evidence and versioned jobs preserve the shared record formats', ()
   ] as const) {
     for (const item of cases) {
       const validate = validator.compile({$ref: `${id}#/$defs/${item.name}`});
-      const schemaValid = 'schema_valid' in item ? item.schema_valid : item.valid;
+      const schemaValid =
+        'schema_valid' in item ? item.schema_valid : item.valid;
       assert.equal(validate(item.value), schemaValid, JSON.stringify(item));
       if (item.valid)
         assert.deepEqual(JSON.parse(JSON.stringify(item.value)), item.value);

@@ -149,7 +149,9 @@ Legacy configuration and state addresses are unchanged.
 For adoption, use the protected `provisioning-candidate` environment and
 `PLATFORM_CF_INSTANCE=direct` with the separately verified trial D1 UUID in
 `PLATFORM_CF_ADOPT_TRIAL_DATABASE_ID`. The reviewed Terraform import declarations
-adopt only that D1 and the matching existing serving bucket. Do not initialize
+adopt only that D1 and the matching existing serving bucket. The protected input
+helper reads the exact D1 identity and rejects a database not named
+`css-data-direct` before planning. Do not initialize
 empty state over existing resources without the authorized imports. Set
 `PLATFORM_CF_AID_KV_CACHE_ENABLED=false` to omit the cache binding (default true).
 For a fresh replacement instance omit the adoption ID. No IDs are committed.

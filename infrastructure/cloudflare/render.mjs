@@ -2,6 +2,30 @@ import {chmodSync, readFileSync, mkdirSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
+/** @param {Record<string, unknown>} v */
+function validateCandidate(v) {
+  const candidate = v.INPUT_BUCKET_NAME !== undefined;
+  if (candidate) {
+    if (
+      v.INSTANCE === 'main' ||
+      v.INPUT_BUCKET_NAME !== `css-inputs-${v.INSTANCE}` ||
+      typeof v.AID_KV_CACHE_ENABLED !== 'boolean'
+    )
+      throw new Error('Invalid candidate storage settings');
+    if (
+      v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== undefined &&
+      (typeof v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== 'string' ||
+        !/^[a-f0-9]{32}$/.test(v.VERIFIED_WORD_CACHE_NAMESPACE_ID))
+    )
+      throw new Error('Invalid verified-word cache identity');
+  } else if (
+    v.AID_KV_CACHE_ENABLED !== undefined ||
+    v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== undefined
+  ) {
+    throw new Error('Candidate cache requires isolated storage');
+  }
+}
+
 /** @param {unknown} input @returns {Record<string, string | number | boolean>} */
 export function validateInstance(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
@@ -62,26 +86,7 @@ export function validateInstance(input) {
     throw new Error('Inconsistent request budgets');
   if (typeof v.ENHANCEMENTS !== 'boolean')
     throw new Error('Explicit ENHANCEMENTS boolean required');
-  const candidate = v.INPUT_BUCKET_NAME !== undefined;
-  if (candidate) {
-    if (
-      v.INSTANCE === 'main' ||
-      v.INPUT_BUCKET_NAME !== `css-inputs-${v.INSTANCE}` ||
-      typeof v.AID_KV_CACHE_ENABLED !== 'boolean'
-    )
-      throw new Error('Invalid candidate storage settings');
-    if (
-      v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== undefined &&
-      (typeof v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== 'string' ||
-        !/^[a-f0-9]{32}$/.test(v.VERIFIED_WORD_CACHE_NAMESPACE_ID))
-    )
-      throw new Error('Invalid verified-word cache identity');
-  } else if (
-    v.AID_KV_CACHE_ENABLED !== undefined ||
-    v.VERIFIED_WORD_CACHE_NAMESPACE_ID !== undefined
-  ) {
-    throw new Error('Candidate cache requires isolated storage');
-  }
+  validateCandidate(v);
   const known = new Set([
     ...Object.keys(patterns),
     ...Object.keys(caps),
@@ -93,6 +98,34 @@ export function validateInstance(input) {
   if (Object.keys(v).some(k => !known.has(k)))
     throw new Error('Unknown instance input (secrets do not belong here)');
   return /** @type {Record<string, string | number | boolean>} */ (v);
+}
+
+/**
+ * @param {{r2_buckets: Array<{binding: string, bucket_name: string}>, triggers?: {crons: string[]}, vars: Record<string, unknown>, kv_namespaces?: Array<{binding: string, id: string}>}} config
+ * @param {Record<string, string | number | boolean>} v
+ * @param {string} role
+ */
+function applyCandidate(config, v, role) {
+  if (role === 'control') {
+    config.r2_buckets.push({
+      binding: 'INPUT_OBJECTS',
+      bucket_name: String(v.INPUT_BUCKET_NAME),
+    });
+    // Candidate cleanup stays off until explicitly activated at cutover.
+    config.triggers = {crons: []};
+    return;
+  }
+  const enabled =
+    v.AID_KV_CACHE_ENABLED === true &&
+    typeof v.VERIFIED_WORD_CACHE_NAMESPACE_ID === 'string';
+  config.vars.AID_KV_CACHE_ENABLED = enabled;
+  if (enabled)
+    config.kv_namespaces = [
+      {
+        binding: 'VERIFIED_WORD_CACHE',
+        id: String(v.VERIFIED_WORD_CACHE_NAMESPACE_ID),
+      },
+    ];
 }
 
 /** @param {unknown} input @param {string} root */
@@ -115,28 +148,7 @@ export function renderWorkerConfigs(input, root) {
       if (/\{\{|\}\}/.test(rendered))
         throw new Error('Unresolved configuration placeholder');
       const config = JSON.parse(rendered);
-      if (v.INPUT_BUCKET_NAME !== undefined) {
-        if (role === 'control') {
-          config.r2_buckets.push({
-            binding: 'INPUT_OBJECTS',
-            bucket_name: v.INPUT_BUCKET_NAME,
-          });
-          // Candidate cleanup stays off until explicitly activated at cutover.
-          config.triggers = {crons: []};
-        } else {
-          const enabled =
-            v.AID_KV_CACHE_ENABLED === true &&
-            typeof v.VERIFIED_WORD_CACHE_NAMESPACE_ID === 'string';
-          config.vars.AID_KV_CACHE_ENABLED = enabled;
-          if (enabled)
-            config.kv_namespaces = [
-              {
-                binding: 'VERIFIED_WORD_CACHE',
-                id: v.VERIFIED_WORD_CACHE_NAMESPACE_ID,
-              },
-            ];
-        }
-      }
+      if (v.INPUT_BUCKET_NAME !== undefined) applyCandidate(config, v, role);
       return [role, config];
     }),
   );

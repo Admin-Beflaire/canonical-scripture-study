@@ -92,6 +92,21 @@ class CloudflareConfigTests(unittest.TestCase):
                     tokens,
                 )
 
+    def test_trial_adoption_cannot_import_legacy_database(self):
+        trial_id = "11111111-1111-4111-8111-111111111111"
+        config = {"account_id": "a" * 32, "adopt_trial_database_id": trial_id}
+        for name in ("css-data-direct", "css-data-main"):
+            with patch.object(
+                inputs,
+                "api_result",
+                return_value={"result": {"uuid": trial_id, "name": name}},
+            ):
+                if name == "css-data-direct":
+                    inputs.verify_trial(config)
+                else:
+                    with self.assertRaises(inputs.InputError):
+                        inputs.verify_trial(config)
+
     def test_verified_binding_map_renders_without_resource_id_copying(self):
         binding = {
             "account_id": "a" * 32,

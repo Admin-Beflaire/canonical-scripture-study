@@ -39,10 +39,17 @@ jobs:
         run: |
           python3 -m pip install --require-hashes --only-binary=:all: --no-deps --disable-pip-version-check -r requirements-dev.txt
       - name: Selected checks
+        id: selected
         if: steps.route.outputs.typescript == 'true' || steps.route.outputs.python == 'true' || steps.route.outputs.repository == 'true' || steps.route.outputs.standards == 'true'
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 tools/repository/run_test_profile.py selected
+      - name: Show formatting differences after failed checks
+        if: failure() && steps.selected.outcome == 'failure' && steps.route.outputs.standards == 'true'
+        run: |
+          ./node_modules/.bin/prettier --write "**/*.{ts,mjs}"
+          python3 -m ruff format
+          git diff --no-color -- '*.ts' '*.mjs' '*.py'
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         if: steps.route.outputs.repository == 'true'
         with:

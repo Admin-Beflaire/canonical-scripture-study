@@ -1,0 +1,368 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:css:scope-evidence:1",
+  "title": "Scoped evidence contracts",
+  "description": "Shared logical formats, not SQL rows or publication authority. Exact source bounds, compatibility, integrity, coverage and object availability require domain checks.",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\uD800-\\uDFFF]*$"
+    },
+    "scope_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "positive_integer": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "object_state": {
+      "enum": [
+        "available",
+        "deleting",
+        "retired"
+      ]
+    },
+    "scope_basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope_id",
+        "source_id",
+        "native_scope",
+        "generation",
+        "source_revision_id",
+        "reader_scheme_version",
+        "coordinate_version",
+        "format",
+        "basis_digest"
+      ],
+      "properties": {
+        "scope_id": {
+          "$ref": "#/$defs/scope_id"
+        },
+        "source_id": {
+          "$ref": "#/$defs/id"
+        },
+        "native_scope": {
+          "$ref": "#/$defs/id"
+        },
+        "generation": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "source_revision_id": {
+          "$ref": "#/$defs/id"
+        },
+        "reader_scheme_version": {
+          "anyOf": [
+            {
+              "$ref": "urn:css:reader-reference-catalogue:1#/properties/reader_scheme_version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coordinate_version": {
+          "$ref": "#/$defs/id"
+        },
+        "format": {
+          "$ref": "#/$defs/id"
+        },
+        "basis_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "byte_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "byte_offset",
+        "byte_length",
+        "sha256"
+      ],
+      "properties": {
+        "byte_offset": {
+          "$ref": "#/$defs/offset"
+        },
+        "byte_length": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "byte_length",
+        "sha256"
+      ],
+      "properties": {
+        "byte_length": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "serving_object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_id",
+        "scope_id",
+        "object_key",
+        "sha256",
+        "byte_count",
+        "format",
+        "source_revision_id",
+        "input_method_digest",
+        "header",
+        "state",
+        "retire_after"
+      ],
+      "properties": {
+        "object_id": {
+          "$ref": "#/$defs/id"
+        },
+        "scope_id": {
+          "$ref": "#/$defs/scope_id"
+        },
+        "object_key": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*://)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF\\\\?#\\uD800-\\uDFFF]+$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "byte_count": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "format": {
+          "$ref": "#/$defs/id"
+        },
+        "source_revision_id": {
+          "$ref": "#/$defs/id"
+        },
+        "input_method_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "header": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/header"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/object_state"
+        },
+        "retire_after": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/offset"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "dependency_basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_revision_id",
+        "coordinate_version",
+        "format",
+        "input_method_digest",
+        "record_digest"
+      ],
+      "properties": {
+        "source_revision_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinate_version": {
+          "$ref": "#/$defs/id"
+        },
+        "format": {
+          "$ref": "#/$defs/id"
+        },
+        "input_method_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "record_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "evidence_locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_id",
+        "reference",
+        "range",
+        "dependency_id"
+      ],
+      "properties": {
+        "object_id": {
+          "$ref": "#/$defs/id"
+        },
+        "reference": {
+          "$ref": "urn:css:native-reference:1"
+        },
+        "range": {
+          "$ref": "#/$defs/byte_range"
+        },
+        "dependency_id": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "reader_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_revision_id",
+        "coordinate_version",
+        "reader_scheme_version",
+        "reader_ref",
+        "role",
+        "status",
+        "basis",
+        "targets",
+        "gap_reason"
+      ],
+      "properties": {
+        "source_revision_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinate_version": {
+          "$ref": "#/$defs/id"
+        },
+        "reader_scheme_version": {
+          "$ref": "urn:css:reader-reference-catalogue:1#/properties/reader_scheme_version"
+        },
+        "reader_ref": {
+          "type": "string",
+          "pattern": "^[1-4]?[A-Z][A-Za-z0-9]*\\.[1-9][0-9]*\\.[1-9][0-9]*$"
+        },
+        "role": {
+          "enum": [
+            "numbered_text",
+            "superscription"
+          ]
+        },
+        "status": {
+          "enum": [
+            "exact",
+            "partial",
+            "reordered",
+            "composite",
+            "disputed",
+            "ambiguous",
+            "missing",
+            "unresolved"
+          ]
+        },
+        "basis": {
+          "$ref": "#/$defs/id"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:css:native-reference:1"
+          }
+        },
+        "gap_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "ambiguous",
+                  "missing",
+                  "unresolved"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "targets": {
+                "type": "array",
+                "maxItems": 0
+              },
+              "gap_reason": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "targets": {
+                "type": "array",
+                "minItems": 1
+              },
+              "gap_reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "superscription"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reader_ref": {
+                "type": "string",
+                "pattern": "^[1-4]?[A-Z][A-Za-z0-9]*\\.[1-9][0-9]*\\.1$"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

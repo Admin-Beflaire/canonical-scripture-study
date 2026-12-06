@@ -23,11 +23,22 @@ def mappings_for(reference, mappings):
             assert_reference(target)
         status = mapping.get("status")
         if (
-            status not in ("exact", "partial", "disputed", "missing", "unresolved")
+            status
+            not in (
+                "exact",
+                "partial",
+                "reordered",
+                "disputed",
+                "missing",
+                "unresolved",
+            )
             or not _nonempty(mapping.get("basis"))
             or ("gap_reason" in mapping and not _nonempty(mapping["gap_reason"]))
             or (status == "missing" and mapping["to"])
-            or (status in ("exact", "partial", "disputed") and not mapping["to"])
+            or (
+                status in ("exact", "partial", "reordered", "disputed")
+                and not mapping["to"]
+            )
             or (not mapping["to"] and not mapping.get("gap_reason"))
         ):
             raise ValueError("Invalid versification mapping")

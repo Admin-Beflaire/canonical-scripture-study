@@ -32,7 +32,11 @@ REVISION = BASIS["source_revision_id"]
 
 
 def revision(scope, suffix="v1"):
-    return REVISION if (scope, suffix) == ("text", "v1") else f"{REVISION}-{scope}-{suffix}"
+    return (
+        REVISION
+        if (scope, suffix) == ("text", "v1")
+        else f"{REVISION}-{scope}-{suffix}"
+    )
 
 
 def reference(scope, unit):
@@ -241,7 +245,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             "quality_receipt",
             [c[0] for c in self.db.execute("SELECT * FROM active_scope").description],
         )
-        self.db.execute("UPDATE source_component SET withdrawn = 1 WHERE id = 'text-v1'")
+        self.db.execute(
+            "UPDATE source_component SET withdrawn = 1 WHERE id = 'text-v1'"
+        )
         self.assertEqual(self.rows("SELECT * FROM active_passage"), [])
         self.assertEqual(self.rows("SELECT * FROM active_object"), [])
         self.assertEqual(self.rows("SELECT * FROM active_source"), [])
@@ -409,7 +415,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         )
         self.publish("text", 1)
         with self.assertRaises(sqlite3.IntegrityError):
-            self.db.execute("UPDATE object SET state = 'deleting' WHERE id = 'replacement'")
+            self.db.execute(
+                "UPDATE object SET state = 'deleting' WHERE id = 'replacement'"
+            )
 
     def test_exact_key_qualifiers_and_source_only_packages(self):
         self.stage_text()
@@ -455,11 +463,15 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             [("base", 1), ("witness", 1)],
         )
         self.assertEqual(
-            self.rows("SELECT coverage_state FROM active_exact_key WHERE key = 'absent'"),
+            self.rows(
+                "SELECT coverage_state FROM active_exact_key WHERE key = 'absent'"
+            ),
             [("known_empty",)],
         )
         self.assertEqual(
-            self.rows("SELECT coverage_state FROM active_exact_key WHERE key = 'unknown'"),
+            self.rows(
+                "SELECT coverage_state FROM active_exact_key WHERE key = 'unknown'"
+            ),
             [],
         )
         self.add_scope("package", "package")

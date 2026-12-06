@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import unittest
 
-from css_shared import dependency_id
+from css_shared import decode_positions, dependency_id, position_pages
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = json.loads(
@@ -72,11 +72,10 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.db = sqlite3.connect(":memory:")
         self.addCleanup(self.db.close)
         self.db.execute("PRAGMA foreign_keys = ON")
-        self.db.executescript(
-            (ROOT / "schemas/migrations/0025_active_scope.sql").read_text(
-                encoding="utf-8"
+        for migration in ("0025_active_scope.sql", "0026_direct_indexes.sql"):
+            self.db.executescript(
+                (ROOT / "schemas/migrations" / migration).read_text(encoding="utf-8")
             )
-        )
         self.add_scope("text")
 
     def insert(self, table, **values):
@@ -89,6 +88,36 @@ class ActiveScopeSchemaTests(unittest.TestCase):
 
     def rows(self, query, *params):
         return self.db.execute(query, params).fetchall()
+
+    def direct_query(self, name, **params):
+        self.db.row_factory = sqlite3.Row
+        try:
+            statement = (ROOT / "schemas/indexes/direct" / f"{name}.sql").read_text(
+                encoding="utf-8"
+            )
+            return [dict(row) for row in self.db.execute(statement, params)]
+        finally:
+            self.db.row_factory = None
+
+    def scope_query(self, name, scope="text", **params):
+        return self.direct_query(
+            name,
+            scope_id=scope,
+            generation=1,
+            basis=digest([scope, 1]),
+            **params,
+        )
+
+    def route(self, scope):
+        self.insert(
+            "book_route",
+            scope_id=scope,
+            generation=1,
+            scheme="nrsva/1",
+            book_alias="Ps",
+            coverage_state="available",
+            dependency_id=dependency("route", revision(scope)),
+        )
 
     def add_scope(self, scope, kind="bible", *, visibility="study"):
         self.insert(
@@ -467,7 +496,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 ordinal=0,
                 kind="positions",
                 coverage_state="available",
-                positions=b"\x01",
+                positions=next(position_pages([(1, 1, 0, 0, 0)], 1)),
                 hit_count=1,
                 dependency_id=dependency(qualifier),
             )
@@ -552,6 +581,208 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             self.rows("SELECT kind FROM active_package_entry"), [("not_held",)]
         )
 
+    def add_key_pages(self, qualifier, qualifier_id, positions, *, key="G3056a"):
+        for ordinal, data in enumerate(position_pages(positions, 2)):
+            self.insert(
+                "exact_key",
+                scope_id="text",
+                generation=1,
+                component_id="text-v1",
+                family="lemma",
+                language="grc",
+                key=key,
+                method_version="fixture/1",
+                qualifier_kind=qualifier,
+                qualifier_id=qualifier_id,
+                ordinal=ordinal,
+                kind="positions",
+                coverage_state="available",
+                positions=data,
+                hit_count=len(data) // 20,
+                dependency_id=dependency([qualifier, qualifier_id, ordinal, key]),
+            )
+
+    def direct_requests(self, *requests, after=-1):
+        return encoded(
+            [
+                {
+                    "family": "lemma",
+                    "language": "grc",
+                    "key": key,
+                    "method_version": "fixture/1",
+                    "qualifier_kind": kind,
+                    "qualifier_id": identity,
+                    "capability": "lemma_search",
+                    "after_ordinal": after,
+                    "limit": 1,
+                }
+                for key, kind, identity in requests
+            ]
+        )
+
+    def test_direct_keys_count_distinct_positions_across_pages(self):
+        self.stage_text()
+        base = [(3, 1, 2, 0, 0), (1, 1, 0, 0, 0), (1, 1, 0, 0, 1)]
+        self.add_key_pages("base", "", [*base, base[0]])
+        # A witness-only word and a shared row with a different native order.
+        witness = [(1, 1, 2, 1, 0), (2, 1, 0, 1, 0)]
+        self.add_key_pages("witness", "ms", witness)
+        self.db.execute(
+            """UPDATE scope_generation SET capabilities_json = ?,
+              coverage_json = ? WHERE scope_id = 'text'""",
+            (
+                encoded(["reference", "lemma_search"]),
+                encoded(
+                    {
+                        "exact_keys": [
+                            {
+                                "family": "lemma",
+                                "language": "grc",
+                                "method_version": "fixture/1",
+                                "qualifier_kind": kind,
+                                "qualifier_id": identity,
+                                "state": "available",
+                                "index_encoding": "direct-positions/1",
+                            }
+                            for kind, identity in (("base", ""), ("witness", "ms"))
+                        ]
+                    }
+                ),
+            ),
+        )
+        self.publish("text", 1)
+        requests = (
+            ("G3056a", "base", ""),
+            ("G3056a", "witness", "ms"),
+            ("absent", "base", ""),
+            ("absent", "witness", "unindexed"),
+        )
+        rows = self.scope_query("exact-key", requests=self.direct_requests(*requests))
+        self.assertEqual([r["position_count"] for r in rows], [3, 2, 0, 0])
+        self.assertEqual(
+            decode_positions(rows[0]["positions"], 2), tuple(sorted(base)[:2])
+        )
+        self.assertEqual(decode_positions(rows[1]["positions"], 2), tuple(witness))
+        self.assertIsNotNone(rows[2]["namespace"])
+        self.assertIsNone(rows[3]["namespace"])
+        continuation = self.scope_query(
+            "exact-key", requests=self.direct_requests(requests[0], after=0)
+        )[0]
+        self.assertEqual(continuation["position_count"], 3)
+        self.assertEqual(continuation["remaining_rows"], 1)
+        self.assertEqual(decode_positions(continuation["positions"], 1), (base[0],))
+        exhausted = self.scope_query(
+            "exact-key", requests=self.direct_requests(requests[0], after=1)
+        )[0]
+        self.assertEqual(exhausted["position_count"], 3)
+        self.assertEqual(exhausted["remaining_rows"], 0)
+        self.assertIsNone(exhausted["ordinal"])
+
+    def passage_query(self, **overrides):
+        params = {
+            "scheme": "nrsva/1",
+            "book": "Ps",
+            "references": encoded(["Ps.3.1", "Ps.3.2"]),
+            "first_ordinal": 1,
+            "last_ordinal": 3,
+            "after_native": -1,
+            "after_reference": -1,
+            "after_key": "",
+            "after_role": "",
+            "after_piece": -1,
+            "limit": 10,
+            "dependencies_only": 0,
+        }
+        return self.scope_query("reference", **{**params, **overrides})
+
+    def test_direct_reference_and_late_spans_cross_shards(self):
+        self.stage_text()
+        self.route("text")
+        self.add_object("text", "chapter-two")
+        self.passage(
+            reference_key="Ps.3.2",
+            native_ref_json=encoded(reference("text", "Psa.3.2")),
+            reference_ordinal=2,
+            native_order=0,
+            object_id="chapter-two",
+            dependency_id=dependency("chapter-two"),
+        )
+        self.publish("text", 1)
+        route_params = {
+            "scheme": "nrsva/1",
+            "book": "Ps",
+            "language": "grc",
+            "capability": "reference",
+            "source_id": None,
+            "after_source": "",
+            "after_extent": -1,
+            "after_scope": "",
+            "limit": 10,
+        }
+        routes = self.direct_query("routes", **route_params)
+        self.assertEqual(
+            [(r["scope_id"], r["capability_supported"]) for r in routes], [("text", 1)]
+        )
+        self.assertEqual(
+            self.direct_query("routes", **{**route_params, "language": "heb"}), []
+        )
+        before = self.passage_query()
+        self.assertEqual([p["object_id"] for p in before], ["chapter-two", "object-1"])
+        self.assertEqual(self.passage_query(references=None), before)
+        first = self.passage_query(limit=1)[0]
+        self.assertEqual(
+            self.passage_query(
+                after_native=first["native_order"],
+                after_reference=first["reference_ordinal"],
+                after_key=first["reference_key"],
+                after_role=first["role"],
+                after_piece=first["piece"],
+            ),
+            before[1:],
+        )
+        narrow = self.passage_query(dependencies_only=1)
+        self.assertEqual(
+            [p["dependency_id"] for p in narrow], [p["dependency_id"] for p in before]
+        )
+        self.assertTrue(all(p["object_key"] is None for p in narrow))
+        self.add_scope("structure", "literary")
+        self.stage("structure", 1)
+        self.route("structure")
+        self.add_object("structure", "unit-object")
+        self.add_structure()
+        self.publish("structure", 1)
+        links = self.scope_query(
+            "unit-links",
+            scope="structure",
+            scheme="nrsva/1",
+            book="Ps",
+            references=encoded(["Ps.3.1"]),
+            after_source="",
+            after_scope="",
+            after_key="",
+            after_unit="",
+            after_piece=-1,
+            limit=10,
+        )
+        members = self.scope_query(
+            "unit-members",
+            scope="structure",
+            unit_key=links[0]["unit_key"],
+            after_piece=-1,
+            limit=10,
+        )
+        span = members[0]
+        self.assertEqual(
+            self.passage_query(
+                references=None,
+                first_ordinal=span["target_start_ordinal"],
+                last_ordinal=span["target_end_ordinal"],
+            ),
+            before,
+        )
+        self.assertEqual([m["participant_role"] for m in members], ["first", "second"])
+        self.assertEqual(self.passage_query(), before)
+
     def test_statement_is_separate_approved_and_unique(self):
         for scope in ("draft", "statement"):
             self.add_scope(scope, "statement")
@@ -587,3 +818,4 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.assertEqual(
             self.rows("SELECT scope_id FROM active_scope_statement"), [("statement",)]
         )
+

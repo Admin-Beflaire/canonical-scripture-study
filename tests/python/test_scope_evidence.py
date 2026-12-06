@@ -8,6 +8,8 @@ from css_preparation.validation import SchemaSubset
 from css_shared import (
     assert_reader_mapping_basis,
     dependency_id,
+    decode_positions,
+    position_pages,
     extract_utf8_range,
     parse_reference,
     serialize_reference,
@@ -72,3 +74,17 @@ class ScopeEvidenceTests(unittest.TestCase):
             self.assertEqual(dependency_id(item["basis"]), item["expected"])
         with self.assertRaises(ValueError):
             dependency_id({**FIXTURE["dependencies"][0]["basis"], "generation": 2})
+
+    def test_direct_positions(self):
+        fixture = json.loads(
+            (
+                Path(__file__).resolve().parents[1]
+                / "conformance/direct-positions.v1.json"
+            ).read_text(encoding="utf-8")
+        )
+        positions = tuple(tuple(item) for item in fixture["positions"])
+        page = next(position_pages([*positions, positions[0]], 4))
+        self.assertEqual(page.hex(), fixture["hex"])
+        self.assertEqual(decode_positions(page, 3), positions)
+        with self.assertRaises(ValueError):
+            decode_positions(page + page, 6)

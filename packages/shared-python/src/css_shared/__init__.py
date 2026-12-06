@@ -13,6 +13,8 @@ from .scope_evidence import (
     extract_utf8_range,
 )
 
+from .direct_positions import decode_positions, position_pages
+
 __all__ = [
     "assert_reference",
     "extract_scalar_segments",
@@ -22,4 +24,6 @@ __all__ = [
     "assert_reader_mapping_basis",
     "dependency_id",
     "extract_utf8_range",
+    "decode_positions",
+    "position_pages",
 ]

@@ -7,10 +7,12 @@ import nativeSchema from '../../schemas/native-reference.v1.schema.json' with {t
 import catalogueSchema from '../../schemas/reader-references/catalogue.v1.schema.json' with {type: 'json'};
 import oldJobSchema from '../../schemas/maintenance/jobs.v1.schema.json' with {type: 'json'};
 import jobSchema from '../../schemas/maintenance/jobs.v2.schema.json' with {type: 'json'};
+import positions from '../conformance/direct-positions.v1.json' with {type: 'json'};
 import fixture from '../conformance/scope-evidence.v1.json' with {type: 'json'};
 import {
   assertReaderMappingBasis,
   dependencyId,
+  decodePositions,
   extractUtf8Range,
   parseReference,
   serializeReference,
@@ -72,4 +74,11 @@ test('checked-record dependencies have stable cross-language identities', async 
     assert.equal(await dependencyId(item.basis), item.expected);
   const withGeneration = {...fixture.dependencies[0].basis, generation: 2};
   await assert.rejects(() => dependencyId(withGeneration));
+});
+
+test('direct position pages retain distinct words and exact reading identity', () => {
+  const bytes = Buffer.from(positions.hex, 'hex');
+  assert.deepEqual(decodePositions(bytes, 3), positions.positions);
+  assert.throws(() => decodePositions(bytes, 2));
+  assert.throws(() => decodePositions(Buffer.concat([bytes, bytes]), 6));
 });

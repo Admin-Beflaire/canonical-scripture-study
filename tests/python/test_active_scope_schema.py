@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import unittest
 
-from css_shared import dependency_id
+from css_shared import decode_positions, dependency_id, position_pages
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = json.loads(
@@ -72,11 +72,10 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.db = sqlite3.connect(":memory:")
         self.addCleanup(self.db.close)
         self.db.execute("PRAGMA foreign_keys = ON")
-        self.db.executescript(
-            (ROOT / "schemas/migrations/0025_active_scope.sql").read_text(
-                encoding="utf-8"
+        for migration in ("0025_active_scope.sql", "0026_direct_indexes.sql"):
+            self.db.executescript(
+                (ROOT / "schemas/migrations" / migration).read_text(encoding="utf-8")
             )
-        )
         self.add_scope("text")
 
     def insert(self, table, **values):
@@ -89,6 +88,36 @@ class ActiveScopeSchemaTests(unittest.TestCase):
 
     def rows(self, query, *params):
         return self.db.execute(query, params).fetchall()
+
+    def direct_query(self, name, **params):
+        self.db.row_factory = sqlite3.Row
+        try:
+            statement = (ROOT / "schemas/indexes/direct" / f"{name}.sql").read_text(
+                encoding="utf-8"
+            )
+            return [dict(row) for row in self.db.execute(statement, params)]
+        finally:
+            self.db.row_factory = None
+
+    def scope_query(self, name, scope="text", **params):
+        return self.direct_query(
+            name,
+            scope_id=scope,
+            generation=1,
+            basis=digest([scope, 1]),
+            **params,
+        )
+
+    def route(self, scope):
+        self.insert(
+            "book_route",
+            scope_id=scope,
+            generation=1,
+            scheme="nrsva/1",
+            book_alias="Ps",
+            coverage_state="available",
+            dependency_id=dependency("route", revision(scope)),
+        )
 
     def add_scope(self, scope, kind="bible", *, visibility="study"):
         self.insert(
@@ -360,14 +389,14 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             [],
         )
 
-    def add_structure(self):
+    def add_structure(self, unit="unit", spans=((0, 3, "first"), (1, 1, "second"))):
         self.insert(
             "literary_unit",
             scope_id="structure",
             generation=1,
             component_id="structure-v1",
-            unit_key="unit",
-            native_ref_json=encoded(reference("structure", "unit.1")),
+            unit_key=unit,
+            native_ref_json=encoded(reference("structure", f"{unit}.1")),
             kind="relationship",
             direction="forward",
             basis_json="{}",
@@ -378,9 +407,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             byte_start=3,
             byte_length=4,
             sha256=LOCATOR["range"]["sha256"],
-            dependency_id=dependency("unit", revision("structure")),
+            dependency_id=dependency(unit, revision("structure")),
         )
-        for piece, end, label in ((0, 3, "first"), (1, 1, "second")):
+        for piece, end, label in spans:
             self.insert(
                 "passage",
                 scope_id="structure",
@@ -389,7 +418,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 scheme="nrsva/1",
                 reference_key="Ps.3.1",
                 role="unit_span",
-                unit_key="unit",
+                unit_key=unit,
                 piece=piece,
                 mapping_state="exact",
                 mapping_basis="fixture",
@@ -401,7 +430,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 target_start_ordinal=1,
                 target_end_ordinal=end,
                 participant_role=label,
-                dependency_id=dependency(["unit", piece], revision("structure")),
+                dependency_id=dependency([unit, piece], revision("structure")),
             )
         self.insert(
             "passage",
@@ -411,12 +440,12 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             scheme="nrsva/1",
             reference_key="Ps.3.1",
             role="unit_link",
-            unit_key="unit",
+            unit_key=unit,
             piece=0,
             mapping_state="exact",
             mapping_basis="fixture",
             coverage_state="available",
-            dependency_id=dependency("unit-link", revision("structure")),
+            dependency_id=dependency([unit, "link"], revision("structure")),
         )
 
     def test_object_identity_attachment_and_publication_guards(self):
@@ -452,6 +481,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
 
     def test_exact_key_qualifiers_and_source_only_packages(self):
         self.stage_text()
+        self.declare_exact_namespaces(
+            ("base", "", ["text-v1"]), ("witness", "w1", ["text-v1"])
+        )
         for qualifier, qualifier_id in (("base", ""), ("witness", "w1")):
             self.insert(
                 "exact_key",
@@ -467,7 +499,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 ordinal=0,
                 kind="positions",
                 coverage_state="available",
-                positions=b"\x01",
+                positions=next(position_pages([(1, 1, 0, 0, 0)], 1)),
                 hit_count=1,
                 dependency_id=dependency(qualifier),
             )
@@ -550,6 +582,364 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         )
         self.assertEqual(
             self.rows("SELECT kind FROM active_package_entry"), [("not_held",)]
+        )
+
+    def add_key_pages(
+        self, qualifier, qualifier_id, positions, *, key="G3056a", components=None
+    ):
+        for ordinal, data in enumerate(position_pages(positions, 2)):
+            self.insert(
+                "exact_key",
+                scope_id="text",
+                generation=1,
+                component_id=components[ordinal] if components else "text-v1",
+                family="lemma",
+                language="grc",
+                key=key,
+                method_version="fixture/1",
+                qualifier_kind=qualifier,
+                qualifier_id=qualifier_id,
+                ordinal=ordinal,
+                kind="positions",
+                coverage_state="available",
+                positions=data,
+                hit_count=len(data) // 20,
+                dependency_id=dependency([qualifier, qualifier_id, ordinal, key]),
+            )
+
+    def direct_requests(self, *requests, after=-1):
+        return encoded(
+            [
+                {
+                    "family": "lemma",
+                    "language": "grc",
+                    "key": key,
+                    "method_version": "fixture/1",
+                    "qualifier_kind": kind,
+                    "qualifier_id": identity,
+                    "capability": "lemma_search",
+                    "after_ordinal": after,
+                    "limit": 1,
+                }
+                for key, kind, identity in requests
+            ]
+        )
+
+    def declare_exact_namespaces(self, *namespaces):
+        self.db.execute(
+            """UPDATE scope_generation SET capabilities_json = ?,
+              coverage_json = ? WHERE scope_id = 'text' AND generation = 1""",
+            (
+                encoded(["reference", "lemma_search"]),
+                encoded(
+                    {
+                        "exact_keys": [
+                            {
+                                "family": "lemma",
+                                "language": "grc",
+                                "method_version": "fixture/1",
+                                "qualifier_kind": kind,
+                                "qualifier_id": identity,
+                                "state": "available",
+                                "index_encoding": "direct-positions/1",
+                                "component_ids": components,
+                            }
+                            for kind, identity, components in namespaces
+                        ]
+                    }
+                ),
+            ),
+        )
+
+    def test_direct_keys_count_distinct_positions_across_pages(self):
+        self.stage_text()
+        base = [(3, 1, 2, 0, 0), (1, 1, 0, 0, 0), (1, 1, 0, 0, 1)]
+        self.component("text", "v2")
+        self.declare_exact_namespaces(
+            ("base", "", ["text-v1", "text-v2"]), ("witness", "ms", ["text-v1"])
+        )
+        self.add_key_pages(
+            "base", "", [*base, base[0]], components=("text-v1", "text-v2")
+        )
+        # A witness-only word and a shared row with a different native order.
+        witness = [(1, 1, 2, 1, 0), (2, 1, 0, 1, 0)]
+        self.add_key_pages("witness", "ms", witness)
+        self.publish("text", 1)
+        requests = (
+            ("G3056a", "base", ""),
+            ("G3056a", "witness", "ms"),
+            ("absent", "base", ""),
+            ("absent", "witness", "unindexed"),
+        )
+        rows = self.scope_query("exact-key", requests=self.direct_requests(*requests))
+        self.assertEqual([r["position_count"] for r in rows], [3, 2, 0, None])
+        self.assertEqual(
+            decode_positions(rows[0]["positions"], 2), tuple(sorted(base)[:2])
+        )
+        self.assertEqual(decode_positions(rows[1]["positions"], 2), tuple(witness))
+        self.assertIsNotNone(rows[2]["namespace"])
+        self.assertIsNone(rows[3]["namespace"])
+        continuation = self.scope_query(
+            "exact-key", requests=self.direct_requests(requests[0], after=0)
+        )[0]
+        self.assertEqual(continuation["position_count"], 3)
+        self.assertEqual(continuation["remaining_rows"], 1)
+        self.assertEqual(decode_positions(continuation["positions"], 1), (base[0],))
+        exhausted = self.scope_query(
+            "exact-key", requests=self.direct_requests(requests[0], after=1)
+        )[0]
+        self.assertEqual(exhausted["position_count"], 3)
+        self.assertEqual(exhausted["remaining_rows"], 0)
+        self.assertIsNone(exhausted["ordinal"])
+        # A page component can be withdrawn without withdrawing the scope's
+        # generation component. Even an unlisted key loses complete coverage.
+        self.db.execute(
+            "UPDATE source_component SET withdrawn = 1 WHERE id = 'text-v2'"
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "Coverage omits"):
+            self.declare_exact_namespaces(
+                ("base", "", ["text-v1"]), ("witness", "ms", ["text-v1"])
+            )
+        withheld = self.scope_query(
+            "exact-key", requests=self.direct_requests(*requests)
+        )
+        self.assertEqual([r["position_count"] for r in withheld], [None, 2, None, None])
+        for row in (withheld[0], withheld[2]):
+            for field in (
+                "namespace",
+                "ordinal",
+                "positions",
+                "matching_rows",
+                "remaining_rows",
+                "incomplete_rows",
+                "source_revision_id",
+            ):
+                self.assertIsNone(row[field])
+
+    def passage_query(self, **overrides):
+        params = {
+            "scheme": "nrsva/1",
+            "book": "Ps",
+            "references": encoded(["Ps.3.1", "Ps.3.2"]),
+            "first_ordinal": 1,
+            "last_ordinal": 3,
+            "after_native": -1,
+            "after_reference": -1,
+            "after_key": "",
+            "after_role": "",
+            "after_piece": -1,
+            "limit": 10,
+            "dependencies_only": 0,
+        }
+        return self.scope_query("reference", **{**params, **overrides})
+
+    def test_direct_reference_and_late_spans_cross_shards(self):
+        self.stage_text()
+        self.route("text")
+        self.add_object("text", "chapter-two")
+        self.passage(
+            reference_key="Ps.3.2",
+            native_ref_json=encoded(reference("text", "Psa.3.2")),
+            reference_ordinal=2,
+            native_order=0,
+            object_id="chapter-two",
+            dependency_id=dependency("chapter-two"),
+        )
+        self.publish("text", 1)
+        route_params = {
+            "scheme": "nrsva/1",
+            "book": "Ps",
+            "language": "grc",
+            "capability": "reference",
+            "source_id": None,
+            "after_source": "",
+            "after_extent": -1,
+            "after_scope": "",
+            "limit": 10,
+        }
+        routes = self.direct_query("routes", **route_params)
+        self.assertEqual(
+            [(r["scope_id"], r["capability_supported"]) for r in routes], [("text", 1)]
+        )
+        self.assertEqual(
+            self.direct_query("routes", **{**route_params, "language": "heb"}), []
+        )
+        before = self.passage_query()
+        self.assertEqual([p["object_id"] for p in before], ["chapter-two", "object-1"])
+        self.assertEqual(self.passage_query(references=None), before)
+        first = self.passage_query(limit=1)[0]
+        self.assertEqual(
+            self.passage_query(
+                after_native=first["native_order"],
+                after_reference=first["reference_ordinal"],
+                after_key=first["reference_key"],
+                after_role=first["role"],
+                after_piece=first["piece"],
+            ),
+            before[1:],
+        )
+        narrow = self.passage_query(dependencies_only=1)
+        self.assertEqual(
+            [p["dependency_id"] for p in narrow], [p["dependency_id"] for p in before]
+        )
+        self.assertTrue(all(p["object_key"] is None for p in narrow))
+        self.stage_checked_structure()
+        links = self.scope_query(
+            "unit-links",
+            scope="structure",
+            scheme="nrsva/1",
+            book="Ps",
+            references=encoded(["Ps.3.1"]),
+            after_source="",
+            after_scope="",
+            after_key="",
+            after_unit="",
+            after_piece=-1,
+            limit=10,
+        )
+        self.assertEqual({link["unit_key"] for link in links}, {"unit", "nested"})
+        members = self.scope_query(
+            "unit-members",
+            scope="structure",
+            unit_key="unit",
+            after_piece=-1,
+            limit=10,
+        )
+        self.assertEqual([m["participant_role"] for m in members], ["first", "second"])
+        self.assertEqual(self.passage_query(), before)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "inactive scope"):
+            self.add_direct_range("unit", 0, "object-1", 2, 3)
+        direct = self.direct_unit_ranges()
+        self.assertEqual(
+            [(r["span_piece"], r["object_id"]) for r in direct],
+            [(0, "chapter-two"), (0, "object-1"), (1, "object-1")],
+        )
+        self.assertEqual(self.passage_query(), before)
+        self.assertEqual(self.direct_unit_ranges(limit=1), direct[:1])
+        self.check_nested_ranges(direct)
+        # The query must still resolve the direct ranges without verse-index rows.
+        self.db.execute("DELETE FROM passage WHERE scope_id = 'text'")
+        self.assertEqual(self.direct_unit_ranges(), direct)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE object SET state = 'deleting' WHERE id = 'chapter-two'"
+            )
+        self.db.execute(
+            """DELETE FROM unit_text_range WHERE unit_key = 'unit'
+            AND span_piece = 0 AND range_piece = 1"""
+        )
+        partial = self.direct_unit_ranges()
+        self.assertEqual(
+            [(row["span_piece"], row["object_id"]) for row in partial],
+            [(0, None), (1, "object-1")],
+        )
+        # A correction to the selected text basis must not return a stale locator.
+        self.db.execute(
+            "UPDATE scope_generation SET basis_digest = ? WHERE scope_id = 'text'",
+            (digest("corrected text basis"),),
+        )
+        unavailable = self.direct_unit_ranges()
+        self.assertEqual(
+            [
+                (row["span_piece"], row["object_id"], row["coverage_state"])
+                for row in unavailable
+            ],
+            [(0, None, "unresolved"), (1, None, "unresolved")],
+        )
+
+    def stage_checked_structure(self):
+        self.add_scope("structure", "literary")
+        self.stage("structure", 1, checked=False)
+        self.route("structure")
+        self.add_object("structure", "unit-object")
+        self.add_structure()
+        self.add_structure("nested", ((0, 1, "nested"),))
+        # A complete range list is not a publication receipt.
+        self.add_direct_range("unit", 0, "chapter-two", 0, 2)
+        self.add_direct_range("unit", 0, "object-1", 1, 2)
+        self.add_direct_range("unit", 1, "object-1", 0, 1)
+        self.add_direct_range("nested", 0, "object-1", 0, 1)
+        self.assertEqual(self.direct_unit_ranges(), [])
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.publish("structure", 1)
+        self.db.execute(
+            """UPDATE scope_generation SET quality_receipt = 'fixture',
+              command_scope_receipt = 'fixture' WHERE scope_id = 'structure'"""
+        )
+        self.assertEqual(self.direct_unit_ranges(), [])
+        self.assertEqual(self.publish("structure", 1), 1)
+
+    def check_nested_ranges(self, outer):
+        overlaps = self.scope_query(
+            "unit-overlap",
+            scope="structure",
+            scheme="nrsva/1",
+            book="Ps",
+            first_ordinal=1,
+            last_ordinal=3,
+            target_source_id="text",
+            after_start=-1,
+            after_end=-1,
+            after_unit="",
+            after_piece=-1,
+            limit=10,
+        )
+        self.assertEqual({row["unit_key"] for row in overlaps}, {"unit", "nested"})
+        both = self.direct_unit_ranges(unit_keys=encoded(["unit", "nested"]))
+        self.assertEqual(
+            [row["unit_key"] for row in both], ["unit", "unit", "unit", "nested"]
+        )
+        self.assertEqual(both[-1]["object_id"], outer[1]["object_id"])
+        self.assertEqual(both[-1]["byte_start"], outer[1]["byte_start"])
+        self.assertEqual(both[-1]["byte_length"], outer[1]["byte_length"])
+
+    def add_direct_range(self, unit, span_piece, object_id, piece, count):
+        span_dependency = self.rows(
+            """SELECT dependency_id FROM passage WHERE scope_id = 'structure'
+            AND generation = 1 AND unit_key = ? AND role = 'unit_span' AND piece = ?""",
+            unit,
+            span_piece,
+        )[0][0]
+        values = {
+            "scope_id": "structure",
+            "generation": 1,
+            "unit_key": unit,
+            "span_piece": span_piece,
+            "span_dependency_id": span_dependency,
+            "target_scope_id": "text",
+            "target_generation": 1,
+            "target_basis_digest": digest(["text", 1]),
+            "component_id": "text-v1",
+            "range_piece": piece,
+            "range_count": count,
+            "native_ref_json": encoded(reference("text", f"Psa.3.{piece + 1}")),
+            "mapping_state": "exact",
+            "mapping_basis": "checked fixture",
+            "coverage_state": "available",
+            "object_id": object_id,
+            "byte_start": 3,
+            "byte_length": 4,
+            "sha256": LOCATOR["range"]["sha256"],
+            "dependency_id": dependency([unit, span_piece, object_id]),
+        }
+        self.insert("unit_text_range", **values)
+
+    def direct_unit_ranges(self, **overrides):
+        params = {
+            "unit_keys": encoded(["unit"]),
+            "target_source_id": "text",
+            "language": "grc",
+            "capability": "reference",
+            "after_request": -1,
+            "after_source": "",
+            "after_span": -1,
+            "after_extent": -1,
+            "after_scope": "",
+            "after_range": -1,
+            "limit": 10,
+        }
+        return self.scope_query(
+            "unit-ranges", scope="structure", **{**params, **overrides}
         )
 
     def test_statement_is_separate_approved_and_unique(self):

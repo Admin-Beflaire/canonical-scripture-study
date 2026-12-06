@@ -7,6 +7,11 @@ from .references import (
     serialize_reference,
 )
 from .versification import mappings_for
+from .scope_evidence import (
+    assert_reader_mapping_basis,
+    dependency_id,
+    extract_utf8_range,
+)
 
 __all__ = [
     "assert_reference",
@@ -14,4 +19,7 @@ __all__ = [
     "parse_reference",
     "serialize_reference",
     "mappings_for",
+    "assert_reader_mapping_basis",
+    "dependency_id",
+    "extract_utf8_range",
 ]

@@ -123,3 +123,34 @@ native scalar bounds before selection.
 Release `schema_versions_json.reader_scheme_version` records the exact
 catalogue version for mapping outputs. Deployment and application consumers
 declare support for that version as their reader and preparation paths ship.
+
+## Scoped evidence contracts
+
+`scope-evidence.v1.schema.json` declares the shared target scope basis,
+ordered reader-to-native mappings, exact serving-object/range locators, object
+lifecycle states and checked-record dependency basis. A scope basis is a checked
+active or candidate version, not permission to select it. A null reader catalogue
+version is for material without reader navigation. A missing, ambiguous or
+unresolved link retains its exact source/coordinate basis and carries a gap
+rather than an invented native target. A disputed
+link retains explicitly attributed candidate counterparts, not established text
+equivalence. The independent catalogue and native-reference contracts remain.
+
+The object key is relative to the configured serving bucket; retirement time is
+Unix seconds and never alone authorizes deletion. Header and range offsets/lengths
+are bytes, not native scalar offsets. A known-empty or unavailable range is
+represented by coverage, not a fabricated locator. Object bounds, header/range
+hashes, source attribution, compatible versions, protected references and atomic
+availability are checked by the owning preparation, Control and Study components.
+The dependency record digest covers all relevant checked domain fields (including
+locator, mapping, notes, structure and coverage as applicable), excluding its own
+identity and generation; the common identity also binds source, coordinate,
+format and input/method basis. Different checked evidence must not share an ID.
+
+`maintenance/jobs.v2.schema.json` extends the existing registered-reference job
+envelope with checkpoint references and a scope ID plus expected basis digest
+(null before first publication) in the input constraints. The candidate digest is
+supplied when known. The existing job basis digest binds the instructed scope and
+inputs; a result repeats it. These formats are staged for consumer migration; the
+version 1 contracts and existing Worker/executor paths remain unchanged. The shared
+synthetic fixtures exercise both languages without provider operations.

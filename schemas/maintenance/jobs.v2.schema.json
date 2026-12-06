@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:css:maintenance-jobs:2",
+  "title": "Scoped Maintenance job input and result envelopes",
+  "description": "Registered references and exact scope basis; no change to the version 1 executor until its consumer migration.",
+  "$defs": {
+    "job_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "task_id",
+        "task_revision",
+        "unit_id",
+        "attempt",
+        "kind",
+        "basis_digest",
+        "input_refs",
+        "manifest_revision",
+        "recipe_revision",
+        "native_extent",
+        "required_capabilities",
+        "dependency_refs",
+        "constraints",
+        "checkpoint_ref"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "maintenance-job/2"
+        },
+        "task_id": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/task_id"
+        },
+        "task_revision": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/task_revision"
+        },
+        "unit_id": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/unit_id"
+        },
+        "attempt": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/attempt"
+        },
+        "kind": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/kind"
+        },
+        "basis_digest": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/basis_digest"
+        },
+        "input_refs": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/input_refs"
+        },
+        "manifest_revision": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/manifest_revision"
+        },
+        "recipe_revision": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/recipe_revision"
+        },
+        "native_extent": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/native_extent"
+        },
+        "required_capabilities": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/required_capabilities"
+        },
+        "dependency_refs": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/dependency_refs"
+        },
+        "constraints": {
+          "allOf": [
+            {
+              "$ref": "urn:css:maintenance-jobs:1#/$defs/job_input/properties/constraints"
+            },
+            {
+              "type": "object",
+              "required": [
+                "scope_id",
+                "expected_scope_basis"
+              ],
+              "properties": {
+                "scope_id": {
+                  "$ref": "urn:css:maintenance-jobs:1#/$defs/id"
+                },
+                "expected_scope_basis": {
+                  "anyOf": [
+                    {
+                      "$ref": "urn:css:maintenance-jobs:1#/$defs/digest"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "candidate_basis": {
+                  "$ref": "urn:css:maintenance-jobs:1#/$defs/digest"
+                }
+              }
+            }
+          ]
+        },
+        "checkpoint_ref": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/optional_artifact_ref"
+        }
+      }
+    },
+    "job_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "task_id",
+        "task_revision",
+        "unit_id",
+        "attempt",
+        "basis_digest",
+        "run_id",
+        "completed_extent",
+        "remaining_extent",
+        "output_refs",
+        "coverage_refs",
+        "quality_receipt_ref",
+        "state",
+        "diagnostics",
+        "checkpoint_ref"
+      ],
+      "properties": {
+        "contract_version": {
+          "const": "maintenance-job/2"
+        },
+        "task_id": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/task_id"
+        },
+        "task_revision": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/task_revision"
+        },
+        "unit_id": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/unit_id"
+        },
+        "attempt": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/attempt"
+        },
+        "basis_digest": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/basis_digest"
+        },
+        "run_id": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/run_id"
+        },
+        "completed_extent": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/completed_extent"
+        },
+        "remaining_extent": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/remaining_extent"
+        },
+        "output_refs": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/output_refs"
+        },
+        "coverage_refs": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/coverage_refs"
+        },
+        "quality_receipt_ref": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/quality_receipt_ref"
+        },
+        "analysis_report_ref": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/analysis_report_ref"
+        },
+        "state": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/state"
+        },
+        "diagnostics": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/job_result/properties/diagnostics"
+        },
+        "checkpoint_ref": {
+          "$ref": "urn:css:maintenance-jobs:1#/$defs/optional_artifact_ref"
+        }
+      }
+    }
+  }
+}

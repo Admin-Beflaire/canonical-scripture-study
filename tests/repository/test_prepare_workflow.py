@@ -156,6 +156,10 @@ class FailurePathTests(unittest.TestCase):
                 "RUNNER_TEMP": str(temp),
                 "GITHUB_STEP_SUMMARY": str(summary),
                 "GITHUB_SHA": "a" * 40,
+                "R2_BUCKET": "fixture-serving",
+                "R2_INPUT_BUCKET": "fixture-inputs",
+                "PREPARATION_CLOUDFLARE_TOKEN": "fixture-d1",
+                "PREPARATION_R2_TOKEN": "fixture-r2",
             }
             completed = subprocess.run(
                 ["bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],

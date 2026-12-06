@@ -62,8 +62,7 @@ def api(path, params=None):
     # Both supported Cloudflare inventory endpoints report result_info;
     # without it, a single page does not prove an identity is unique.
     if not isinstance(info, dict) or not all(
-        isinstance(info.get(key), int)
-        for key in ("page", "total_pages", "total_count")
+        isinstance(info.get(key), int) for key in ("page", "total_pages", "total_count")
     ):
         raise InputError("Cloudflare inventory pagination is unknown")
     if (

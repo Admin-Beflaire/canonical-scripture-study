@@ -254,3 +254,60 @@ diagnostics under a separate release tag. An inconsistent repository will
 block deployment or read the wrong state. Check both environment variables
 at initial setup and after repository migration. Do not copy state into a
 public artifact or hardcode its resource IDs.
+
+## Explicit instance and trusted environment setup (work #173)
+
+The workflows keep their fixed families. Dispatch platform with
+`instance=legacy|candidate`; GitHub repository settings use the legacy/global
+slot only. Cloudflare state keys are `cloudflare` (legacy) and
+`cloudflare-candidate` (isolated), alongside `github`. One `platform-state`
+concurrency group serializes provider state-changing workflows and deployment/
+recovery. An interrupted or uncertain save on any key blocks another apply;
+deployment checks other keys too. A separately reviewed reconciliation may
+supply a complete preserved attempt and checked baseline, with a private
+`reconciled--<key>--<run>.json` marker binding the failed snapshot's digest
+and later verified baseline's run/digest. If the snapshot is missing, reconcile
+from actual resources and preserve that evidence before completing the attempt.
+There is no reset/fallback or automatic reconciliation. Do not remove a begin
+marker to clear the block.
+
+Main-only environments: retain `provisioning`, `deployment` for expressly
+authorized legacy work; configure `provisioning-candidate`,
+`deployment-candidate`, `preparation-candidate`, and the recovery environments
+described in [recovery](recovery/README.md). In Settings → Environments choose
+**Selected branches and tags**, add exactly branch `main` and no tag rule.
+Do not place these secrets at repository scope. The runtime guard reads back the
+actual branch policy before privileged steps; a missing (including automatically
+created) environment or missing/ambiguous policy fails closed. Existing legacy
+preparation must remain paused; the old dispatcher cannot be resumed against
+candidate code. The candidate preparation package provides the
+`services/maintenance/data-preparation/active-scope-compatible` marker
+only once its contract is compatible; the candidate Control subsequently sends
+the explicit `instance=candidate` input. The candidate Terraform package
+provides `infrastructure/cloudflare/candidate-compatible` only once its resource
+shape is ready. Neither marker exists prematurely.
+
+Because Actions public log headings can print plain variable values, store
+private resource identifiers as masked environment secrets using the same names:
+`PLATFORM_STATE_REPO`, all `PLATFORM_CF_*` instance values,
+`DEPLOYMENT_DIAGNOSTICS_REPO`, `DEPLOYMENT_ACCESS_CLIENT_ID`, and the selected
+preparation resource settings. Existing provider credentials remain separate
+and step-scoped. Candidate provisioning supplies explicit instance suffix other
+than `main` and distinct service-token resource IDs
+`PLATFORM_CF_JOB_TOKEN_ID` / `PLATFORM_CF_DEPLOYMENT_TOKEN_ID`. Legacy keeps
+its original resource lookup; candidate hostnames use the isolated suffix.
+
+### Required owner-run setup receipt
+
+GitHub observations on 2026-12-06: public main branch protection now
+requires strict, up-to-date `Application checks`, bound to GitHub Actions
+and independently read back; no rulesets were listed. Actions permissions reported SHA pinning enabled but
+allowed actions unrestricted. Existing preparation, deployment and provisioning
+had custom branch policies (deployment readback: exactly branch main); candidate/recovery environments did not exist.
+Remaining **configuration gaps** are not claimed provider enforcement. The
+owner must separately authorize configuration/verification of the environments and
+action allowlist; no Terraform apply or deployment in this work package. Before any privileged
+dispatch, read back the protected environments/branch policies, required check
+and actual token scopes. Private-plan unsupported settings require a recorded
+owner-run receipt, not bypass. Public PR checks stay credential-free; the
+same stable check gate already covers new workflow and infrastructure paths.

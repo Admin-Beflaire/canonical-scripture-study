@@ -21,7 +21,6 @@ max-statements = 50
 # New files must be formatted. Remove a file from this list in the same change
 # that formats it; never add a file here.
 exclude = [
-  "infrastructure/github/cloudflare_inputs.py",
   "services/maintenance/data-preparation/src/css_preparation/adapters/berean_units.py",
   "services/maintenance/data-preparation/src/css_preparation/adapters/language_aid_entries.py",
   "services/maintenance/data-preparation/src/css_preparation/adapters/oshb/bdb.py",

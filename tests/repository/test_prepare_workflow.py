@@ -69,13 +69,13 @@ class PrepareWorkflowTests(unittest.TestCase):
         ):
             self.assertNotIn(denied, WORKFLOW)
         block = job_block(JOB)
-        self.assertIn("environment: preparation", block)
+        self.assertIn("environment: preparation-candidate", block)
         for secret in SECRETS:
             # Credentials are masked secrets.
             self.assertIn(f"{secret}: ${{{{ secrets.{secret} }}}}", block)
         for variable in VARIABLES:
-            # Plain, non-secret settings are environment variables (shown in run logs).
-            self.assertIn(f"{variable}: ${{{{ vars.{variable} }}}}", block)
+            # Private instance settings are masked as environment secrets.
+            self.assertIn(f"{variable}: ${{{{ secrets.{variable} }}}}", block)
         self.assertEqual(
             len(re.findall(r"\$\{\{\s*(?:secrets|vars)\.", block)),
             len(SECRETS) + len(VARIABLES),
@@ -84,10 +84,10 @@ class PrepareWorkflowTests(unittest.TestCase):
     def test_runner_output_is_published_as_records_and_nothing_is_kept_or_deleted(self):
         block = job_block(JOB)
         self.assertIn('cat "$status" >> "$GITHUB_STEP_SUMMARY"', block)
-        # Nothing unsafe is printed any more, so there is no private log, no deletion and no artifact.
+        # Raw/private diagnostics are captured and removed; Control receives the result.
+        self.assertIn(' > "$RUNNER_TEMP/preparation-private.log" 2>&1', block)
+        self.assertIn('rm -f "$RUNNER_TEMP/preparation-private.log"', block)
         for removed in (
-            "preparation-private.log",
-            "rm -f",
             "--diagnostics",
             "upload-artifact",
             "retention-days",
@@ -138,6 +138,11 @@ class FailurePathTests(unittest.TestCase):
                 """)
             )
             fake.chmod(0o755)
+            marker = (
+                root / "services/maintenance/data-preparation/active-scope-compatible"
+            )
+            marker.parent.mkdir(parents=True)
+            marker.touch()
             script = root / "step.sh"
             script.write_text(run_script(name))
             env = {
@@ -145,10 +150,12 @@ class FailurePathTests(unittest.TestCase):
                 "PATH": f"{bin_dir}:{os.environ['PATH']}",
                 "RUNNER_TEMP": str(temp),
                 "GITHUB_STEP_SUMMARY": str(summary),
+                "GITHUB_SHA": "a" * 40,
             }
             completed = subprocess.run(
                 ["bash", "--noprofile", "--norc", "-eo", "pipefail", str(script)],
                 env=env,
+                cwd=root,
                 capture_output=True,
                 text=True,
                 timeout=30,
@@ -162,7 +169,9 @@ class FailurePathTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 1)
         self.assertEqual(
             completed.stdout,
-            '::error title=prepare building_output::{"code":"stand_in"}\nPreparation unit finished: failed.\n',
+            "Trusted preparation commit "
+            + "a" * 40
+            + "\nPreparation unit finished: failed.\n",
         )
         self.assertEqual(summary, "Preparation unit finished: failed.\n")
         self.assertEqual(leftover, ["preparation-status.txt"])

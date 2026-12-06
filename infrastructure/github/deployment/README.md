@@ -100,3 +100,25 @@ before the first database query or migration.
 
 The deployment release has a 1,000-asset limit. Before writing a run's receipt,
 the runner reserves the slot; exhaustion blocks instead of starting an incomplete upload.
+
+## Explicit migration family and candidate readiness
+
+All dispatches now specify `instance=legacy|candidate`. The trusted workflow
+stages only the selected migration family from the single source directory:
+legacy 0001–0024, candidate 0025 onward. A mismatched ledger, unknown or
+untracked nonempty schema, or incompatible selected commit blocks before any
+migration. Existing legacy migration files are unchanged. Candidate ordinary
+deployment requires the selected commit's `compatibility.json` to declare
+`candidate.<role>` with supported `scope_evidence`, `native_reference` and
+applicable reader-scheme versions; each Worker opts in independently when
+its consumer is finished. Active scope format, identity and basis are checked
+before/after deployment. The old legacy FIT mode is legacy-only.
+
+The next platform package may use `instance=candidate, target=control,
+migration_only=true, approval=MIGRATE` on a reviewed SHA to initialize an
+unloaded isolated target without building/deploying a Worker. This still uses
+the protected deployment environment, checked state/config and required
+credentials. It verifies the complete migration ledger and writes a separate
+private receipt without claiming deployment. The candidate renderer/resource
+shape is completed in its owning platform work; no provider operation occurs
+in this work alone.

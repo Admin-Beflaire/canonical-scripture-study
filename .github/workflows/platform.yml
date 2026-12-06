@@ -2,6 +2,11 @@ name: Protected platform provisioning
 on:
   workflow_dispatch:
     inputs:
+      instance:
+        description: Explicit isolated instance and migration family
+        required: true
+        type: choice
+        options: [legacy, candidate]
       target:
         description: Terraform root
         required: true
@@ -27,20 +32,22 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: platform-state
   cancel-in-progress: false
 jobs:
   platform:
     name: Protected platform execution
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (inputs.instance == 'legacy' || inputs.instance == 'candidate')
     runs-on: ubuntu-24.04
-    environment: provisioning
+    environment: ${{ inputs.instance == 'candidate' && 'provisioning-candidate' || 'provisioning' }}
     timeout-minutes: 25
     permissions:
       contents: read
+      actions: read
     env:
-      PLATFORM_STATE_REPO: ${{ vars.PLATFORM_STATE_REPO }}
+      INSTANCE_SLOT: ${{ inputs.instance }}
       SELECTED_SHA: ${{ inputs.commit }}
       TARGET: ${{ inputs.target }}
       OPERATION: ${{ inputs.operation }}
@@ -53,14 +60,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Require protected trusted environment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRUSTED_ENVIRONMENT: ${{ inputs.instance == 'candidate' && 'provisioning-candidate' || 'provisioning' }}
+        run: python3 infrastructure/github/trusted_environment.py
       - name: Validate authorized target and reviewed commit
         shell: bash
         run: |
           set -euo pipefail
           [[ "$SELECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           [[ "$TARGET" == github || "$TARGET" == cloudflare ]] || exit 1
+          [[ "$INSTANCE_SLOT" == legacy || "$INSTANCE_SLOT" == candidate ]] || exit 1
+          [[ "$TARGET" != github || "$INSTANCE_SLOT" == legacy ]] || exit 1
+          STATE_KEY="$TARGET"
+          if [[ "$INSTANCE_SLOT" == candidate ]]; then STATE_KEY=cloudflare-candidate; fi
+          echo "STATE_KEY=$STATE_KEY" >> "$GITHUB_ENV"
           [[ "$OPERATION" == plan || "$OPERATION" == apply ]] || exit 1
-          [[ -n "$PLATFORM_STATE_REPO" ]] || exit 1
           if [[ "$OPERATION" == apply ]]; then
             [[ "$APPROVAL" == APPLY ]] || exit 1
           else
@@ -68,12 +84,17 @@ jobs:
           fi
           git cat-file -e "$SELECTED_SHA^{commit}"
           git merge-base --is-ancestor "$SELECTED_SHA" HEAD
+          echo "Trusted commit $SELECTED_SHA"
           # State handling belongs to the trusted dispatch revision, not an older target.
           cp infrastructure/github/platform_state.py "$RUNNER_TEMP/platform_state.py"
           cp infrastructure/github/cloudflare_inputs.py "$RUNNER_TEMP/cloudflare_inputs.py"
           mkdir -p "$RUNNER_TEMP/trusted"
           cp -a packages/shared-python/src/css_shared "$RUNNER_TEMP/trusted/"
           git checkout --detach "$SELECTED_SHA" >/dev/null 2>&1
+          if [[ "$INSTANCE_SLOT" == candidate ]]; then
+            # #174 supplies candidate platform configuration, including separate input storage.
+            [[ -f infrastructure/cloudflare/candidate-compatible ]] || { echo "Candidate platform code incomplete"; exit 1; }
+          fi
           echo "Reviewed commit and operation validated"
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
@@ -116,13 +137,14 @@ jobs:
       - name: Restore last verified private state
         id: restore
         env:
+          PLATFORM_STATE_REPO: ${{ secrets.PLATFORM_STATE_REPO }}
           PLATFORM_STATE_TOKEN: ${{ secrets.PLATFORM_STATE_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
           EXTRA=()
           if [[ "$ALLOW_EMPTY" == true ]]; then EXTRA+=(--allow-empty); fi
-          PYTHONPATH="$RUNNER_TEMP/trusted" python3 "$RUNNER_TEMP/platform_state.py" restore --key "$TARGET" --path "$WORK/config/terraform.tfstate" "${EXTRA[@]}"
+          PYTHONPATH="$RUNNER_TEMP/trusted" python3 "$RUNNER_TEMP/platform_state.py" restore --key "$STATE_KEY" --path "$WORK/config/terraform.tfstate" "${EXTRA[@]}"
           echo "Verified private state or explicitly approved empty start"
       - name: Generate Terraform plan
         id: plan
@@ -130,14 +152,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ inputs.target == 'github' && secrets.PLATFORM_GITHUB_TOKEN || '' }}
           CLOUDFLARE_API_TOKEN: ${{ inputs.target == 'cloudflare' && secrets.PLATFORM_CLOUDFLARE_TOKEN || '' }}
-          PLATFORM_CF_ACCOUNT_ID: ${{ vars.PLATFORM_CF_ACCOUNT_ID }}
-          PLATFORM_CF_ZONE_NAME: ${{ vars.PLATFORM_CF_ZONE_NAME }}
-          PLATFORM_CF_ACCESS_ISSUER: ${{ vars.PLATFORM_CF_ACCESS_ISSUER }}
+          PLATFORM_CF_ACCOUNT_ID: ${{ secrets.PLATFORM_CF_ACCOUNT_ID }}
+          PLATFORM_CF_ZONE_NAME: ${{ secrets.PLATFORM_CF_ZONE_NAME }}
+          PLATFORM_CF_ACCESS_ISSUER: ${{ secrets.PLATFORM_CF_ACCESS_ISSUER }}
           # Personal data: secrets, so GitHub masks them in the public run log.
           PLATFORM_CF_OWNER_EMAIL: ${{ inputs.target == 'cloudflare' && secrets.PLATFORM_CF_OWNER_EMAIL || '' }}
           PLATFORM_CF_STUDY_OWNER_EMAIL: ${{ inputs.target == 'cloudflare' && secrets.PLATFORM_CF_STUDY_OWNER_EMAIL || '' }}
-          PLATFORM_CF_OAUTH_REDIRECT_URIS: ${{ vars.PLATFORM_CF_OAUTH_REDIRECT_URIS }}
-          PLATFORM_CF_INSTANCE: ${{ vars.PLATFORM_CF_INSTANCE }}
+          PLATFORM_CF_OAUTH_REDIRECT_URIS: ${{ secrets.PLATFORM_CF_OAUTH_REDIRECT_URIS }}
+          PLATFORM_CF_INSTANCE: ${{ secrets.PLATFORM_CF_INSTANCE }}
+          PLATFORM_CF_JOB_TOKEN_ID: ${{ secrets.PLATFORM_CF_JOB_TOKEN_ID }}
+          PLATFORM_CF_DEPLOYMENT_TOKEN_ID: ${{ secrets.PLATFORM_CF_DEPLOYMENT_TOKEN_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -167,11 +191,12 @@ jobs:
         id: begin
         if: inputs.operation == 'apply' && steps.plan.outcome == 'success'
         env:
+          PLATFORM_STATE_REPO: ${{ secrets.PLATFORM_STATE_REPO }}
           PLATFORM_STATE_TOKEN: ${{ secrets.PLATFORM_STATE_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          PYTHONPATH="$RUNNER_TEMP/trusted" python3 "$RUNNER_TEMP/platform_state.py" begin --key "$TARGET" --run "$ATTEMPT_ID"
+          PYTHONPATH="$RUNNER_TEMP/trusted" python3 "$RUNNER_TEMP/platform_state.py" begin --key "$STATE_KEY" --run "$ATTEMPT_ID"
       - name: Apply same-run Terraform plan
         id: apply
         if: inputs.operation == 'apply' && steps.begin.outcome == 'success'
@@ -193,6 +218,7 @@ jobs:
         id: finish
         if: always() && inputs.operation == 'apply' && steps.begin.outcome == 'success'
         env:
+          PLATFORM_STATE_REPO: ${{ secrets.PLATFORM_STATE_REPO }}
           PLATFORM_STATE_TOKEN: ${{ secrets.PLATFORM_STATE_TOKEN }}
           APPLY_OUTCOME: ${{ steps.apply.outcome }}
         shell: bash
@@ -201,7 +227,7 @@ jobs:
           [[ -s "$WORK/config/terraform.tfstate" ]] || { echo "No state file; manual reconciliation required"; exit 1; }
           ARG=()
           if [[ "$APPLY_OUTCOME" == success ]]; then ARG+=(--success); fi
-          PYTHONPATH="$RUNNER_TEMP/trusted" python3 "$RUNNER_TEMP/platform_state.py" finish --key "$TARGET" --run "$ATTEMPT_ID" --path "$WORK/config/terraform.tfstate" "${ARG[@]}"
+          PYTHONPATH="$RUNNER_TEMP/trusted" python3 "$RUNNER_TEMP/platform_state.py" finish --key "$STATE_KEY" --run "$ATTEMPT_ID" --path "$WORK/config/terraform.tfstate" "${ARG[@]}"
       - name: Sanitize local private files
         if: always()
         shell: bash

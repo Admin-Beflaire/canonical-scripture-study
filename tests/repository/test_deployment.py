@@ -111,7 +111,8 @@ class DeploymentTests(unittest.TestCase):
         error = urllib.error.HTTPError(
             "https://x.invalid", 503, "private-marker", {}, None
         )
-        with patch.object(d.urllib.request, "urlopen", side_effect=error):
+        with patch.object(d.urllib.request, "build_opener") as opener:
+            opener.return_value.open.side_effect = error
             with self.assertRaises(d.DeploymentError) as raised:
                 d.api("path", "token")
         self.assertEqual(raised.exception.http_status, 503)
@@ -123,7 +124,8 @@ class DeploymentTests(unittest.TestCase):
                 }
             ).encode()
         )
-        with patch.object(d.urllib.request, "urlopen", return_value=body):
+        with patch.object(d.urllib.request, "build_opener") as opener:
+            opener.return_value.open.return_value = body
             with self.assertRaises(d.DeploymentError) as raised:
                 d.api("path", "token")
         self.assertEqual(raised.exception.provider_code, 10000)
@@ -191,7 +193,7 @@ class DeploymentTests(unittest.TestCase):
             (ROOT / "infrastructure/github/deployment/compatibility.json").read_text()
         )
         self.assertEqual(d.selection(query, supported), "r1")
-        for migration in migrations[1:]:
+        for migration in migrations[1:24]:
             db.executescript(migration.read_text())
         self.assertEqual(d.selection(query, supported), "r1")
         with self.assertRaises(d.DeploymentError):
@@ -203,6 +205,35 @@ class DeploymentTests(unittest.TestCase):
             "r1",
         )
         db.close()
+
+    def test_migrations_are_disjoint_and_wrong_database_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for slot, first, last in (
+                ("legacy", "0001", "0024"),
+                ("candidate", "0025", "0026"),
+            ):
+                folder = work / slot
+                folder.mkdir()
+                _, names = d.stage_migrations(ROOT, folder, slot)
+                self.assertTrue(names[0].startswith(first))
+                self.assertTrue(any(name.startswith(last) for name in names))
+                ledger = [{"name": "0001_evidence.sql"}]
+
+                def query(sql, ledger=ledger):
+                    return (
+                        ledger
+                        if "ORDER BY" in sql
+                        else [{"name": "d1_migrations"}, {"name": "release_selection"}]
+                    )
+
+                if slot == "candidate":
+                    with self.assertRaises(d.DeploymentError):
+                        d.migration_preflight(query, names, slot)
+                else:
+                    d.migration_preflight(query, names, slot)
+            with self.assertRaises(d.DeploymentError):
+                d.candidate_selection(lambda sql: [], {"evidence_records": ["1"]})
 
     def fixture(self, directory):
         root = Path(directory)
@@ -224,7 +255,9 @@ class DeploymentTests(unittest.TestCase):
             '{"evidence_records":["1"]}'
         )
         (root / "schemas/migrations").mkdir(parents=True)
-        (root / "schemas/migrations/0001.sql").write_text("CREATE TABLE fixture(id);")
+        (root / "schemas/migrations/0001_fixture.sql").write_text(
+            "CREATE TABLE fixture(id);"
+        )
         return root, config
 
     def test_binding_identity_and_settings_mismatch(self):
@@ -254,6 +287,7 @@ class DeploymentTests(unittest.TestCase):
                     os.environ,
                     {
                         "CLOUDFLARE_API_TOKEN": "fixture",
+                        "INSTANCE_SLOT": "legacy",
                         "DEPLOYMENT_ACCESS_CLIENT_ID": "a" * 32 + ".access",
                         "DEPLOYMENT_ACCESS_CLIENT_SECRET": "fixture",
                     },
@@ -280,6 +314,7 @@ class DeploymentTests(unittest.TestCase):
                     os.environ,
                     {
                         "CLOUDFLARE_API_TOKEN": "secret",
+                        "INSTANCE_SLOT": "legacy",
                         "DEPLOYMENT_ACCESS_CLIENT_ID": "a" * 32 + ".access",
                         "DEPLOYMENT_ACCESS_CLIENT_SECRET": "secret",
                     },
@@ -311,6 +346,7 @@ class DeploymentTests(unittest.TestCase):
 
             env = {
                 "CLOUDFLARE_API_TOKEN": "secret",
+                "INSTANCE_SLOT": "legacy",
                 "DEPLOYMENT_ACCESS_CLIENT_ID": "a" * 32 + ".access",
                 "DEPLOYMENT_ACCESS_CLIENT_SECRET": "secret",
                 "SELECTED_SHA": "a" * 40,
@@ -348,6 +384,7 @@ class DeploymentTests(unittest.TestCase):
             (root / "dist/config/study.json").write_text(json.dumps(config))
             env = {
                 "CLOUDFLARE_API_TOKEN": "fixture",
+                "INSTANCE_SLOT": "legacy",
                 "DEPLOYMENT_ACCESS_CLIENT_ID": "a" * 32 + ".access",
                 "DEPLOYMENT_ACCESS_CLIENT_SECRET": "fixture",
                 "STUDY_FIT": "true",
@@ -376,13 +413,21 @@ class DeploymentTests(unittest.TestCase):
                     d.deploy(root, root, root, "study")
                 self.assertNotIn("index_manifest", selection.call_args.args[1])
                 run.assert_not_called()
+            shutil.rmtree(root / "migrations")
             with (
                 patch.dict(os.environ, env),
                 patch.object(d, "selection", return_value=d.FIT_RELEASE),
                 patch.object(
                     d,
                     "api",
-                    return_value=[{"success": True, "results": [{"staged": 1}]}],
+                    side_effect=lambda _path, _token, payload: [
+                        {
+                            "success": True,
+                            "results": [{"staged": 1}]
+                            if "staged" in payload["sql"]
+                            else [],
+                        }
+                    ],
                 ),
                 patch.object(d, "run") as run,
             ):
@@ -438,31 +483,6 @@ class DeploymentTests(unittest.TestCase):
                     with self.assertRaises(d.DeploymentError):
                         d.selection(query, supported)
 
-    def test_receipt_capacity_blocks_before_any_upload(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            trusted = root
-            (trusted / "infrastructure/github").mkdir(parents=True)
-            # A small fake private transport tests capacity with no GitHub API.
-            (trusted / "infrastructure/github/platform_state.py").write_text("""
-import re
-REPOSITORY = "fixture/private"
-SAFE_ID = re.compile(r"^[0-9]+-[0-9]+$")
-def request(*args): return {"private": True, "visibility": "private"}
-def release(create=False): return {"id": 1}
-def assets(*args): return list(range(1000))
-def upload(*args): raise AssertionError("unexpected partial upload")
-""")
-            (root / "receipt.json").write_text("{}")
-            with patch.dict(
-                os.environ,
-                {"PLATFORM_STATE_REPO": "fixture/private", "ATTEMPT_ID": "1-1"},
-            ):
-                with self.assertRaisesRegex(
-                    d.DeploymentError, "receipt release is full"
-                ):
-                    d.receipt(trusted, root)
-
     def test_shared_package_loads_from_the_trusted_copy_without_repository_files(self):
         # The workflow copies only css_shared next to the deploy scripts; importing it must not need schemas.
         with tempfile.TemporaryDirectory() as directory:
@@ -488,7 +508,7 @@ def upload(*args): raise AssertionError("unexpected partial upload")
         for required in (
             "workflow_dispatch:",
             "github.ref == 'refs/heads/main'",
-            "environment: deployment",
+            "deployment-candidate",
             "persist-credentials: false",
             "git merge-base --is-ancestor",
             "npm ci --ignore-scripts",

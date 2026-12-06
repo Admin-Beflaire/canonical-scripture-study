@@ -24,8 +24,14 @@ class FakePrivateRelease:
         self.release = None
         self.items = []
         self.next_id = 1
+        self.private = True
 
     def request(self, method, path, data=None, binary=False, upload=False):
+        if method == "GET" and path == "/repos/" + state.REPOSITORY:
+            return {
+                "private": self.private,
+                "visibility": "private" if self.private else "public",
+            }
         if "/releases/tags/" in path:
             return self.release
         if method == "POST" and path.endswith("/releases"):
@@ -58,6 +64,15 @@ class StateTests(unittest.TestCase):
         p = patch.object(state, "request", side_effect=self.fake.request)
         p.start()
         self.addCleanup(p.stop)
+
+    def test_unverified_state_destination_blocks_direct_transport_writes(self):
+        self.fake.private = False
+        with self.assertRaisesRegex(state.StateError, "not verified private"):
+            state.release(create=True)
+        self.assertIsNone(self.fake.release)
+        with self.assertRaisesRegex(state.StateError, "not verified private"):
+            state.upload({"id": 1}, "state", b"private")
+        self.assertEqual(self.fake.items, [])
 
     def test_missing_state_requires_explicit_approval_for_both_targets(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -135,6 +150,8 @@ class StateTests(unittest.TestCase):
         state.begin("cloudflare", "300-1")
         with self.assertRaisesRegex(state.StateError, "Interrupted"):
             state.begin("cloudflare", "301-1")
+        with self.assertRaisesRegex(state.StateError, "Interrupted"):
+            state.begin("cloudflare-candidate", "302-1")
         with self.assertRaises(state.StateError):
             state.restore("cloudflare", "/unused", True)
 
@@ -166,8 +183,22 @@ class StateTests(unittest.TestCase):
         ]
         state.begin("github", "501-1")
         self.assertEqual(self.fake.items[-1]["name"], "github--501-1--begin.json")
+        # Independent capacity case: 997 unrelated assets, no unfinished apply.
+        self.fake.items[-1]["name"] = "other--dummy-last"
         with self.assertRaisesRegex(state.StateError, "capacity exhausted"):
             state.begin("cloudflare", "502-1")
+
+    def test_private_receipt_capacity_and_readback(self):
+        self.fake.release = {"id": 1}
+        self.fake.items = [
+            {"name": "dummy-" + str(i), "id": 10000 + i, "payload": b""}
+            for i in range(999)
+        ]
+        state.retain_receipt("deploy--1-1--receipt.json", b"{}")
+        self.assertEqual(self.fake.items[-1]["payload"], b"{}")
+        with self.assertRaisesRegex(state.StateError, "receipt release is full"):
+            state.retain_receipt("recovery--2-1--receipt.json", b"{}")
+        self.assertEqual(len(self.fake.items), 1000)
 
     def test_existing_legacy_assets_untouched_by_explicit_empty_start(self):
         self.fake.release = {"id": 1}
@@ -176,6 +207,7 @@ class StateTests(unittest.TestCase):
             {"name": "attempt-123", "id": 2, "payload": b"legacy"},
             {"name": "complete-123", "id": 3, "payload": b"legacy"},
         ]
+        self.fake.next_id = 4
         self.assertEqual(state.restore("github", "/unused", True), "empty")
         state.begin("github", "700-1")
         self.assertEqual(len(self.fake.items), 4)
@@ -209,25 +241,13 @@ class StateTests(unittest.TestCase):
 
     def test_private_visibility_required(self):
         with patch.object(
-            sys, "argv", ["state.py", "restore", "--key", "github", "--path", "/unused"]
+            state,
+            "request",
+            return_value={"private": True, "visibility": "internal"},
         ):
-            with patch.object(
-                state,
-                "request",
-                return_value={"private": True, "visibility": "internal"},
-            ):
-                with self.assertRaisesRegex(state.StateError, "not verified private"):
-                    state.main()
-            with patch.object(
-                state,
-                "request",
-                return_value={"private": True, "visibility": "private"},
-            ):
-                with patch.object(
-                    state, "restore", return_value="verified"
-                ) as restored:
-                    state.main()
-                    restored.assert_called_once()
+            with self.assertRaisesRegex(state.StateError, "not verified private"):
+                state.release()
+        self.assertIsNone(state.release())
 
     def test_redirect_strips_cross_host_bearer(self):
         handler = state.SafeRedirectHandler()
@@ -299,7 +319,7 @@ class WorkflowTests(unittest.TestCase):
             "workflow_dispatch:",
             "group: platform-state",
             "cancel-in-progress: false",
-            "environment: provisioning",
+            "provisioning-candidate",
             "git merge-base --is-ancestor",
             "git checkout --detach",
             "persist-credentials: false",

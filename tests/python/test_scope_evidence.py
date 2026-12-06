@@ -14,9 +14,9 @@ from css_shared import (
 )
 
 FIXTURE = json.loads(
-    (Path(__file__).resolve().parents[1] / "conformance/scope-evidence.v1.json").read_text(
-        encoding="utf-8"
-    )
+    (
+        Path(__file__).resolve().parents[1] / "conformance/scope-evidence.v1.json"
+    ).read_text(encoding="utf-8")
 )
 
 

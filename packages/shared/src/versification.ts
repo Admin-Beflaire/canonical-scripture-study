@@ -2,12 +2,7 @@ import {assertReference, serializeReference} from './references.ts';
 import type {NativeReference} from './references.ts';
 
 type MappingStatus =
-  | 'exact'
-  | 'partial'
-  | 'reordered'
-  | 'disputed'
-  | 'missing'
-  | 'unresolved';
+  'exact' | 'partial' | 'reordered' | 'disputed' | 'missing' | 'unresolved';
 
 const MAPPING_STATUSES: readonly MappingStatus[] = [
   'exact',

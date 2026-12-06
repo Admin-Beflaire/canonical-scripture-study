@@ -23,7 +23,8 @@ def mappings_for(reference, mappings):
             assert_reference(target)
         status = mapping.get("status")
         if (
-            status not in (
+            status
+            not in (
                 "exact",
                 "partial",
                 "reordered",

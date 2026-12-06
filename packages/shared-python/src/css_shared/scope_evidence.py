@@ -36,9 +36,7 @@ def extract_utf8_range(text, byte_offset, byte_length):
 @cache
 def _definitions():
     return json.loads(
-        (_root() / "schemas/scope-evidence.v1.schema.json").read_text(
-            encoding="utf-8"
-        )
+        (_root() / "schemas/scope-evidence.v1.schema.json").read_text(encoding="utf-8")
     )["$defs"]
 
 
@@ -54,7 +52,8 @@ def dependency_id(basis):
         for key in ("source_revision_id", "coordinate_version", "format")
     )
     digests_valid = all(
-        isinstance(basis[key], str) and re.fullmatch(defs["digest"]["pattern"], basis[key])
+        isinstance(basis[key], str)
+        and re.fullmatch(defs["digest"]["pattern"], basis[key])
         for key in ("input_method_digest", "record_digest")
     )
     if not identifiers_valid or not digests_valid:

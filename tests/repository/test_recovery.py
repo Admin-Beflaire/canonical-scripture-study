@@ -1,0 +1,113 @@
+"""Offline recovery checks (synthetic histories; no external or provider credentials)."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+RECOVERY = ROOT / "infrastructure/github/recovery"
+sys.path.insert(0, str(RECOVERY))
+from common import save  # noqa: E402
+from history import refs, verify_bundle  # noqa: E402
+from kit import files, verify  # noqa: E402
+
+sys.path.remove(str(RECOVERY))
+
+
+class RecoveryTests(unittest.TestCase):
+    def test_two_restorable_histories_and_corruption_detection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            kit = base / "kit"
+
+            for role in ("application", "design"):
+                repo = base / role
+                repo.mkdir()
+                dest = kit / "repositories" / role
+                dest.mkdir(parents=True)
+
+                def git(*args, repo=repo):
+                    subprocess.run(
+                        ["git", "-C", str(repo), *args],
+                        check=True,
+                        capture_output=True,
+                        env={
+                            **os.environ,
+                            "GIT_AUTHOR_NAME": "Synthetic",
+                            "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+                            "GIT_COMMITTER_NAME": "Synthetic",
+                            "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+                        },
+                    )
+
+                git("init", "-b", "main")
+                (repo / "fixture.txt").write_text(role)
+                git("add", "fixture.txt")
+                git("commit", "-m", "synthetic")
+                git("tag", "retained")
+                expected = refs(repo)
+                bundle = dest / "history.bundle"
+                git("bundle", "create", str(bundle), "--all")
+                save(dest / "refs.json", expected)
+                verify_bundle(bundle, expected)
+
+            (kit / "database.sql").write_text("CREATE TABLE fixture(id);")
+            save(
+                kit / "inventory.json",
+                {"format": "css-recovery/1", "files": files(kit)},
+            )
+            verify(kit)
+            (kit / "database.sql").write_text("tampered")
+            with self.assertRaises(RuntimeError):
+                verify(kit)
+
+    def test_privileged_copy_has_no_pr_trigger_or_artifact(self):
+        workflow = (ROOT / ".github/workflows/recovery.yml").read_text()
+        for forbidden in (
+            "pull_request:",
+            "pull_request_target:",
+            "workflow_run:",
+            "upload-artifact",
+            "contents: write",
+        ):
+            self.assertNotIn(forbidden, workflow)
+        self.assertIn("trusted_environment.py", workflow)
+        self.assertIn('"$SELECTED_SHA" == "$GITHUB_SHA"', workflow)
+        self.assertIn("RESTORE-ISOLATED", workflow)
+
+    def test_unprotected_environment_refused(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "trusted_environment", ROOT / "infrastructure/github/trusted_environment.py"
+        )
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        metadata = {
+            "deployment_branch_policy": {
+                "custom_branch_policies": True,
+                "protected_branches": False,
+            }
+        }
+        main = {
+            "total_count": 1,
+            "branch_policies": [{"name": "main", "type": "branch"}],
+        }
+        guard.verify(metadata, main)
+        for bad in (
+            {},
+            {"deployment_branch_policy": {"custom_branch_policies": False}},
+        ):
+            with self.assertRaises(RuntimeError):
+                guard.verify(bad, main)
+        with self.assertRaises(RuntimeError):
+            guard.verify(
+                metadata,
+                {
+                    "total_count": 1,
+                    "branch_policies": [{"name": "main", "type": "tag"}],
+                },
+            )

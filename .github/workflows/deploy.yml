@@ -2,6 +2,11 @@ name: Authorized application deployment
 on:
   workflow_dispatch:
     inputs:
+      instance:
+        description: Explicit isolated instance and migration family
+        required: true
+        type: choice
+        options: [legacy, candidate]
       target:
         description: Independent Worker
         required: true
@@ -11,29 +16,36 @@ on:
         description: Reviewed exact 40-character commit reachable from main
         required: true
         type: string
+      migration_only:
+        description: Initialize an unloaded candidate schema without deploying a Worker
+        type: boolean
+        default: false
       study_fit:
         description: Temporarily deploy the synthetic Study measurement reader
         type: boolean
         default: false
       approval:
-        description: Type DEPLOY for ordinary deployment or DEPLOY-FIT for the approved Study fixture
+        description: Type DEPLOY, MIGRATE (candidate schema only), or DEPLOY-FIT (legacy fixture)
         required: true
         type: string
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: application-deployment
+  group: platform-state
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (inputs.instance == 'legacy' || inputs.instance == 'candidate')
     runs-on: ubuntu-24.04
-    environment: deployment
+    environment: ${{ inputs.instance == 'candidate' && 'deployment-candidate' || 'deployment' }}
     timeout-minutes: 20
     env:
+      INSTANCE_SLOT: ${{ inputs.instance }}
       SELECTED_SHA: ${{ inputs.commit }}
       TARGET: ${{ inputs.target }}
       APPROVAL: ${{ inputs.approval }}
+      MIGRATION_ONLY: ${{ inputs.migration_only }}
       STUDY_FIT: ${{ inputs.study_fit }}
       ATTEMPT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
       WRANGLER_SEND_METRICS: 'false'
@@ -43,19 +55,27 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Require protected trusted environment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRUSTED_ENVIRONMENT: ${{ inputs.instance == 'candidate' && 'deployment-candidate' || 'deployment' }}
+        run: python3 infrastructure/github/trusted_environment.py
       - name: Validate trusted exact commit and authorization
         shell: bash
         run: |
           set -euo pipefail
           [[ "$SELECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           [[ "$TARGET" == study || "$TARGET" == control ]] || exit 1
-          if [[ "$STUDY_FIT" == true ]]; then
-            [[ "$TARGET" == study && "$APPROVAL" == DEPLOY-FIT ]] || exit 1
+          if [[ "$MIGRATION_ONLY" == true ]]; then
+            [[ "$INSTANCE_SLOT" == candidate && "$TARGET" == control && "$STUDY_FIT" != true && "$APPROVAL" == MIGRATE ]] || exit 1
+          elif [[ "$STUDY_FIT" == true ]]; then
+            [[ "$INSTANCE_SLOT" == legacy && "$TARGET" == study && "$APPROVAL" == DEPLOY-FIT ]] || exit 1
           else
             [[ "$APPROVAL" == DEPLOY ]] || exit 1
           fi
           git cat-file -e "$SELECTED_SHA^{commit}"
           git merge-base --is-ancestor "$SELECTED_SHA" HEAD
+          echo "Trusted commit $SELECTED_SHA"
           umask 077
           WORK="$RUNNER_TEMP/gh03"
           mkdir -p "$WORK/trusted/infrastructure/github" "$WORK/trusted/schemas"
@@ -88,7 +108,9 @@ jobs:
             report none --tool deploy --stage install --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
             exit 1
           }
-          if [[ "$STUDY_FIT" == true ]]; then
+          if [[ "$MIGRATION_ONLY" == true ]]; then
+            echo "Migration-only: no Worker build"
+          elif [[ "$STUDY_FIT" == true ]]; then
             node_modules/.bin/esbuild tools/cloudflare/study-fit.ts --bundle --format=esm \
               --platform=neutral --conditions=workerd,worker,browser --target=es2023 \
               --outfile=dist/study/index.js >> "$WORK/build.log" 2>&1 || {
@@ -104,13 +126,13 @@ jobs:
           }
           fi
           test -f infrastructure/github/deployment/compatibility.json || { echo "Commit predates deployment compatibility contract"; exit 1; }
-          echo "Selected Worker built"
+          if [[ "$MIGRATION_ONLY" != true ]]; then echo "Selected Worker built"; fi
       - name: Restore verified Cloudflare instance using trusted helper only
         id: state
         env:
-          PLATFORM_STATE_REPO: ${{ vars.DEPLOYMENT_DIAGNOSTICS_REPO }}
+          PLATFORM_STATE_REPO: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_REPO }}
           PLATFORM_STATE_TOKEN: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_TOKEN }}
-          DEPLOYMENT_ACCESS_CLIENT_ID: ${{ vars.DEPLOYMENT_ACCESS_CLIENT_ID }}
+          DEPLOYMENT_ACCESS_CLIENT_ID: ${{ secrets.DEPLOYMENT_ACCESS_CLIENT_ID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -128,23 +150,25 @@ jobs:
             report none --tool deploy --stage render --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
             exit 1
           }
-          node_modules/.bin/wrangler deploy --dry-run --config "dist/config/$TARGET.json" >> "$WORK/build.log" 2>&1 || {
-            status=$?
-            report wrangler --tool deploy --stage validate_bundle --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
-            exit 1
-          }
-          echo "Temporary configuration and bundle checked"
+          if [[ "$MIGRATION_ONLY" != true ]]; then
+            node_modules/.bin/wrangler deploy --dry-run --config "dist/config/$TARGET.json" >> "$WORK/build.log" 2>&1 || {
+              status=$?
+              report wrangler --tool deploy --stage validate_bundle --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
+              exit 1
+            }
+          fi
+          echo "Temporary configuration checked"
       - name: Apply compatible migrations, deploy and read back protected endpoint
         id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.DEPLOYMENT_CLOUDFLARE_TOKEN }}
-          DEPLOYMENT_ACCESS_CLIENT_ID: ${{ vars.DEPLOYMENT_ACCESS_CLIENT_ID }}
+          DEPLOYMENT_ACCESS_CLIENT_ID: ${{ secrets.DEPLOYMENT_ACCESS_CLIENT_ID }}
           DEPLOYMENT_ACCESS_CLIENT_SECRET: ${{ secrets.DEPLOYMENT_ACCESS_CLIENT_SECRET }}
         run: PYTHONPATH="$WORK/trusted" python3 "$WORK/trusted/infrastructure/github/deployment/deploy.py" deploy --root "$GITHUB_WORKSPACE" --trusted "$WORK/trusted" --work "$WORK" --target "$TARGET"
       - name: Retain exact receipt
         if: always() && env.WORK != ''
         env:
-          PLATFORM_STATE_REPO: ${{ vars.DEPLOYMENT_DIAGNOSTICS_REPO }}
+          PLATFORM_STATE_REPO: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_REPO }}
           PLATFORM_STATE_TOKEN: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_TOKEN }}
         run: PYTHONPATH="$WORK/trusted" python3 "$WORK/trusted/infrastructure/github/deployment/deploy.py" receipt --root "$GITHUB_WORKSPACE" --trusted "$WORK/trusted" --work "$WORK" --target "$TARGET"
       - name: Report public outcome and remove private local files
@@ -154,7 +178,11 @@ jobs:
         shell: bash
         run: |
           if [[ "$DEPLOY_OUTCOME" == success ]]; then
-            echo "Selected code deployed and HTTP-checked; private receipt records commit/run/data. Host acceptance is separate."
+            if [[ "$MIGRATION_ONLY" == true ]]; then
+              echo "Candidate migration-only completed; no deployment."
+            else
+              echo "Selected code deployed and HTTP-checked; private receipt records commit/run/data. Host acceptance is separate."
+            fi
           else
             echo "Deployment incomplete; see the error annotations of this run. No data selection or automatic rollback requested."
           fi

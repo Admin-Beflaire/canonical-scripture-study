@@ -21,7 +21,7 @@ from css_shared.error_record import OwnMessage, annotation, error_record
 REPOSITORY = os.environ.get("PLATFORM_STATE_REPO", "")
 TAG = "platform-state-v1"
 ROOT = "https://api.github.com"
-KEYS = {"github", "cloudflare"}
+KEYS = {"github", "cloudflare", "cloudflare-candidate"}
 COMMANDS = ("restore", "begin", "finish")
 SAFE_ID = re.compile(r"^[0-9]{1,20}-[0-9]{1,5}$")
 
@@ -221,10 +221,6 @@ def inventory(key, allow_missing=False):  # noqa: C901
             (int(run.split("-")[0]), int(run.split("-")[1]), parts, receipt)
         )
     for run, parts, receipt in uncertain:
-        if key != "cloudflare" or run != "44883634337-1":
-            raise StateError(
-                "Failed/uncertain apply requires independent reconciliation"
-            )
         marker = found.get("reconciled--" + key + "--" + run + ".json")
         if marker is None:
             raise StateError(
@@ -280,6 +276,8 @@ def begin(key, run):
     if key not in KEYS or not SAFE_ID.fullmatch(run):
         raise StateError("Invalid state identity")
     rel, latest = inventory(key, allow_missing=True)
+    for other in sorted(KEYS - {key}):
+        inventory(other, allow_missing=True)
     # An old workflow rerun must never overwrite the effective latest state.
     if latest is not None and tuple(map(int, run.split("-"))) <= latest[:2]:
         raise StateError("Stale run attempt; use a new workflow dispatch")
@@ -288,11 +286,12 @@ def begin(key, run):
     # Reserve begin, state and receipt, with a little spare room.
     if len(assets(rel)) > 996:
         raise StateError("State release capacity exhausted; migrate before apply")
-    upload(
-        rel,
-        names(key, run)[0],
-        json.dumps({"key": key, "run": run, "stage": "begin"}, sort_keys=True).encode(),
-    )
+    marker = json.dumps(
+        {"key": key, "run": run, "stage": "begin"}, sort_keys=True
+    ).encode()
+    saved = upload(rel, names(key, run)[0], marker)
+    if download(saved) != marker:
+        raise StateError("Begin marker not verified; apply blocked")
 
 
 def finish(key, run, state_path, success):
@@ -318,7 +317,10 @@ def finish(key, run, state_path, success):
         "bytes": len(data),
         "outcome": "success" if success else "uncertain",
     }
-    upload(rel, done, json.dumps(record, sort_keys=True).encode())
+    receipt_data = json.dumps(record, sort_keys=True).encode()
+    saved_receipt = upload(rel, done, receipt_data)
+    if download(saved_receipt) != receipt_data:
+        raise StateError("State receipt verification failed")
     if not success:
         raise StateError("Apply failed: state saved but reconciliation is required")
 

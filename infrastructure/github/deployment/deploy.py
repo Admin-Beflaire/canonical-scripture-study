@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -64,6 +65,11 @@ def run(command, log, env=None, stage="command"):
         raise DeploymentError("Deployment phase failed", records=records)
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise DeploymentError("Provider redirect refused")
+
+
 def api(path, token, payload=None):
     request = urllib.request.Request(
         "https://api.cloudflare.com/client/v4/" + path,
@@ -74,7 +80,9 @@ def api(path, token, payload=None):
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.build_opener(NoRedirect()).open(
+            request, timeout=30
+        ) as response:
             data = json.load(response)
     except urllib.error.HTTPError as exc:
         raise DeploymentError("Provider request failed", http_status=exc.code) from None
@@ -102,6 +110,75 @@ def compatible(versions, supported):
         )
     ):
         raise DeploymentError("Selected data is incompatible with this code")
+
+
+def migration_family(slot):
+    if slot not in ("legacy", "candidate"):
+        raise DeploymentError("Explicit migration family required")
+    return slot
+
+
+def stage_migrations(trusted, work, slot):
+    """The single declarative sequence, filtered into a temporary Wrangler directory."""
+    source = trusted / "schemas/migrations"
+    target = work / "migrations"
+    target.mkdir(exist_ok=False)
+    for path in sorted(source.glob("*.sql")):
+        number = int(path.name[:4])
+        if (number >= 25) == (slot == "candidate"):
+            shutil.copyfile(path, target / path.name)
+    names = sorted(p.name for p in target.glob("*.sql"))
+    if not names or (slot == "candidate" and not names[0].startswith("0025_")):
+        raise DeploymentError("Selected migration family unavailable")
+    return target, names
+
+
+def migration_preflight(query, names, slot):
+    """Reject a wrong family, an unknown schema, or a non-prefix migration ledger."""
+    tables = {
+        r["name"]
+        for r in query(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT GLOB '_cf_*'"
+        )
+    }
+    if "d1_migrations" not in tables:
+        if tables:
+            raise DeploymentError("Nonempty database has no migration ledger")
+        return
+    applied = [r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY id")]
+    if applied != names[: len(applied)]:
+        raise DeploymentError(
+            "Database migration ledger does not match selected family"
+        )
+    if (
+        slot == "candidate"
+        and ("releases" in tables or "release_selection" in tables)
+        or slot == "legacy"
+        and "scope_generation" in tables
+    ):
+        raise DeploymentError("Database has incompatible schema family")
+
+
+def candidate_selection(query, supported):
+    if "scope_evidence" not in supported:
+        raise DeploymentError("Selected code has no active-scope compatibility")
+    if not query(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='scope_generation'"
+    ):
+        return []
+    rows = query(
+        "SELECT g.scope_id, g.generation, g.format, g.coordinate_version, g.reader_scheme_version, g.basis_digest "
+        "FROM scope_generation g JOIN scope s ON s.id=g.scope_id AND s.active_generation=g.generation ORDER BY g.scope_id"
+    )
+    for row in rows:
+        versions = {
+            "scope_evidence": row["format"],
+            "native_reference": row["coordinate_version"],
+        }
+        if row["reader_scheme_version"] is not None:
+            versions["reader_scheme_version"] = row["reader_scheme_version"]
+        compatible(versions, supported)
+    return rows
 
 
 FIT_RELEASE = "fit-release"
@@ -134,11 +211,10 @@ def check_bindings(settings, config):
     expected = config["d1_databases"][0]
     if bindings.get("DATA_DB", {}).get("id") != expected["database_id"]:
         raise DeploymentError("D1 binding mismatch")
-    if (
-        bindings.get("PRIVATE_OBJECTS", {}).get("bucket_name")
-        != config["r2_buckets"][0]["bucket_name"]
-    ):
-        raise DeploymentError("R2 binding mismatch")
+    for entry in config["r2_buckets"]:
+        name = entry.get("binding", "PRIVATE_OBJECTS")
+        if bindings.get(name, {}).get("bucket_name") != entry["bucket_name"]:
+            raise DeploymentError("R2 binding mismatch")
     for key, value in config["vars"].items():
         actual = bindings.get(key, {})
         if actual.get("type") == "json":
@@ -149,7 +225,7 @@ def check_bindings(settings, config):
             raise DeploymentError("Runtime setting mismatch")
 
 
-def deploy(root, trusted, work, role):
+def deployment_inputs(root, role):
     token = os.environ["CLOUDFLARE_API_TOKEN"]
     check_id = os.environ["DEPLOYMENT_ACCESS_CLIENT_ID"]
     check_secret = os.environ["DEPLOYMENT_ACCESS_CLIENT_SECRET"]
@@ -162,13 +238,91 @@ def deploy(root, trusted, work, role):
     supported = json.loads(
         (root / "infrastructure/github/deployment/compatibility.json").read_text()
     )
+    slot = migration_family(os.environ.get("INSTANCE_SLOT"))
+    migrate_only = os.environ.get("MIGRATION_ONLY") == "true"
     study_fit = os.environ.get("STUDY_FIT") == "true"
+    if migrate_only and (
+        slot != "candidate" or os.environ.get("APPROVAL") != "MIGRATE" or study_fit
+    ):
+        raise DeploymentError("Candidate migration-only approval required")
+    if slot == "candidate" and not migrate_only:
+        supported = supported.get("candidate", {}).get(role, {})
+        if "scope_evidence" not in supported:
+            raise DeploymentError("Selected Worker has no active-scope compatibility")
+    elif slot == "legacy":
+        supported = {k: v for k, v in supported.items() if k != "candidate"}
+        if "evidence_records" not in supported:
+            raise DeploymentError("Selected code is not legacy-compatible")
     if study_fit:
-        if role != "study" or os.environ.get("APPROVAL") != "DEPLOY-FIT":
+        if (
+            slot != "legacy"
+            or role != "study"
+            or os.environ.get("APPROVAL") != "DEPLOY-FIT"
+        ):
             raise DeploymentError("Fixture deployment approval required")
         config["observability"]["logs"].update(
             {"invocation_logs": True, "head_sampling_rate": 1}
         )
+    return (
+        config_path,
+        config,
+        supported,
+        slot,
+        migrate_only,
+        study_fit,
+        token,
+        check_id,
+        check_secret,
+    )
+
+
+def check_migration_target(query, trusted, work, slot, migrate_only, supported):
+    migration_dir, names = stage_migrations(trusted, work, slot)
+    migration_preflight(query, names, slot)
+    selected = selection if slot == "legacy" else candidate_selection
+    if migrate_only:
+        # Provisioning can initialize the isolated schema without deploying unfinished Workers.
+        if query(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='scope_generation'"
+        ) and query("SELECT 1 FROM scope_generation LIMIT 1"):
+            raise DeploymentError("Migration-only is limited to an unloaded candidate")
+        current = None
+    else:
+        current = selected(query, supported)
+    return migration_dir, names, selected, current
+
+
+def migration_receipt(query, names, slot, work):
+    migration_preflight(query, names, slot)
+    if [
+        r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY id")
+    ] != names:
+        raise DeploymentError("Migration ledger not complete")
+    (work / "receipt.json").write_text(
+        json.dumps(
+            {
+                "commit": os.environ["SELECTED_SHA"],
+                "run": os.environ["ATTEMPT_ID"],
+                "instance": slot,
+                "migrations": "applied",
+                "deployment": "not_performed",
+            }
+        )
+    )
+
+
+def deploy(root, trusted, work, role):
+    (
+        config_path,
+        config,
+        supported,
+        slot,
+        migrate_only,
+        study_fit,
+        token,
+        check_id,
+        check_secret,
+    ) = deployment_inputs(root, role)
     account = config["account_id"]
     database = config["d1_databases"][0]["database_id"]
 
@@ -180,9 +334,10 @@ def deploy(root, trusted, work, role):
             raise DeploymentError("D1 check failed")
         return result[0]["results"]
 
+    migration_dir, names, selected, current = check_migration_target(
+        query, trusted, work, slot, migrate_only, supported
+    )
     with (work / "deployment.log").open("a") as log:
-        current = selection(query, supported)
-        # The fit build reads a staged, unselected synthetic release; current data stays selected.
         if study_fit and (
             current == FIT_RELEASE
             or not query(
@@ -190,19 +345,6 @@ def deploy(root, trusted, work, role):
             )
         ):
             raise DeploymentError("Staged synthetic fixture required")
-        # Use the trusted dispatch revision's single forward migration sequence,
-        # including when selected code is an older compatible revert.
-        migration_dir = trusted / "schemas/migrations"
-        names = {p.name for p in migration_dir.glob("*.sql")}
-        if query(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='d1_migrations'"
-        ):
-            if any(
-                r["name"] not in names for r in query("SELECT name FROM d1_migrations")
-            ):
-                raise DeploymentError(
-                    "Database is ahead of the trusted migration sequence"
-                )
         config["d1_databases"][0]["migrations_dir"] = str(migration_dir)
         config_path.write_text(json.dumps(config))
         provider_env = {"CLOUDFLARE_API_TOKEN": token, "CLOUDFLARE_ACCOUNT_ID": account}
@@ -222,7 +364,10 @@ def deploy(root, trusted, work, role):
             provider_env,
             "migrations",
         )
-        if selection(query, supported) != current:
+        if migrate_only:
+            migration_receipt(query, names, slot, work)
+            return
+        if selected(query, supported) != current:
             raise DeploymentError(
                 "Selection changed during migration; retry against current data"
             )
@@ -257,7 +402,7 @@ def deploy(root, trusted, work, role):
             },
             "http_check",
         )
-        if selection(query, supported) != current:
+        if selected(query, supported) != current:
             raise DeploymentError(
                 "Selection changed during deployment; recheck compatibility"
             )
@@ -265,6 +410,7 @@ def deploy(root, trusted, work, role):
             "commit": os.environ["SELECTED_SHA"],
             "run": os.environ["ATTEMPT_ID"],
             "target": role,
+            "instance": slot,
             "study_fit": study_fit,
             "selected_data": current,
             "http_checks": "passed",

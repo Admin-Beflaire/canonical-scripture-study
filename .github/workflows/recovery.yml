@@ -1,0 +1,121 @@
+name: Authorized portable recovery
+on:
+  workflow_dispatch:
+    inputs:
+      instance:
+        description: Explicit data instance
+        required: true
+        type: choice
+        options: [legacy, candidate]
+      operation:
+        description: Copy or separately authorized isolated restore
+        required: true
+        type: choice
+        options: [copy, restore]
+      commit:
+        description: Exact reviewed recovery workflow commit (main)
+        required: true
+        type: string
+      approval:
+        description: Type COPY or RESTORE-ISOLATED
+        required: true
+        type: string
+      archive:
+        description: Checked archive name for restore only
+        type: string
+permissions:
+  contents: read
+  actions: read
+  issues: read
+  pull-requests: read
+concurrency:
+  group: platform-state
+  cancel-in-progress: false
+jobs:
+  recovery:
+    if: github.ref == 'refs/heads/main' && (inputs.operation == 'copy' || inputs.operation == 'restore') && (inputs.instance == 'legacy' || inputs.instance == 'candidate')
+    environment: ${{ inputs.operation == 'restore' && (inputs.instance == 'candidate' && 'recovery-restore-candidate' || 'recovery-restore') || (inputs.instance == 'candidate' && 'recovery-candidate' || 'recovery') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SELECTED_SHA: ${{ inputs.commit }}
+      INSTANCE_SLOT: ${{ inputs.instance }}
+      OPERATION: ${{ inputs.operation }}
+      APPROVAL: ${{ inputs.approval }}
+      ATTEMPT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Require protected trusted environment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRUSTED_ENVIRONMENT: ${{ inputs.operation == 'restore' && (inputs.instance == 'candidate' && 'recovery-restore-candidate' || 'recovery-restore') || (inputs.instance == 'candidate' && 'recovery-candidate' || 'recovery') }}
+        run: python3 infrastructure/github/trusted_environment.py
+      - name: Verify trusted recovery commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SELECTED_SHA" =~ ^[a-f0-9]{40}$ && "$SELECTED_SHA" == "$GITHUB_SHA" ]] || exit 1
+          [[ "$OPERATION:$APPROVAL" == copy:COPY || "$OPERATION:$APPROVAL" == restore:RESTORE-ISOLATED ]] || exit 1
+          echo "Trusted commit $SELECTED_SHA"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      - name: Install locked recovery tools
+        env:
+          RCLONE_SHA256: ${{ vars.RECOVERY_RCLONE_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          WORK="$RUNNER_TEMP/css-recovery"
+          mkdir -p "$WORK"
+          echo "WORK=$WORK" >> "$GITHUB_ENV"
+          [[ "$RCLONE_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          # Exact release, independently recorded Linux amd64 archive digest.
+          curl --fail --silent --show-error --proto '=https' https://downloads.rclone.org/v1.69.1/rclone-v1.69.1-linux-amd64.zip -o "$WORK/rclone.zip" > "$WORK/install.log" 2>&1
+          printf '%s  %s\n' "$RCLONE_SHA256" "$WORK/rclone.zip" | sha256sum -c - > "$WORK/install.log" 2>&1
+          unzip -q "$WORK/rclone.zip" 'rclone-v1.69.1-linux-amd64/rclone' -d "$WORK" >> "$WORK/install.log" 2>&1
+          npm ci --ignore-scripts --no-audit --no-fund >> "$WORK/install.log" 2>&1
+      - name: Copy or restore only the instructed protected instance
+        env:
+          GH_TOKEN: ${{ inputs.operation == 'copy' && github.token || '' }}
+          RECOVERY_HISTORY_TOKEN: ${{ inputs.operation == 'copy' && secrets.RECOVERY_HISTORY_TOKEN || '' }}
+          RECOVERY_DESIGN_REPOSITORY: ${{ inputs.operation == 'copy' && secrets.RECOVERY_DESIGN_REPOSITORY || '' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.RECOVERY_CLOUDFLARE_TOKEN }}
+          RECOVERY_DATA_CONFIGURATION: ${{ secrets.RECOVERY_DATA_CONFIGURATION }}
+          RECOVERY_R2_CONFIGURATION: ${{ secrets.RECOVERY_R2_CONFIG }}
+          RECOVERY_EXTERNAL_CONFIGURATION: ${{ secrets.RECOVERY_EXTERNAL_CONFIG }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$RECOVERY_DATA_CONFIGURATION" && -n "$RECOVERY_R2_CONFIGURATION" && -n "$RECOVERY_EXTERNAL_CONFIGURATION" ]] || exit 1
+          if [[ "$OPERATION" == copy ]]; then
+            [[ -n "$GH_TOKEN" && -n "$RECOVERY_HISTORY_TOKEN" && -n "$RECOVERY_DESIGN_REPOSITORY" ]] || exit 1
+          fi
+          printf '%s' "$RECOVERY_DATA_CONFIGURATION" > "$WORK/instance.json"
+          printf '%s' "$RECOVERY_R2_CONFIGURATION" > "$WORK/r2.conf"
+          printf '%s' "$RECOVERY_EXTERNAL_CONFIGURATION" > "$WORK/external.conf"
+          unset RECOVERY_DATA_CONFIGURATION RECOVERY_R2_CONFIGURATION RECOVERY_EXTERNAL_CONFIGURATION
+          export RECOVERY_RCLONE="$WORK/rclone-v1.69.1-linux-amd64/rclone"
+          export RECOVERY_R2_CONFIG="$WORK/r2.conf"
+          export RECOVERY_EXTERNAL_CONFIG="$WORK/external.conf"
+          python3 -c 'import json,sys,os; sys.exit(json.load(open(sys.argv[1]))["family"] != os.environ["INSTANCE_SLOT"])' "$WORK/instance.json" > "$WORK/validate.log" 2>&1
+          if [[ "$OPERATION" == copy ]]; then
+            python3 infrastructure/github/recovery/kit.py copy "$WORK/instance.json"
+          else
+            export RECOVERY_RESTORE_APPROVAL=RESTORE-ISOLATED
+            archive="$(python3 -c 'import json,os; print(json.load(open(os.environ["GITHUB_EVENT_PATH"]))["inputs"]["archive"])')"
+            python3 infrastructure/github/recovery/kit.py restore "$WORK/instance.json" --archive "$archive"
+          fi
+      - name: Remove private temporary files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/css-recovery"

@@ -135,6 +135,8 @@ class StateTests(unittest.TestCase):
         state.begin("cloudflare", "300-1")
         with self.assertRaisesRegex(state.StateError, "Interrupted"):
             state.begin("cloudflare", "301-1")
+        with self.assertRaisesRegex(state.StateError, "Interrupted"):
+            state.begin("cloudflare-candidate", "302-1")
         with self.assertRaises(state.StateError):
             state.restore("cloudflare", "/unused", True)
 
@@ -299,7 +301,7 @@ class WorkflowTests(unittest.TestCase):
             "workflow_dispatch:",
             "group: platform-state",
             "cancel-in-progress: false",
-            "environment: provisioning",
+            "provisioning-candidate",
             "git merge-base --is-ancestor",
             "git checkout --detach",
             "persist-credentials: false",

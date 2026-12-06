@@ -4,14 +4,17 @@ name: Preparation unit
 run-name: Preparation ${{ inputs.dispatch_ref }}
 # Control dispatches one fixed job envelope per unit on reviewed main (Platform GitHub To-Be §2–3).
 # The job stays in the event file: it is never placed in a step environment or a shell command,
-# because public run logs show step environments. Plain settings (Control origin, account, database,
-# bucket, service-token client ID) are environment variables; only the two credentials are secrets.
-# One job runs every kind: the runner reads the kind from the job. Failures are printed as one
-# safe error record per `::error` annotation (our own messages only, never source text or secrets).
+# because public run logs show step environments. Private instance settings are masked.
+# The runner records detailed diagnostics in Control; public output is fixed status only.
 # No merge, deployment, scope approval or data selection occurs here.
 on:
   workflow_dispatch:
     inputs:
+      instance:
+        description: Explicit candidate instance (legacy intake remains paused)
+        required: true
+        type: choice
+        options: [candidate]
       job:
         description: Control's canonical maintenance-job/1 envelope (Control sets this)
         required: true
@@ -22,11 +25,12 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   preparation:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.instance == 'candidate'
     runs-on: ubuntu-24.04
-    environment: preparation
+    environment: preparation-candidate
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,24 +39,37 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version-file: .python-version
+      - name: Require protected trusted environment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRUSTED_ENVIRONMENT: preparation-candidate
+        run: python3 infrastructure/github/trusted_environment.py
       - name: Run the preparation unit
         env:
           PYTHONPATH: packages/shared-python/src:services/maintenance/data-preparation/src
           PYTHONDONTWRITEBYTECODE: '1'
-          CONTROL_ORIGIN: ${{ vars.CONTROL_ORIGIN }}
-          PREPARATION_ACCESS_CLIENT_ID: ${{ vars.PREPARATION_ACCESS_CLIENT_ID }}
+          CONTROL_ORIGIN: ${{ secrets.CONTROL_ORIGIN }}
+          PREPARATION_ACCESS_CLIENT_ID: ${{ secrets.PREPARATION_ACCESS_CLIENT_ID }}
           PREPARATION_ACCESS_CLIENT_SECRET: ${{ secrets.PREPARATION_ACCESS_CLIENT_SECRET }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ vars.R2_ACCESS_KEY_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           PREPARATION_CLOUDFLARE_TOKEN: ${{ secrets.PREPARATION_CLOUDFLARE_TOKEN }}
         shell: bash
         run: |
           set -uo pipefail
+          umask 077
           status="$RUNNER_TEMP/preparation-status.txt"
+          echo "Trusted preparation commit $GITHUB_SHA"
           # GitHub runs bash with -e: capture the exit code so the status line is still printed.
+          # Current legacy-contract runner cannot write to the target schema.
+          # The target preparation package installs this capability marker.
+          [[ -f services/maintenance/data-preparation/active-scope-compatible ]] || {
+            echo "Candidate preparation code is not yet compatible"; exit 1;
+          }
           code=0
-          python3 -m css_preparation.runner --status "$status" || code=$?
+          python3 -m css_preparation.runner --status "$status" > "$RUNNER_TEMP/preparation-private.log" 2>&1 || code=$?
+          rm -f "$RUNNER_TEMP/preparation-private.log"
           if [[ -s "$status" ]]; then cat "$status"; cat "$status" >> "$GITHUB_STEP_SUMMARY"; else echo "Preparation runner stopped before reporting; Control reconciles this run."; fi
           exit "$code"

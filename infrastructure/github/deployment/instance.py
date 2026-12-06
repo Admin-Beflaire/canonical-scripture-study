@@ -79,10 +79,23 @@ def main(output, state_path):
     ):
         raise InstanceError("Private state repository not verified")
     try:
-        transport.restore("cloudflare", state_path, allow_empty=False)
+        slot = os.environ.get("INSTANCE_SLOT")
+        if slot not in ("legacy", "candidate"):
+            raise InstanceError("Explicit instance slot required")
+        key = "cloudflare" if slot == "legacy" else "cloudflare-candidate"
+        for other in sorted(transport.KEYS - {key}):
+            transport.inventory(other, allow_missing=True)
+        transport.restore(key, state_path, allow_empty=False)
         state = json.loads(Path(state_path).read_text())
         values = state["outputs"]["bindings"]["value"]
         payload = instance(values, os.environ.get("DEPLOYMENT_ACCESS_CLIENT_ID", ""))
+        if (payload["INSTANCE"] == "main") != (slot == "legacy"):
+            raise InstanceError("State instance does not match selected slot")
+        if slot == "candidate":
+            for role in ("study", "control"):
+                expected = role + "-" + payload["INSTANCE"] + "." + payload["ZONE_NAME"]
+                if payload[role.upper() + "_HOSTNAME"] != expected:
+                    raise InstanceError("Candidate hostname is not isolated")
         Path(output).write_text(json.dumps(payload), encoding="utf8")
         Path(output).chmod(0o600)
     finally:

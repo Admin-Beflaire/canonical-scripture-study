@@ -132,12 +132,10 @@ deployment before scheduled cleanup resumes. Earlier Study builds are compatible
 `0025_active_scope.sql` is the first migration of the isolated target instance.
 Apply it to a new empty D1, not to the existing production database. Files
 `0001`–`0024` remain the legacy migration history; no existing data is copied.
-The target migration sequence continues from `0025`. Instance-specific
-migration selection is part of the subsequent deployment workflow work; do
-not invoke the existing legacy deployment workflow with this new baseline.
-The current deployment enumerates all migration files, so the legacy
-Maintenance pause/drain/cleanup gate must be observed before merging the
-incompatible deployment contract; the running legacy Study is unaffected.
+The target migration sequence continues from `0025`. The trusted deployment workflow selects the explicit legacy (0001–0024) or
+candidate (0025 onward) family and refuses a mismatched target/ledger. The
+legacy Maintenance pause/drain/cleanup gate remains in force; the running
+legacy Study is unaffected. No migration runs on merge.
 
 The schema uses the Shared `scope-evidence/1` and `native-reference/1`
 identities. Source component admission, scope generation, coverage, direct

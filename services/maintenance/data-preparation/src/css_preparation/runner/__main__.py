@@ -52,6 +52,8 @@ REQUIRED = (
     "CLOUDFLARE_ACCOUNT_ID",
     "D1_DATABASE_ID",
     "R2_BUCKET",
+    "R2_INPUT_BUCKET",
+    "PREPARATION_R2_TOKEN",
     "R2_ACCESS_KEY_ID",
     "PREPARATION_CLOUDFLARE_TOKEN",
 )
@@ -371,6 +373,8 @@ def main(argv: list[str], environ: Mapping[str, str]) -> int:
                     environ["R2_BUCKET"],
                     environ["PREPARATION_CLOUDFLARE_TOKEN"],
                     environ["R2_ACCESS_KEY_ID"],
+                    input_bucket=environ["R2_INPUT_BUCKET"],
+                    r2_token=environ["PREPARATION_R2_TOKEN"],
                 )
             )
         except ValueError as error:

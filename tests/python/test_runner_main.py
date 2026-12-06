@@ -353,6 +353,8 @@ class RunnerTest(unittest.TestCase):
             "CLOUDFLARE_ACCOUNT_ID": "acct",
             "D1_DATABASE_ID": "db",
             "R2_BUCKET": "bucket",
+            "R2_INPUT_BUCKET": "inputs",
+            "PREPARATION_R2_TOKEN": "synthetic-r2-token",
             "R2_ACCESS_KEY_ID": TOKEN_ID,
             "PREPARATION_CLOUDFLARE_TOKEN": "synthetic-token",
         }
@@ -366,6 +368,7 @@ class RunnerTest(unittest.TestCase):
                 api=Origin(self.api.origin),
                 r2_origin=Origin(self.api.origin),
             )
+            self.api.r2_token = environ["PREPARATION_R2_TOKEN"]
             with (
                 mock.patch.object(runner, "CloudflareConfig", config),
                 mock.patch.dict(RECIPES, {"recipe-1": self.recipe}),

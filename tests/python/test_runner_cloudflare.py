@@ -72,6 +72,42 @@ class CloudflareStorageTest(unittest.TestCase):
             "".join(path for _, path, _ in self.api.requests),
         )
 
+    def test_split_candidate_buckets_and_credentials(self):
+        self.api.r2_token = "separate-r2-token"
+        target = cloudflare.CloudflareStorage(
+            CloudflareConfig(
+                "acct",
+                "db",
+                "bucket",
+                "synthetic-token",
+                TOKEN_ID,
+                api=Origin(self.api.origin),
+                r2_origin=Origin(self.api.origin),
+                input_bucket="inputs",
+                r2_token=self.api.r2_token,
+            )
+        )
+        digest = hashlib.sha256(b"one").hexdigest()
+        for prefix, bucket in (("originals", "inputs"), ("direct", "bucket")):
+            key = f"{prefix}/{digest}/body.txt"
+            target.put_blob(key, b"one")
+            self.assertEqual(target.read_blob(key), b"one")
+            self.assertEqual(self.api.signed_paths[-1], ("GET", f"/{bucket}/{key}"))
+        target.select("SELECT 1", [])
+        self.assertEqual(
+            self.api.requests[-1][2]["Authorization"], "Bearer synthetic-token"
+        )
+        with self.assertRaises(ValueError):
+            CloudflareConfig(
+                "acct",
+                "db",
+                "bucket",
+                "synthetic-token",
+                TOKEN_ID,
+                input_bucket="bucket",
+                r2_token="separate-r2-token",
+            )
+
     def test_preparation_cache_keys_are_bounded_and_shared(self):
         key = f"prepared/language-aid-cache/v1/{'a' * 64}/p000.json"
         self.assertIsNone(self.storage.read_partition_cache(key))

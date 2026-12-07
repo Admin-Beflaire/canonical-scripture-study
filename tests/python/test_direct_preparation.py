@@ -365,7 +365,8 @@ class DirectPreparationTests(unittest.TestCase):
         self.assertIn(
             "λόγος".encode(),
             shard.body[
-                alternative.byte_start : alternative.byte_start + alternative.byte_length
+                alternative.byte_start : alternative.byte_start
+                + alternative.byte_length
             ],
         )
         self.assertNotIn("2Sam.1.2", result.unresolved_reader_refs)

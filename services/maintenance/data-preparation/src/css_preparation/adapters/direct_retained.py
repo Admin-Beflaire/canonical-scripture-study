@@ -11,15 +11,14 @@ from dataclasses import asdict, dataclass
 import json
 import re
 
-from ..contracts import unit_result
 from ..executor.scope_candidate import stage_candidate, verify_candidate
 from ..executor.scope_records import (
     checked_retained_original,
+    operation_result,
     original_identity,
     read_operations,
     registered_scope,
     retained_bytes,
-    save_operation,
 )
 from ..prepare.direct_entries import (
     AID_FORMAT,
@@ -263,7 +262,7 @@ class RetainedScopeRecipe:
                     for value in original
                     if value[0]["source_revision"] == revision
                 )
-                return _operation_result(
+                return operation_result(
                     storage,
                     job,
                     run_id,
@@ -288,7 +287,7 @@ class RetainedScopeRecipe:
             verify_candidate(candidate, storage)
         else:
             stage_candidate(candidate, storage, recheck)
-        return _operation_result(
+        return operation_result(
             storage,
             job,
             run_id,
@@ -301,18 +300,3 @@ class RetainedScopeRecipe:
                 "coverage": candidate.generation["coverage_json"],
             },
         )
-
-
-def _operation_result(storage, job, run_id, recheck, basis, operation, payload):
-    recheck()
-    ref = save_operation(storage, job, basis, operation, payload, run_id)
-    return unit_result(
-        job,
-        run_id,
-        "succeeded",
-        completed_extent=job["native_extent"],
-        remaining_extent={},
-        output_refs=[ref],
-        checkpoint_ref=ref,
-        quality_receipt_ref=ref if operation == "quality" else None,
-    )

@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Mapping, Any
 
-from ...contracts import unit_result
 from ...executor.scope_candidate import (
     stage_candidate,
     verify_candidate,
@@ -18,10 +17,10 @@ from ...executor.scope_candidate import (
     verify_saved_records,
 )
 from ...executor.scope_records import (
+    operation_result,
     original_identity,
     read_operations,
     registered_scope,
-    save_operation,
 )
 from ...indexes.direct_rows import SOURCE_INDEX_METHOD
 from ...prepare.evidence import SourceIdentity, SourceLevel, canonical_digest
@@ -334,15 +333,6 @@ class DirectBookRecipe:
             else read_operations(storage, job, basis)
         )
         payload = bound._run(job, storage, source, outputs, recheck)
-        recheck()
-        ref = save_operation(storage, job, basis, operation, payload, run_id)
-        return unit_result(
-            job,
-            run_id,
-            "succeeded",
-            completed_extent=job["native_extent"],
-            remaining_extent={},
-            output_refs=[ref],
-            checkpoint_ref=ref,
-            quality_receipt_ref=ref if job["kind"] == "quality" else None,
+        return operation_result(
+            storage, job, run_id, recheck, basis, operation, payload
         )

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 
+from ..contracts import unit_result
 from ..prepare.direct import ScopeInput
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
@@ -66,6 +67,21 @@ def save_operation(storage, job, basis, operation, payload, run_id):
     if saved != data:
         raise RecordError("Private operation output differs from readback")
     return ref
+
+
+def operation_result(storage, job, run_id, recheck, basis, operation, payload):
+    recheck()
+    ref = save_operation(storage, job, basis, operation, payload, run_id)
+    return unit_result(
+        job,
+        run_id,
+        "succeeded",
+        completed_extent=job["native_extent"],
+        remaining_extent={},
+        output_refs=[ref],
+        checkpoint_ref=ref,
+        quality_receipt_ref=ref if job["kind"] == "quality" else None,
+    )
 
 
 def read_operations(storage, job, basis):

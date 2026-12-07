@@ -56,9 +56,7 @@ class DirectEntriesTest(unittest.TestCase):
             value = json.loads(data[start : start + row["byte_length"]])
             articles = value["sources"]["text-v1"]["articles"]
             self.assertTrue(any(row["key"] in article["keys"] for article in articles))
-        self.assertEqual(
-            len([row for row in hits if row["key"] == "H0001"]), 1
-        )
+        self.assertEqual(len([row for row in hits if row["key"] == "H0001"]), 1)
         self.assertEqual(self.storage.select("SELECT * FROM active_passage", []), [])
 
     def test_statement_and_package_are_independent_candidates(self):

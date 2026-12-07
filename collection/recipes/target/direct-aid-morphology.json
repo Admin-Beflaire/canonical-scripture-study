@@ -49,13 +49,36 @@
   "manifest_revision": "stepdata-tehmc-5de0a47f/1",
   "units": [
     {
+      "unit_id": "source-tehmc",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "morphology",
+        "coordinate_version": "aid-morphology/1",
+        "source_revision": "stepdata-tehmc-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "source-tegmc",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "morphology",
+        "coordinate_version": "aid-morphology/1",
+        "source_revision": "stepdata-tegmc-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
       "unit_id": "prepare",
       "kind": "prepare",
       "native_extent": {
         "component": "morphology",
         "coordinate_version": "aid-morphology/1"
       },
-      "depends_on": []
+      "depends_on": [
+        "source-tehmc",
+        "source-tegmc"
+      ]
     },
     {
       "unit_id": "quality",

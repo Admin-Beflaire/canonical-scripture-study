@@ -171,7 +171,13 @@ class DirectRecipeTests(unittest.TestCase):
         )
 
     def execute(
-        self, unit, dependencies=(), candidate=None, *, constraints=None, registered=False
+        self,
+        unit,
+        dependencies=(),
+        candidate=None,
+        *,
+        constraints=None,
+        registered=False,
     ):
         planned = next(item for item in self.plan["units"] if item["unit_id"] == unit)
         job = deepcopy(WIRE["job_input"])
@@ -334,7 +340,8 @@ class DirectRecipeTests(unittest.TestCase):
                 None,
             ),
             merge_aid_rows(
-                (), [("lexicon-v1", pin["source_revision"], "greek", entries)],
+                (),
+                [("lexicon-v1", pin["source_revision"], "greek", entries)],
                 "lexicon_entry",
             ),
             "lexicon_entry",
@@ -454,7 +461,11 @@ class DirectRecipeTests(unittest.TestCase):
                     original = originals[item["component"]]
                     digest = hashlib.sha256(original).hexdigest()
                     locator = f"originals/{revision}/{digest}/original"
-                    pin = {"locator": locator, "sha256": digest, "byte_count": len(original)}
+                    pin = {
+                        "locator": locator,
+                        "sha256": digest,
+                        "byte_count": len(original),
+                    }
                     pins[revision] = pin
                     fields = {
                         "source_revision_id": revision,
@@ -462,22 +473,34 @@ class DirectRecipeTests(unittest.TestCase):
                         "input_identity": original_identity(**pin),
                     }
                     if i == 0:
-                        self.model.add_scope(
-                            kind, "aid", native_scope=kind, **fields
-                        )
+                        self.model.add_scope(kind, "aid", native_scope=kind, **fields)
                     else:
                         self.model.component(kind, "v2", **fields)
                     self.storage.put_blob(locator, original)
                 constraints = {"scope_id": kind, "originals": pins}
+                refs = [
+                    self.execute(
+                        "source-" + item["component"],
+                        constraints=constraints,
+                        registered=True,
+                    )["output_refs"][0]
+                    for item in sources
+                ]
                 prepared = self.execute(
-                    "prepare", constraints=constraints, registered=True
+                    "prepare", refs, constraints=constraints, registered=True
                 )["output_refs"][0]
                 receipt = json.loads(self.storage.receipt_store().load(prepared))
                 basis = receipt["payload"]["candidate_basis"]
                 quality = self.execute(
-                    "quality", [prepared], basis, constraints=constraints, registered=True
+                    "quality",
+                    [prepared],
+                    basis,
+                    constraints=constraints,
+                    registered=True,
                 )
-                self.assertEqual(quality["quality_receipt_ref"], quality["output_refs"][0])
+                self.assertEqual(
+                    quality["quality_receipt_ref"], quality["output_refs"][0]
+                )
                 for language, key, count in checks:
                     hits = self.storage.select(
                         "SELECT k.byte_start,k.byte_length,o.object_key "
@@ -496,10 +519,14 @@ class DirectRecipeTests(unittest.TestCase):
                         for article in column["articles"]
                         if key in article["keys"]
                     ]
-                    self.assertEqual(len({entry["entry_id"] for entry in articles}), count)
+                    self.assertEqual(
+                        len({entry["entry_id"] for entry in articles}), count
+                    )
                     self.assertNotIn("RESTRICTED", repr(articles))
                 self.assertEqual(
-                    self.storage.select("SELECT * FROM active_scope WHERE scope_id=?", [kind]),
+                    self.storage.select(
+                        "SELECT * FROM active_scope WHERE scope_id=?", [kind]
+                    ),
                     [],
                 )
                 # Only Control selects; simulate a checked selection to prove
@@ -512,15 +539,19 @@ class DirectRecipeTests(unittest.TestCase):
                 self.model.db.execute(
                     "UPDATE scope SET active_generation=1 WHERE id=?", (kind,)
                 )
-                self.assertTrue(self.storage.select(
-                    "SELECT id FROM active_object WHERE scope_id=?", [kind]
-                ))
+                self.assertTrue(
+                    self.storage.select(
+                        "SELECT id FROM active_object WHERE scope_id=?", [kind]
+                    )
+                )
                 self.model.db.execute(
                     "UPDATE source_component SET withdrawn=1 WHERE id=?",
                     (kind + "-v2",),
                 )
                 self.assertEqual(
-                    self.storage.select("SELECT id FROM active_object WHERE scope_id=?", [kind]),
+                    self.storage.select(
+                        "SELECT id FROM active_object WHERE scope_id=?", [kind]
+                    ),
                     [],
                 )
 
@@ -529,11 +560,21 @@ class DirectRecipeTests(unittest.TestCase):
         greek = step_entries("tbesg", lex.GREEK.encode(), commit=lex.COMMIT)
         future = step_entries("tflsj-0-5624", lsj.BASE.encode(), commit=lsj.COMMIT)
         source = ScopeInput(
-            "lexicons", 1, "h", "h-revision", "aid-lexicons/1",
-            "aid-amalgam/1", "a" * 64, None,
+            "lexicons",
+            1,
+            "h",
+            "h-revision",
+            "aid-lexicons/1",
+            "aid-amalgam/1",
+            "a" * 64,
+            None,
         )
         prior = merge_aid_rows(
-            (), [("h", "h-revision", "hebrew", hebrew), ("g", "g-revision", "greek", greek)],
+            (),
+            [
+                ("h", "h-revision", "hebrew", hebrew),
+                ("g", "g-revision", "greek", greek),
+            ],
             "lexicon_entry",
         )
         old = aid_candidate(source, prior, "lexicon_entry", ["h", "g"])
@@ -541,13 +582,18 @@ class DirectRecipeTests(unittest.TestCase):
             prior, [("f", "f-revision", "greek", future)], "lexicon_entry"
         )
         new = aid_candidate(source, revised, "lexicon_entry", ["h", "g", "f"])
-        old_hebrew = {r["object_id"] for r in old.rows("exact_key") if r["language"] == "hebrew"}
-        new_hebrew = {r["object_id"] for r in new.rows("exact_key") if r["language"] == "hebrew"}
+        old_hebrew = {
+            r["object_id"] for r in old.rows("exact_key") if r["language"] == "hebrew"
+        }
+        new_hebrew = {
+            r["object_id"] for r in new.rows("exact_key") if r["language"] == "hebrew"
+        }
         self.assertEqual(old_hebrew, new_hebrew)
         row = next(r for r in revised if r["key"] == "G0001")
         self.assertEqual(set(row["sources"]), {"g", "f"})
         hits = [r for r in new.rows("exact_key") if r["key"] in ("G0001", "Ἀλφα")]
         self.assertEqual(len(hits), 2)
-        self.assertEqual({(r["object_id"], r["byte_start"]) for r in hits}, {
-            (hits[0]["object_id"], hits[0]["byte_start"])
-        })
+        self.assertEqual(
+            {(r["object_id"], r["byte_start"]) for r in hits},
+            {(hits[0]["object_id"], hits[0]["byte_start"])},
+        )

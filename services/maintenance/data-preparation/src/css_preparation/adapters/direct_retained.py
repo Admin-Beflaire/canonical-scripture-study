@@ -7,7 +7,7 @@ or selection is performed here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import json
 import re
 
@@ -30,7 +30,7 @@ from ..prepare.direct_entries import (
 from ..prepare.direct_literary import literary_candidate
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
-from .language_aid_entries import step_entries
+from .language_aid_entries import AidEntry, step_entries
 from .lxx_editions.direct import METHOD as AMALGAM, edition_candidate
 
 
@@ -47,9 +47,7 @@ def _aid_inputs(params, pins, storage):
     result = []
     for item in declared:
         pin = pins[item["source_revision"]]
-        if not isinstance(pin, dict) or set(pin) != {
-            "locator", "sha256", "byte_count"
-        }:
+        if not isinstance(pin, dict) or set(pin) != {"locator", "sha256", "byte_count"}:
             raise RecordError("Invalid aid original identity")
         found = storage.select(
             "SELECT id, input_identity FROM eligible_component "
@@ -62,15 +60,42 @@ def _aid_inputs(params, pins, storage):
     return result
 
 
-def _aid(originals, params, source, storage):
+def _aid_source(item, pin, identity, storage):
+    entries = step_entries(
+        item["component"], retained_bytes(storage, **pin), commit=item["commit"]
+    )
+    return {
+        "source": item,
+        "input_identity": original_identity(**pin),
+        "component_id": identity,
+        "entries": [asdict(entry) for entry in entries],
+    }
+
+
+def _aid(originals, params, source, storage, outputs=None):
+    if outputs is None:
+        outputs = [_aid_source(*value, storage) for value in originals]
+    by_revision = {row["source"]["source_revision"]: row for row in outputs}
+    if len(by_revision) != len(outputs) or len(outputs) != len(originals):
+        raise RecordError("Incomplete or duplicate aid source preparation")
     inputs = []
     for item, pin, identity in originals:
-        entries = step_entries(
-            item["component"],
-            retained_bytes(storage, **pin),
-            commit=item["commit"],
+        row = by_revision.get(item["source_revision"])
+        if (
+            row is None
+            or row["source"] != item
+            or row["component_id"] != identity
+            or row["input_identity"] != original_identity(**pin)
+        ):
+            raise RecordError("Prepared aid source differs from the checked input")
+        inputs.append(
+            (
+                identity,
+                item["source_revision"],
+                item["language"],
+                [AidEntry(**entry) for entry in row["entries"]],
+            )
         )
-        inputs.append((identity, item["source_revision"], item["language"], entries))
     capability = params["capability"]
     rows = merge_aid_rows((), inputs, capability)
     return aid_candidate(
@@ -142,9 +167,19 @@ class RetainedScopeRecipe:
         ):
             raise RecordError("Retained recipe has no exact reviewed source scope")
         for unit in recipe["units"]:
+            extent = dict(unit["native_extent"])
+            revision = extent.pop("source_revision", None)
             if (
                 unit["kind"] not in ("prepare", "quality")
-                or unit["native_extent"] != recipe["native_extent"]
+                or extent != recipe["native_extent"]
+                or (
+                    revision is not None
+                    and (
+                        kind != "aid"
+                        or unit["kind"] != "prepare"
+                        or revision not in recipe["dependencies"]
+                    )
+                )
             ):
                 raise RecordError(
                     "Retained recipe does not declare a matching operation extent"
@@ -194,11 +229,11 @@ class RetainedScopeRecipe:
         )
         return source, retained_bytes(storage, **original)
 
-    def _build(self, source, original, storage):
+    def _build(self, source, original, storage, outputs=None):
         params = self.recipe["parameters"]
         kind = params["kind"]
         if kind == "aid":
-            return _aid(original, params, source, storage)
+            return _aid(original, params, source, storage, outputs)
         if kind == "amalgam":
             return edition_candidate(
                 source, original, params["book"], params["base_stream"], storage
@@ -222,15 +257,30 @@ class RetainedScopeRecipe:
         ):
             raise RecordError("Job does not match the retained source recipe")
         source, original = self._input(job, storage)
-        candidate = self._build(source, original, storage)
         basis = source.input_method_digest
-        if self.recipe["parameters"]["kind"] == "aid":
-            basis = canonical_digest([basis, original])
+        outputs = None
         quality = job["kind"] == "quality"
+        if self.recipe["parameters"]["kind"] == "aid":
+            revision = job["native_extent"].get("source_revision")
+            if revision is not None:
+                item = next(
+                    value for value in original if value[0]["source_revision"] == revision
+                )
+                return _operation_result(
+                    storage,
+                    job,
+                    run_id,
+                    recheck,
+                    basis,
+                    "aid-source",
+                    _aid_source(*item, storage),
+                )
+            if not quality:
+                outputs = read_operations(storage, job, basis).get("aid-source", [])
+            basis = canonical_digest([basis, original])
+        candidate = self._build(source, original, storage, outputs)
         if quality:
-            stages = read_operations(storage, job, basis).get(
-                "stage", []
-            )
+            stages = read_operations(storage, job, basis).get("stage", [])
             if (
                 len(stages) != 1
                 or stages[0]["candidate_basis"] != candidate.basis
@@ -241,10 +291,11 @@ class RetainedScopeRecipe:
             verify_candidate(candidate, storage)
         else:
             stage_candidate(candidate, storage, recheck)
-        recheck()
-        ref = save_operation(
+        return _operation_result(
             storage,
             job,
+            run_id,
+            recheck,
             basis,
             "quality" if quality else "stage",
             {
@@ -252,15 +303,19 @@ class RetainedScopeRecipe:
                 "generation": source.generation,
                 "coverage": candidate.generation["coverage_json"],
             },
-            run_id,
         )
-        return unit_result(
-            job,
-            run_id,
-            "succeeded",
-            completed_extent=job["native_extent"],
-            remaining_extent={},
-            output_refs=[ref],
-            checkpoint_ref=ref,
-            quality_receipt_ref=ref if quality else None,
-        )
+
+
+def _operation_result(storage, job, run_id, recheck, basis, operation, payload):
+    recheck()
+    ref = save_operation(storage, job, basis, operation, payload, run_id)
+    return unit_result(
+        job,
+        run_id,
+        "succeeded",
+        completed_extent=job["native_extent"],
+        remaining_extent={},
+        output_refs=[ref],
+        checkpoint_ref=ref,
+        quality_receipt_ref=ref if operation == "quality" else None,
+    )

@@ -16,7 +16,8 @@ because their pinned file no longer exists on `main`.
 The direct target recipes in `recipes/target/` for TAHOT Genesis, TAGNT Matthew,
 LXX 2 Samuel and the lexicon/morphology amalgams use existing pinned inputs.
 Two aid recipes combine TBESH with TBESG, and TEHMC with TEGMC. Each binds all
-admitted retained originals, stages one scope and checks its exact basis.
+admitted retained originals. Independent source preparation receipts can be reused;
+merge/stage builds one scope, and quality checks it from the pinned originals.
 Other retained aids stay in legacy until their compatible amalgam is prepared. The isolated directory keeps
 legacy Control recipe families unchanged until target Control is implemented.
 Text recipes

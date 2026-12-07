@@ -125,7 +125,7 @@ def merge_aid_rows(previous, sources, capability, *, removed=()):
 def _shard_key(row):
     # Fixed, content-independent buckets: adding a key never shifts other shards.
     value = json_line([row["language"], row["key"]])
-    return f'{row["language"]}-{hashlib.sha256(value).hexdigest()[:2]}'
+    return f"{row['language']}-{hashlib.sha256(value).hexdigest()[:2]}"
 
 
 def aid_candidate(source, rows, capability, component_ids, storage=None):
@@ -137,11 +137,9 @@ def aid_candidate(source, rows, capability, component_ids, storage=None):
     for row in rows:
         groups[_shard_key(row)].append(row)
     offsets = defaultdict(int)
-    method = (
-        LEXICON_KEY_METHOD if capability == "lexicon_entry" else GRAMMAR_KEY_METHOD
-    )
+    method = LEXICON_KEY_METHOD if capability == "lexicon_entry" else GRAMMAR_KEY_METHOD
     languages = set()
-    for shard, members in sorted(groups.items()):
+    for _, members in sorted(groups.items()):
         members.sort(key=lambda row: row["key"])
         lines = [json_line(row) for row in members]
         identity = builder.object(b"".join(lines))
@@ -159,7 +157,7 @@ def aid_candidate(source, rows, capability, component_ids, storage=None):
                 for key in article["keys"]
             }
             ref = builder.reference(
-                (f'{language}:{row["key"]}', 0, len(line.decode("utf-8")))
+                (f"{language}:{row['key']}", 0, len(line.decode("utf-8")))
             )
             locator = builder.range(identity, start, len(line))
             for key in sorted(keys):
@@ -193,7 +191,9 @@ def aid_candidate(source, rows, capability, component_ids, storage=None):
         }
         for language in sorted(languages)
     ]
-    return builder.finish(capabilities=(capability,), coverage={"exact_keys": namespaces})
+    return builder.finish(
+        capabilities=(capability,), coverage={"exact_keys": namespaces}
+    )
 
 
 def statement_candidate(source: ScopeInput, original: bytes, storage=None):

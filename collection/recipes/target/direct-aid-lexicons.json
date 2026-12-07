@@ -49,13 +49,36 @@
   "manifest_revision": "stepdata-tbesh-5de0a47f/1",
   "units": [
     {
+      "unit_id": "source-tbesh",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "lexicons",
+        "coordinate_version": "aid-lexicons/1",
+        "source_revision": "stepdata-tbesh-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "source-tbesg",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "lexicons",
+        "coordinate_version": "aid-lexicons/1",
+        "source_revision": "stepdata-tbesg-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
       "unit_id": "prepare",
       "kind": "prepare",
       "native_extent": {
         "component": "lexicons",
         "coordinate_version": "aid-lexicons/1"
       },
-      "depends_on": []
+      "depends_on": [
+        "source-tbesh",
+        "source-tbesg"
+      ]
     },
     {
       "unit_id": "quality",

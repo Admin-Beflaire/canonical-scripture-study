@@ -125,8 +125,12 @@ class DirectPreparationTests(unittest.TestCase):
         self.assertEqual(native.coverage_state, "partial")
         self.assertGreater(native.byte_length, 0)
         lemmas = {p.key: p for p in result.keys if p.family == "lemma"}
-        self.assertEqual(decode_positions(lemmas["G2222"].positions, 1), ((1, 0, 1, 0, 0),))
-        self.assertEqual(decode_positions(lemmas["G4444"].positions, 1), ((5, 2, 0, 0, 0),))
+        self.assertEqual(
+            decode_positions(lemmas["G2222"].positions, 1), ((1, 0, 1, 0, 0),)
+        )
+        self.assertEqual(
+            decode_positions(lemmas["G4444"].positions, 1), ((5, 2, 0, 0, 0),)
+        )
         self.assertEqual(
             decode_positions(lemmas["G2532"].positions, 1), ((2, 0, 2, 0, 0),)
         )

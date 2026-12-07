@@ -184,7 +184,9 @@ def _index(builder: DirectBuilder, book: PreparedBook, component: Component):
             language,
             rule,
             {"book": book.book},
-            component.analysis_revision_id if family != "word" else component.revision_id,
+            component.analysis_revision_id
+            if family != "word"
+            else component.revision_id,
             builder.source.component_id,
             "One or more source tokens lack source analysis"
             if book.missing_analyses and family != "word"

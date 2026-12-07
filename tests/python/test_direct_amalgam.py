@@ -48,10 +48,15 @@ class DirectAmalgamTest(unittest.TestCase):
         verify_candidate(candidate, storage)
         keys = candidate.rows("exact_key")
         words = [row for row in keys if row["family"] == "word"]
-        self.assertEqual({(row["qualifier_kind"], row["qualifier_id"]) for row in keys}, {("base", "")})
+        self.assertEqual(
+            {(row["qualifier_kind"], row["qualifier_id"]) for row in keys},
+            {("base", "")},
+        )
         self.assertEqual({row["method_version"] for row in keys}, {"source-rows/1"})
         self.assertEqual(sum(row["hit_count"] for row in words), 7)
-        self.assertEqual(sum(row["hit_count"] for row in words if row["key"] == "λογοσ"), 2)
+        self.assertEqual(
+            sum(row["hit_count"] for row in words if row["key"] == "λογοσ"), 2
+        )
         native = {
             row["reference_ordinal"]: row
             for row in candidate.rows("passage")
@@ -60,7 +65,9 @@ class DirectAmalgamTest(unittest.TestCase):
         source_rows = sorted(readings_at(candidate, native, words))
         self.assertEqual([order for order, _ in source_rows], list(range(7)))
         readings = [item for _, row in source_rows for item in row]
-        self.assertEqual(sum(item["stream_key"] == fixture.BASE for item in readings), 4)
+        self.assertEqual(
+            sum(item["stream_key"] == fixture.BASE for item in readings), 4
+        )
         lagarde = [item for item in readings if item["stream_key"] == fixture.LAGARDE]
         self.assertEqual([item["native_order"] for item in lagarde], [2, 1])
         self.assertTrue(all(item["native_ref"] == "2Kgdms.11.8" for item in lagarde))

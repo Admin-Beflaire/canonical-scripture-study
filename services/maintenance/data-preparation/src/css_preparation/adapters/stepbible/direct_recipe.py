@@ -23,6 +23,7 @@ from ...executor.scope_records import (
     registered_scope,
     save_operation,
 )
+from ...indexes.direct_rows import SOURCE_INDEX_METHOD
 from ...prepare.evidence import SourceIdentity, SourceLevel, canonical_digest
 from ...prepare.records import RecordError
 from ...validate.direct import check_position_pages, check_ranges
@@ -116,7 +117,9 @@ class DirectBookRecipe:
             coordinate=component.coordinate_version,
             format=METHOD,
             input_identity=identity,
-            method=canonical_digest([identity, METHOD, component.reuse_parameters()]),
+            method=canonical_digest(
+                [identity, METHOD, SOURCE_INDEX_METHOD, component.reuse_parameters()]
+            ),
             extent_order=component.source.books.index(self.book),
         )
 

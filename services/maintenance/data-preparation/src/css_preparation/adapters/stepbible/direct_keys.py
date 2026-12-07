@@ -10,6 +10,7 @@ from typing import Sequence
 from ...indexes.direct_correction import LocalOccurrences
 from ...indexes.direct_rows import (
     INDEX_FAMILIES,
+    KeyPage,
     key_pages_from_hits,
 )
 from .format import join_forms, native_form
@@ -20,8 +21,6 @@ from .source import Component
 
 Position = tuple[int, int, int, int, int]
 Key = tuple[str, str, str]
-
-
 
 
 def _owner(verse: Verse, start: int, end: int) -> tuple[int, int]:
@@ -126,8 +125,6 @@ def key_pages(
     """Build one set of source-row pages, including distinct variant rows."""
     hits, incomplete, _ = _collect(verses, component)
     return key_pages_from_hits(hits, page_hits), incomplete
-
-
 
 
 @dataclass(frozen=True)

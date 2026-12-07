@@ -40,7 +40,6 @@ def key_pages_from_hits(hits, page_hits):
     return tuple(result)
 
 
-
 def source_namespace(family, language, rule, extent, analysis_basis, component_id, gap):
     return {
         "family": family,

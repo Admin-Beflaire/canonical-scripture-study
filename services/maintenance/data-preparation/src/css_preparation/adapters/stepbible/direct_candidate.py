@@ -13,7 +13,14 @@ from .direct_shards import METHOD, POSITION_FORMAT, PreparedBook, prepare_book
 from .rules import RULES
 from .source import Component
 
-_CAPS = ("source_context", "reader_reference", "word_exact", "form_exact", "lemma_exact", "grammar_exact")
+_CAPS = (
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact",
+)
 _FAMILIES = ("word", "form", "lemma", "grammar")
 _UNMAPPED = "No checked native correspondence in the admitted input"
 _NO_BASE = "No base wording; attributed alternative rows are retained"
@@ -27,12 +34,14 @@ def _note_rows(book: PreparedBook):
         # Never discard a nonempty source summary merely because its text
         # matches another field. The line/column and placement are evidence.
         for native in item.native_refs:
-            notes[native].append({
-                "kind": "source_variant_summary",
-                **asdict(item.note),
-                "native_refs": list(item.native_refs),
-                "matches_retained_cell": item.matches_retained_cell,
-            })
+            notes[native].append(
+                {
+                    "kind": "source_variant_summary",
+                    **asdict(item.note),
+                    "native_refs": list(item.native_refs),
+                    "matches_retained_cell": item.matches_retained_cell,
+                }
+            )
     return notes
 
 
@@ -49,8 +58,15 @@ def _note_ranges(builder: DirectBuilder, book: PreparedBook):
         for ref in refs:
             start = len(data)
             data.extend(
-                (json.dumps(notes[ref], ensure_ascii=False, sort_keys=True,
-                 separators=(",", ":")) + "\n").encode("utf-8")
+                (
+                    json.dumps(
+                        notes[ref],
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    )
+                    + "\n"
+                ).encode("utf-8")
             )
             offsets[ref] = (start, len(data) - start)
         obj = builder.object(bytes(data), format="stepbible-notes/1")
@@ -65,7 +81,8 @@ def _passages(builder: DirectBuilder, book: PreparedBook):
         for shard in book.shards
     }
     native = {
-        locator.native_identity: locator for locator in book.locators
+        locator.native_identity: locator
+        for locator in book.locators
         if locator.reader_role == "native"
     }
     notes = _note_ranges(builder, book)
@@ -89,15 +106,22 @@ def _passages(builder: DirectBuilder, book: PreparedBook):
         # The reader-mapped part identifies its exact scalar boundaries, but
         # its serving locator opens the complete native verse and notes.
         builder.add(
-            "passage", **common,
-            role="superscription" if locator.reader_role == "superscription" else "word_lines",
+            "passage",
+            **common,
+            role="superscription"
+            if locator.reader_role == "superscription"
+            else "word_lines",
             coverage_state=whole.coverage_state,
             gap_reason=_NO_BASE if whole.coverage_state == "partial" else None,
-            **builder.range(objects[whole.chapter], whole.byte_start, whole.byte_length),
+            **builder.range(
+                objects[whole.chapter], whole.byte_start, whole.byte_length
+            ),
         )
         note = notes.get(locator.native_identity)
         builder.add(
-            "passage", **common, role="notes",
+            "passage",
+            **common,
+            role="notes",
             coverage_state="available" if note else "known_empty",
             **(note or {}),
         )
@@ -107,10 +131,17 @@ def _missing_references(builder: DirectBuilder, book: PreparedBook, scheme: str)
     for ref in book.unresolved_reader_refs:
         for role in ("word_lines", "notes"):
             builder.add(
-                "passage", scheme=scheme, reference_key=ref, role=role, piece=0,
-                reference_ordinal=reader_orders()[ref], native_order=reader_orders()[ref],
-                mapping_state="unresolved", mapping_basis=METHOD,
-                coverage_state="unresolved", gap_reason=_UNMAPPED,
+                "passage",
+                scheme=scheme,
+                reference_key=ref,
+                role=role,
+                piece=0,
+                reference_ordinal=reader_orders()[ref],
+                native_order=reader_orders()[ref],
+                mapping_state="unresolved",
+                mapping_basis=METHOD,
+                coverage_state="unresolved",
+                gap_reason=_UNMAPPED,
             )
 
 
@@ -118,15 +149,23 @@ def _namespace(component, family, language, book, component_id):
     rule = RULES[component.source.language]
     incomplete = book.missing_analyses and family != "word"
     return {
-        "family": family, "language": language,
+        "family": family,
+        "language": language,
         "method_version": METHOD,
-        "qualifier_kind": "base", "qualifier_id": "",
+        "qualifier_kind": "base",
+        "qualifier_id": "",
         "state": "partial" if incomplete else "available",
-        "gap_reason": "One or more base tokens lack source analysis" if incomplete else None,
+        "gap_reason": "One or more base tokens lack source analysis"
+        if incomplete
+        else None,
         "extent": {"book": book.book},
-        "normalization_rule": rule.normalization_rule if family in ("word", "form") else "source-exact/1",
+        "normalization_rule": rule.normalization_rule
+        if family in ("word", "form")
+        else "source-exact/1",
         "tokenizer_version": rule.tokenizer_version,
-        "analysis_basis": component.analysis_revision_id if family != "word" else component.revision_id,
+        "analysis_basis": component.analysis_revision_id
+        if family != "word"
+        else component.revision_id,
         "index_encoding": POSITION_FORMAT,
         "component_ids": [component_id],
     }
@@ -138,14 +177,23 @@ def _index(builder: DirectBuilder, book: PreparedBook, component: Component):
         languages.add("aramaic")
     namespaces = [
         _namespace(component, family, language, book, builder.source.component_id)
-        for language in sorted(languages) for family in _FAMILIES
+        for language in sorted(languages)
+        for family in _FAMILIES
     ]
     for page in book.keys:
         builder.add(
-            "exact_key", family=page.family, language=page.language, key=page.key,
-            method_version=METHOD, qualifier_kind="base", qualifier_id="",
-            ordinal=page.ordinal, kind="positions", coverage_state="available",
-            positions=page.positions, hit_count=page.hit_count,
+            "exact_key",
+            family=page.family,
+            language=page.language,
+            key=page.key,
+            method_version=METHOD,
+            qualifier_kind="base",
+            qualifier_id="",
+            ordinal=page.ordinal,
+            kind="positions",
+            coverage_state="available",
+            positions=page.positions,
+            hit_count=page.hit_count,
         )
     return namespaces
 
@@ -154,7 +202,9 @@ def tagged_candidate(
     data: bytes, component: Component, book_id: str, source: ScopeInput, storage=None
 ):
     if (source.revision, source.coordinate, source.format) != (
-        component.revision_id, component.coordinate_version, METHOD
+        component.revision_id,
+        component.coordinate_version,
+        METHOD,
     ):
         raise RecordError("Direct scope does not match the reviewed tagged component")
     book = prepare_book(data, component, book_id)
@@ -168,15 +218,20 @@ def tagged_candidate(
     # declared independently, not inferred from the presence of a word row.
     for alias in {info["book_id"], *info["aliases"], book_id}:
         builder.route(
-            scheme, alias, "partial" if book.unresolved_reader_refs else "available",
+            scheme,
+            alias,
+            "partial" if book.unresolved_reader_refs else "available",
             _UNMAPPED if book.unresolved_reader_refs else None,
         )
     builder.route(component.coordinate_version, book_id, "available")
     incomplete = book.unresolved_reader_refs or book.missing_analyses
     return builder.finish(
-        reader_scheme=scheme, capabilities=_CAPS,
+        reader_scheme=scheme,
+        capabilities=_CAPS,
         coverage={
-            "reference": {"state": "partial" if book.unresolved_reader_refs else "available"},
+            "reference": {
+                "state": "partial" if book.unresolved_reader_refs else "available"
+            },
             "exact_keys": namespaces,
             "input_audit": book.audit,
         },

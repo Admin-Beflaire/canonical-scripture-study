@@ -29,7 +29,13 @@ from .direct_format import (
     inspect_component,
     shard_words,
 )
-from .direct_keys import POSITION_FORMAT, KeyPage, ShardIndex, index_verses, merge_shard_indexes
+from .direct_keys import (
+    POSITION_FORMAT,
+    KeyPage,
+    ShardIndex,
+    index_verses,
+    merge_shard_indexes,
+)
 from .prepare import Verse, book_verses, evidence_specs
 from .reader_references import _reader_anchor
 from .source import Component, LICENCE
@@ -359,12 +365,12 @@ def _shard_verses(shard: ChapterShard, component: Component, book: str):
     """Read exact retained cells from a verified shard, independent of the original."""
     if (
         digest(shard.body) != shard.sha256
-        or digest(shard.body[:shard.header_length]) != shard.header_digest
+        or digest(shard.body[: shard.header_length]) != shard.header_digest
         or not 0 < shard.header_length < len(shard.body)
     ):
         raise RecordError("Candidate shard or header digest mismatch")
     try:
-        header = json.loads(shard.body[2:shard.header_length])
+        header = json.loads(shard.body[2 : shard.header_length])
     except (UnicodeError, ValueError) as error:
         raise RecordError("Invalid serving shard header") from error
     if (
@@ -376,9 +382,13 @@ def _shard_verses(shard: ChapterShard, component: Component, book: str):
     ):
         raise RecordError("Serving shard uses a different source or layout basis")
     words = shard_words(
-        shard.body[shard.header_length:], component.source.key, component.source.language
+        shard.body[shard.header_length :],
+        component.source.key,
+        component.source.language,
     )
-    if any(word.book != book or _chapter(word.unit_id) != shard.chapter for word in words):
+    if any(
+        word.book != book or _chapter(word.unit_id) != shard.chapter for word in words
+    ):
         raise RecordError("Serving shard contains another chapter")
     return book_verses(words, component, book)
 
@@ -391,7 +401,7 @@ def index_shard(shard: ChapterShard, component: Component, book: str) -> Analyze
     locators = []
     body = bytearray(shard.body)
     line_offsets = [shard.header_length]
-    for line in shard.body[shard.header_length:].splitlines(keepends=True):
+    for line in shard.body[shard.header_length :].splitlines(keepends=True):
         line_offsets.append(line_offsets[-1] + len(line))
     for order, verse in enumerate(verses):
         offsets = [line_offsets[word.line - 1] for word in verse.words]
@@ -402,7 +412,10 @@ def index_shard(shard: ChapterShard, component: Component, book: str) -> Analyze
             )
         )
     return AnalyzedShard(
-        shard.sha256, index_verses(verses, component), tuple(locators), _notes(verses, component)
+        shard.sha256,
+        index_verses(verses, component),
+        tuple(locators),
+        _notes(verses, component),
     )
 
 
@@ -431,7 +444,9 @@ def _merge_locators(indexes, reader_scheme):
                 replace(
                     locator,
                     native_order=locator.native_order + native * ROW_STRIDE,
-                    reference_ordinal=locator.reference_ordinal if is_reader else locator.reference_ordinal + native,
+                    reference_ordinal=locator.reference_ordinal
+                    if is_reader
+                    else locator.reference_ordinal + native,
                     piece=pieces[locator.reference_key] if is_reader else locator.piece,
                 )
             )
@@ -469,7 +484,9 @@ def index_book(
     locators, notes = _merge_locators(indexes, scheme)
     present = {row.reference_key for row in locators if row.scheme == scheme}
     unresolved = tuple(
-        ref for chapter in chapter_anchors(book_info) for ref in chapter
+        ref
+        for chapter in chapter_anchors(book_info)
+        for ref in chapter
         if ref not in present
     )
     keys, missing = merge_shard_indexes(tuple(item.keys for item in indexes))

@@ -13,7 +13,10 @@ from css_preparation.adapters.stepbible.direct_shards import (
     verify_byte_ranges,
 )
 from css_preparation.adapters.stepbible.direct_format import HEADINGS, KEPT
-from css_preparation.adapters.stepbible.direct_keys import key_pages, merge_shard_indexes
+from css_preparation.adapters.stepbible.direct_keys import (
+    key_pages,
+    merge_shard_indexes,
+)
 from css_shared.direct_positions import decode_positions
 from css_preparation.adapters.stepbible.prepare import book_verses, read_component
 from css_preparation.prepare.reader_references import reader_catalogue
@@ -164,7 +167,9 @@ class DirectPreparationTests(unittest.TestCase):
         ]
         component, raw = fixture.component("tahot", rows)
         sharded = prepare_shards(raw, component, "Exo")
-        analyses = tuple(index_shard(shard, component, "Exo") for shard in sharded.shards)
+        analyses = tuple(
+            index_shard(shard, component, "Exo") for shard in sharded.shards
+        )
         result = index_book(sharded, component, indexes=analyses)
         first, second = (item.keys for item in analyses)
         with self.assertRaises(RecordError):

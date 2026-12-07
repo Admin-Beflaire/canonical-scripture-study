@@ -61,9 +61,7 @@ class DirectBuilder:
         self.blobs: dict[str, bytes] = {}
 
     def reference(self, *segments) -> dict:
-        return native_reference(
-            self.source.revision, self.source.coordinate, segments
-        )
+        return native_reference(self.source.revision, self.source.coordinate, segments)
 
     def identity(self, row: dict) -> str:
         # A generation is a selection mechanism, not the identity of unchanged evidence.
@@ -95,11 +93,18 @@ class DirectBuilder:
         self.records[table].append(row)
         return row
 
-    def object(self, data: bytes, *, format: str | None = None, header_length=None) -> str:
+    def object(
+        self, data: bytes, *, format: str | None = None, header_length=None
+    ) -> str:
         sha = digest(data)
         base = canonical_digest(
-            [self.source.scope_id, self.source.component_id,
-             self.source.input_method_digest, format or self.source.format, sha]
+            [
+                self.source.scope_id,
+                self.source.component_id,
+                self.source.input_method_digest,
+                format or self.source.format,
+                sha,
+            ]
         )
         identity = base
         if self.storage is not None:
@@ -149,13 +154,20 @@ class DirectBuilder:
     def route(self, scheme: str, alias: str, state: str, reason=None) -> None:
         self.add(
             "book_route",
-            scheme=scheme, book_alias=alias,
-            coverage_state=state, gap_reason=reason,
+            scheme=scheme,
+            book_alias=alias,
+            coverage_state=state,
+            gap_reason=reason,
         )
 
     def finish(
-        self, *, reader_scheme=None, capabilities=(), coverage=None,
-        state="available", reason=None
+        self,
+        *,
+        reader_scheme=None,
+        capabilities=(),
+        coverage=None,
+        state="available",
+        reason=None,
     ) -> ScopeCandidate:
         source = self.source
         return ScopeCandidate(

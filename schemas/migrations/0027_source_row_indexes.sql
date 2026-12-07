@@ -144,3 +144,19 @@ WHEN EXISTS (
         AND n.method_version = k.method_version
         AND n.component_id = k.component_id))
 BEGIN SELECT RAISE(ABORT, 'Coverage omits an existing exact key component'); END;
+
+-- Shared aid objects contain multiple admitted source components. All
+-- declared dependencies must remain eligible, including direct object reopening.
+DROP VIEW active_exact_key;
+CREATE VIEW active_exact_key AS
+SELECT r.* FROM exact_key r JOIN active_scope g
+  ON g.scope_id = r.scope_id AND g.generation = r.generation
+JOIN eligible_component c ON c.id = r.component_id AND c.source_id = g.source_id
+LEFT JOIN object o ON o.id = r.object_id AND o.state = 'available'
+WHERE (r.object_id IS NULL OR o.id IS NOT NULL)
+  AND NOT EXISTS (
+    SELECT 1 FROM exact_namespace_component n
+    WHERE n.scope_id = r.scope_id AND n.generation = r.generation
+      AND n.family = r.family AND n.language = r.language
+      AND n.method_version = r.method_version
+      AND NOT EXISTS (SELECT 1 FROM eligible_component d WHERE d.id = n.component_id));

@@ -13,7 +13,7 @@ from css_preparation.executor import ControlState
 from css_preparation.executor.records import RecordStore
 from css_preparation.executor.scope_records import original_identity
 from css_preparation.prepare.direct import ScopeInput
-from css_preparation.prepare.direct_entries import aid_candidate, aid_shard
+from css_preparation.prepare.direct_entries import aid_candidate, merge_aid_rows
 from css_preparation.executor.scope_candidate import stage_candidate, verify_candidate
 from css_preparation.runner.__main__ import run_job
 from css_preparation.runner.recipes import RECIPES, Recipe
@@ -23,8 +23,6 @@ from test_direct_preparation import headed, retained_lxx_fixture
 import test_stepbible_lexicon as lex
 import test_stepbible_lsj as lsj
 import test_stepbible_morphology as morph
-import test_oshb_bdb as bdb
-from test_tipnr import SYNTHETIC as NAMES
 from test_runner_main import WIRE
 from test_scope_candidate import Storage
 
@@ -335,9 +333,12 @@ class DirectRecipeTests(unittest.TestCase):
                 digest,
                 None,
             ),
-            [("p000", aid_shard(entries))],
+            merge_aid_rows(
+                (), [("lexicon-v1", pin["source_revision"], "greek", entries)],
+                "lexicon_entry",
+            ),
             "lexicon_entry",
-            "greek",
+            ["lexicon-v1"],
         )
         stage_candidate(aid, self.storage, lambda: None)
         verify_candidate(aid, self.storage)
@@ -418,65 +419,56 @@ class DirectRecipeTests(unittest.TestCase):
             "direct-stepbible-tagnt-mat",
             "direct-stepbible-lxx-2sa",
             "direct-stepbible-tahot-gen-correction",
-            "direct-language-aids-tbesg",
+            "direct-aid-lexicons",
+            "direct-aid-morphology",
         ):
             self.assertIsNotNone(RECIPES[name + "/1"].run_scope)
 
-    def test_all_retained_language_aids_through_registered_recipes(self):
+    def test_amalgamated_aids_use_one_index_and_checked_shared_rows(self):
         self.setup_hebrew()
-        # Existing source-shaped fixtures, including both parts of TFLSJ and
-        # both OSHB sources. Extend the names fixture with an H-tagged form.
-        names = NAMES + (
-            "$========== PERSON(s)\n"
-            "Name@Gen.1.1=H1234G\\tHebrew name\n"
-            "– Named\\tName@Gen.1.1\\tH1234G«H1234=אב\\tName\\tGen.1.1\n"
-        ).encode()
-        # Keep the BDB articles in their own lexical namespaces.
-        articles = bdb.BDB.replace(
-            "</lexicon>",
-            '<part id="aram" xml:lang="arc"><section id="s2">'
-            '<entry id="c"><w>אב</w><def>Aramaic article</def></entry>'
-            "</section></part></lexicon>",
-        )
-        cases = (
-            ("tbesh", lex.HEBREW.encode(), "hebrew", "H0001", 2),
-            ("tbesg", lex.GREEK.encode(), "greek", "G0001", 2),
-            ("tflsj-0-5624", lsj.BASE.encode(), "greek", "ἀγάπη", 1),
-            ("tflsj-extra", lsj.EXTRA.encode(), "greek", "G6202", 2),
-            ("bdb", articles.encode(), "aramaic", "c", 1),
-            ("bdb-index", bdb.INDEX.encode(), "hebrew", "H0001", 2),
-            ("tehmc", morph.HEBREW.encode(), "hebrew", "HVqp3ms", 1),
-            ("tegmc", morph.GREEK.encode(), "greek", "N:ADV--L", 2),
-            ("tipnr", names, "hebrew", "H1234G", 1),
-        )
+        originals = {
+            "tbesh": lex.HEBREW.encode(),
+            "tbesg": lex.GREEK.encode(),
+            "tehmc": morph.HEBREW.encode(),
+            "tegmc": morph.GREEK.encode(),
+        }
         directory = Path(__file__).resolve().parents[2] / "collection/recipes/target"
-        for name, original, language, key, count in cases:
-            with self.subTest(component=name):
+        for kind, checks in (
+            (
+                "lexicons",
+                [("hebrew", "H0001", 2), ("greek", "G0001", 2)],
+            ),
+            (
+                "morphology",
+                [("hebrew", "Vqp3ms", 1), ("greek", "N:ADV--L", 2)],
+            ),
+        ):
+            with self.subTest(kind=kind):
                 self.plan = json.loads(
-                    (directory / f"direct-language-aids-{name}.json").read_text(
-                        encoding="utf-8"
-                    )
+                    (directory / f"direct-aid-{kind}.json").read_text(encoding="utf-8")
                 )
-                params = self.plan["parameters"]
-                revision = params["source_revision"]
-                digest = hashlib.sha256(original).hexdigest()
-                locator = f"originals/{revision}/{digest}/original"
-                scope = f"aid-{name}"
-                pin = {
-                    "locator": locator,
-                    "sha256": digest,
-                    "byte_count": len(original),
-                }
-                self.model.add_scope(
-                    scope,
-                    "aid",
-                    native_scope=revision,
-                    source_revision_id=revision,
-                    component=params["component"],
-                    input_identity=original_identity(**pin),
-                )
-                self.storage.put_blob(locator, original)
-                constraints = {"scope_id": scope, "original": pin}
+                pins = {}
+                sources = self.plan["parameters"]["sources"]
+                for i, item in enumerate(sources):
+                    revision = item["source_revision"]
+                    original = originals[item["component"]]
+                    digest = hashlib.sha256(original).hexdigest()
+                    locator = f"originals/{revision}/{digest}/original"
+                    pin = {"locator": locator, "sha256": digest, "byte_count": len(original)}
+                    pins[revision] = pin
+                    fields = {
+                        "source_revision_id": revision,
+                        "component": item["component"],
+                        "input_identity": original_identity(**pin),
+                    }
+                    if i == 0:
+                        self.model.add_scope(
+                            kind, "aid", native_scope=kind, **fields
+                        )
+                    else:
+                        self.model.component(kind, "v2", **fields)
+                    self.storage.put_blob(locator, original)
+                constraints = {"scope_id": kind, "originals": pins}
                 prepared = self.execute(
                     "prepare", constraints=constraints, registered=True
                 )["output_refs"][0]
@@ -486,34 +478,76 @@ class DirectRecipeTests(unittest.TestCase):
                     "quality", [prepared], basis, constraints=constraints, registered=True
                 )
                 self.assertEqual(quality["quality_receipt_ref"], quality["output_refs"][0])
-                hits = self.storage.select(
-                    "SELECT k.byte_start,k.byte_length,o.object_key "
-                    "FROM exact_key k JOIN object o ON o.id=k.object_id "
-                    "WHERE k.scope_id=? AND k.language=? AND k.key=?",
-                    [scope, language, key],
-                )
-                self.assertEqual(len(hits), count)
-                entries = []
-                for hit in hits:
+                for language, key, count in checks:
+                    hits = self.storage.select(
+                        "SELECT k.byte_start,k.byte_length,o.object_key "
+                        "FROM exact_key k JOIN object o ON o.id=k.object_id "
+                        "WHERE k.scope_id=? AND k.language=? AND k.key=?",
+                        [kind, language, key],
+                    )
+                    self.assertEqual(len(hits), 1)
+                    hit = hits[0]
                     start = hit["byte_start"]
                     body = self.storage.read_blob(hit["object_key"])
-                    entries.append(json.loads(body[start : start + hit["byte_length"]]))
-                self.assertEqual(len({entry["entry_id"] for entry in entries}), count)
-                if name == "tbesh":
-                    self.assertNotIn("RESTRICTED", repr(entries))
-                if name == "bdb-index":
-                    self.assertTrue(any(
-                        ["a", "1", "a", "1"] in entry["lookup"]["references"]
-                        for entry in entries
-                    ))
-                if name == "tipnr":
-                    greek = self.storage.select(
-                        "SELECT key FROM exact_key WHERE scope_id=? AND language='greek' "
-                        "AND key='G1234G'",
-                        [scope],
-                    )
-                    self.assertEqual(greek, [{"key": "G1234G"}])
+                    row = json.loads(body[start : start + hit["byte_length"]])
+                    articles = [
+                        article
+                        for column in row["sources"].values()
+                        for article in column["articles"]
+                        if key in article["keys"]
+                    ]
+                    self.assertEqual(len({entry["entry_id"] for entry in articles}), count)
+                    self.assertNotIn("RESTRICTED", repr(articles))
                 self.assertEqual(
-                    self.storage.select("SELECT * FROM active_scope WHERE scope_id=?", [scope]),
+                    self.storage.select("SELECT * FROM active_scope WHERE scope_id=?", [kind]),
                     [],
                 )
+                # Only Control selects; simulate a checked selection to prove
+                # shared objects cannot be reopened after a contributor withdraws.
+                self.model.db.execute(
+                    "UPDATE scope_generation SET quality_receipt='q', "
+                    "command_scope_receipt='c' WHERE scope_id=?",
+                    (kind,),
+                )
+                self.model.db.execute(
+                    "UPDATE scope SET active_generation=1 WHERE id=?", (kind,)
+                )
+                self.assertTrue(self.storage.select(
+                    "SELECT id FROM active_object WHERE scope_id=?", [kind]
+                ))
+                self.model.db.execute(
+                    "UPDATE source_component SET withdrawn=1 WHERE id=?",
+                    (kind + "-v2",),
+                )
+                self.assertEqual(
+                    self.storage.select("SELECT id FROM active_object WHERE scope_id=?", [kind]),
+                    [],
+                )
+
+    def test_adding_lexical_column_reuses_unaffected_shards_and_aliases(self):
+        hebrew = step_entries("tbesh", lex.HEBREW.encode(), commit=lex.COMMIT)
+        greek = step_entries("tbesg", lex.GREEK.encode(), commit=lex.COMMIT)
+        future = step_entries("tflsj-0-5624", lsj.BASE.encode(), commit=lsj.COMMIT)
+        source = ScopeInput(
+            "lexicons", 1, "h", "h-revision", "aid-lexicons/1",
+            "aid-amalgam/1", "a" * 64, None,
+        )
+        prior = merge_aid_rows(
+            (), [("h", "h-revision", "hebrew", hebrew), ("g", "g-revision", "greek", greek)],
+            "lexicon_entry",
+        )
+        old = aid_candidate(source, prior, "lexicon_entry", ["h", "g"])
+        revised = merge_aid_rows(
+            prior, [("f", "f-revision", "greek", future)], "lexicon_entry"
+        )
+        new = aid_candidate(source, revised, "lexicon_entry", ["h", "g", "f"])
+        old_hebrew = {r["object_id"] for r in old.rows("exact_key") if r["language"] == "hebrew"}
+        new_hebrew = {r["object_id"] for r in new.rows("exact_key") if r["language"] == "hebrew"}
+        self.assertEqual(old_hebrew, new_hebrew)
+        row = next(r for r in revised if r["key"] == "G0001")
+        self.assertEqual(set(row["sources"]), {"g", "f"})
+        hits = [r for r in new.rows("exact_key") if r["key"] in ("G0001", "Ἀλφα")]
+        self.assertEqual(len(hits), 2)
+        self.assertEqual({(r["object_id"], r["byte_start"]) for r in hits}, {
+            (hits[0]["object_id"], hits[0]["byte_start"])
+        })

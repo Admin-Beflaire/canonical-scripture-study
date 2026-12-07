@@ -9,7 +9,7 @@ from css_preparation.executor.scope_candidate import stage_candidate, verify_can
 from css_preparation.prepare.direct import ScopeInput
 from css_preparation.prepare.direct_entries import (
     aid_candidate,
-    aid_shard,
+    merge_aid_rows,
     package_candidate,
     statement_candidate,
 )
@@ -39,22 +39,26 @@ class DirectEntriesTest(unittest.TestCase):
 
     def test_aid_entries_have_exact_attributed_ranges(self):
         entries = step_entries("tbesh", lex.HEBREW.encode(), commit=lex.COMMIT)
-        data = aid_shard(entries)
-        candidate = aid_candidate(
-            self.source, [("p000", data)], "lexicon_entry", "hebrew"
+        rows = merge_aid_rows(
+            (), [("text-v1", self.source.revision, "hebrew", entries)], "lexicon_entry"
         )
+        candidate = aid_candidate(self.source, rows, "lexicon_entry", ["text-v1"])
         stage_candidate(candidate, self.storage, lambda: None)
         verify_candidate(candidate, self.storage)
-        self.assertEqual(len(candidate.rows("passage")), len(entries))
-        rows = candidate.rows("exact_key")
+        hits = candidate.rows("exact_key")
         self.assertEqual(
-            {row["key"] for row in rows if row["key"] in {e.entry_id for e in entries}},
+            {row["key"] for row in hits if row["key"] in {e.entry_id for e in entries}},
             {e.entry_id for e in entries},
         )
-        for row in rows:
+        for row in hits:
             start = row["byte_start"]
+            data = candidate.blobs[row["object_id"]]
             value = json.loads(data[start : start + row["byte_length"]])
-            self.assertIn(value["entry_id"], {entry.entry_id for entry in entries})
+            articles = value["sources"]["text-v1"]["articles"]
+            self.assertTrue(any(row["key"] in article["keys"] for article in articles))
+        self.assertEqual(
+            len([row for row in hits if row["key"] == "H0001"]), 1
+        )
         self.assertEqual(self.storage.select("SELECT * FROM active_passage", []), [])
 
     def test_statement_and_package_are_independent_candidates(self):

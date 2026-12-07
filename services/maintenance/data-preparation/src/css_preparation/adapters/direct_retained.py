@@ -21,40 +21,92 @@ from ..executor.scope_records import (
     save_operation,
 )
 from ..prepare.direct_entries import (
+    AID_FORMAT,
     aid_candidate,
-    aid_shard,
+    merge_aid_rows,
     package_candidate,
     statement_candidate,
 )
 from ..prepare.direct_literary import literary_candidate
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
-from .language_aid_entries import bdb_entries, bdb_index_entries, step_entries
+from .language_aid_entries import step_entries
 from .lxx_editions.direct import METHOD as AMALGAM, edition_candidate
 
 
-METHOD = "direct-retained/1"
+METHOD = "direct-retained/2"
 _KINDS = {"aid", "statement", "package", "amalgam", "literary"}
 
 
-def _aid(original, params, source, storage):
-    name, commit = params["aid_component"], params["commit"]
-    if name == "bdb":
-        entries = bdb_entries(original, commit=commit)
-    elif name == "bdb-index":
-        entries = bdb_index_entries(original, commit=commit)
-    else:
-        entries = step_entries(name, original, commit=commit)
-    # Natural bounded partitions; entry order and identity are independent of
-    # their physical partition sizes. The reviewed recipe chooses that size.
-    size = params["entries_per_shard"]
-    shards = (
-        (f"p{i // size:04d}", aid_shard(entries[i : i + size]))
-        for i in range(0, len(entries), size)
-    )
+def _aid_inputs(params, pins, storage):
+    declared = params["sources"]
+    if not isinstance(pins, dict) or set(pins) != {
+        item["source_revision"] for item in declared
+    }:
+        raise RecordError("Control must bind every admitted aid original")
+    result = []
+    for item in declared:
+        pin = pins[item["source_revision"]]
+        if not isinstance(pin, dict) or set(pin) != {
+            "locator", "sha256", "byte_count"
+        }:
+            raise RecordError("Invalid aid original identity")
+        found = storage.select(
+            "SELECT id, input_identity FROM eligible_component "
+            "WHERE source_revision_id = ? AND component = ?",
+            [item["source_revision"], item["component"]],
+        )
+        if len(found) != 1 or found[0]["input_identity"] != original_identity(**pin):
+            raise RecordError("Aid source is not the exact admitted original")
+        result.append((item, pin, found[0]["id"]))
+    return result
+
+
+def _aid(originals, params, source, storage):
+    inputs = []
+    for item, pin, identity in originals:
+        entries = step_entries(
+            item["component"],
+            retained_bytes(storage, **pin),
+            commit=item["commit"],
+        )
+        inputs.append((identity, item["source_revision"], item["language"], entries))
+    capability = params["capability"]
+    rows = merge_aid_rows((), inputs, capability)
     return aid_candidate(
-        source, shards, params["capability"], params["language"], storage
+        source, rows, capability, [item[2] for item in originals], storage
     )
+
+
+def _check_aid_params(params, recipe):
+    sources = params.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise RecordError("Amalgam recipe must declare its admitted components")
+    capability = params.get("capability")
+    allowed = {
+        "lexicon_entry": {"tbesh": "hebrew", "tbesg": "greek"},
+        "grammar_expansion": {"tehmc": "hebrew", "tegmc": "greek"},
+    }
+    if capability not in allowed:
+        raise RecordError("Invalid amalgamated aid capability")
+    revisions = []
+    for item in sources:
+        if (
+            set(item) != {"source_revision", "component", "commit", "language"}
+            or allowed[capability].get(item["component"]) != item["language"]
+            or not re.fullmatch(r"[a-f0-9]{40}", item["commit"])
+            or not isinstance(item["source_revision"], str)
+            or not item["source_revision"]
+        ):
+            raise RecordError("Invalid reviewed aid source")
+        revisions.append(item["source_revision"])
+    if (
+        len(set(revisions)) != len(revisions)
+        or recipe["task_inputs"]
+        != [{"kind": "source_revision", "id": revision} for revision in revisions]
+        or recipe["dependencies"] != revisions
+    ):
+        raise RecordError("Amalgam source revisions differ from recipe inputs")
 
 
 def _package(original, source, storage):
@@ -77,7 +129,9 @@ class RetainedScopeRecipe:
         params = recipe["parameters"]
         kind = params.get("kind")
         revision = params.get("source_revision")
-        if (
+        if kind == "aid":
+            _check_aid_params(params, recipe)
+        elif (
             kind not in _KINDS
             or not isinstance(revision, str)
             or not revision
@@ -87,12 +141,6 @@ class RetainedScopeRecipe:
             or not recipe["native_extent"].get("coordinate_version")
         ):
             raise RecordError("Retained recipe has no exact reviewed source scope")
-        if kind == "aid" and (
-            type(params.get("entries_per_shard")) is not int
-            or not 1 <= params["entries_per_shard"] <= 10000
-            or not re.fullmatch(r"[a-f0-9]{40}", params.get("commit", ""))
-        ):
-            raise RecordError("Invalid reviewed aid recipe partition or source")
         for unit in recipe["units"]:
             if (
                 unit["kind"] not in ("prepare", "quality")
@@ -106,6 +154,25 @@ class RetainedScopeRecipe:
     def _input(self, job, storage):
         params = self.recipe["parameters"]
         extent = self.recipe["native_extent"]
+        if params["kind"] == "aid":
+            originals = _aid_inputs(
+                params, job["constraints"].get("originals"), storage
+            )
+            anchor, pin, _ = originals[0]
+            # Stable shard method: source additions do not change unrelated
+            # object identities. The receipt separately binds exact inputs.
+            source = registered_scope(
+                job,
+                storage,
+                revision=anchor["source_revision"],
+                component=anchor["component"],
+                extent=extent["component"],
+                coordinate=extent["coordinate_version"],
+                format=AID_FORMAT,
+                input_identity=original_identity(**pin),
+                method=canonical_digest([AID_FORMAT, params["capability"]]),
+            )
+            return source, originals
         original = job["constraints"].get("original")
         if not isinstance(original, dict) or set(original) != {
             "locator",
@@ -156,9 +223,12 @@ class RetainedScopeRecipe:
             raise RecordError("Job does not match the retained source recipe")
         source, original = self._input(job, storage)
         candidate = self._build(source, original, storage)
+        basis = source.input_method_digest
+        if self.recipe["parameters"]["kind"] == "aid":
+            basis = canonical_digest([basis, original])
         quality = job["kind"] == "quality"
         if quality:
-            stages = read_operations(storage, job, source.input_method_digest).get(
+            stages = read_operations(storage, job, basis).get(
                 "stage", []
             )
             if (
@@ -175,7 +245,7 @@ class RetainedScopeRecipe:
         ref = save_operation(
             storage,
             job,
-            source.input_method_digest,
+            basis,
             "quality" if quality else "stage",
             {
                 "candidate_basis": candidate.basis,

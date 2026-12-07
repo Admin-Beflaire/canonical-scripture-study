@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import asdict
+import hashlib
 import json
 
 from ..adapters.character_statement import parse_statement
 from ..indexes.lexical_keys import LEXICON_KEY_METHOD, lexicon_lemmas
+from .evidence import canonical_digest
 from .direct import DirectBuilder, ScopeInput
 from .records import RecordError
 
@@ -29,21 +31,42 @@ def json_line(value):
     ).encode("utf-8")
 
 
+AID_FORMAT = "aid-amalgam/1"
+GRAMMAR_KEY_METHOD = "aid-grammar/1"
+
+
+def entry_language(entry, default):
+    lookup = entry.lookup
+    if entry.work == "TBESH" and (lookup.get("morphology") or "").startswith("A:"):
+        return "aramaic"
+    if entry.work == "TEHMC" and lookup["code"].startswith("A"):
+        return "aramaic"
+    return default
+
+
+def _grammar_key(entry):
+    code = entry.lookup["code"]
+    # Tagged Hebrew/Aramaic word analysis removes the initial language marker.
+    if entry.work == "TEHMC" and entry.lookup["kind"] == "full":
+        if code[:1] in ("H", "A"):
+            return code[1:]
+    return code
+
+
 def entry_keys(entry, capability):
-    """Retain exact IDs, extended homonyms and explicit bare-key resolution."""
+    """Preserve native IDs and exact aliases without storing duplicate articles."""
     lookup = entry.lookup
     if capability == "lexicon_entry":
         fields = ("extended_strongs", "strong_base", "bdb_id")
+        extra = lexicon_lemmas(entry)
     elif capability == "grammar_expansion":
         fields = ("code",)
-    elif capability == "proper_name":
-        fields = ("disambiguated_strong", "extended_strongs")
+        extra = {_grammar_key(entry)}
     else:
-        raise RecordError("Unsupported aid capability")
-    lemmas = lexicon_lemmas(entry) if capability == "lexicon_entry" else set()
+        raise RecordError("Unsupported amalgamated aid family")
     return (
         {entry.entry_id}
-        | lemmas
+        | extra
         | {
             lookup[field]
             for field in fields
@@ -52,121 +75,125 @@ def entry_keys(entry, capability):
     )
 
 
-def entry_language(entry, default):
-    """Use explicit source language or the source's Strong numbering family."""
-    lookup = entry.lookup
-    if entry.work == "TIPNR":
-        # H identifies the Hebrew/Aramaic Strong numbering family, not a
-        # linguistic judgement about the named person or place.
-        return "greek" if lookup["disambiguated_strong"].startswith("G") else "hebrew"
-    if lookup.get("language") in ("arc", "aram", "aramaic"):
-        return "aramaic"
-    if lookup.get("language") in ("he", "heb", "hebrew"):
-        return "hebrew"
-    if entry.work == "TBESH" and (lookup.get("morphology") or "").startswith("A:"):
-        return "aramaic"
-    if entry.work == "TEHMC" and lookup["code"].startswith("A:"):
-        return "aramaic"
-    return default
+def _group_key(entry, capability):
+    if capability == "lexicon_entry":
+        return entry.lookup.get("strong_base") or entry.entry_id
+    return _grammar_key(entry)
 
 
-def _key_method(capability, source_format):
-    return LEXICON_KEY_METHOD if capability == "lexicon_entry" else source_format
+def merge_aid_rows(previous, sources, capability, *, removed=()):
+    """Replace only the supplied source columns in reusable logical rows.
 
-
-def aid_shard(entries):
-    """One complete native partition, with all metadata and exact wording."""
-    if not entries or len({entry.entry_id for entry in entries}) != len(entries):
-        raise RecordError("Aid partition is empty or contains duplicate entry IDs")
-    return b"".join(json_line(asdict(entry)) for entry in entries)
-
-
-def index_aid_shard(builder, data, capability, language, unit, start_order=0):
-    """Index the saved shard independently of acquisition and source parsing."""
-    from ..adapters.language_aid_entries import AidEntry
-
-    identity = builder.object(data)
-    offsets = defaultdict(int)
-    # Across partitions the caller uses one ordinal map to avoid collisions.
-    for row in builder.records["exact_key"]:
-        key = (row["language"], row["key"])
-        offsets[key] = max(offsets[key], row["ordinal"] + 1)
-    byte_start = 0
-    scalar_start = 0
-    order = start_order - 1
-    for order, line in enumerate(data.splitlines(keepends=True), start_order):
-        entry = AidEntry(**json.loads(line))
-        end = scalar_start + len(entry.body)
-        ref = builder.reference((unit, scalar_start, end))
-        locator = builder.range(identity, byte_start, len(line))
-        builder.add(
-            "passage",
-            scheme=builder.source.coordinate,
-            reference_key=entry.entry_id,
-            role="body",
-            piece=0,
-            reference_ordinal=order,
-            native_order=order,
-            native_ref_json=ref,
-            mapping_state="exact",
-            mapping_basis=builder.source.format,
-            coverage_state="available",
-            **locator,
-        )
-        lang = entry_language(entry, language)
-        for key in sorted(entry_keys(entry, capability)):
-            builder.add(
-                "exact_key",
-                family=capability,
-                language=lang,
-                key=key,
-                method_version=_key_method(capability, builder.source.format),
-                ordinal=offsets[(lang, key)],
-                kind="entry",
-                coverage_state="available",
-                native_ref_json=ref,
-                **locator,
-            )
-            offsets[(lang, key)] += 1
-        byte_start += len(line)
-        scalar_start = end + 1
-    return order + 1
-
-
-def aid_candidate(source: ScopeInput, partitions, capability, language, storage=None):
-    """Build entry indexes across the declared extent, preserving separate homonyms."""
-    builder = DirectBuilder(source, storage)
-    order = 0
-    seen = set()
-    for unit, data in partitions:
-        if unit in seen or not data:
-            raise RecordError("Duplicate or empty aid partition")
-        seen.add(unit)
-        order = index_aid_shard(builder, data, capability, language, unit, order)
-    if not seen:
-        raise RecordError("Aid scope has no prepared partitions")
-    namespace = {
-        "family": capability,
-        "language": language,
-        "method_version": _key_method(capability, source.format),
-        "state": "available",
-        "extent": sorted(seen),
-        "normalization_rule": "source-exact/1",
-        "tokenizer_version": "entry/1",
-        "analysis_basis": source.revision,
-        "index_encoding": "entry-range/1",
-        "component_ids": [source.component_id],
+    Sources are (component_id, source_revision_id, language, entries).
+    The input is checked source evidence, never a generated definition.
+    Omitted sources are untouched. No empty source column is materialized.
+    """
+    replaced = set(removed) | {source[0] for source in sources}
+    rows = {
+        (row["language"], row["key"]): {
+            component: column
+            for component, column in row["sources"].items()
+            if component not in replaced
+        }
+        for row in previous
     }
-    return builder.finish(
-        capabilities=("source_context", capability),
-        coverage={
-            "exact_keys": [
-                {**namespace, "language": lang}
-                for lang in sorted({row["language"] for row in builder.records["exact_key"]})
-            ],
-            "reference": {"state": "available"},
-        },
+    for component, revision, language, entries in sources:
+        seen = set()
+        for entry in entries:
+            if entry.entry_id in seen:
+                raise RecordError("Repeated native aid article")
+            seen.add(entry.entry_id)
+            key = (entry_language(entry, language), _group_key(entry, capability))
+            column = rows.setdefault(key, {}).setdefault(
+                component, {"source_revision_id": revision, "articles": []}
+            )
+            if column["source_revision_id"] != revision:
+                raise RecordError("Mixed source revisions in one aid column")
+            column["articles"].append(
+                {
+                    **asdict(entry),
+                    "keys": sorted(entry_keys(entry, capability)),
+                }
+            )
+    return tuple(
+        {"language": language, "key": key, "sources": columns}
+        for (language, key), columns in sorted(rows.items())
+        if columns
     )
+
+
+def _shard_key(row):
+    # Fixed, content-independent buckets: adding a key never shifts other shards.
+    value = json_line([row["language"], row["key"]])
+    return f'{row["language"]}-{hashlib.sha256(value).hexdigest()[:2]}'
+
+
+def aid_candidate(source, rows, capability, component_ids, storage=None):
+    """One existing exact-key index, with aliases to shared source-attributed rows."""
+    builder = DirectBuilder(source, storage)
+    if not rows or source.component_id not in component_ids:
+        raise RecordError("Aid scope has no prepared rows or registered anchor")
+    groups = defaultdict(list)
+    for row in rows:
+        groups[_shard_key(row)].append(row)
+    offsets = defaultdict(int)
+    method = (
+        LEXICON_KEY_METHOD if capability == "lexicon_entry" else GRAMMAR_KEY_METHOD
+    )
+    languages = set()
+    for shard, members in sorted(groups.items()):
+        members.sort(key=lambda row: row["key"])
+        lines = [json_line(row) for row in members]
+        identity = builder.object(b"".join(lines))
+        start = 0
+        for row, line in zip(members, lines, strict=True):
+            language = row["language"]
+            languages.add(language)
+            columns = row["sources"]
+            if not columns or not columns.keys() <= set(component_ids):
+                raise RecordError("Aid row has unregistered source evidence")
+            keys = {
+                key
+                for column in columns.values()
+                for article in column["articles"]
+                for key in article["keys"]
+            }
+            ref = builder.reference(
+                (f'{language}:{row["key"]}', 0, len(line.decode("utf-8")))
+            )
+            locator = builder.range(identity, start, len(line))
+            for key in sorted(keys):
+                ordinal = offsets[(language, key)]
+                offsets[(language, key)] += 1
+                builder.add(
+                    "exact_key",
+                    family=capability,
+                    language=language,
+                    key=key,
+                    method_version=method,
+                    ordinal=ordinal,
+                    kind="entry",
+                    coverage_state="available",
+                    native_ref_json=ref,
+                    **locator,
+                )
+            start += len(line)
+    namespaces = [
+        {
+            "family": capability,
+            "language": language,
+            "method_version": method,
+            "state": "available",
+            "extent": source.scope_id,
+            "normalization_rule": "source-exact/1",
+            "tokenizer_version": "entry/1",
+            "analysis_basis": canonical_digest(sorted(component_ids)),
+            "index_encoding": AID_FORMAT,
+            "component_ids": sorted(component_ids),
+        }
+        for language in sorted(languages)
+    ]
+    return builder.finish(capabilities=(capability,), coverage={"exact_keys": namespaces})
 
 
 def statement_candidate(source: ScopeInput, original: bytes, storage=None):

@@ -179,3 +179,22 @@ never silently truncate a scope list or key. Verify exact range and header
 digests before use. Actual D1 query plans, limits, cost and size follow #179. In particular,
 measure a long multi-chapter literary unit: row reads should scale with its
 needed shard ranges and structural spans, not the number of covered verses.
+
+### Amalgamated study aids
+
+Use the existing exact-key table, with a scope for the lexicons and one for
+morphology. The initial recipes bind TBESH/TBESG and TEHMC/TEGMC respectively.
+A common R2 row stores a language and canonical group key plus dynamic source
+columns, each containing its actual attributed articles and exact lookup keys.
+One article is stored once, including separate homonyms. Strong base, extended
+Strong, native article ID, Unicode lemma and grammar aliases index that same row;
+a lookup may match more than one canonical group. Study filters articles by the
+requested key, not by the aggregate row's anchor identity. The aggregate native
+reference locates a derived row; cite each article's source revision and ID.
+The existing namespace component set binds all contributing eligible originals;
+withdrawal withholds shared rows and their objects until a checked replacement.
+No per-source empty cells or absence records. Stable language/key hash buckets
+allow unaffected immutable shards to be reused. The anchor is an admitted
+component of the logical scope, not a new source admission; the stable method
+is distinct from the receipt's exact input basis. Replacing/withdrawing the
+anchor requires a checked replacement scope basis under Control (#176).

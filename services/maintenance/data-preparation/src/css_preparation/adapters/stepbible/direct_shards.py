@@ -139,10 +139,16 @@ def _header(component: Component, chapter: str, documentation: bytes) -> bytes:
         "columns": HEADINGS[component.source.key],
         "retained_cells": KEPT[component.source.key],
         "attribution": identity.attribution,
-        "licence": identity.revision.details.get("licence") if component.source.retained else LICENCE,
+        "licence": identity.revision.details.get("licence")
+        if component.source.retained
+        else LICENCE,
         "origin": identity.origin,
         "documentation_sha256": digest(documentation),
-        **({"source_metadata": documentation.decode("utf-8")} if component.source.retained else {}),
+        **(
+            {"source_metadata": documentation.decode("utf-8")}
+            if component.source.retained
+            else {}
+        ),
         "native_scheme": component.coordinate_version,
         "versification": component.source.versification,
         "base_edition": component.source.base_edition,
@@ -404,10 +410,14 @@ def note_records(verses, component):
         for verse in verses:
             for row, word in enumerate(verse.words):
                 if word.cells[9]:
-                    result[verse.unit_id].append({
-                        "kind": "edition_note", "row": row, "wording": word.cells[9],
-                        "provider": component.source.provider,
-                    })
+                    result[verse.unit_id].append(
+                        {
+                            "kind": "edition_note",
+                            "row": row,
+                            "wording": word.cells[9],
+                            "provider": component.source.provider,
+                        }
+                    )
     return dict(result)
 
 

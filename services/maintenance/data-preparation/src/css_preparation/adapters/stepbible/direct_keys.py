@@ -68,8 +68,11 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int, famili
     )
     if not alternatives and component.source.retained and families - {"word"}:
         alternatives = lemma_analysis(
-            word, f"{verse.unit_id}:{start}:{end}", component.analysis_revision_id,
-            component.source.provider, component.source.analysis_basis,
+            word,
+            f"{verse.unit_id}:{start}:{end}",
+            component.analysis_revision_id,
+            component.source.provider,
+            component.source.analysis_basis,
         )
     language = _language(word, alternatives, component)
     keys = {("word", language, normalized)}

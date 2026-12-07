@@ -136,7 +136,8 @@ class DirectBookRecipe:
             SourceLevel(row["edition_id"], row["edition_id"]),
             SourceLevel(row["representation_id"], row["representation_id"]),
             SourceLevel(source.revision, source.revision, row["attribution_json"]),
-            row["notices_json"][0], row["origin"],
+            row["notices_json"][0],
+            row["origin"],
         )
         return replace(self, component=replace(self.component, known_identity=identity))
 

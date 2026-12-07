@@ -80,7 +80,9 @@ def clean_row(line: str, source: str) -> bytes:
     cells = line.split("\t")
     if len(cells) != COLUMNS:
         raise RecordError("Candidate word row has the wrong column count")
-    if source == "lxx" and any(cells[i] for i in range(COLUMNS) if i not in KEPT[source]):
+    if source == "lxx" and any(
+        cells[i] for i in range(COLUMNS) if i not in KEPT[source]
+    ):
         raise RecordError("LXX row contains unique data outside the declared columns")
     return ("\t".join(cells[i] for i in KEPT[source]) + "\n").encode("utf-8")
 

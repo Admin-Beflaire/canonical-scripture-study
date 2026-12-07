@@ -17,7 +17,11 @@ from css_preparation.adapters.stepbible.direct_shards import (
     prepare_shards,
     verify_byte_ranges,
 )
-from css_preparation.adapters.stepbible.direct_format import HEADINGS, KEPT, inspect_component
+from css_preparation.adapters.stepbible.direct_format import (
+    HEADINGS,
+    KEPT,
+    inspect_component,
+)
 from css_preparation.adapters.stepbible.direct_keys import (
     key_pages,
     index_verses,
@@ -190,7 +194,10 @@ class DirectPreparationTests(unittest.TestCase):
         word = index_verses(verses, component, families={"word"})
         other = index_verses(verses, component, families={"form", "lemma", "grammar"})
         self.assertEqual(extend_shard_index(word, other), analyses[0].keys)
-        self.assertEqual(reference_records(shard, verses, component, "Exo", byte_positions(shard)), analyses[0].locators)
+        self.assertEqual(
+            reference_records(shard, verses, component, "Exo", byte_positions(shard)),
+            analyses[0].locators,
+        )
         first, second = (item.keys for item in analyses)
         with self.assertRaises(RecordError):
             index_book(sharded, component, indexes=analyses[::-1])

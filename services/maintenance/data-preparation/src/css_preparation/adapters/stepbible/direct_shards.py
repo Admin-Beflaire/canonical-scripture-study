@@ -468,7 +468,9 @@ def index_shard(shard: ChapterShard, component: Component, book: str) -> Analyze
 
 def prepare_shards(data: bytes, component: Component, book: str) -> ShardedBook:
     """Compose source analysis, cleaning and sharding when all are needed."""
-    return split_shards(clean_book(inspect_component(data, component), component, book), component)
+    return split_shards(
+        clean_book(inspect_component(data, component), component, book), component
+    )
 
 
 def _merge_locators(indexes, reader_scheme):

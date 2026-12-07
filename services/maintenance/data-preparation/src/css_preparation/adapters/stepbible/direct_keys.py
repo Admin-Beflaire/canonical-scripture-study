@@ -53,15 +53,19 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int, famili
     word = verse.words[row]
     rule = RULES[component.source.language]
     normalized = rule.normalize(verse.text[start:end])
-    alternatives = analyses(
-        word,
-        component.source.language,
-        f"{verse.unit_id}:{start}:{end}",
-        component.analysis_revision_id,
-        component.source.provider,
-        component.source.analysis_basis,
-        (start - offset, end - offset),
-    ) if families - {"word"} else ()
+    alternatives = (
+        analyses(
+            word,
+            component.source.language,
+            f"{verse.unit_id}:{start}:{end}",
+            component.analysis_revision_id,
+            component.source.provider,
+            component.source.analysis_basis,
+            (start - offset, end - offset),
+        )
+        if families - {"word"}
+        else ()
+    )
     language = _language(word, alternatives, component)
     keys = {("word", language, normalized)}
     if alternatives:
@@ -131,7 +135,9 @@ class ShardIndex(LocalOccurrences):
     families: frozenset[str] = INDEX_FAMILIES
 
 
-def index_verses(verses: Sequence[Verse], component: Component, *, families=INDEX_FAMILIES) -> ShardIndex:
+def index_verses(
+    verses: Sequence[Verse], component: Component, *, families=INDEX_FAMILIES
+) -> ShardIndex:
     """Build only the requested index families, sharing token analysis in one call."""
     families = frozenset(families)
     if not families or not families <= INDEX_FAMILIES:
@@ -142,11 +148,16 @@ def index_verses(verses: Sequence[Verse], component: Component, *, families=INDE
 
 def extend_shard_index(previous: ShardIndex, added: ShardIndex) -> ShardIndex:
     """Combine disjoint family analyses of the same verified shard and method."""
-    if (previous.word_count, previous.native_count) != (added.word_count, added.native_count) or previous.families & added.families:
+    if (previous.word_count, previous.native_count) != (
+        added.word_count,
+        added.native_count,
+    ) or previous.families & added.families:
         raise RecordError("Cannot combine conflicting local indexes")
     return ShardIndex(
-        previous.word_count, previous.native_count,
-        {**previous.hits, **added.hits}, max(previous.incomplete, added.incomplete),
+        previous.word_count,
+        previous.native_count,
+        {**previous.hits, **added.hits},
+        max(previous.incomplete, added.incomplete),
         previous.families | added.families,
     )
 

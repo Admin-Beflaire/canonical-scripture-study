@@ -73,9 +73,7 @@ def _replace(positions, old, new, key, word_start, native_start):
         elif native >= native_end:
             if word < word_end:
                 raise RecordError("Previous key order contradicts shard order")
-            kept.append(
-                (word + word_delta, native + native_delta, row, reading, token)
-            )
+            kept.append((word + word_delta, native + native_delta, row, reading, token))
         elif word >= word_start:
             raise RecordError("Previous key order contradicts shard order")
         else:

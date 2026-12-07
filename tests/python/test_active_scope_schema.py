@@ -485,6 +485,27 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 "UPDATE object SET state = 'deleting' WHERE id = 'replacement'"
             )
 
+    def test_exact_key_migration_refuses_prepared_namespace(self):
+        # Exercise the already-applied schema, not just a fresh database.
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.execute("PRAGMA foreign_keys = ON")
+        for migration in ("0025_active_scope.sql", "0026_direct_indexes.sql"):
+            self.db.executescript(
+                (ROOT / "schemas/migrations" / migration).read_text(encoding="utf-8")
+            )
+        self.add_scope("text")
+        self.stage_text()
+        self.declare_exact_namespaces(("lemma", ["text-v1"]))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.executescript(
+                (
+                    ROOT / "schemas/migrations/0027_source_row_indexes.sql"
+                ).read_text(encoding="utf-8")
+            )
+        columns = self.rows("PRAGMA table_info(exact_key)")
+        self.assertIn("qualifier_kind", {column[1] for column in columns})
+
     def test_exact_keys_and_source_only_packages(self):
         self.stage_text()
         self.declare_exact_namespaces(("lemma", ["text-v1"]))
@@ -505,9 +526,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         )
         self.publish("text", 1)
         self.assertEqual(
-            self.rows(
-                "SELECT hit_count FROM active_exact_key WHERE key = 'fixture'"
-            ),
+            self.rows("SELECT hit_count FROM active_exact_key WHERE key = 'fixture'"),
             [(1,)],
         )
         self.assertEqual(
@@ -637,9 +656,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.declare_exact_namespaces(
             ("lemma", ["text-v1", "text-v2"]), ("grammar", ["text-v1"])
         )
-        self.add_key_pages(
-            [*base, base[0]], components=("text-v1", "text-v2")
-        )
+        self.add_key_pages([*base, base[0]], components=("text-v1", "text-v2"))
         # Another key family has independent coverage and remains eligible.
         grammar = [(1, 1, 2, 0, 0), (2, 1, 0, 0, 0)]
         self.add_key_pages(grammar, key="N-NSM", family="grammar")

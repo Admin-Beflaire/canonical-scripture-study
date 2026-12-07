@@ -8,6 +8,7 @@ SOURCE_INDEX_METHOD = "source-rows/1"
 POSITION_FORMAT = "direct-positions/1"
 INDEX_FAMILIES = frozenset(("word", "form", "lemma", "grammar"))
 
+
 @dataclass(frozen=True)
 class KeyPage:
     family: str

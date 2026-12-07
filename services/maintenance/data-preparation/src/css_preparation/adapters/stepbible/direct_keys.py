@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from css_shared.direct_positions import MAX_PAGE_HITS, POSITION, position_pages
 from typing import Sequence
 
+from ...indexes.direct_correction import LocalOccurrences
 from ...prepare.records import RecordError
 from .prepare import Verse
 from .rules import RULES, analyses, grammar_keys
@@ -122,12 +123,9 @@ def _pages(hits, page_hits):
 
 
 @dataclass(frozen=True)
-class ShardIndex:
+class ShardIndex(LocalOccurrences):
     """Local source-stream coordinates; safe to reuse for an unchanged shard."""
 
-    word_count: int
-    native_count: int
-    hits: dict[Key, list[Position]]
     incomplete: int
 
 

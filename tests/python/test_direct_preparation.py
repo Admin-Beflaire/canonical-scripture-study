@@ -21,6 +21,7 @@ from css_shared.direct_positions import decode_positions
 from css_preparation.adapters.stepbible.prepare import book_verses, read_component
 from css_preparation.prepare.reader_references import reader_catalogue
 from css_preparation.prepare.records import RecordError
+from css_preparation.indexes.direct_correction import LocalOccurrences, affected_keys, replace_shard_pages
 import stepbible_fixture as fixture
 
 
@@ -182,6 +183,30 @@ class DirectPreparationTests(unittest.TestCase):
         shifted, _ = merge_shard_indexes((replace(first, word_count=2), second))
         page = next(item for item in shifted if item.key == "H3333")
         self.assertEqual(decode_positions(page.positions, 1), ((2, 1, 0, 0, 0),))
+
+    def test_correction_only_replaces_changed_key_pages(self):
+        old = LocalOccurrences(1, 1, {("lemma", "hebrew", "H1234"): [(0, 0, 0, 0, 0)]})
+        new = LocalOccurrences(1, 1, {("lemma", "hebrew", "H3333"): [(0, 0, 0, 0, 0)]})
+        from css_shared.direct_positions import position_pages
+
+        removed = ("lemma", "hebrew", "H1234")
+        added = ("lemma", "hebrew", "H3333")
+        later = ("lemma", "hebrew", "H6667")
+        previous = {
+            removed: tuple(position_pages([(3, 2, 0, 0, 0)])),
+            added: (),
+            later: tuple(position_pages([(4, 3, 0, 0, 0)])),
+        }
+        self.assertEqual(affected_keys(old, new), {removed, added})
+        changes = replace_shard_pages(previous, old, new, word_start=3, native_start=2)
+        self.assertEqual({change.key for change in changes}, {removed, added})
+        self.assertFalse(next(change.replacement for change in changes if change.key == removed))
+        changed_count = replace(new, word_count=2)
+        shifted = replace_shard_pages(previous, old, changed_count, word_start=3, native_start=2)
+        page = next(change.replacement[0] for change in shifted if change.key == later)
+        self.assertEqual(decode_positions(page, 1), ((5, 3, 0, 0, 0),))
+        with self.assertRaises(RecordError):
+            replace_shard_pages({added: ()}, old, new, word_start=3, native_start=2)
 
     def test_summary_notes_remain_attributed_and_unknown_data_fails(self):
         _, _, result = prepare(

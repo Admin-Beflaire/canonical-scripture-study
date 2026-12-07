@@ -12,6 +12,18 @@ import test_active_scope_schema as schema
 from test_scope_candidate import Storage
 
 
+def readings_at(candidate, native, pages):
+    for row in pages:
+        for order, ordinal, row_index, reading_index, _ in decode_positions(
+            row["positions"], row["hit_count"]
+        ):
+            record = native[ordinal]
+            data = candidate.blobs[record["object_id"]]
+            start = record["byte_start"]
+            lines = data[start : start + record["byte_length"]].splitlines()
+            yield order, json.loads(lines[row_index])["readings"][reading_index]
+
+
 class DirectAmalgamTest(unittest.TestCase):
     def test_variant_native_order_and_editorial_count_are_separate(self):
         model = schema.ActiveScopeSchemaTests()
@@ -51,18 +63,10 @@ class DirectAmalgamTest(unittest.TestCase):
             for row in candidate.rows("passage")
             if row["scheme"] == source.coordinate and row["role"] == "word_lines"
         }
-        for row in lagarde:
-            for word_order, ordinal, row_index, reading_index, _ in decode_positions(
-                row["positions"], row["hit_count"]
-            ):
-                record = native[ordinal]
-                data = candidate.blobs[record["object_id"]]
-                start = record["byte_start"]
-                lines = data[start : start + record["byte_length"]].splitlines()
-                reading = json.loads(lines[row_index])["readings"][reading_index]
-                self.assertEqual(reading["stream_key"], fixture.LAGARDE)
-                self.assertEqual(reading["native_order"], word_order + 1)
-                self.assertEqual(reading["native_ref"], "2Kgdms.11.8")
+        for order, reading in readings_at(candidate, native, lagarde):
+            self.assertEqual(reading["stream_key"], fixture.LAGARDE)
+            self.assertEqual(reading["native_order"], order + 1)
+            self.assertEqual(reading["native_ref"], "2Kgdms.11.8")
         witness = [
             row
             for row in keys
@@ -70,17 +74,9 @@ class DirectAmalgamTest(unittest.TestCase):
         ]
         self.assertEqual(sum(row["hit_count"] for row in witness), 2)
         readings = []
-        for row in witness:
-            for order, ordinal, row_index, reading_index, _ in decode_positions(
-                row["positions"], row["hit_count"]
-            ):
-                record = native[ordinal]
-                data = candidate.blobs[record["object_id"]]
-                start = record["byte_start"]
-                lines = data[start : start + record["byte_length"]].splitlines()
-                item = json.loads(lines[row_index])["readings"][reading_index]
-                self.assertEqual(item["native_order"], order + 1)
-                readings.append(item)
+        for order, item in readings_at(candidate, native, witness):
+            self.assertEqual(item["native_order"], order + 1)
+            readings.append(item)
         self.assertEqual({item["grade"] for item in readings}, {"Gold", "Silver"})
         self.assertTrue(any(item.get("kaige") for item in readings))
         shifted = [

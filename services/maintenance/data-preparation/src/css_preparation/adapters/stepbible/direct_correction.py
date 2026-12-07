@@ -16,7 +16,15 @@ from ...indexes.direct_rows import INDEX_FAMILIES, KeyPage
 from ...prepare.records import RecordError
 from ...validate.direct import check_position_pages, check_ranges
 from .direct_candidate import candidate_from_book
-from .direct_shards import assemble_book, digest, index_shard, verify_byte_ranges
+from .direct_shards import (
+    AnalyzedShard,
+    PreparedBook,
+    ShardedBook,
+    assemble_book,
+    digest,
+    index_shard,
+    verify_byte_ranges,
+)
 
 
 def _replace_pages(pages, indexes, position, replacement):
@@ -47,17 +55,15 @@ def _replace_pages(pages, indexes, position, replacement):
     for key in sorted(wanted):
         for ordinal, data in enumerate(changed.get(key, previous[key])):
             kept.append(KeyPage(*key, ordinal, data, len(data) // POSITION.size))
-    return tuple(
-        sorted(kept, key=lambda p: (p.family, p.language, p.key, p.ordinal))
-    )
+    return tuple(sorted(kept, key=lambda p: (p.family, p.language, p.key, p.ordinal)))
 
 
 @dataclass(frozen=True)
 class PreparedCorrection:
     """Reusable corrected evidence and a bounded unpublished record delta."""
 
-    book: object
-    indexes: tuple
+    book: PreparedBook
+    indexes: tuple[AnalyzedShard, ...]
     candidate: ScopeCandidate
     batch: CorrectionBatch
 
@@ -74,9 +80,8 @@ class PreparedCorrection:
 
 
 def prepare_correction(
-    previous,
-    sharded,
-    indexes,
+    previous: PreparedBook,
+    indexes: tuple[AnalyzedShard, ...],
     component,
     source,
     *,
@@ -95,24 +100,37 @@ def prepare_correction(
     """
     if (
         previous.revision != component.revision_id
-        or previous.shards != sharded.shards
-        or previous.book != sharded.book
-        or previous.documentation != sharded.documentation
-        or previous.supplemental_notes != sharded.supplemental_notes
-        or len(indexes) != len(sharded.shards)
+        or len(indexes) != len(previous.shards)
         or any(
             item.shard_sha256 != shard.sha256 or item.keys.families != INDEX_FAMILIES
-            for item, shard in zip(indexes, sharded.shards, strict=True)
+            for item, shard in zip(indexes, previous.shards, strict=True)
         )
     ):
         raise RecordError("Correction does not match the checked shard inventory")
+    sharded = ShardedBook(
+        previous.revision,
+        previous.book,
+        previous.documentation,
+        previous.shards,
+        previous.supplemental_notes,
+        previous.audit,
+    )
     verify_byte_ranges(previous)
+    # Check that the local analysis inventory reconstructs the prior references
+    # and notes before relying on its offsets. Key bytes come from the checked book.
+    checked = assemble_book(
+        sharded,
+        component,
+        indexes,
+        previous.keys,
+        sum(item.keys.incomplete for item in indexes),
+    )
+    if checked != previous:
+        raise RecordError("Local analyses differ from the checked prior book")
     old = candidate_from_book(previous, component, source, lemma_basis=lemma_basis)
     if old.basis != source.expected_basis:
         raise RecordError("Correction expected a different prior candidate basis")
-    matches = [
-        i for i, shard in enumerate(sharded.shards) if shard.chapter == chapter
-    ]
+    matches = [i for i, shard in enumerate(sharded.shards) if shard.chapter == chapter]
     if len(matches) != 1:
         raise RecordError("Correction must identify one existing chapter")
     position = matches[0]
@@ -127,10 +145,14 @@ def prepare_correction(
     payload = shard.body[: shard.header_length] + body
     if payload == shard.body:
         raise RecordError("Correction has no changed source evidence")
-    revised = replace(shard, body=payload, sha256=digest(payload), r2_key="")
-    replacement = index_shard(
-        revised, component, sharded.book, assignments=assignments
+    sha = digest(payload)
+    revised = replace(
+        shard,
+        body=payload,
+        sha256=sha,
+        r2_key=f"direct/{component.revision_id}/{chapter}/{sha}/words.tsv",
     )
+    replacement = index_shard(revised, component, sharded.book, assignments=assignments)
     # Existing summary placement cannot silently become stale when references move.
     before = {item.native_identity for item in indexes[position].locators}
     after = {item.native_identity for item in replacement.locators}

@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from css_preparation.adapters.stepbible.direct_candidate import candidate_from_book
 from css_preparation.adapters.stepbible.direct_correction import prepare_correction
+from css_preparation.adapters.stepbible.direct_format import clean_row
 from css_preparation.adapters.stepbible.direct_shards import (
     METHOD,
     index_book,
@@ -113,14 +114,22 @@ class DirectCorrectionTest(unittest.TestCase):
         body = shard.body[shard.header_length :]
         changed_note = body.replace(b"(synthetic)", b"(longer synthetic note)")
         self.assertNotEqual(body, changed_note)
-        for revised in (changed_note, changed_note.replace(b"H1234", b"H2222")):
+        changed_word = changed_note.replace(b"H1234", b"H2222")
+        extra = clean_row(
+            text_fixture.row(
+                "Exo.1.1#02=L", "גַד", "gad", "", "{H3333}", "HNcmsa"
+            ),
+            "tahot",
+        )
+        first, rest = changed_note.split(b"\n", 1)
+        added_word = first + b"\n" + extra + rest
+        for revised in (changed_note, changed_word, added_word):
             with patch(
                 "css_preparation.adapters.stepbible.direct_correction.index_shard",
                 wraps=index_shard,
             ) as analyse:
                 result = prepare_correction(
                     book,
-                    sharded,
                     indexes,
                     component,
                     source,
@@ -132,9 +141,7 @@ class DirectCorrectionTest(unittest.TestCase):
             self.assertEqual(analyse.call_count, 1)
             self.assertIs(result.indexes[1], indexes[1])
             self.assertIs(result.book.shards[1], book.shards[1])
-            rebuilt = index_book(
-                replace(sharded, shards=result.book.shards), component
-            )
+            rebuilt = index_book(replace(sharded, shards=result.book.shards), component)
             expected = candidate_from_book(rebuilt, component, source)
             self.assertEqual(result.candidate.basis, expected.basis)
             changed_keys = {
@@ -144,8 +151,10 @@ class DirectCorrectionTest(unittest.TestCase):
             }
             if revised == changed_note:
                 self.assertEqual(changed_keys, set())
-            else:
+            elif revised == changed_word:
                 self.assertEqual(changed_keys, {"H1234", "H2222"})
+            else:
+                self.assertIn("H5555", changed_keys)  # later absolute position shifts
             self.assertEqual(
                 set(result.payload()["blobs"]),
                 {item["id"] for item in result.batch.objects},
@@ -157,4 +166,15 @@ class DirectCorrectionTest(unittest.TestCase):
                     == "Exo.2.1"
                     for change in result.batch.changes
                 )
+            )
+        with self.assertRaises(RecordError):
+            prepare_correction(
+                book,
+                indexes,
+                component,
+                replace(source, expected_basis="b" * 64),
+                chapter=shard.chapter,
+                expected_sha256=shard.sha256,
+                body=changed_note,
+                max_records=100,
             )

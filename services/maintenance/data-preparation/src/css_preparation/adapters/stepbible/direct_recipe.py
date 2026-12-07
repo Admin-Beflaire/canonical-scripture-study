@@ -162,7 +162,7 @@ class DirectBookRecipe:
         )
 
     def _candidate(self, storage, source, outputs):
-        if not outputs:
+        if outputs is None:
             return tagged_candidate(
                 self._original(storage), self.component, self.book, source, storage
             )
@@ -175,7 +175,7 @@ class DirectBookRecipe:
 
     def _build(self, operation, storage, source, outputs, recheck):
         candidate = self._candidate(
-            storage, source, outputs if operation == "stage" else {}
+            storage, source, outputs if operation == "stage" else None
         )
         digest = stage_candidate(candidate, storage, recheck)
         return {
@@ -185,7 +185,7 @@ class DirectBookRecipe:
         }
 
     def _quality(self, job, storage, source, operation):
-        expected = self._candidate(storage, source, {})
+        expected = self._candidate(storage, source, None)
         if job["constraints"].get("candidate_basis") != expected.basis:
             raise RecordError("Quality expected a different candidate digest")
         checks = {
@@ -239,7 +239,9 @@ class DirectBookRecipe:
             return self._build(operation, storage, source, outputs, recheck)
         if operation in ("check", "quality"):
             return self._quality(job, storage, source, operation)
-        sharded = restore_shards(_one(outputs, "shard"), storage)
+        sharded = restore_shards(
+            _one(outputs, "shard"), storage, extent.get("chapters")
+        )
         if operation == "reference":
             return reference_payload(sharded, self.component, extent)
         return index_payload(
@@ -258,7 +260,7 @@ class DirectBookRecipe:
         )
         payload = self._run(job, storage, source, outputs, recheck)
         recheck()
-        ref = save_operation(storage, job, basis, operation, payload)
+        ref = save_operation(storage, job, basis, operation, payload, run_id)
         return unit_result(
             job,
             run_id,

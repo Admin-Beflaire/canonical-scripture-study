@@ -78,14 +78,20 @@ def save_shards(sharded, source, storage, recheck):
     }
 
 
-def restore_shards(payload, storage):
+def restore_shards(payload, storage, chapters=None):
+    descriptors = payload["shards"]
+    if chapters is not None:
+        wanted = set(chapters)
+        descriptors = [item for item in descriptors if item["chapter"] in wanted]
+        if not descriptors or {item["chapter"] for item in descriptors} != wanted:
+            raise RecordError("Recipe names an unknown shard")
     return ShardedBook(
         payload["revision"],
         payload["book"],
         payload["documentation"].encode("utf-8"),
         tuple(
             ChapterShard(**item, body=storage.read_blob(item["r2_key"]))
-            for item in payload["shards"]
+            for item in descriptors
         ),
         _supplements(payload["supplements"]),
         payload["audit"],

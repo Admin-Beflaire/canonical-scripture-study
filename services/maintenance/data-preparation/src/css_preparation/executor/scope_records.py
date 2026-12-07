@@ -16,13 +16,17 @@ def original_identity(locator: str, sha256: str, byte_count: int) -> str:
     )
 
 
-def save_operation(storage, job, basis, operation, payload):
+def save_operation(storage, job, basis, operation, payload, run_id):
     """Reuse the existing immutable private record store and check its readback."""
     record = {
         "format": "direct-operation/1",
         "basis": basis,
         "operation": operation,
         "task_id": job["task_id"],
+        "task_revision": job["task_revision"],
+        "run_id": run_id,
+        "recipe_revision": job["recipe_revision"],
+        "native_extent": job["native_extent"],
         "unit_id": job["unit_id"],
         "attempt": job["attempt"],
         "task_basis": job["basis_digest"],
@@ -57,5 +61,10 @@ def read_operations(storage, job, basis):
         record = json.loads(data)
         if record.get("format") != "direct-operation/1" or record.get("basis") != basis:
             raise RecordError("Operation output uses a different input or method basis")
+        if ref == job.get("checkpoint_ref") and any(
+            record.get(key) != job[key]
+            for key in ("task_id", "unit_id", "recipe_revision", "native_extent")
+        ):
+            raise RecordError("Checkpoint belongs to another operation")
         result.setdefault(record["operation"], []).append(record["payload"])
     return result

@@ -68,7 +68,7 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int):
         lang = alternative.grammar["language"]
         keys.add(("lemma", lang, alternative.lemma_id))
         keys.update(
-            ("grammar", lang, key.split(":", 1)[1]) for key in grammar_keys(alternative)
+            ("grammar", lang, key.split(":", 2)[2]) for key in grammar_keys(alternative)
         )
     return row, keys, bool(alternatives)
 

@@ -9,7 +9,7 @@ its intermediate records are not a complete target candidate.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 import hashlib
 from itertools import groupby
 import json
@@ -29,7 +29,7 @@ from .direct_format import (
     inspect_component,
 )
 from .direct_keys import POSITION_FORMAT, KeyPage, key_pages
-from .prepare import Verse, book_verses
+from .prepare import Verse, book_verses, evidence_specs
 from .reader_references import _reader_anchor
 from .source import Component, LICENCE
 
@@ -66,6 +66,9 @@ class Locator:
     byte_start: int
     byte_length: int
     sha256: str
+    native_length: int
+    mapped_start: int
+    mapped_end: int
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,7 @@ class PreparedBook:
     unresolved_reader_refs: tuple[str, ...]
     missing_analyses: int
     audit: dict[str, int]
+    notes: dict[str, list[dict]]
 
 
 def _chapter(ref: str) -> str:
@@ -133,9 +137,8 @@ def _locator(
     body: bytearray,
 ) -> Locator:
     lower, upper = offsets[first], offsets[stop]
-    base = any(
-        span is not None and span[0] < span[1] for span in verse.ranges[first:stop]
-    )
+    spans = [span for span in verse.ranges[first:stop] if span is not None]
+    base = any(a < b for a, b in spans)
     return Locator(
         scheme,
         ref,
@@ -150,6 +153,9 @@ def _locator(
         lower,
         upper - lower,
         digest(bytes(body[lower:upper])),
+        len(verse.text),
+        spans[0][0] if spans else 0,
+        spans[-1][1] if spans else 0,
     )
 
 
@@ -327,6 +333,14 @@ def _verify_chapter(shard: ChapterShard, locators: list[Locator]) -> None:
         )
 
 
+def _notes(verses, component):
+    _, annotations = evidence_specs(verses, component)
+    result = defaultdict(list)
+    for annotation in annotations:
+        result[annotation.span_key].append(asdict(annotation))
+    return dict(result)
+
+
 def prepare_book(data: bytes, component: Component, book: str) -> PreparedBook:
     source = inspect_component(data, component)
     verses = book_verses(source.words, component, book)
@@ -353,6 +367,7 @@ def prepare_book(data: bytes, component: Component, book: str) -> PreparedBook:
         unresolved,
         missing,
         source.audit,
+        _notes(verses, component),
     )
     verify_byte_ranges(prepared)
     return prepared

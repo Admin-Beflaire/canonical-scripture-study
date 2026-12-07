@@ -15,6 +15,7 @@ from ..contracts import unit_result
 from ..executor.scope_candidate import stage_candidate, verify_candidate
 from ..executor.scope_records import original_identity, registered_scope, retained_bytes, save_operation
 from ..prepare.direct_entries import aid_candidate, aid_shard, package_candidate, statement_candidate
+from ..prepare.direct_literary import literary_candidate
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
 from .language_aid_entries import bdb_entries, bdb_index_entries, step_entries
@@ -22,7 +23,7 @@ from .lxx_editions.direct import METHOD as AMALGAM, edition_candidate
 
 
 METHOD = "direct-retained/1"
-_KINDS = {"aid", "statement", "package", "amalgam"}
+_KINDS = {"aid", "statement", "package", "amalgam", "literary"}
 
 
 def _aid(original, params, source, storage):
@@ -104,6 +105,8 @@ class RetainedScopeRecipe:
             return _aid(original, params, source, storage)
         if kind == "amalgam":
             return edition_candidate(source, original, params["book"], params["base_stream"], storage)
+        if kind == "literary":
+            return literary_candidate(source, json.loads(original), storage)
         if kind == "statement":
             return statement_candidate(source, original, storage)
         return _package(original, source, storage)

@@ -87,6 +87,22 @@ def retained_lxx_fixture():
             "Rahlfs operative; Swete operative",
         ),
     )
+    # The retained phase-one format gives a verse missing from Rahlfs its
+    # own reader reference when another row-stream edition supplies words.
+    rows.insert(
+        4,
+        fixture.row(
+            "2Sa.1.2#01=S",
+            "λόγος ()",
+            "",
+            "",
+            "",
+            "Swete",
+            "",
+            "",
+            "Swete 2Kgdms.1.2 w3",
+        ),
+    )
     catalogue_sha = hashlib.sha256(
         (SCHEMAS / "reader-references/nrsva-1.json").read_bytes()
     ).hexdigest()
@@ -339,6 +355,19 @@ class DirectPreparationTests(unittest.TestCase):
         )
         self.assertTrue(all(row.mapping_state == "composite" for row in mapped))
         self.assertEqual(result.reader_gaps[0].state, "missing")
+        alternative = next(
+            row
+            for row in result.locators
+            if row.scheme == "nrsva/1" and row.reference_key == "2Sam.1.2"
+        )
+        self.assertEqual(alternative.coverage_state, "partial")
+        self.assertEqual(alternative.native_identity, "2Sa.1.2")
+        self.assertIn(
+            "λόγος".encode(),
+            shard.body[
+                alternative.byte_start : alternative.byte_start + alternative.byte_length
+            ],
+        )
         self.assertNotIn("2Sam.1.2", result.unresolved_reader_refs)
         self.assertIn(b"synthetic alternative reading with citation", shard.body)
         self.assertTrue(

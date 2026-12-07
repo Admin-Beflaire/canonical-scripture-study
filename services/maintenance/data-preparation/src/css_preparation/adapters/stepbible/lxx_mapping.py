@@ -38,8 +38,20 @@ def source_metadata(documentation):
         raise RecordError("Invalid retained LXX metadata") from error
 
 
-def _reader_role(ref, role, anchors):
-    if ref.startswith("Ps.") and ref.endswith(".0"):
+# The retained builder prints its own Rahlfs book codes in the metadata.
+_PRINTED_BOOK = {"Eccl": "Qoh", "Song": "Cant"}
+
+
+def _reader_ref(ref, canonical):
+    prefix, chapter, verse = ref.split(".")
+    if prefix not in (canonical, _PRINTED_BOOK.get(canonical)):
+        raise RecordError("Edition reader link names a different book")
+    return f"{canonical}.{int(chapter)}.{int(verse)}"
+
+
+def _reader_role(ref, role, anchors, canonical):
+    ref = _reader_ref(ref, canonical)
+    if canonical in ("Ps", "PsSol", "Odes") and ref.endswith(".0"):
         ref, role = ref[:-1] + "1", "superscription"
     if ref not in anchors or role not in ("numbered_text", "superscription"):
         raise RecordError("Edition reader link lies outside the checked catalogue")
@@ -48,7 +60,7 @@ def _reader_role(ref, role, anchors):
 
 def _native_key(ref, book, canonical):
     prefix, chapter, verse = ref.split(".")
-    if prefix not in (book, canonical):
+    if prefix not in (book, canonical, _PRINTED_BOOK.get(canonical)):
         raise RecordError("Edition map names another native book")
     return f"{book}.{int(chapter)}.{int(verse)}"
 
@@ -64,7 +76,10 @@ def _checked_map(documentation, book):
     catalogue, info = reader_catalogue(book)
     canonical = info["book_id"]
     stream = f"ra:{meta['book']}"
-    if meta["book"] != canonical or stream not in meta["inputs"]:
+    if (
+        meta["book"] != _PRINTED_BOOK.get(canonical, canonical)
+        or stream not in meta["inputs"]
+    ):
         raise RecordError("Retained LXX base stream differs from the checked book")
     mapping = meta["reader_map"]
     expected = {
@@ -79,13 +94,13 @@ def _checked_map(documentation, book):
     return mapping, stream, canonical, anchors
 
 
-def _declared_links(mapping, stream, anchors):
+def _declared_links(mapping, stream, anchors, canonical):
     explicit = {}
     anchor_set = set(anchors)
     for entry in mapping["links"]:
         if entry["stream_key"] != stream:
             continue
-        key = _reader_role(entry["reader_ref"], entry["role"], anchor_set)
+        key = _reader_role(entry["reader_ref"], entry["role"], anchor_set, canonical)
         if key in explicit:
             raise RecordError("Conflicting explicit edition reader links")
         explicit[key] = entry
@@ -94,7 +109,8 @@ def _declared_links(mapping, stream, anchors):
     for entry in mapping["ranges"]:
         if stream not in entry["stream_keys"]:
             continue
-        first, last = orders.get(entry["first"]), orders.get(entry["last"])
+        first = orders.get(_reader_ref(entry["first"], canonical))
+        last = orders.get(_reader_ref(entry["last"], canonical))
         if first is None or last is None or first > last:
             raise RecordError("Invalid checked edition reader range")
         for ref in anchors[first : last + 1]:
@@ -106,6 +122,8 @@ def _declared_links(mapping, stream, anchors):
                 "status": "exact",
                 "spans": [{"native_ref": ref}],
             }
+    if baseline.keys() & explicit.keys():
+        raise RecordError("Explicit edition reader link overlaps a checked range")
     return {**baseline, **explicit}
 
 
@@ -118,7 +136,35 @@ def _resolve_link(entry, ref, role, native, book, canonical, pieces):
             raise RecordError("Invalid explicit edition reader gap")
         piece = pieces[ref]
         pieces[ref] += 1
-        return [], [ReaderGap(ref, role, piece, status, entry["reason"], basis)]
+        gaps = [ReaderGap(ref, role, piece, status, entry["reason"], basis)]
+        # Phase-one alignment rows without Rahlfs use the missing reader
+        # verse's own reference. Preserve that alternative evidence without
+        # pretending it supplies the missing base reading.
+        target = native.get(_native_key(ref, book, canonical))
+        if (
+            status != "missing"
+            or role != "numbered_text"
+            or target is None
+            or target.coverage_state != "partial"
+        ):
+            return [], gaps
+        alternative = replace(
+            target,
+            scheme="nrsva/1",
+            reference_key=ref,
+            reference_ordinal=reader_orders()[ref],
+            reader_role=role,
+            mapping_state="partial",
+            mapping_basis=_basis(
+                {
+                    "evidence": "Retained alternative-only alignment rows",
+                    "base_gap": entry,
+                }
+            ),
+            piece=pieces[ref],
+        )
+        pieces[ref] += 1
+        return [alternative], gaps
     if not spans or status not in (
         "exact",
         "partial",
@@ -159,7 +205,7 @@ def mapped_locators(documentation, book, locators):
     }
     if not native:
         raise RecordError("Edition map has no native ranges")
-    links = _declared_links(mapping, stream, anchors)
+    links = _declared_links(mapping, stream, anchors, canonical)
     result, gaps, pieces = list(native.values()), [], Counter()
     for (ref, role), entry in sorted(
         links.items(),

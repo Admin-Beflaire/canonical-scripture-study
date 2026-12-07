@@ -39,7 +39,7 @@ from .direct_checkpoints import (
 )
 from .direct_format import inspect_component
 from .direct_keys import INDEX_FAMILIES
-from .direct_lexicons import checked_inputs, checked_original, load_assignments
+from .direct_lexicons import checked_inputs, checked_lexicons, load_assignments
 from .direct_shards import METHOD, clean_book, index_book, prepare_shards, split_shards
 from .source import Component
 
@@ -78,7 +78,9 @@ class DirectBookRecipe:
         lexicons = checked_inputs(parameters.pop("lexicon_inputs", []))
         component = Component.from_parameters(parameters)
         revisions = list(dict.fromkeys(item["source_revision"] for item in lexicons))
-        extra_refs = [{"kind": "source_revision", "id": revision} for revision in revisions]
+        extra_refs = [
+            {"kind": "source_revision", "id": revision} for revision in revisions
+        ]
         book = recipe["native_extent"].get("book")
         if (
             component.source.key not in ("tahot", "tagnt", "lxx")
@@ -172,21 +174,26 @@ class DirectBookRecipe:
             ]
         )
 
-    def _lemma_basis(self):
-        if self.lexicons:
-            return canonical_digest([self.component.analysis_revision_id, self.lexicons])
-        return None
-
     def _candidate(self, storage, source, outputs):
-        lemma_basis = self._lemma_basis()
+        checked = checked_lexicons(storage, self.lexicons)
+        lemma_basis = None
+        if checked:
+            lemma_basis = {
+                "analysis_basis": canonical_digest(
+                    [self.component.analysis_revision_id, self.lexicons]
+                ),
+                "component_ids": sorted({identity for _, _, identity in checked}),
+            }
         if outputs is None:
             return tagged_candidate(
-                self._original(storage), self.component, self.book, source, storage,
-                assignments=load_assignments(storage, self.lexicons),
+                self._original(storage),
+                self.component,
+                self.book,
+                source,
+                storage,
+                assignments=load_assignments(storage, checked),
                 lemma_basis=lemma_basis,
             )
-        for item in self.lexicons:
-            checked_original(storage, item)
         sharded = restore_shards(_one(outputs, "shard"), storage)
         analyses = combine_analyses(
             sharded, outputs.get("reference", []), outputs.get("index", [])
@@ -268,7 +275,11 @@ class DirectBookRecipe:
         if operation == "reference":
             return reference_payload(sharded, self.component, extent)
         families = extent.get("families", INDEX_FAMILIES)
-        assignments = load_assignments(storage, self.lexicons) if "lemma" in families else None
+        assignments = (
+            load_assignments(storage, checked_lexicons(storage, self.lexicons))
+            if "lemma" in families
+            else None
+        )
         return index_payload(
             sharded, self.component, extent, families, assignments=assignments
         )

@@ -9,8 +9,13 @@ from ..language_aid_entries import step_entries
 
 _COMPONENTS = {"tbesg", "tflsj-0-5624", "tflsj-extra"}
 _FIELDS = {
-    "source_revision", "component", "aid_component", "commit",
-    "locator", "sha256", "byte_count",
+    "source_revision",
+    "component",
+    "aid_component",
+    "commit",
+    "locator",
+    "sha256",
+    "byte_count",
 }
 
 
@@ -22,7 +27,10 @@ def checked_inputs(value):
         if (
             not isinstance(item, dict)
             or set(item) != _FIELDS
-            or not all(isinstance(item[key], str) and item[key] for key in _FIELDS - {"byte_count"})
+            or not all(
+                isinstance(item[key], str) and item[key]
+                for key in _FIELDS - {"byte_count"}
+            )
             or item["aid_component"] not in _COMPONENTS
             or not re.fullmatch(r"[a-f0-9]{40}", item["commit"])
             or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"])
@@ -38,21 +46,26 @@ def checked_inputs(value):
     return tuple(value)
 
 
-def checked_original(storage, item):
+def checked_lexicons(storage, inputs):
+    return tuple(_checked_original(storage, item) for item in inputs)
+
+
+def _checked_original(storage, item):
     original = {key: item[key] for key in ("locator", "sha256", "byte_count")}
     rows = storage.select(
-        "SELECT input_identity FROM eligible_component WHERE source_revision_id = ? AND component = ?",
+        "SELECT id, input_identity FROM eligible_component "
+        "WHERE source_revision_id = ? AND component = ?",
         [item["source_revision"], item["component"]],
     )
-    if rows != [{"input_identity": original_identity(**original)}]:
+    if len(rows) != 1 or rows[0]["input_identity"] != original_identity(**original):
         raise RecordError("Lexicon is not the exact admitted retained component")
-    return original
+    return item, original, rows[0]["id"]
 
 
-def load_assignments(storage, inputs):
+def load_assignments(storage, checked):
     sources = []
-    for item in inputs:
-        original = retained_bytes(storage, **checked_original(storage, item))
+    for item, original, _ in checked:
+        original = retained_bytes(storage, **original)
         sources.append(
             (
                 item["source_revision"],

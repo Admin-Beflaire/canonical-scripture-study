@@ -4,6 +4,7 @@ from collections import defaultdict
 import re
 import unicodedata
 
+LEXICON_KEY_METHOD = "lexical-keys/1"
 _STRONG = re.compile(r"[HG]\d{4,5}[A-Za-z]?")
 
 
@@ -12,12 +13,20 @@ def lemma_key(lemma: str) -> str:
     return unicodedata.normalize("NFC", lemma.strip())
 
 
+def is_strong_key(value: str) -> bool:
+    return _STRONG.fullmatch(value) is not None
+
+
 def lexicon_lemmas(entry):
     """STEP lexicons can explicitly list comma-separated lemma spellings."""
     value = entry.lookup.get("lemma")
     if not isinstance(value, str):
         return set()
-    return {key for item in value.split(",") if (key := lemma_key(item))}
+    return {
+        key
+        for item in value.split(",")
+        if (key := lemma_key(item)) and not is_strong_key(key)
+    }
 
 
 def lexicon_assignments(sources):
@@ -32,10 +41,14 @@ def lexicon_assignments(sources):
         for entry in entries:
             lemmas = lexicon_lemmas(entry)
             number = entry.lookup.get("extended_strongs")
-            valid = isinstance(number, str) and _STRONG.fullmatch(number)
+            valid = isinstance(number, str) and is_strong_key(number)
             for lemma in lemmas:
                 matches[lemma].append(
-                    (number if len(lemmas) == 1 and valid else "", revision, entry.entry_id)
+                    (
+                        number if len(lemmas) == 1 and valid else "",
+                        revision,
+                        entry.entry_id,
+                    )
                 )
     result = {}
     for lemma, candidates in matches.items():

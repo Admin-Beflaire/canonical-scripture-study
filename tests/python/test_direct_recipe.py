@@ -5,16 +5,21 @@ import hashlib
 import json
 import unittest
 
+from css_preparation.adapters.language_aid_entries import step_entries
 from css_preparation.adapters.stepbible.direct_recipe import DirectBookRecipe
 from css_preparation.adapters.stepbible.direct_shards import METHOD
 from css_preparation.executor import ControlState
 from css_preparation.executor.records import RecordStore
 from css_preparation.executor.scope_records import original_identity
+from css_preparation.prepare.direct import ScopeInput
+from css_preparation.prepare.direct_entries import aid_candidate, aid_shard
+from css_preparation.executor.scope_candidate import stage_candidate, verify_candidate
 from css_preparation.runner.__main__ import run_job
 from css_preparation.runner.recipes import Recipe
 import stepbible_fixture as fixture
 import test_active_scope_schema as schema
-from test_direct_preparation import headed
+from test_direct_preparation import headed, retained_lxx_fixture
+import test_stepbible_lexicon as lex
 from test_runner_main import WIRE
 from test_scope_candidate import Storage
 
@@ -45,7 +50,12 @@ class TargetStorage(Storage):
 
     def registered_scope(self, ref):
         if ref["kind"] == "source_revision":
-            return ref["id"] == self.component.revision_id
+            return bool(
+                self.select(
+                    "SELECT id FROM eligible_component WHERE source_revision_id = ?",
+                    [ref["id"]],
+                )
+            )
         if ref["kind"] == "artifact":
             data = self.blobs.get(f"receipt/{ref['sha256']}")
             return data is not None and len(data) == ref["byte_count"]
@@ -73,29 +83,26 @@ class Dispatch:
 
 
 class DirectRecipeTests(unittest.TestCase):
-    def setUp(self):
-        source, raw = fixture.component("tahot", headed("tahot"))
+    def setup_source(self, source, raw, parameters, book):
         legacy, _, _ = fixture.recipe()
         self.source = source
-        self.extent = {"book": "Exo", "coordinate_version": source.coordinate_version}
+        self.extent = {"book": book, "coordinate_version": source.coordinate_version}
         plan = {
             **legacy,
             "id": "synthetic-direct",
             "revision": "synthetic-direct/1",
             "adapter": {"name": "stepbible-direct", "method_version": METHOD},
             "native_extent": self.extent,
-            "parameters": {
-                "source": "tahot",
-                "commit": source.commit,
-                "component": source.component,
-                "path": source.path,
-                "sha256": source.sha256,
-                "byte_count": source.byte_count,
-            },
+            "parameters": parameters,
             "task_inputs": source.task_inputs(),
             "dependencies": [source.acquisition_id],
             "units": [],
         }
+        for revision in dict.fromkeys(
+            item["source_revision"] for item in parameters.get("lexicon_inputs", [])
+        ):
+            plan["task_inputs"].append({"kind": "source_revision", "id": revision})
+            plan["dependencies"].append(revision)
         for unit, operation, extra in (
             ("shard", "shard", {}),
             ("reference", "reference", {}),
@@ -118,6 +125,7 @@ class DirectRecipeTests(unittest.TestCase):
         model.setUp()
         self.addCleanup(model.doCleanups)
         self.storage = TargetStorage(model.db, source, raw)
+        self.model = model
         model.insert(
             "source",
             id="direct-source",
@@ -126,12 +134,12 @@ class DirectRecipeTests(unittest.TestCase):
             edition_id="edition",
             representation_id="representation",
             kind="bible",
-            languages_json='["hebrew"]',
+            languages_json=json.dumps([source.source.language]),
             native_scheme=source.coordinate_version,
             attribution_json="{}",
         )
         model.insert(
-            "scope", id="direct-scope", source_id="direct-source", native_scope="Exo"
+            "scope", id="direct-scope", source_id="direct-source", native_scope=book
         )
         model.insert(
             "source_component",
@@ -145,7 +153,7 @@ class DirectRecipeTests(unittest.TestCase):
             ),
             attribution_json="{}",
             terms_basis="synthetic fixture only",
-            notices_json="[]",
+            notices_json='["Synthetic fixture notice"]',
             restrictions_json="[]",
             admission_ref="fixture-admission",
             retention_allowed=1,
@@ -195,6 +203,23 @@ class DirectRecipeTests(unittest.TestCase):
         return result
 
     def test_selective_operations_do_not_reparse_the_original(self):
+        source, raw = fixture.component("tahot", headed("tahot"))
+        self.setup_source(
+            source,
+            raw,
+            {
+                "source": "tahot",
+                "commit": source.commit,
+                "component": source.component,
+                "path": source.path,
+                "sha256": source.sha256,
+                "byte_count": source.byte_count,
+            },
+            "Exo",
+        )
+        self.check_recipe()
+
+    def check_recipe(self):
         shard = self.execute("shard")["output_refs"][0]
         reference = self.execute("reference", [shard])["output_refs"][0]
         word = self.execute("word", [shard])["output_refs"][0]
@@ -210,3 +235,108 @@ class DirectRecipeTests(unittest.TestCase):
         self.assertEqual(quality["quality_receipt_ref"], quality["output_refs"][0])
         self.assertEqual(self.storage.original_reads, 2)
         self.assertEqual(self.storage.select("SELECT * FROM active_passage", []), [])
+
+    def test_lxx_lemma_assignment_reopens_attributed_lexicon_evidence(self):
+        source, raw, _ = retained_lxx_fixture()
+        lexical = (
+            lex.GREEK
+            + "G1161\tG1161G =\tG1161G\tδέ\tde\tG:CONJ\tsynthetic\tdefinition\n"
+            + "G9000\tG9000G =\tG9000G\tἆ\ta\tG:INJ\tsynthetic\tdefinition\n"
+        ).encode()
+        digest = hashlib.sha256(lexical).hexdigest()
+        pin = {
+            "source_revision": "synthetic-lexicon",
+            "component": "tbesg",
+            "aid_component": "tbesg",
+            "commit": lex.COMMIT,
+            "locator": f"originals/synthetic-lexicon/{digest}/original",
+            "sha256": digest,
+            "byte_count": len(lexical),
+        }
+        self.setup_source(
+            source,
+            raw,
+            {
+                "source": "lxx",
+                "source_revision": source.revision_id,
+                "acquisition": source.acquisition_id,
+                "component": source.component,
+                "sha256": source.sha256,
+                "byte_count": source.byte_count,
+                "editions": list(source.editions),
+                "lexicon_inputs": [pin],
+            },
+            "2Sa",
+        )
+        self.model.add_scope("lexicon", "aid")
+        self.model.db.execute(
+            "UPDATE source_component SET source_revision_id = ?, component = ?, "
+            "input_identity = ? WHERE id = 'lexicon-v1'",
+            (
+                pin["source_revision"],
+                pin["component"],
+                original_identity(pin["locator"], digest, len(lexical)),
+            ),
+        )
+        self.storage.put_blob(pin["locator"], lexical)
+        self.check_recipe()
+        keys = self.storage.select(
+            "SELECT key FROM exact_key WHERE family = 'lemma' AND scope_id = 'direct-scope'",
+            [],
+        )
+        keys = {row["key"] for row in keys}
+        self.assertTrue({"G1161", "ἆ", "G2532"} <= keys)
+        self.assertFalse({"δέ", "G0001", "G9000"} & keys)
+        note = self.storage.select(
+            "SELECT p.byte_start, p.byte_length, o.object_key FROM passage p "
+            "JOIN object o ON o.id = p.object_id WHERE p.scope_id = 'direct-scope' "
+            "AND p.scheme = ? AND p.reference_key = '2Sa.1.1' AND p.role = 'notes'",
+            [source.coordinate_version],
+        )[0]
+        body = self.storage.read_blob(note["object_key"])
+        start = note["byte_start"]
+        notes = json.loads(body[start : start + note["byte_length"]])
+        link = next(item for item in notes if item["kind"] == "lexicon_lemma_link")
+        self.assertEqual(link["key"], "G1161")
+        self.assertEqual(link["lemma"], "δέ")
+        self.assertEqual(link["entries"], [
+            {
+                "source_revision_id": pin["source_revision"],
+                "entry_id": f"tbesg:{lex.COMMIT}:G1161G",
+            }
+        ])
+        entries = step_entries("tbesg", lexical, commit=lex.COMMIT)
+        aid = aid_candidate(
+            ScopeInput(
+                "lexicon",
+                1,
+                "lexicon-v1",
+                pin["source_revision"],
+                "synthetic-aid/1",
+                "direct-entry/1",
+                digest,
+                None,
+            ),
+            [("p000", aid_shard(entries))],
+            "lexicon_entry",
+            "greek",
+        )
+        stage_candidate(aid, self.storage, lambda: None)
+        verify_candidate(aid, self.storage)
+        hits = aid.rows("exact_key")
+        self.assertEqual(sum(row["key"] == "ἆ" for row in hits), 2)
+        self.assertTrue(any(row["key"] == "Ἀλφα" for row in hits))
+        self.assertTrue(any(row["key"] == "δέ" for row in hits))
+        coverage = self.storage.select(
+            "SELECT coverage_json FROM scope_generation WHERE scope_id = 'direct-scope'",
+            [],
+        )[0]["coverage_json"]["exact_keys"]
+        lemma = next(row for row in coverage if row["family"] == "lemma")
+        self.assertEqual(lemma["component_ids"], ["direct-component", "lexicon-v1"])
+        self.assertTrue(
+            all(
+                row["component_ids"] == ["direct-component"]
+                for row in coverage
+                if row["family"] != "lemma"
+            )
+        )

@@ -173,35 +173,48 @@ def _missing_references(builder: DirectBuilder, book: PreparedBook, scheme: str)
             )
 
 
-def _index(builder: DirectBuilder, book: PreparedBook, component: Component, lemma_basis=None):
+def _index(
+    builder: DirectBuilder, book: PreparedBook, component: Component, lemma_basis=None
+):
     languages = {component.source.language}
     if component.source.language == "hebrew":
         languages.add("aramaic")
     rule = RULES[component.source.language]
-    namespaces = [
-        source_namespace(
-            family,
-            language,
-            rule,
-            {"book": book.book},
-            (lemma_basis or component.analysis_revision_id)
-            if family == "lemma"
-            else component.analysis_revision_id if family != "word" else component.revision_id,
-            builder.source.component_id,
-            "One or more source tokens lack source analysis"
-            if book.missing_analyses and family != "word"
-            else None,
-        )
-        for language in sorted(languages)
-        for family in _FAMILIES
-    ]
+    namespaces = []
+    for language in sorted(languages):
+        for family in _FAMILIES:
+            namespace = source_namespace(
+                family,
+                language,
+                rule,
+                {"book": book.book},
+                component.analysis_revision_id
+                if family != "word"
+                else component.revision_id,
+                builder.source.component_id,
+                "One or more source tokens lack source analysis"
+                if book.missing_analyses and family != "word"
+                else None,
+            )
+            if family == "lemma" and lemma_basis:
+                namespace["analysis_basis"] = lemma_basis["analysis_basis"]
+                namespace["component_ids"] = sorted(
+                    set(namespace["component_ids"]) | set(lemma_basis["component_ids"])
+                )
+            namespaces.append(namespace)
     write_source_pages(builder, book.keys)
     return namespaces
 
 
 def tagged_candidate(
-    data: bytes, component: Component, book_id: str, source: ScopeInput, storage=None,
-    *, assignments=None, lemma_basis=None
+    data: bytes,
+    component: Component,
+    book_id: str,
+    source: ScopeInput,
+    storage=None,
+    *,
+    assignments=None,
+    lemma_basis=None,
 ):
     if (source.revision, source.coordinate, source.format) != (
         component.revision_id,
@@ -211,13 +224,20 @@ def tagged_candidate(
         raise RecordError("Direct scope does not match the reviewed tagged component")
     return candidate_from_book(
         prepare_book(data, component, book_id, assignments=assignments),
-        component, source, storage, lemma_basis=lemma_basis
+        component,
+        source,
+        storage,
+        lemma_basis=lemma_basis,
     )
 
 
 def candidate_from_book(
-    book: PreparedBook, component: Component, source: ScopeInput, storage=None,
-    *, lemma_basis=None
+    book: PreparedBook,
+    component: Component,
+    source: ScopeInput,
+    storage=None,
+    *,
+    lemma_basis=None,
 ):
     if (book.revision, source.revision, source.coordinate, source.format) != (
         component.revision_id,

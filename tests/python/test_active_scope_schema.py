@@ -653,8 +653,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.stage_text()
         base = [(3, 1, 2, 0, 0), (1, 1, 0, 0, 0), (1, 1, 0, 0, 1)]
         self.component("text", "v2")
+        self.add_scope("lexicon", "aid")
         self.declare_exact_namespaces(
-            ("lemma", ["text-v1", "text-v2"]), ("grammar", ["text-v1"])
+            ("lemma", ["text-v1", "text-v2", "lexicon-v1"]), ("grammar", ["text-v1"])
         )
         self.add_key_pages([*base, base[0]], components=("text-v1", "text-v2"))
         # Another key family has independent coverage and remains eligible.
@@ -687,6 +688,11 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.assertEqual(exhausted["position_count"], 3)
         self.assertEqual(exhausted["remaining_rows"], 0)
         self.assertIsNone(exhausted["ordinal"])
+        # A lexical analysis dependency can be withdrawn independently.
+        self.db.execute("UPDATE source_component SET withdrawn = 1 WHERE id = 'lexicon-v1'")
+        withheld = self.scope_query("exact-key", requests=self.direct_requests(*requests))
+        self.assertEqual([r["position_count"] for r in withheld], [None, 2, None, None])
+        self.db.execute("UPDATE source_component SET withdrawn = 0 WHERE id = 'lexicon-v1'")
         # A page component can be withdrawn without withdrawing the scope's
         # generation component. Even an unlisted key loses complete coverage.
         self.db.execute(

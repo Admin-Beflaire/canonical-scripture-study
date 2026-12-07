@@ -11,7 +11,7 @@ from dataclasses import asdict
 import json
 
 from ..adapters.character_statement import parse_statement
-from ..indexes.lexical_keys import lexicon_lemmas
+from ..indexes.lexical_keys import LEXICON_KEY_METHOD, lexicon_lemmas
 from .direct import DirectBuilder, ScopeInput
 from .records import RecordError
 
@@ -41,11 +41,19 @@ def entry_keys(entry, capability):
     else:
         raise RecordError("Unsupported aid capability")
     lemmas = lexicon_lemmas(entry) if capability == "lexicon_entry" else set()
-    return {entry.entry_id} | lemmas | {
-        lookup[field]
-        for field in fields
-        if isinstance(lookup.get(field), str) and lookup[field]
-    }
+    return (
+        {entry.entry_id}
+        | lemmas
+        | {
+            lookup[field]
+            for field in fields
+            if isinstance(lookup.get(field), str) and lookup[field]
+        }
+    )
+
+
+def _key_method(capability, source_format):
+    return LEXICON_KEY_METHOD if capability == "lexicon_entry" else source_format
 
 
 def aid_shard(entries):
@@ -92,7 +100,7 @@ def index_aid_shard(builder, data, capability, language, unit, start_order=0):
                 family=capability,
                 language=language,
                 key=key,
-                method_version=builder.source.format,
+                method_version=_key_method(capability, builder.source.format),
                 ordinal=offsets[key],
                 kind="entry",
                 coverage_state="available",
@@ -120,7 +128,7 @@ def aid_candidate(source: ScopeInput, partitions, capability, language, storage=
     namespace = {
         "family": capability,
         "language": language,
-        "method_version": source.format,
+        "method_version": _key_method(capability, source.format),
         "state": "available",
         "extent": sorted(seen),
         "normalization_rule": "source-exact/1",

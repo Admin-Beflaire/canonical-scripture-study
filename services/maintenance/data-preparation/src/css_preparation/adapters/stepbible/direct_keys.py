@@ -13,7 +13,7 @@ from ...indexes.direct_rows import (
     KeyPage,
     key_pages_from_hits,
 )
-from ...indexes.lexical_keys import lemma_key
+from ...indexes.lexical_keys import is_strong_key, lemma_key
 from .format import join_forms, native_form
 from ...prepare.records import RecordError
 from .prepare import Verse
@@ -79,9 +79,11 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int, famili
         keys.update(
             ("grammar", lang, key.split(":", 2)[2]) for key in grammar_keys(alternative)
         )
-    return row, {key for key in keys if key[0] in families}, families <= {
-        key[0] for key in keys
-    }
+    return (
+        row,
+        {key for key in keys if key[0] in families},
+        families <= {key[0] for key in keys},
+    )
 
 
 def _source_verse(verse, component):
@@ -99,7 +101,10 @@ def _source_verse(verse, component):
 
 
 def _collect(
-    verses: Sequence[Verse], component: Component, families=INDEX_FAMILIES, assignments=None
+    verses: Sequence[Verse],
+    component: Component,
+    families=INDEX_FAMILIES,
+    assignments=None,
 ):
     rule = RULES[component.source.language]
     hits: dict[Key, list[Position]] = defaultdict(list)
@@ -121,7 +126,10 @@ def _collect(
                 family, language, value = key
                 link = (
                     assignments.get(value)
-                    if assignments and family == "lemma" and language == "greek"
+                    if assignments
+                    and family == "lemma"
+                    and language == "greek"
+                    and not is_strong_key(value)
                     else None
                 )
                 if link is not None:
@@ -157,8 +165,11 @@ class ShardIndex(LocalOccurrences):
 
 
 def index_verses(
-    verses: Sequence[Verse], component: Component, *, families=INDEX_FAMILIES,
-    assignments=None
+    verses: Sequence[Verse],
+    component: Component,
+    *,
+    families=INDEX_FAMILIES,
+    assignments=None,
 ) -> ShardIndex:
     """Build only the requested index families, sharing token analysis in one call."""
     families = frozenset(families)

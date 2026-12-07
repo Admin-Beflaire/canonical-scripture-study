@@ -25,6 +25,8 @@ a gap reason where applicable, the exact checked extent, normalization rule,
 tokenizer version, analysis/input basis and index encoding (`direct-positions/1`
 for position pages). The nonempty `component_ids` array declares all exact
 admitted input components of the namespace, including components with no hits.
+For lexicon-derived lemma analysis this includes the exact admitted lexicon
+components. Occurrence pages themselves remain owned by the text source.
 Declare this set before writing pages. SQL rejects undeclared page components
 and prevents coverage updates from dropping a component with remaining pages.
 Preparation validates the set against the complete input basis (including
@@ -53,7 +55,7 @@ full subkeys or return the specific hint to supply the full extended key
 (including its suffix, e.g. H0001a); a bare-key miss alone is not proof of absence.
 Distinct homonyms and analyses remain in the serving evidence.
 Use NFC Unicode lemma keys when the source provides a lemma but no Strong identifier.
-Direct lexical-entry indexes use those same exact keys, including explicitly listed
+Direct lexical-entry indexes (`lexical-keys/1`) use those same exact keys, including explicitly listed
 comma-separated spellings; separate articles stay separate. Pinned admitted Greek
 lexicon originals may support an assignment only when exact single-lemma matches
 agree on one Strong identifier. Preserve derived assignment provenance as attributed

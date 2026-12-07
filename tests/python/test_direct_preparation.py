@@ -61,6 +61,83 @@ def prepare(source, extra=()):
     return component, raw, prepare_book(raw, component, book)
 
 
+def retained_lxx_fixture():
+    heading = [""] * 17
+    for column, title in zip(KEPT["lxx"], HEADINGS["lxx"], strict=True):
+        heading[column] = title
+    rows = fixture.lxx_lines()[len(fixture.HEADER) :]
+    cells = rows[0].split("\t")
+    cells[10] = "Lagarde: synthetic alternative reading with citation"
+    rows[0] = "\t".join(cells)
+    cells = rows[2].split("\t")
+    cells[4] = "δέ="
+    rows[2] = "\t".join(cells)
+    rows.insert(
+        3,
+        fixture.row(
+            "2Sa.1.1#04=L",
+            "ἆ ()",
+            "",
+            "",
+            "ἆ=",
+            "Lagarde",
+            "",
+            "",
+            "Lagarde synthetic citation",
+            "Rahlfs operative; Swete operative",
+        ),
+    )
+    catalogue_sha = hashlib.sha256(
+        (SCHEMAS / "reader-references/nrsva-1.json").read_bytes()
+    ).hexdigest()
+    meta = {
+        "book": "2Sam",
+        "inputs": {"ra:2Sam": {"edition": "Rahlfs"}},
+        "reader_map": {
+            "catalogue": {"version": "nrsva/1", "sha256": catalogue_sha},
+            "ranges": [
+                {
+                    "first": "2Sam.1.1",
+                    "last": "2Sam.1.1",
+                    "stream_keys": ["ra:2Sam"],
+                    "evidence": "synthetic checked range",
+                }
+            ],
+            "links": [
+                {
+                    "stream_key": "ra:2Sam",
+                    "reader_ref": "2Sam.1.3",
+                    "role": "numbered_text",
+                    "status": "composite",
+                    "evidence": "synthetic checked exception",
+                    "spans": [
+                        {"native_ref": "2Sam.1.1"},
+                        {"native_ref": "2Sam.1.3"},
+                    ],
+                },
+                {
+                    "stream_key": "ra:2Sam",
+                    "reader_ref": "2Sam.1.2",
+                    "role": "numbered_text",
+                    "status": "missing",
+                    "evidence": "synthetic checked absence",
+                    "spans": [],
+                    "reason": "No native base wording here",
+                },
+            ],
+        },
+    }
+    component, raw, storage = fixture.lxx_component(
+        [
+            "# metadata\t" + json.dumps(meta),
+            "\tSynthetic attribution",
+            "\t".join(heading),
+            *rows,
+        ]
+    )
+    return component, raw, storage
+
+
 class DirectPreparationTests(unittest.TestCase):
     def test_hebrew_retains_word_rows_and_verified_mapped_ranges(self):
         component, raw, result = prepare("tahot")
@@ -246,65 +323,14 @@ class DirectPreparationTests(unittest.TestCase):
             replace_shard_pages({added: ()}, old, new, word_start=3, native_start=2)
 
     def test_retained_lxx_columns_keep_edition_places_kaige_and_note(self):
-        heading = [""] * 17
-        for column, title in zip(KEPT["lxx"], HEADINGS["lxx"], strict=True):
-            heading[column] = title
-        rows = fixture.lxx_lines()[len(fixture.HEADER) :]
-        cells = rows[0].split("\t")
-        cells[10] = "Lagarde: synthetic alternative reading with citation"
-        rows[0] = "\t".join(cells)
-        catalogue_sha = hashlib.sha256(
-            (SCHEMAS / "reader-references/nrsva-1.json").read_bytes()
-        ).hexdigest()
-        meta = {
-            "book": "2Sam",
-            "inputs": {"ra:2Sam": {"edition": "Rahlfs"}},
-            "reader_map": {
-                "catalogue": {"version": "nrsva/1", "sha256": catalogue_sha},
-                "ranges": [
-                    {
-                        "first": "2Sam.1.1",
-                        "last": "2Sam.1.1",
-                        "stream_keys": ["ra:2Sam"],
-                        "evidence": "synthetic checked range",
-                    }
-                ],
-                "links": [
-                    {
-                        "stream_key": "ra:2Sam",
-                        "reader_ref": "2Sam.1.3",
-                        "role": "numbered_text",
-                        "status": "composite",
-                        "evidence": "synthetic checked exception",
-                        "spans": [
-                            {"native_ref": "2Sam.1.1"},
-                            {"native_ref": "2Sam.1.3"},
-                        ],
-                    },
-                    {
-                        "stream_key": "ra:2Sam",
-                        "reader_ref": "2Sam.1.2",
-                        "role": "numbered_text",
-                        "status": "missing",
-                        "evidence": "synthetic checked absence",
-                        "spans": [],
-                        "reason": "No native base wording here",
-                    },
-                ],
-            },
-        }
-        component, raw, storage = fixture.lxx_component(
-            [
-                "# metadata\t" + json.dumps(meta),
-                "\tSynthetic attribution",
-                "\t".join(heading),
-                *rows,
-            ]
-        )
+        component, raw, storage = retained_lxx_fixture()
         result = prepare_book(raw, component.with_storage(storage), "2Sa")
         shard = result.shards[0]
         self.assertIn(b"Lagarde 2Kgdms.1.1 pdf p319 l1", shard.body)
         self.assertIn(b"Rahlfs operative", shard.body)
+        lemmas = {p.key for p in result.keys if p.family == "lemma"}
+        self.assertTrue({"δέ", "ἆ", "G2532"} <= lemmas)
+        self.assertNotIn("G1161", lemmas)
         variant = next(p for p in result.keys if p.family == "word" and p.key == "δε")
         self.assertEqual(decode_positions(variant.positions, 1), ((2, 0, 2, 0, 0),))
         mapped = [row for row in result.locators if row.reference_key == "2Sam.1.3"]

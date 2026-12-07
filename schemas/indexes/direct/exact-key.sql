@@ -24,7 +24,7 @@ WITH requests AS MATERIALIZED (
           SELECT 1 FROM json_each(j.value, '$.component_ids') d
           WHERE d.type <> 'text' OR NOT EXISTS (
             SELECT 1 FROM eligible_component c
-            WHERE c.id = d.value AND c.source_id = g.source_id))) AS namespace
+            WHERE c.id = d.value))) AS namespace
   FROM active_scope g JOIN source s ON s.id = g.source_id CROSS JOIN requests r
   WHERE g.scope_id = :scope_id AND g.generation = :generation AND g.basis_digest = :basis
     AND EXISTS (SELECT 1 FROM json_each(s.languages_json) WHERE value = r.language)

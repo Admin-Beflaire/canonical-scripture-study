@@ -207,7 +207,7 @@ class DirectRecipeTests(unittest.TestCase):
         self.assertEqual(result["checkpoint_ref"], result["output_refs"][0])
         return result
 
-    def test_selective_operations_do_not_reparse_the_original(self):
+    def setup_hebrew(self):
         source, raw = fixture.component("tahot", headed("tahot"))
         self.setup_source(
             source,
@@ -222,6 +222,9 @@ class DirectRecipeTests(unittest.TestCase):
             },
             "Exo",
         )
+
+    def test_selective_operations_do_not_reparse_the_original(self):
+        self.setup_hebrew()
         self.check_recipe()
 
     def check_recipe(self):
@@ -348,20 +351,7 @@ class DirectRecipeTests(unittest.TestCase):
         )
 
     def test_checked_correction_dispatch_does_not_publish(self):
-        source, raw = fixture.component("tahot", headed("tahot"))
-        self.setup_source(
-            source,
-            raw,
-            {
-                "source": "tahot",
-                "commit": source.commit,
-                "component": source.component,
-                "path": source.path,
-                "sha256": source.sha256,
-                "byte_count": source.byte_count,
-            },
-            "Exo",
-        )
+        self.setup_hebrew()
         refs, basis = self.check_recipe()
         # Simulate the independently checked Control selection, not a new
         # Preparation publication path.

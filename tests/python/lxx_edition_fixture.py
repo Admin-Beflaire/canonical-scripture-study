@@ -314,23 +314,56 @@ def direct_book_tsv():
     lines[1] = "# metadata\t" + json.dumps(metadata)
     first = lines[3].split("\t")
     readings = json.loads(first[3])
-    readings.append(reading(
-        WITNESS, "λόγος", "MS.11.1", 2, grade="Gold",
-        kaige=[{"status": "boundary", "basis": "synthetic cited judgment"}],
-        evidence="synthetic facsimile:1",
-    ))
+    readings.append(
+        reading(
+            WITNESS,
+            "λόγος",
+            "MS.11.1",
+            2,
+            grade="Gold",
+            kaige=[{"status": "boundary", "basis": "synthetic cited judgment"}],
+            evidence="synthetic facsimile:1",
+        )
+    )
     first[3] = json.dumps(readings)
     lines[3] = "\t".join(first)
-    lines.insert(4, "\t".join((
-        WITNESS_ONLY, first[0], "αρχη", json.dumps([
-            reading(WITNESS, "ἀρχή", "MS.11.1", 1, grade="Silver",
-                    evidence="synthetic facsimile:2")
-        ]), "[]", "", "", "", "",
-    )))
+    lines.insert(
+        4,
+        "\t".join(
+            (
+                WITNESS_ONLY,
+                first[0],
+                "αρχη",
+                json.dumps(
+                    [
+                        reading(
+                            WITNESS,
+                            "ἀρχή",
+                            "MS.11.1",
+                            1,
+                            grade="Silver",
+                            evidence="synthetic facsimile:2",
+                        )
+                    ]
+                ),
+                "[]",
+                "",
+                "",
+                "",
+                "",
+            )
+        ),
+    )
     second = lines[5].split("\t")
-    second[4] = json.dumps([{
-        "stream_key": WITNESS, "native_ref": "MS.11.1",
-        "state": "omission", "evidence": "synthetic checked omission",
-    }])
+    second[4] = json.dumps(
+        [
+            {
+                "stream_key": WITNESS,
+                "native_ref": "MS.11.1",
+                "state": "omission",
+                "evidence": "synthetic checked omission",
+            }
+        ]
+    )
     lines[5] = "\t".join(second)
     return ("\n".join(lines) + "\n").encode("utf-8")

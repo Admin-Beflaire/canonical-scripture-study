@@ -13,8 +13,18 @@ import re
 
 from ..contracts import unit_result
 from ..executor.scope_candidate import stage_candidate, verify_candidate
-from ..executor.scope_records import original_identity, registered_scope, retained_bytes, save_operation
-from ..prepare.direct_entries import aid_candidate, aid_shard, package_candidate, statement_candidate
+from ..executor.scope_records import (
+    original_identity,
+    registered_scope,
+    retained_bytes,
+    save_operation,
+)
+from ..prepare.direct_entries import (
+    aid_candidate,
+    aid_shard,
+    package_candidate,
+    statement_candidate,
+)
 from ..prepare.direct_literary import literary_candidate
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
@@ -41,7 +51,9 @@ def _aid(original, params, source, storage):
         (f"p{i // size:04d}", aid_shard(entries[i : i + size]))
         for i in range(0, len(entries), size)
     )
-    return aid_candidate(source, shards, params["capability"], params["language"], storage)
+    return aid_candidate(
+        source, shards, params["capability"], params["language"], storage
+    )
 
 
 def _package(original, source, storage):
@@ -65,8 +77,10 @@ class RetainedScopeRecipe:
         kind = params.get("kind")
         revision = params.get("source_revision")
         if (
-            kind not in _KINDS or not isinstance(revision, str)
-            or not revision or not params.get("component")
+            kind not in _KINDS
+            or not isinstance(revision, str)
+            or not revision
+            or not params.get("component")
             or recipe["task_inputs"] != [{"kind": "source_revision", "id": revision}]
             or recipe["dependencies"] != [revision]
             or not recipe["native_extent"].get("coordinate_version")
@@ -79,22 +93,36 @@ class RetainedScopeRecipe:
         ):
             raise RecordError("Invalid reviewed aid recipe partition or source")
         for unit in recipe["units"]:
-            if unit["kind"] not in ("prepare", "quality") or unit["native_extent"] != recipe["native_extent"]:
-                raise RecordError("Retained recipe does not declare a matching operation extent")
+            if (
+                unit["kind"] not in ("prepare", "quality")
+                or unit["native_extent"] != recipe["native_extent"]
+            ):
+                raise RecordError(
+                    "Retained recipe does not declare a matching operation extent"
+                )
         return cls(recipe)
 
     def _input(self, job, storage):
         params = self.recipe["parameters"]
         extent = self.recipe["native_extent"]
         original = job["constraints"].get("original")
-        if not isinstance(original, dict) or set(original) != {"locator", "sha256", "byte_count"}:
+        if not isinstance(original, dict) or set(original) != {
+            "locator",
+            "sha256",
+            "byte_count",
+        }:
             raise RecordError("Control must identify the registered retained original")
         identity = original_identity(**original)
         source = registered_scope(
-            job, storage, revision=params["source_revision"], component=params["component"],
-            extent=extent["component"], coordinate=extent["coordinate_version"],
+            job,
+            storage,
+            revision=params["source_revision"],
+            component=params["component"],
+            extent=extent["component"],
+            coordinate=extent["coordinate_version"],
             format=AMALGAM if params["kind"] == "amalgam" else METHOD,
-            input_identity=identity, method=canonical_digest([identity, METHOD, params]),
+            input_identity=identity,
+            method=canonical_digest([identity, METHOD, params]),
         )
         return source, retained_bytes(storage, **original)
 
@@ -104,7 +132,9 @@ class RetainedScopeRecipe:
         if kind == "aid":
             return _aid(original, params, source, storage)
         if kind == "amalgam":
-            return edition_candidate(source, original, params["book"], params["base_stream"], storage)
+            return edition_candidate(
+                source, original, params["book"], params["base_stream"], storage
+            )
         if kind == "literary":
             return literary_candidate(source, json.loads(original), storage)
         if kind == "statement":
@@ -112,10 +142,16 @@ class RetainedScopeRecipe:
         return _package(original, source, storage)
 
     def run_scope(self, job, storage, run_id, recheck):
-        if not any(
-            all(unit[key] == job[key] for key in ("unit_id", "kind", "native_extent"))
-            for unit in self.recipe["units"]
-        ) or job["input_refs"] != self.recipe["task_inputs"]:
+        if (
+            not any(
+                all(
+                    unit[key] == job[key]
+                    for key in ("unit_id", "kind", "native_extent")
+                )
+                for unit in self.recipe["units"]
+            )
+            or job["input_refs"] != self.recipe["task_inputs"]
+        ):
             raise RecordError("Job does not match the retained source recipe")
         source, original = self._input(job, storage)
         candidate = self._build(source, original, storage)
@@ -128,12 +164,23 @@ class RetainedScopeRecipe:
             stage_candidate(candidate, storage, recheck)
         recheck()
         ref = save_operation(
-            storage, job, source.input_method_digest, "quality" if quality else "stage",
-            {"candidate_basis": candidate.basis, "generation": source.generation,
-             "coverage": candidate.generation["coverage_json"]},
+            storage,
+            job,
+            source.input_method_digest,
+            "quality" if quality else "stage",
+            {
+                "candidate_basis": candidate.basis,
+                "generation": source.generation,
+                "coverage": candidate.generation["coverage_json"],
+            },
         )
         return unit_result(
-            job, run_id, "succeeded", completed_extent=job["native_extent"],
-            remaining_extent={}, output_refs=[ref], checkpoint_ref=ref,
+            job,
+            run_id,
+            "succeeded",
+            completed_extent=job["native_extent"],
+            remaining_extent={},
+            output_refs=[ref],
+            checkpoint_ref=ref,
             quality_receipt_ref=ref if quality else None,
         )

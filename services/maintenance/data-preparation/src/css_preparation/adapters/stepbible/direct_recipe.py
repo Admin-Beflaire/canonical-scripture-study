@@ -17,7 +17,12 @@ from ...executor.scope_candidate import (
     verify_saved_objects,
     verify_saved_records,
 )
-from ...executor.scope_records import original_identity, read_operations, registered_scope, save_operation
+from ...executor.scope_records import (
+    original_identity,
+    read_operations,
+    registered_scope,
+    save_operation,
+)
 from ...prepare.evidence import canonical_digest
 from ...prepare.records import RecordError
 from ...validate.direct import check_position_pages, check_ranges
@@ -103,8 +108,13 @@ class DirectBookRecipe:
             component.original_key, component.sha256, component.byte_count
         )
         return registered_scope(
-            job, storage, revision=component.revision_id, component=component.component,
-            extent=self.book, coordinate=component.coordinate_version, format=METHOD,
+            job,
+            storage,
+            revision=component.revision_id,
+            component=component.component,
+            extent=self.book,
+            coordinate=component.coordinate_version,
+            format=METHOD,
             input_identity=identity,
             method=canonical_digest([identity, METHOD, component.reuse_parameters()]),
             extent_order=component.source.books.index(self.book),

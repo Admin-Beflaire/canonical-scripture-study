@@ -19,20 +19,42 @@ class DirectAmalgamTest(unittest.TestCase):
         self.addCleanup(model.doCleanups)
         storage = Storage(model.db)
         source = ScopeInput(
-            "text", 1, "text-v1", schema.REVISION, fixture.COORDINATES,
-            METHOD, "b" * 64, None,
+            "text",
+            1,
+            "text-v1",
+            schema.REVISION,
+            fixture.COORDINATES,
+            METHOD,
+            "b" * 64,
+            None,
         )
-        candidate = edition_candidate(source, fixture.direct_book_tsv(), "2Sam", fixture.BASE)
+        candidate = edition_candidate(
+            source, fixture.direct_book_tsv(), "2Sam", fixture.BASE
+        )
         stage_candidate(candidate, storage, lambda: None)
         verify_candidate(candidate, storage)
         keys = candidate.rows("exact_key")
-        base = [row for row in keys if row["family"] == "word" and row["qualifier_kind"] == "base"]
+        base = [
+            row
+            for row in keys
+            if row["family"] == "word" and row["qualifier_kind"] == "base"
+        ]
         self.assertEqual(sum(row["hit_count"] for row in base), 4)
-        lagarde = [row for row in keys if row["family"] == "word" and row["qualifier_id"] == fixture.LAGARDE]
+        lagarde = [
+            row
+            for row in keys
+            if row["family"] == "word" and row["qualifier_id"] == fixture.LAGARDE
+        ]
         self.assertEqual(sum(row["hit_count"] for row in lagarde), 2)
-        native = {row["reference_ordinal"]: row for row in candidate.rows("passage") if row["scheme"] == source.coordinate and row["role"] == "word_lines"}
+        native = {
+            row["reference_ordinal"]: row
+            for row in candidate.rows("passage")
+            if row["scheme"] == source.coordinate and row["role"] == "word_lines"
+        }
         for row in lagarde:
-            for word_order, ordinal, row_index, reading_index, _ in decode_positions(row["positions"], row["hit_count"]):
+            for word_order, ordinal, row_index, reading_index, _ in decode_positions(
+                row["positions"], row["hit_count"]
+            ):
                 record = native[ordinal]
                 data = candidate.blobs[record["object_id"]]
                 start = record["byte_start"]
@@ -42,7 +64,8 @@ class DirectAmalgamTest(unittest.TestCase):
                 self.assertEqual(reading["native_order"], word_order + 1)
                 self.assertEqual(reading["native_ref"], "2Kgdms.11.8")
         witness = [
-            row for row in keys
+            row
+            for row in keys
             if row["qualifier_kind"] == "witness" and row["family"] == "word"
         ]
         self.assertEqual(sum(row["hit_count"] for row in witness), 2)
@@ -60,5 +83,11 @@ class DirectAmalgamTest(unittest.TestCase):
                 readings.append(item)
         self.assertEqual({item["grade"] for item in readings}, {"Gold", "Silver"})
         self.assertTrue(any(item.get("kaige") for item in readings))
-        shifted = [row for row in candidate.rows("passage") if row["reference_key"] == "2Sam.11.4" and row["role"] == "word_lines"]
-        self.assertEqual(shifted[0]["native_ref_json"]["segments"][0]["unit_id"], fixture.UNITS[2])
+        shifted = [
+            row
+            for row in candidate.rows("passage")
+            if row["reference_key"] == "2Sam.11.4" and row["role"] == "word_lines"
+        ]
+        self.assertEqual(
+            shifted[0]["native_ref_json"]["segments"][0]["unit_id"], fixture.UNITS[2]
+        )

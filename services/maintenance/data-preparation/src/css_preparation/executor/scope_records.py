@@ -71,8 +71,19 @@ def read_operations(storage, job, basis):
     return result
 
 
-def registered_scope(job, storage, *, revision, component, extent, coordinate,
-                     format, input_identity, method, extent_order=0):
+def registered_scope(
+    job,
+    storage,
+    *,
+    revision,
+    component,
+    extent,
+    coordinate,
+    format,
+    input_identity,
+    method,
+    extent_order=0,
+):
     """Resolve the same admitted inactive scope for every target adapter."""
     constraints = job["constraints"]
     generation = constraints.get("generation")
@@ -95,8 +106,15 @@ def registered_scope(job, storage, *, revision, component, extent, coordinate,
     ):
         raise RecordError("Scope, admission or exact retained input basis differs")
     return ScopeInput(
-        constraints["scope_id"], generation, rows[0]["id"], revision,
-        coordinate, format, method, expected, extent_order,
+        constraints["scope_id"],
+        generation,
+        rows[0]["id"],
+        revision,
+        coordinate,
+        format,
+        method,
+        expected,
+        extent_order,
     )
 
 

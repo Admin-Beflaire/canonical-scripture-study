@@ -24,25 +24,41 @@ class DirectCorrectionTest(unittest.TestCase):
         rows["passage"][0]["mapping_basis"] = "corrected mapping"
         new = replace(old, expected_scope_basis=old.basis, records=rows)
         batch = correction_batch(old, new, max_records=2)
-        self.assertEqual({row.table for row in batch.changes}, {"scope_generation", "passage"})
+        self.assertEqual(
+            {row.table for row in batch.changes}, {"scope_generation", "passage"}
+        )
         self.assertFalse(batch.objects)
         with self.assertRaises(RecordError):
             correction_batch(old, new, max_records=1)
-        intent = PublicationIntent("text", "one", "a" * 64, batch.digest, old.basis, new.basis)
+        intent = PublicationIntent(
+            "text", "one", "a" * 64, batch.digest, old.basis, new.basis
+        )
         rejected = replace(intent, attempt_id="two", expected_basis=new.basis)
         outcomes = {
             "one": PublicationOutcome(intent.digest, "committed", new.basis),
             "two": PublicationOutcome(rejected.digest, "rejected", None),
         }
         calls = []
+
         def apply(item, basis):
             calls.append(item.attempt_id)
             self.assertEqual(basis, item.expected_basis)
             return item.resulting_basis
-        result = replay_corrections(old.basis, (intent, rejected), outcomes, apply, scope_id="text")
+
+        result = replay_corrections(
+            old.basis, (intent, rejected), outcomes, apply, scope_id="text"
+        )
         self.assertEqual((result, calls), (new.basis, ["one"]))
-        replay_corrections(new.basis, (intent, rejected), outcomes, apply, scope_id="text")
+        replay_corrections(
+            new.basis, (intent, rejected), outcomes, apply, scope_id="text"
+        )
         self.assertEqual(calls, ["one"])
         with self.assertRaises(RecordError):
-            replay_corrections(old.basis, (intent, rejected), {"one": outcomes["one"]}, apply, scope_id="text")
+            replay_corrections(
+                old.basis,
+                (intent, rejected),
+                {"one": outcomes["one"]},
+                apply,
+                scope_id="text",
+            )
         self.assertEqual(calls, ["one"])

@@ -28,23 +28,40 @@ class TargetSpan:
 
     def ordinals(self):
         if self.scheme != "nrsva/1":
-            raise RecordError("An independent reader assertion needs a checked catalogue")
+            raise RecordError(
+                "An independent reader assertion needs a checked catalogue"
+            )
         orders = reader_orders()
         if (
-            self.first not in orders or self.last not in orders
+            self.first not in orders
+            or self.last not in orders
             or not self.first.startswith(self.book + ".")
             or not self.last.startswith(self.book + ".")
-            or orders[self.first] > orders[self.last] or not self.basis or not self.role
+            or orders[self.first] > orders[self.last]
+            or not self.basis
+            or not self.role
         ):
             raise RecordError("Invalid literary span endpoints or attribution")
         return orders[self.first], orders[self.last]
 
 
 def _assertion(builder, assertion):
-    required = {"unit_key", "kind", "direction", "level", "basis", "uncertainty", "spans", "links"}
+    required = {
+        "unit_key",
+        "kind",
+        "direction",
+        "level",
+        "basis",
+        "uncertainty",
+        "spans",
+        "links",
+    }
     if (
-        set(assertion) != required or not assertion["unit_key"] or not assertion["basis"]
-        or not assertion["spans"] or not assertion["uncertainty"]
+        set(assertion) != required
+        or not assertion["unit_key"]
+        or not assertion["basis"]
+        or not assertion["spans"]
+        or not assertion["uncertainty"]
     ):
         raise RecordError("Incomplete attributed literary assertion")
     data = json_line(assertion)
@@ -52,10 +69,16 @@ def _assertion(builder, assertion):
     ref = builder.reference((assertion["unit_key"], 0, len(data.decode("utf-8"))))
     key = assertion["unit_key"]
     builder.add(
-        "literary_unit", unit_key=key, native_ref_json=ref,
-        kind=assertion["kind"], direction=assertion["direction"], level=assertion["level"],
-        basis_json=assertion["basis"], mapping_state="exact",
-        uncertainty=assertion["uncertainty"], coverage_state="available",
+        "literary_unit",
+        unit_key=key,
+        native_ref_json=ref,
+        kind=assertion["kind"],
+        direction=assertion["direction"],
+        level=assertion["level"],
+        basis_json=assertion["basis"],
+        mapping_state="exact",
+        uncertainty=assertion["uncertainty"],
+        coverage_state="available",
         **builder.range(identity, 0, len(data)),
     )
     return ref
@@ -64,13 +87,24 @@ def _assertion(builder, assertion):
 def _span(builder, unit_key, ref, piece, span):
     first, last = span.ordinals()
     return builder.add(
-        "passage", scheme=builder.source.coordinate, reference_key=unit_key,
-        role="unit_span", unit_key=unit_key, piece=piece,
-        native_ref_json=ref, mapping_state="exact", mapping_basis=span.basis,
-        coverage_state="available", target_scheme=span.scheme, target_book=span.book,
-        target_start=span.first, target_end=span.last,
-        target_start_ordinal=first, target_end_ordinal=last,
-        target_source_id=span.source_id, participant_role=span.role,
+        "passage",
+        scheme=builder.source.coordinate,
+        reference_key=unit_key,
+        role="unit_span",
+        unit_key=unit_key,
+        piece=piece,
+        native_ref_json=ref,
+        mapping_state="exact",
+        mapping_basis=span.basis,
+        coverage_state="available",
+        target_scheme=span.scheme,
+        target_book=span.book,
+        target_start=span.first,
+        target_end=span.last,
+        target_start_ordinal=first,
+        target_end_ordinal=last,
+        target_source_id=span.source_id,
+        participant_role=span.role,
     )
 
 
@@ -82,10 +116,18 @@ def _links(builder, unit_key, ref, links):
         if key not in orders:
             raise RecordError("Literary link is outside the checked catalogue")
         builder.add(
-            "passage", scheme="nrsva/1", reference_key=key, role="unit_link",
-            unit_key=unit_key, piece=piece, reference_ordinal=orders[key],
-            native_order=piece, native_ref_json=ref, mapping_state="exact",
-            mapping_basis=builder.source.format, coverage_state="available",
+            "passage",
+            scheme="nrsva/1",
+            reference_key=key,
+            role="unit_link",
+            unit_key=unit_key,
+            piece=piece,
+            reference_ordinal=orders[key],
+            native_order=piece,
+            native_ref_json=ref,
+            mapping_state="exact",
+            mapping_basis=builder.source.format,
+            coverage_state="available",
         )
 
 
@@ -114,8 +156,11 @@ def _target_rows(storage, target, span):
 
 def _gap(component, reason):
     return {
-        "component_id": component, "mapping_state": "unresolved", "mapping_basis": reason,
-        "coverage_state": "unresolved", "gap_reason": reason,
+        "component_id": component,
+        "mapping_state": "unresolved",
+        "mapping_basis": reason,
+        "coverage_state": "unresolved",
+        "gap_reason": reason,
     }
 
 
@@ -123,8 +168,13 @@ def _verified_range(row, storage, cache):
     identity = row["object_id"]
     if identity not in cache:
         data = storage.read_blob(row["object_key"])
-        if len(data) != row["byte_count"] or hashlib.sha256(data).hexdigest() != row["object_sha"]:
-            raise RecordError("Literary target object differs from checked registration")
+        if (
+            len(data) != row["byte_count"]
+            or hashlib.sha256(data).hexdigest() != row["object_sha"]
+        ):
+            raise RecordError(
+                "Literary target object differs from checked registration"
+            )
         cache[identity] = data
     data = cache[identity]
     start, length = row["byte_start"], row["byte_length"]
@@ -132,10 +182,15 @@ def _verified_range(row, storage, cache):
     if len(body) != length or hashlib.sha256(body).hexdigest() != row["sha256"]:
         raise RecordError("Literary target range differs from checked registration")
     return {
-        "component_id": row["component_id"], "native_ref_json": row["native_ref_json"],
-        "mapping_state": row["mapping_state"], "mapping_basis": row["mapping_basis"],
-        "coverage_state": "available", "object_id": identity,
-        "byte_start": start, "byte_length": length, "sha256": row["sha256"],
+        "component_id": row["component_id"],
+        "native_ref_json": row["native_ref_json"],
+        "mapping_state": row["mapping_state"],
+        "mapping_basis": row["mapping_basis"],
+        "coverage_state": "available",
+        "object_id": identity,
+        "byte_start": start,
+        "byte_length": length,
+        "sha256": row["sha256"],
     }
 
 
@@ -146,8 +201,10 @@ def _can_merge(left, right):
         left["byte_start"] + left["byte_length"] == right["byte_start"]
         and left["component_id"] == right["component_id"]
         and left["mapping_state"] == right["mapping_state"] == "exact"
-        and left["native_ref_json"]["source_revision_id"] == right["native_ref_json"]["source_revision_id"]
-        and left["native_ref_json"]["coordinate_version"] == right["native_ref_json"]["coordinate_version"]
+        and left["native_ref_json"]["source_revision_id"]
+        == right["native_ref_json"]["source_revision_id"]
+        and left["native_ref_json"]["coordinate_version"]
+        == right["native_ref_json"]["coordinate_version"]
     )
 
 
@@ -155,11 +212,13 @@ def _merge(left, right, data):
     length = left["byte_length"] + right["byte_length"]
     start = left["byte_start"]
     return {
-        **left, "byte_length": length,
+        **left,
+        "byte_length": length,
         "sha256": hashlib.sha256(data[start : start + length]).hexdigest(),
         "native_ref_json": {
             **left["native_ref_json"],
-            "segments": left["native_ref_json"]["segments"] + right["native_ref_json"]["segments"],
+            "segments": left["native_ref_json"]["segments"]
+            + right["native_ref_json"]["segments"],
         },
     }
 
@@ -169,13 +228,24 @@ def project_ranges(storage, target, span):
     rows = _target_rows(storage, target, span)
     first, last = span.ordinals()
     if {row["reference_ordinal"] for row in rows} != set(range(first, last + 1)):
-        return [_gap(target["component_id"], "Target does not cover every asserted reference")]
+        return [
+            _gap(
+                target["component_id"], "Target does not cover every asserted reference"
+            )
+        ]
     result, cache, seen = [], {}, set()
     for row in rows:
         if row["coverage_state"] != "available" or not row["object_id"]:
-            return [_gap(target["component_id"], "Target reference is not fully available")]
+            return [
+                _gap(target["component_id"], "Target reference is not fully available")
+            ]
         if row["mapped_ref_json"] not in (None, row["native_ref_json"]):
-            return [_gap(target["component_id"], "Checked part needs an exact part-byte locator")]
+            return [
+                _gap(
+                    target["component_id"],
+                    "Checked part needs an exact part-byte locator",
+                )
+            ]
         key = (row["object_id"], row["byte_start"], row["byte_length"])
         if key in seen:
             continue
@@ -193,13 +263,19 @@ def _project(builder, assertion, span, storage):
         ranges = project_ranges(storage, target, span)
         for ordinal, row in enumerate(ranges):
             fields = {
-                "unit_key": assertion["unit_key"], "span_piece": assertion["piece"],
+                "unit_key": assertion["unit_key"],
+                "span_piece": assertion["piece"],
                 "span_dependency_id": assertion["dependency_id"],
-                "target_scope_id": target["scope_id"], "target_generation": target["generation"],
+                "target_scope_id": target["scope_id"],
+                "target_generation": target["generation"],
                 "target_basis_digest": target["basis_digest"],
-                "range_piece": ordinal, "range_count": len(ranges), **row,
+                "range_piece": ordinal,
+                "range_count": len(ranges),
+                **row,
             }
-            builder.add("unit_text_range", **fields, dependency_id=builder.identity(fields))
+            builder.add(
+                "unit_text_range", **fields, dependency_id=builder.identity(fields)
+            )
 
 
 def literary_candidate(source, assertions, storage):

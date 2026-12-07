@@ -17,7 +17,13 @@ from .records import RecordError
 
 def json_line(value):
     return (
-        json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        json.dumps(
+            value,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
         + "\n"
     ).encode("utf-8")
 
@@ -34,7 +40,8 @@ def entry_keys(entry, capability):
     else:
         raise RecordError("Unsupported aid capability")
     return {entry.entry_id} | {
-        lookup[field] for field in fields
+        lookup[field]
+        for field in fields
         if isinstance(lookup.get(field), str) and lookup[field]
     }
 
@@ -64,17 +71,33 @@ def index_aid_shard(builder, data, capability, language, unit, start_order=0):
         ref = builder.reference((unit, scalar_start, end))
         locator = builder.range(identity, byte_start, len(line))
         builder.add(
-            "passage", scheme=builder.source.coordinate, reference_key=entry.entry_id,
-            role="body", piece=0, reference_ordinal=order, native_order=order,
-            native_ref_json=ref, mapping_state="exact", mapping_basis=builder.source.format,
-            coverage_state="available", **locator,
+            "passage",
+            scheme=builder.source.coordinate,
+            reference_key=entry.entry_id,
+            role="body",
+            piece=0,
+            reference_ordinal=order,
+            native_order=order,
+            native_ref_json=ref,
+            mapping_state="exact",
+            mapping_basis=builder.source.format,
+            coverage_state="available",
+            **locator,
         )
         for key in sorted(entry_keys(entry, capability)):
             builder.add(
-                "exact_key", family=capability, language=language, key=key,
-                method_version=builder.source.format, qualifier_kind="entry",
-                qualifier_id=builder.source.component_id, ordinal=offsets[key],
-                kind="entry", coverage_state="available", native_ref_json=ref, **locator,
+                "exact_key",
+                family=capability,
+                language=language,
+                key=key,
+                method_version=builder.source.format,
+                qualifier_kind="entry",
+                qualifier_id=builder.source.component_id,
+                ordinal=offsets[key],
+                kind="entry",
+                coverage_state="available",
+                native_ref_json=ref,
+                **locator,
             )
             offsets[key] += 1
         byte_start += len(line)
@@ -95,11 +118,17 @@ def aid_candidate(source: ScopeInput, partitions, capability, language, storage=
     if not seen:
         raise RecordError("Aid scope has no prepared partitions")
     namespace = {
-        "family": capability, "language": language, "method_version": source.format,
-        "qualifier_kind": "entry", "qualifier_id": source.component_id,
-        "state": "available", "extent": sorted(seen),
-        "normalization_rule": "source-exact/1", "tokenizer_version": "entry/1",
-        "analysis_basis": source.revision, "index_encoding": "entry-range/1",
+        "family": capability,
+        "language": language,
+        "method_version": source.format,
+        "qualifier_kind": "entry",
+        "qualifier_id": source.component_id,
+        "state": "available",
+        "extent": sorted(seen),
+        "normalization_rule": "source-exact/1",
+        "tokenizer_version": "entry/1",
+        "analysis_basis": source.revision,
+        "index_encoding": "entry-range/1",
         "component_ids": [source.component_id],
     }
     return builder.finish(
@@ -111,15 +140,21 @@ def aid_candidate(source: ScopeInput, partitions, capability, language, storage=
 def statement_candidate(source: ScopeInput, original: bytes, storage=None):
     statement = parse_statement(original)
     if (
-        statement["status"] != "approved" or not statement["owner_approval_ref"]
-        or not isinstance(statement["scripture_basis"], list) or not statement["scripture_basis"]
+        statement["status"] != "approved"
+        or not statement["owner_approval_ref"]
+        or not isinstance(statement["scripture_basis"], list)
+        or not statement["scripture_basis"]
     ):
-        raise RecordError("Statement lacks the recorded owner approval or Scripture basis")
+        raise RecordError(
+            "Statement lacks the recorded owner approval or Scripture basis"
+        )
     builder = DirectBuilder(source, storage)
     data = json_line(statement)
     identity = builder.object(data)
     builder.add(
-        "scope_statement", name=statement["name"], version=statement["version"],
+        "scope_statement",
+        name=statement["name"],
+        version=statement["version"],
         approval_ref=statement["owner_approval_ref"],
         scriptural_basis_json=statement["scripture_basis"],
         native_ref_json=builder.reference(("statement", 0, len(statement["wording"]))),
@@ -141,8 +176,16 @@ def package_candidate(source: ScopeInput, package, resolve, storage=None):
     for ordinal, entry in enumerate(package["entries"]):
         kind = entry.get("kind")
         keys = {"kind", "attribution"}
-        keys |= {"target_scope_id", "target_dependency_id", "native_ref_json"} if kind == "held" else {"external_locator"}
-        if kind not in ("held", "external", "not_held") or set(entry) != keys or not entry["attribution"]:
+        keys |= (
+            {"target_scope_id", "target_dependency_id", "native_ref_json"}
+            if kind == "held"
+            else {"external_locator"}
+        )
+        if (
+            kind not in ("held", "external", "not_held")
+            or set(entry) != keys
+            or not entry["attribution"]
+        ):
             raise RecordError("Invalid source-only package entry")
         if kind == "held" and not resolve(entry):
             raise RecordError("Held package entry is not current checked evidence")

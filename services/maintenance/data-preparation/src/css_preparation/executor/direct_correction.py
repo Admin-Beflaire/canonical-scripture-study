@@ -42,7 +42,9 @@ class CorrectionBatch:
                 {
                     "table": item.table,
                     "previous": _jsonable(item.previous) if item.previous else None,
-                    "replacement": _jsonable(item.replacement) if item.replacement else None,
+                    "replacement": _jsonable(item.replacement)
+                    if item.replacement
+                    else None,
                 }
                 for item in self.changes
             ],
@@ -63,7 +65,9 @@ def _changes(previous, replacement, table):
     )
 
 
-def correction_batch(previous: ScopeCandidate, replacement: ScopeCandidate, *, max_records: int):
+def correction_batch(
+    previous: ScopeCandidate, replacement: ScopeCandidate, *, max_records: int
+):
     """Compare exact same-generation records and name only changed rows.
 
     If a caller cannot construct a bounded checked delta from the affected
@@ -76,7 +80,8 @@ def correction_batch(previous: ScopeCandidate, replacement: ScopeCandidate, *, m
         previous.scope_id != replacement.scope_id
         or previous.number != replacement.number
         or replacement.expected_scope_basis != previous.basis
-        or type(max_records) is not int or max_records <= 0
+        or type(max_records) is not int
+        or max_records <= 0
     ):
         raise RecordError("Correction does not match the exact prior scope basis")
     old_objects = {row["id"]: row for row in previous.objects}
@@ -91,7 +96,9 @@ def correction_batch(previous: ScopeCandidate, replacement: ScopeCandidate, *, m
         change for table in KEYS for change in _changes(previous, replacement, table)
     )
     if len(changes) + len(objects) > max_records:
-        raise RecordError("Correction exceeds bounded batch; prepare a staged replacement")
+        raise RecordError(
+            "Correction exceeds bounded batch; prepare a staged replacement"
+        )
     return CorrectionBatch(
         previous.scope_id, previous.basis, replacement.basis, changes, tuple(objects)
     )
@@ -137,12 +144,16 @@ def replay_corrections(
         return recovered_basis
     chain = [committed[0].expected_basis, *(item.resulting_basis for item in committed)]
     if len(set(chain)) != len(chain) or recovered_basis not in chain:
-        raise RecordError("Recovered basis is not an unambiguous committed correction chain")
+        raise RecordError(
+            "Recovered basis is not an unambiguous committed correction chain"
+        )
     current = recovered_basis
     for intent in committed[chain.index(recovered_basis) :]:
         current = apply(intent, current)
         if current != intent.resulting_basis:
-            raise RecordError("Replayed correction differs from its committed resulting basis")
+            raise RecordError(
+                "Replayed correction differs from its committed resulting basis"
+            )
     return current
 
 
@@ -159,7 +170,10 @@ def _committed(intents, outcomes, scope_id):
             if outcome.resulting_basis is not None:
                 raise RecordError("Uncommitted outcome claims a resulting basis")
             continue
-        if outcome.state != "committed" or outcome.resulting_basis != intent.resulting_basis:
+        if (
+            outcome.state != "committed"
+            or outcome.resulting_basis != intent.resulting_basis
+        ):
             raise RecordError("Unresolved or mismatched correction outcome")
         if committed and intent.expected_basis != committed[-1].resulting_basis:
             raise RecordError("Committed correction basis chain is broken")

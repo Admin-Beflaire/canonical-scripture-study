@@ -101,7 +101,7 @@ def _passages(builder: DirectBuilder, book: PreparedBook):
             "native_ref_json": ref,
             "mapped_ref_json": mapped if locator.reader_role != "native" else None,
             "mapping_state": locator.mapping_state,
-            "mapping_basis": METHOD,
+            "mapping_basis": locator.mapping_basis or METHOD,
         }
         # The reader-mapped part identifies its exact scalar boundaries, but
         # its serving locator opens the complete native verse and notes.
@@ -127,7 +127,34 @@ def _passages(builder: DirectBuilder, book: PreparedBook):
         )
 
 
+def _explicit_gaps(builder, book, scheme):
+    for gap in book.reader_gaps:
+        for role in (
+            "superscription" if gap.role == "superscription" else "word_lines",
+            "notes",
+        ):
+            builder.add(
+                "passage",
+                scheme=scheme,
+                reference_key=gap.reference,
+                role=role,
+                piece=gap.piece,
+                reference_ordinal=reader_orders()[gap.reference],
+                native_order=reader_orders()[gap.reference],
+                mapping_state=gap.state,
+                mapping_basis=gap.basis,
+                coverage_state="missing" if gap.state == "missing" else "unresolved",
+                gap_reason=gap.reason,
+            )
+
+
 def _missing_references(builder: DirectBuilder, book: PreparedBook, scheme: str):
+    pieces = defaultdict(int)
+    for item in book.locators:
+        if item.scheme == scheme:
+            pieces[item.reference_key] = max(pieces[item.reference_key], item.piece + 1)
+    for gap in book.reader_gaps:
+        pieces[gap.reference] = max(pieces[gap.reference], gap.piece + 1)
     for ref in book.unresolved_reader_refs:
         for role in ("word_lines", "notes"):
             builder.add(
@@ -135,7 +162,7 @@ def _missing_references(builder: DirectBuilder, book: PreparedBook, scheme: str)
                 scheme=scheme,
                 reference_key=ref,
                 role=role,
-                piece=0,
+                piece=pieces[ref],
                 reference_ordinal=reader_orders()[ref],
                 native_order=reader_orders()[ref],
                 mapping_state="unresolved",
@@ -227,25 +254,27 @@ def candidate_from_book(
     catalogue, info = reader_catalogue(book_id)
     scheme = catalogue["reader_scheme_version"]
     _passages(builder, book)
+    _explicit_gaps(builder, book, scheme)
     _missing_references(builder, book, scheme)
     namespaces = _index(builder, book, component)
     # Native scope is complete as supplied; reader correspondence coverage is
     # declared independently, not inferred from the presence of a word row.
+    reference_gaps = bool(book.unresolved_reader_refs or book.reader_gaps)
     for alias in {info["book_id"], *info["aliases"], book_id}:
         builder.route(
             scheme,
             alias,
-            "partial" if book.unresolved_reader_refs else "available",
-            _UNMAPPED if book.unresolved_reader_refs else None,
+            "partial" if reference_gaps else "available",
+            _UNMAPPED if reference_gaps else None,
         )
     builder.route(component.coordinate_version, book_id, "available")
-    incomplete = book.unresolved_reader_refs or book.missing_analyses
+    incomplete = reference_gaps or book.missing_analyses
     return builder.finish(
         reader_scheme=scheme,
         capabilities=_CAPS,
         coverage={
             "reference": {
-                "state": "partial" if book.unresolved_reader_refs else "available"
+                "state": "partial" if reference_gaps else "available"
             },
             "exact_keys": namespaces,
             "input_audit": book.audit,

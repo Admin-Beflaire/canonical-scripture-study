@@ -31,6 +31,7 @@ from css_preparation.adapters.stepbible.direct_keys import (
 from css_shared.direct_positions import decode_positions, position_pages
 from css_preparation.adapters.stepbible.prepare import book_verses, read_component
 from css_preparation.prepare.reader_references import reader_catalogue
+from css_preparation.validation import SCHEMAS
 from css_preparation.prepare.records import RecordError
 from css_preparation.indexes.direct_correction import (
     LocalOccurrences,
@@ -248,9 +249,34 @@ class DirectPreparationTests(unittest.TestCase):
         cells = rows[0].split("\t")
         cells[10] = "Lagarde: synthetic alternative reading with citation"
         rows[0] = "\t".join(cells)
+        catalogue_sha = hashlib.sha256(
+            (SCHEMAS / "reader-references/nrsva-1.json").read_bytes()
+        ).hexdigest()
+        meta = {
+            "book": "2Sam",
+            "inputs": {"ra:2Sam": {"edition": "Rahlfs"}},
+            "reader_map": {
+                "catalogue": {"version": "nrsva/1", "sha256": catalogue_sha},
+                "ranges": [{
+                    "first": "2Sam.1.1", "last": "2Sam.1.1",
+                    "stream_keys": ["ra:2Sam"], "evidence": "synthetic checked range",
+                }],
+                "links": [{
+                    "stream_key": "ra:2Sam", "reader_ref": "2Sam.1.3",
+                    "role": "numbered_text", "status": "composite",
+                    "evidence": "synthetic checked exception",
+                    "spans": [{"native_ref": "2Sam.1.1"}, {"native_ref": "2Sam.1.3"}],
+                }, {
+                    "stream_key": "ra:2Sam", "reader_ref": "2Sam.1.2",
+                    "role": "numbered_text", "status": "missing",
+                    "evidence": "synthetic checked absence", "spans": [],
+                    "reason": "No native base wording here",
+                }],
+            },
+        }
         component, raw, storage = fixture.lxx_component(
             [
-                "Synthetic LXX source metadata",
+                "# metadata\t" + json.dumps(meta),
                 "\tSynthetic attribution",
                 "\t".join(heading),
                 *rows,
@@ -260,6 +286,13 @@ class DirectPreparationTests(unittest.TestCase):
         shard = result.shards[0]
         self.assertIn(b"Lagarde 2Kgdms.1.1 pdf p319 l1", shard.body)
         self.assertIn(b"Rahlfs operative", shard.body)
+        mapped = [
+            row for row in result.locators if row.reference_key == "2Sam.1.3"
+        ]
+        self.assertEqual([row.native_identity for row in mapped], ["2Sa.1.1", "2Sa.1.3"])
+        self.assertTrue(all(row.mapping_state == "composite" for row in mapped))
+        self.assertEqual(result.reader_gaps[0].state, "missing")
+        self.assertNotIn("2Sam.1.2", result.unresolved_reader_refs)
         self.assertIn(b"synthetic alternative reading with citation", shard.body)
         self.assertTrue(
             any(note["kind"] == "edition_note" for note in result.notes["2Sa.1.1"])

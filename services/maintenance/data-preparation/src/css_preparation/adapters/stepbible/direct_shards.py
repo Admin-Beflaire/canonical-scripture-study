@@ -37,6 +37,7 @@ from .direct_keys import (
     index_verses,
     merge_shard_indexes,
 )
+from .lxx_mapping import ReaderGap, mapped_locators
 from .prepare import Verse, book_verses, evidence_specs
 from .reader_references import _reader_anchor
 from .source import Component, LICENCE
@@ -77,6 +78,7 @@ class Locator:
     native_length: int
     mapped_start: int
     mapped_end: int
+    mapping_basis: str = ""
 
 
 @dataclass(frozen=True)
@@ -100,6 +102,7 @@ class PreparedBook:
     missing_analyses: int
     audit: dict[str, int]
     notes: dict[str, list[dict]]
+    reader_gaps: tuple[ReaderGap, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -223,17 +226,14 @@ def _verse_locators(
             body,
         )
     ]
+    if component.source.key == "lxx":
+        return result
     version = catalogue["reader_scheme_version"]
     for marker, rows in groupby(
         enumerate(verse.words), key=lambda pair: pair[1].reference
     ):
         indices = [index for index, _ in rows]
-        try:
-            anchor, role = _reader_anchor(marker, book_info, verse.words[0].book)
-        except RecordError:
-            if component.source.retained:
-                continue  # Native-only retained material has no fabricated reader alias.
-            raise
+        anchor, role = _reader_anchor(marker, book_info, verse.words[0].book)
         ref = ".".join(map(str, anchor))
         result.append(
             _locator(
@@ -546,7 +546,15 @@ def index_book(
     catalogue, book_info = reader_catalogue(source.book)
     scheme = catalogue["reader_scheme_version"]
     locators, notes = _merge_locators(indexes, scheme)
-    present = {row.reference_key for row in locators if row.scheme == scheme}
+    gaps = ()
+    if component.source.key == "lxx":
+        locators, gaps = mapped_locators(source.documentation, source.book, locators)
+    present = {
+        row.reference_key
+        for row in locators
+        if row.scheme == scheme and row.reader_role != "superscription"
+    }
+    present.update(gap.reference for gap in gaps if gap.role == "numbered_text")
     unresolved = tuple(
         ref
         for chapter in chapter_anchors(book_info)
@@ -567,6 +575,7 @@ def index_book(
         missing,
         source.audit,
         notes,
+        gaps,
     )
     verify_byte_ranges(prepared)
     return prepared

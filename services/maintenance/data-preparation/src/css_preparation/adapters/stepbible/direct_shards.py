@@ -546,6 +546,12 @@ def index_book(
         for item, shard in zip(indexes, source.shards, strict=True)
     ):
         raise RecordError("Incomplete or mismatched shard index inventory")
+    keys, missing = merge_shard_indexes(tuple(item.keys for item in indexes))
+    return assemble_book(source, component, indexes, keys, missing)
+
+
+def assemble_book(source, component, indexes, keys, missing):
+    """Assemble references and coverage from checked local analyses and pages."""
     catalogue, book_info = reader_catalogue(source.book)
     scheme = catalogue["reader_scheme_version"]
     locators, notes = _merge_locators(indexes, scheme)
@@ -564,7 +570,6 @@ def index_book(
         for ref in chapter
         if ref not in present
     )
-    keys, missing = merge_shard_indexes(tuple(item.keys for item in indexes))
     prepared = PreparedBook(
         source.revision,
         source.book,

@@ -3,6 +3,19 @@
 from dataclasses import replace
 from copy import deepcopy
 import unittest
+from unittest.mock import patch
+
+from css_preparation.adapters.stepbible.direct_candidate import candidate_from_book
+from css_preparation.adapters.stepbible.direct_correction import prepare_correction
+from css_preparation.adapters.stepbible.direct_shards import (
+    METHOD,
+    index_book,
+    index_shard,
+    prepare_shards,
+)
+from css_preparation.prepare.direct import ScopeInput
+from test_direct_preparation import headed
+import stepbible_fixture as text_fixture
 
 from css_preparation.executor.direct_correction import (
     PublicationIntent,
@@ -62,3 +75,86 @@ class DirectCorrectionTest(unittest.TestCase):
                 scope_id="text",
             )
         self.assertEqual(calls, ["one"])
+
+    def test_note_and_word_corrections_only_reanalyse_the_changed_shard(self):
+        rows = headed("tahot")[:3] + [
+            text_fixture.row(
+                "Exo.1.1#01=Q(K)",
+                "אָב",
+                "ab",
+                "",
+                "{H1234}",
+                "HNcmsa",
+                "",
+                "K= אָב (synthetic)",
+            ),
+            text_fixture.row("Exo.1.2#01=L", "גַד", "gad", "", "{H3333}", "HNcmsa"),
+            text_fixture.row("Exo.2.1#01=L", "נֶס", "nes", "", "{H5555}", "HNcmsa"),
+        ]
+        component, raw = text_fixture.component("tahot", rows)
+        sharded = prepare_shards(raw, component, "Exo")
+        indexes = tuple(
+            index_shard(shard, component, "Exo") for shard in sharded.shards
+        )
+        book = index_book(sharded, component, indexes=indexes)
+        source = ScopeInput(
+            "text",
+            1,
+            "text-v1",
+            component.revision_id,
+            component.coordinate_version,
+            METHOD,
+            "a" * 64,
+            None,
+        )
+        old = candidate_from_book(book, component, source)
+        source = replace(source, expected_basis=old.basis)
+        shard = book.shards[0]
+        body = shard.body[shard.header_length :]
+        changed_note = body.replace(b"(synthetic)", b"(longer synthetic note)")
+        self.assertNotEqual(body, changed_note)
+        for revised in (changed_note, changed_note.replace(b"H1234", b"H2222")):
+            with patch(
+                "css_preparation.adapters.stepbible.direct_correction.index_shard",
+                wraps=index_shard,
+            ) as analyse:
+                result = prepare_correction(
+                    book,
+                    sharded,
+                    indexes,
+                    component,
+                    source,
+                    chapter=shard.chapter,
+                    expected_sha256=shard.sha256,
+                    body=revised,
+                    max_records=100,
+                )
+            self.assertEqual(analyse.call_count, 1)
+            self.assertIs(result.indexes[1], indexes[1])
+            self.assertIs(result.book.shards[1], book.shards[1])
+            rebuilt = index_book(
+                replace(sharded, shards=result.book.shards), component
+            )
+            expected = candidate_from_book(rebuilt, component, source)
+            self.assertEqual(result.candidate.basis, expected.basis)
+            changed_keys = {
+                (change.previous or change.replacement)["key"]
+                for change in result.batch.changes
+                if change.table == "exact_key"
+            }
+            if revised == changed_note:
+                self.assertEqual(changed_keys, set())
+            else:
+                self.assertEqual(changed_keys, {"H1234", "H2222"})
+            self.assertEqual(
+                set(result.payload()["blobs"]),
+                {item["id"] for item in result.batch.objects},
+            )
+            self.assertFalse(
+                any(
+                    change.table == "passage"
+                    and (change.previous or change.replacement)["reference_key"]
+                    == "Exo.2.1"
+                    for change in result.batch.changes
+                )
+            )

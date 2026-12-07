@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from css_shared.direct_positions import POSITION, position_pages
 
-SOURCE_INDEX_METHOD = "source-rows/1"
+SOURCE_INDEX_METHOD = "source-rows/2"
 POSITION_FORMAT = "direct-positions/1"
 INDEX_FAMILIES = frozenset(("word", "form", "lemma", "grammar"))
 

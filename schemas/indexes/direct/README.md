@@ -1,4 +1,4 @@
-# Direct index format 1 — source-row method 1
+# Direct index format 1 — source-row method 2
 
 Target-only declarations on migrations 0025–0027. The existing R2 index contracts
 remain legacy; none of these access paths reads a posting manifest, directory or
@@ -52,6 +52,14 @@ extended lexical request must either be explicitly resolved to the source's
 full subkeys or return the specific hint to supply the full extended key
 (including its suffix, e.g. H0001a); a bare-key miss alone is not proof of absence.
 Distinct homonyms and analyses remain in the serving evidence.
+Use NFC Unicode lemma keys when the source provides a lemma but no Strong identifier.
+Direct lexical-entry indexes use those same exact keys, including explicitly listed
+comma-separated spellings; separate articles stay separate. Pinned admitted Greek
+lexicon originals may support an assignment only when exact single-lemma matches
+agree on one Strong identifier. Preserve derived assignment provenance as attributed
+verse notes, never as original text tags. Conflicting or insufficient evidence
+leaves the Unicode key; a word without a known lemma remains a word hit, not a
+fabricated lemma. The lemma namespace records the checked analysis basis.
 
 ## Position pages
 
@@ -70,7 +78,7 @@ A witness-only row may have a different serving anchor from the witness's
 native verse: the retained row supplies witness-native coordinate/order,
 reading identity, correspondence, coverage, grades, evidence and kaige.
 All text corpora use one source-row namespace per key family/language, with
-`method_version=source-rows/1`. It denotes source-row hits, not base-text
+`method_version=source-rows/2`. It denotes source-row hits, not base-text
 counts. No separate edition
 or witness pages are produced. Count shared rows only once per key and token;
 distinct variant word rows remain discoverable. Derive edition/base/witness

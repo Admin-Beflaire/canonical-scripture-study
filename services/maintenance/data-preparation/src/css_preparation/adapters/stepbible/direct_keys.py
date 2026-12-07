@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from css_shared.direct_positions import MAX_PAGE_HITS
 from typing import Sequence
 
@@ -13,6 +13,7 @@ from ...indexes.direct_rows import (
     KeyPage,
     key_pages_from_hits,
 )
+from ...indexes.lexical_keys import lemma_key
 from .format import join_forms, native_form
 from ...prepare.records import RecordError
 from .prepare import Verse
@@ -74,11 +75,13 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int, famili
         keys.add(("form", language, normalized))
     for alternative in alternatives:
         lang = alternative.grammar["language"]
-        keys.add(("lemma", lang, alternative.lemma_id))
+        keys.add(("lemma", lang, lemma_key(alternative.lemma_id)))
         keys.update(
             ("grammar", lang, key.split(":", 2)[2]) for key in grammar_keys(alternative)
         )
-    return row, {key for key in keys if key[0] in families}, bool(alternatives)
+    return row, {key for key in keys if key[0] in families}, families <= {
+        key[0] for key in keys
+    }
 
 
 def _source_verse(verse, component):
@@ -95,11 +98,14 @@ def _source_verse(verse, component):
     return replace(verse, text=text, ranges=ranges)
 
 
-def _collect(verses: Sequence[Verse], component: Component, families=INDEX_FAMILIES):
+def _collect(
+    verses: Sequence[Verse], component: Component, families=INDEX_FAMILIES, assignments=None
+):
     rule = RULES[component.source.language]
     hits: dict[Key, list[Position]] = defaultdict(list)
     incomplete = 0
     word_order = 0
+    lemma_notes = defaultdict(dict)
     for native_ordinal, original in enumerate(verses):
         verse = _source_verse(original, component)
         row_tokens: dict[int, int] = defaultdict(int)
@@ -112,8 +118,22 @@ def _collect(verses: Sequence[Verse], component: Component, families=INDEX_FAMIL
             position = (word_order, native_ordinal, row, 0, token)
             word_order += 1
             for key in keys:
+                family, language, value = key
+                link = (
+                    assignments.get(value)
+                    if assignments and family == "lemma" and language == "greek"
+                    else None
+                )
+                if link is not None:
+                    # Keep attribution in existing verse notes, not another D1 index.
+                    lemma_notes[verse.unit_id][value] = link
+                    key = (family, language, link["key"])
                 hits[key].append(position)
-    return hits, incomplete, word_order
+    notes = {
+        unit: [links[key] for key in sorted(links)]
+        for unit, links in lemma_notes.items()
+    }
+    return hits, incomplete, word_order, notes
 
 
 def key_pages(
@@ -123,7 +143,7 @@ def key_pages(
     page_hits: int = MAX_PAGE_HITS,
 ) -> tuple[tuple[KeyPage, ...], int]:
     """Build one set of source-row pages, including distinct variant rows."""
-    hits, incomplete, _ = _collect(verses, component)
+    hits, incomplete, _, _ = _collect(verses, component)
     return key_pages_from_hits(hits, page_hits), incomplete
 
 
@@ -133,17 +153,21 @@ class ShardIndex(LocalOccurrences):
 
     incomplete: int
     families: frozenset[str] = INDEX_FAMILIES
+    lemma_notes: dict = field(default_factory=dict)
 
 
 def index_verses(
-    verses: Sequence[Verse], component: Component, *, families=INDEX_FAMILIES
+    verses: Sequence[Verse], component: Component, *, families=INDEX_FAMILIES,
+    assignments=None
 ) -> ShardIndex:
     """Build only the requested index families, sharing token analysis in one call."""
     families = frozenset(families)
     if not families or not families <= INDEX_FAMILIES:
         raise RecordError("Unknown or empty index family selection")
-    hits, incomplete, word_count = _collect(verses, component, families)
-    return ShardIndex(word_count, len(verses), hits, incomplete, families)
+    hits, incomplete, word_count, notes = _collect(
+        verses, component, families, assignments
+    )
+    return ShardIndex(word_count, len(verses), hits, incomplete, families, notes)
 
 
 def extend_shard_index(previous: ShardIndex, added: ShardIndex) -> ShardIndex:
@@ -159,6 +183,7 @@ def extend_shard_index(previous: ShardIndex, added: ShardIndex) -> ShardIndex:
         {**previous.hits, **added.hits},
         max(previous.incomplete, added.incomplete),
         previous.families | added.families,
+        {**previous.lemma_notes, **added.lemma_notes},
     )
 
 

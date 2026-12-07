@@ -128,11 +128,13 @@ def reference_payload(sharded, component, extent):
     return result
 
 
-def index_payload(sharded, component, extent, families):
+def index_payload(sharded, component, extent, families, *, assignments=None):
     result = []
     for shard in selected_shards(sharded, extent):
         verses = read_shard(shard, component, sharded.book)
-        index = index_verses(verses, component, families=families)
+        index = index_verses(
+            verses, component, families=families, assignments=assignments
+        )
         result.append(
             {
                 "sha256": shard.sha256,
@@ -140,6 +142,7 @@ def index_payload(sharded, component, extent, families):
                 "native_count": index.native_count,
                 "families": sorted(index.families),
                 "incomplete": index.incomplete,
+                "lemma_notes": index.lemma_notes,
                 "hits": [
                     [key, positions] for key, positions in sorted(index.hits.items())
                 ],
@@ -158,6 +161,7 @@ def _restore_index(item):
         },
         item["incomplete"],
         frozenset(item["families"]),
+        item["lemma_notes"],
     )
 
 

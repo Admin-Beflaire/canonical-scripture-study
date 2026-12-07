@@ -21,6 +21,7 @@ from ...indexes.direct_rows import (
     write_source_pages,
 )
 
+from ...indexes.lexical_keys import lemma_key
 from ...prepare.direct import DirectBuilder
 from ...prepare.direct_entries import json_line
 from ...prepare.reader_references import reader_orders
@@ -102,7 +103,7 @@ def _forms(row, reading, base):
     yield "form", GREEK.normalize(form)
     lemma = tags.get("strongs") or tags.get("lemma")
     if lemma:
-        yield "lemma", lemma
+        yield "lemma", lemma_key(lemma)
     if tags.get("morphology"):
         yield "grammar", tags["morphology"]
 

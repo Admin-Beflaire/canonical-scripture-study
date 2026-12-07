@@ -477,12 +477,14 @@ def reference_records(shard, verses, component, book, offsets=None):
     return tuple(locators)
 
 
-def index_shard(shard: ChapterShard, component: Component, book: str) -> AnalyzedShard:
+def index_shard(
+    shard: ChapterShard, component: Component, book: str, *, assignments=None
+) -> AnalyzedShard:
     """Compose the local reference, note and exact-key builders when all are needed."""
     verses = read_shard(shard, component, book)
     return AnalyzedShard(
         shard.sha256,
-        index_verses(verses, component),
+        index_verses(verses, component, assignments=assignments),
         reference_records(shard, verses, component, book),
         note_records(verses, component),
     )
@@ -517,12 +519,14 @@ def _merge_locators(indexes, reader_scheme):
         native += analyzed.keys.native_count
         if notes.keys() & analyzed.notes.keys():
             raise RecordError("Native note targets occur in more than one shard")
-        notes.update(analyzed.notes)
+        notes.update({key: list(value) for key, value in analyzed.notes.items()})
+        for unit, links in analyzed.keys.lemma_notes.items():
+            notes.setdefault(unit, []).extend(links)
     return _composite(locators, reader_scheme), notes
 
 
 def index_book(
-    source: ShardedBook, component: Component, *, indexes=None
+    source: ShardedBook, component: Component, *, indexes=None, assignments=None
 ) -> PreparedBook:
     """Combine checked local analyses; unchanged shard results can be reused.
 
@@ -534,7 +538,8 @@ def index_book(
         raise RecordError("Sharded book has a different source revision")
     if indexes is None:
         indexes = tuple(
-            index_shard(shard, component, source.book) for shard in source.shards
+            index_shard(shard, component, source.book, assignments=assignments)
+            for shard in source.shards
         )
     if len(indexes) != len(source.shards) or any(
         item.shard_sha256 != shard.sha256 or item.keys.families != INDEX_FAMILIES
@@ -579,6 +584,10 @@ def index_book(
     return prepared
 
 
-def prepare_book(data: bytes, component: Component, book: str) -> PreparedBook:
+def prepare_book(
+    data: bytes, component: Component, book: str, *, assignments=None
+) -> PreparedBook:
     """Compose the two independently reusable source and index stages."""
-    return index_book(prepare_shards(data, component, book), component)
+    return index_book(
+        prepare_shards(data, component, book), component, assignments=assignments
+    )

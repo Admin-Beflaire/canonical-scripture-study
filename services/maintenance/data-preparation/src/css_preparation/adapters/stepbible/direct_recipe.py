@@ -39,6 +39,7 @@ from .direct_checkpoints import (
 )
 from .direct_format import inspect_component
 from .direct_keys import INDEX_FAMILIES
+from .direct_lexicons import checked_inputs, checked_original, load_assignments
 from .direct_shards import METHOD, clean_book, index_book, prepare_shards, split_shards
 from .source import Component
 
@@ -69,18 +70,24 @@ class DirectBookRecipe:
     recipe: Mapping[str, Any]
     component: Component
     book: str
+    lexicons: tuple = ()
 
     @classmethod
     def from_recipe(cls, recipe):
-        component = Component.from_parameters(recipe["parameters"])
+        parameters = dict(recipe["parameters"])
+        lexicons = checked_inputs(parameters.pop("lexicon_inputs", []))
+        component = Component.from_parameters(parameters)
+        revisions = list(dict.fromkeys(item["source_revision"] for item in lexicons))
+        extra_refs = [{"kind": "source_revision", "id": revision} for revision in revisions]
         book = recipe["native_extent"].get("book")
         if (
             component.source.key not in ("tahot", "tagnt", "lxx")
             or book not in component.source.books
             or recipe["native_extent"]
             != {"book": book, "coordinate_version": component.coordinate_version}
-            or recipe["task_inputs"] != component.task_inputs()
-            or recipe["dependencies"] != [component.acquisition_id]
+            or (lexicons and component.source.language != "greek")
+            or recipe["task_inputs"] != component.task_inputs() + extra_refs
+            or recipe["dependencies"] != [component.acquisition_id, *revisions]
         ):
             raise RecordError("Direct book recipe differs from pinned source")
         for unit in recipe["units"]:
@@ -93,11 +100,11 @@ class DirectBookRecipe:
                 or extent.get("coordinate_version") != component.coordinate_version
             ):
                 raise RecordError("Invalid direct book recipe operation")
-        return cls(recipe, component, book)
+        return cls(recipe, component, book, lexicons)
 
     def _checked_job(self, job):
         self.component.check_inputs(job)
-        if not any(
+        if job["input_refs"] != self.recipe["task_inputs"] or not any(
             all(unit[key] == job[key] for key in ("unit_id", "kind", "native_extent"))
             for unit in self.recipe["units"]
         ):
@@ -161,20 +168,33 @@ class DirectBookRecipe:
                 source.format,
                 source.input_method_digest,
                 self.book,
+                self.lexicons,
             ]
         )
 
+    def _lemma_basis(self):
+        if self.lexicons:
+            return canonical_digest([self.component.analysis_revision_id, self.lexicons])
+        return None
+
     def _candidate(self, storage, source, outputs):
+        lemma_basis = self._lemma_basis()
         if outputs is None:
             return tagged_candidate(
-                self._original(storage), self.component, self.book, source, storage
+                self._original(storage), self.component, self.book, source, storage,
+                assignments=load_assignments(storage, self.lexicons),
+                lemma_basis=lemma_basis,
             )
+        for item in self.lexicons:
+            checked_original(storage, item)
         sharded = restore_shards(_one(outputs, "shard"), storage)
         analyses = combine_analyses(
             sharded, outputs.get("reference", []), outputs.get("index", [])
         )
         book = index_book(sharded, self.component, indexes=analyses)
-        return candidate_from_book(book, self.component, source, storage)
+        return candidate_from_book(
+            book, self.component, source, storage, lemma_basis=lemma_basis
+        )
 
     def _build(self, operation, storage, source, outputs, recheck):
         candidate = self._candidate(
@@ -247,8 +267,10 @@ class DirectBookRecipe:
         )
         if operation == "reference":
             return reference_payload(sharded, self.component, extent)
+        families = extent.get("families", INDEX_FAMILIES)
+        assignments = load_assignments(storage, self.lexicons) if "lemma" in families else None
         return index_payload(
-            sharded, self.component, extent, extent.get("families", INDEX_FAMILIES)
+            sharded, self.component, extent, families, assignments=assignments
         )
 
     def run_scope(self, job, storage, run_id, recheck):

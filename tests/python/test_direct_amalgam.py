@@ -49,7 +49,7 @@ class DirectAmalgamTest(unittest.TestCase):
         keys = candidate.rows("exact_key")
         words = [row for row in keys if row["family"] == "word"]
         self.assertTrue(all("qualifier_kind" not in row for row in keys))
-        self.assertEqual({row["method_version"] for row in keys}, {"source-rows/1"})
+        self.assertEqual({row["method_version"] for row in keys}, {"source-rows/2"})
         self.assertEqual(sum(row["hit_count"] for row in words), 7)
         self.assertEqual(
             sum(row["hit_count"] for row in words if row["key"] == "λογοσ"), 2

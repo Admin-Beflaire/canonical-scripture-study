@@ -11,6 +11,7 @@ from dataclasses import asdict
 import json
 
 from ..adapters.character_statement import parse_statement
+from ..indexes.lexical_keys import lexicon_lemmas
 from .direct import DirectBuilder, ScopeInput
 from .records import RecordError
 
@@ -32,14 +33,15 @@ def entry_keys(entry, capability):
     """Retain exact IDs, extended homonyms and explicit bare-key resolution."""
     lookup = entry.lookup
     if capability == "lexicon_entry":
-        fields = ("extended_strongs", "strong_base", "bdb_id", "lemma")
+        fields = ("extended_strongs", "strong_base", "bdb_id")
     elif capability == "grammar_expansion":
         fields = ("code",)
     elif capability == "proper_name":
         fields = ("disambiguated_strong", "extended_strongs")
     else:
         raise RecordError("Unsupported aid capability")
-    return {entry.entry_id} | {
+    lemmas = lexicon_lemmas(entry) if capability == "lexicon_entry" else set()
+    return {entry.entry_id} | lemmas | {
         lookup[field]
         for field in fields
         if isinstance(lookup.get(field), str) and lookup[field]

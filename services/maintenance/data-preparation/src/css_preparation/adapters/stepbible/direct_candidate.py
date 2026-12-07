@@ -173,7 +173,7 @@ def _missing_references(builder: DirectBuilder, book: PreparedBook, scheme: str)
             )
 
 
-def _index(builder: DirectBuilder, book: PreparedBook, component: Component):
+def _index(builder: DirectBuilder, book: PreparedBook, component: Component, lemma_basis=None):
     languages = {component.source.language}
     if component.source.language == "hebrew":
         languages.add("aramaic")
@@ -184,9 +184,9 @@ def _index(builder: DirectBuilder, book: PreparedBook, component: Component):
             language,
             rule,
             {"book": book.book},
-            component.analysis_revision_id
-            if family != "word"
-            else component.revision_id,
+            (lemma_basis or component.analysis_revision_id)
+            if family == "lemma"
+            else component.analysis_revision_id if family != "word" else component.revision_id,
             builder.source.component_id,
             "One or more source tokens lack source analysis"
             if book.missing_analyses and family != "word"
@@ -200,7 +200,8 @@ def _index(builder: DirectBuilder, book: PreparedBook, component: Component):
 
 
 def tagged_candidate(
-    data: bytes, component: Component, book_id: str, source: ScopeInput, storage=None
+    data: bytes, component: Component, book_id: str, source: ScopeInput, storage=None,
+    *, assignments=None, lemma_basis=None
 ):
     if (source.revision, source.coordinate, source.format) != (
         component.revision_id,
@@ -209,12 +210,14 @@ def tagged_candidate(
     ):
         raise RecordError("Direct scope does not match the reviewed tagged component")
     return candidate_from_book(
-        prepare_book(data, component, book_id), component, source, storage
+        prepare_book(data, component, book_id, assignments=assignments),
+        component, source, storage, lemma_basis=lemma_basis
     )
 
 
 def candidate_from_book(
-    book: PreparedBook, component: Component, source: ScopeInput, storage=None
+    book: PreparedBook, component: Component, source: ScopeInput, storage=None,
+    *, lemma_basis=None
 ):
     if (book.revision, source.revision, source.coordinate, source.format) != (
         component.revision_id,
@@ -230,7 +233,7 @@ def candidate_from_book(
     _passages(builder, book)
     _explicit_gaps(builder, book, scheme)
     _missing_references(builder, book, scheme)
-    namespaces = _index(builder, book, component)
+    namespaces = _index(builder, book, component, lemma_basis)
     # Native scope is complete as supplied; reader correspondence coverage is
     # declared independently, not inferred from the presence of a word row.
     reference_gaps = bool(book.unresolved_reader_refs or book.reader_gaps)

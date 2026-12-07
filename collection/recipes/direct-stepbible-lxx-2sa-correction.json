@@ -1,0 +1,81 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-stepbible-lxx-2sa-correction",
+  "revision": "direct-stepbible-lxx-2sa-correction/1",
+  "adapter": {
+    "name": "stepbible-direct",
+    "method_version": "stepbible-direct-shards/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-2sa:b139d0cc9374",
+    "acquisition": "lxx-2sa-fetch/5",
+    "component": "lxx-2sa",
+    "sha256": "b139d0cc9374ff0db5db824cd5a8fc2bb072655dd09f698e5999ea9eda0b5131",
+    "byte_count": 1705713,
+    "editions": [
+      "Rahlfs"
+    ]
+  },
+  "native_extent": {
+    "book": "2Sa",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-2sa-fetch/5"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-2sa-fetch/5"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-2sa:b139d0cc9374"
+    }
+  ],
+  "manifest_revision": "lxx-2sa-fetch/5",
+  "units": [
+    {
+      "unit_id": "correct",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "2Sa",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "correct",
+        "max_records": 100
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "book": "2Sa",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "correct-check",
+        "max_records": 100
+      },
+      "depends_on": [
+        "correct"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "reader_reference",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

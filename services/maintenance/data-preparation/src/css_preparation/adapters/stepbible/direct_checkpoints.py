@@ -114,18 +114,33 @@ def reference_payload(sharded, component, extent):
     for shard in selected_shards(sharded, extent):
         verses = read_shard(shard, component, sharded.book)
         result.append(
-            {
-                "sha256": shard.sha256,
-                "locators": [
-                    asdict(item)
-                    for item in reference_records(
-                        shard, verses, component, sharded.book
-                    )
-                ],
-                "notes": note_records(verses, component),
-            }
+            reference_record(
+                shard.sha256,
+                reference_records(shard, verses, component, sharded.book),
+                note_records(verses, component),
+            )
         )
     return result
+
+
+def reference_record(sha256, locators, notes):
+    return {
+        "sha256": sha256,
+        "locators": [asdict(item) for item in locators],
+        "notes": notes,
+    }
+
+
+def index_record(sha256, index):
+    return {
+        "sha256": sha256,
+        "word_count": index.word_count,
+        "native_count": index.native_count,
+        "families": sorted(index.families),
+        "incomplete": index.incomplete,
+        "lemma_notes": index.lemma_notes,
+        "hits": [[key, positions] for key, positions in sorted(index.hits.items())],
+    }
 
 
 def index_payload(sharded, component, extent, families, *, assignments=None):
@@ -135,19 +150,7 @@ def index_payload(sharded, component, extent, families, *, assignments=None):
         index = index_verses(
             verses, component, families=families, assignments=assignments
         )
-        result.append(
-            {
-                "sha256": shard.sha256,
-                "word_count": index.word_count,
-                "native_count": index.native_count,
-                "families": sorted(index.families),
-                "incomplete": index.incomplete,
-                "lemma_notes": index.lemma_notes,
-                "hits": [
-                    [key, positions] for key, positions in sorted(index.hits.items())
-                ],
-            }
-        )
+        result.append(index_record(shard.sha256, index))
     return result
 
 
@@ -181,7 +184,9 @@ def combine_analyses(sharded, references, indexes):
             current = _restore_index(item)
             previous = by_shard.get(key)
             by_shard[key] = (
-                current if previous is None else extend_shard_index(previous, current)
+                current
+                if previous is None or previous == current
+                else extend_shard_index(previous, current)
             )
     result = []
     for shard in sharded.shards:

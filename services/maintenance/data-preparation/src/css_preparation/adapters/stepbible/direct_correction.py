@@ -97,6 +97,7 @@ def prepare_correction(
     max_records,
     assignments=None,
     lemma_basis=None,
+    storage=None,
 ):
     """Correct retained word rows in one existing shard, retaining the original header.
 
@@ -132,7 +133,9 @@ def prepare_correction(
     )
     if checked != previous:
         raise RecordError("Local analyses differ from the checked prior book")
-    old = candidate_from_book(previous, component, source, lemma_basis=lemma_basis)
+    old = candidate_from_book(
+        previous, component, source, storage, lemma_basis=lemma_basis
+    )
     if old.basis != source.expected_basis:
         raise RecordError("Correction expected a different prior candidate basis")
     matches = [i for i, shard in enumerate(sharded.shards) if shard.chapter == chapter]
@@ -177,7 +180,9 @@ def prepare_correction(
         keys,
         sum(item.keys.incomplete for item in updated),
     )
-    candidate = candidate_from_book(book, component, source, lemma_basis=lemma_basis)
+    candidate = candidate_from_book(
+        book, component, source, storage, lemma_basis=lemma_basis
+    )
     check_position_pages(candidate)
     check_ranges(candidate)
     batch = correction_batch(old, candidate, max_records=max_records)

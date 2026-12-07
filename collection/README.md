@@ -12,3 +12,14 @@ fetches and builds it with the owner's admission and statement decisions.
 A new version changes the file and adds a manifest (with the file's SHA-256 and size), a fetch
 recipe and a build recipe under new revision names; the earlier manifest and recipes are removed
 because their pinned file no longer exists on `main`.
+
+The direct target recipes for TAHOT Genesis, TAGNT Matthew, LXX 2 Samuel and TBESG
+use existing pinned inputs, separately from the legacy recipes. Text recipes
+chain shard, reference, selective index, stage and quality through the fixed
+runner. The correction recipes require the exact active generation/basis,
+prior checked operation references and a private receipt reference to the
+replacement retained word-line body (chapter, prior shard digest, body_ref in
+constraints.correction). Preparation returns a bounded proposal and changed
+local analysis; the quality unit checks it independently, without publication.
+Control must supply only verified committed checkpoints after a prior correction.
+No target execution or source admission follows from adding these recipes.

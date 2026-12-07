@@ -83,8 +83,9 @@ def registered_scope(
     input_identity,
     method,
     extent_order=0,
+    read_active=False,
 ):
-    """Resolve the same admitted inactive scope for every target adapter."""
+    """Resolve an admitted inactive scope, or the exact active correction basis."""
     constraints = job["constraints"]
     generation = constraints.get("generation")
     if type(generation) is not int or generation < 1:
@@ -102,9 +103,14 @@ def registered_scope(
         len(rows) != 1
         or rows[0]["input_identity"] != input_identity
         or rows[0]["basis_digest"] != expected
-        or rows[0]["active_generation"] == generation
+        or (rows[0]["active_generation"] == generation) != read_active
     ):
         raise RecordError("Scope, admission or exact retained input basis differs")
+    if read_active and storage.select(
+        "SELECT basis_digest FROM active_scope WHERE scope_id = ? AND generation = ?",
+        [constraints["scope_id"], generation],
+    ) != [{"basis_digest": expected}]:
+        raise RecordError("Correction requires the exact eligible active scope")
     return ScopeInput(
         constraints["scope_id"],
         generation,

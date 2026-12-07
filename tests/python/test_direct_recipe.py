@@ -15,7 +15,7 @@ from css_preparation.prepare.direct import ScopeInput
 from css_preparation.prepare.direct_entries import aid_candidate, aid_shard
 from css_preparation.executor.scope_candidate import stage_candidate, verify_candidate
 from css_preparation.runner.__main__ import run_job
-from css_preparation.runner.recipes import Recipe
+from css_preparation.runner.recipes import RECIPES, Recipe
 import stepbible_fixture as fixture
 import test_active_scope_schema as schema
 from test_direct_preparation import headed, retained_lxx_fixture
@@ -110,11 +110,15 @@ class DirectRecipeTests(unittest.TestCase):
             ("analysis", "index", {"families": ["form", "lemma", "grammar"]}),
             ("stage", "stage", {}),
             ("quality", "quality", {}),
+            ("correct", "correct", {"max_records": 100}),
+            ("correct-check", "correct-check", {"max_records": 100}),
         ):
             plan["units"].append(
                 {
                     "unit_id": unit,
-                    "kind": "quality" if operation == "quality" else "prepare",
+                    "kind": "quality"
+                    if operation in ("quality", "correct-check")
+                    else "prepare",
                     "native_extent": {**self.extent, "operation": operation, **extra},
                     "depends_on": [],
                 }
@@ -163,7 +167,7 @@ class DirectRecipeTests(unittest.TestCase):
             visibility="study",
         )
 
-    def execute(self, unit, dependencies=(), candidate=None):
+    def execute(self, unit, dependencies=(), candidate=None, *, constraints=None):
         planned = next(item for item in self.plan["units"] if item["unit_id"] == unit)
         job = deepcopy(WIRE["job_input"])
         job.update(
@@ -185,6 +189,7 @@ class DirectRecipeTests(unittest.TestCase):
         )
         if candidate is not None:
             job["constraints"]["candidate_basis"] = candidate
+        job["constraints"].update(constraints or {})
         result = run_job(
             json.dumps(job),
             job["kind"],
@@ -235,6 +240,7 @@ class DirectRecipeTests(unittest.TestCase):
         self.assertEqual(quality["quality_receipt_ref"], quality["output_refs"][0])
         self.assertEqual(self.storage.original_reads, 2)
         self.assertEqual(self.storage.select("SELECT * FROM active_passage", []), [])
+        return [shard, reference, word, analysis], basis
 
     def test_lxx_lemma_assignment_reopens_attributed_lexicon_evidence(self):
         source, raw, _ = retained_lxx_fixture()
@@ -340,3 +346,74 @@ class DirectRecipeTests(unittest.TestCase):
                 if row["family"] != "lemma"
             )
         )
+
+    def test_checked_correction_dispatch_does_not_publish(self):
+        source, raw = fixture.component("tahot", headed("tahot"))
+        self.setup_source(
+            source,
+            raw,
+            {
+                "source": "tahot",
+                "commit": source.commit,
+                "component": source.component,
+                "path": source.path,
+                "sha256": source.sha256,
+                "byte_count": source.byte_count,
+            },
+            "Exo",
+        )
+        refs, basis = self.check_recipe()
+        # Simulate the independently checked Control selection, not a new
+        # Preparation publication path.
+        self.model.db.execute(
+            "UPDATE scope_generation SET quality_receipt = 'quality', "
+            "command_scope_receipt = 'scope' WHERE scope_id = 'direct-scope'"
+        )
+        self.model.db.execute(
+            "UPDATE scope SET active_generation = 1 WHERE id = 'direct-scope'"
+        )
+        shard = json.loads(self.storage.receipt_store().load(refs[0]))["payload"]["shards"][0]
+        body = self.storage.read_blob(shard["r2_key"])[shard["header_length"] :]
+        body = body.replace(b"H1234", b"H2223")
+        body_ref = self.storage.receipt_store().save(body)
+        constraints = {
+            "expected_scope_basis": basis,
+            "correction": {
+                "chapter": shard["chapter"],
+                "expected_sha256": shard["sha256"],
+                "body_ref": body_ref,
+            },
+        }
+        writes = self.storage.writes
+        proposal = self.execute("correct", refs, constraints=constraints)["output_refs"][0]
+        result = json.loads(self.storage.receipt_store().load(proposal))["payload"]
+        self.assertEqual(result["batch"]["expected_basis"], basis)
+        self.assertEqual(
+            {row["table"] for row in result["batch"]["changes"]},
+            {"scope_generation", "passage", "exact_key"},
+        )
+        checked = self.execute(
+            "correct-check",
+            [*refs, proposal],
+            result["batch"]["resulting_basis"],
+            constraints=constraints,
+        )
+        self.assertEqual(checked["quality_receipt_ref"], checked["output_refs"][0])
+        self.assertEqual(self.storage.writes, writes)
+        self.assertEqual(self.storage.original_reads, 2)
+        self.assertEqual(
+            self.storage.select(
+                "SELECT basis_digest FROM active_scope WHERE scope_id = 'direct-scope'", []
+            ),
+            [{"basis_digest": basis}],
+        )
+
+    def test_representative_direct_recipes_are_registered(self):
+        for name in (
+            "direct-stepbible-tahot-gen",
+            "direct-stepbible-tagnt-mat",
+            "direct-stepbible-lxx-2sa",
+            "direct-stepbible-tahot-gen-correction",
+            "direct-language-aids-tbesg",
+        ):
+            self.assertIsNotNone(RECIPES[name + "/1"].run_scope)

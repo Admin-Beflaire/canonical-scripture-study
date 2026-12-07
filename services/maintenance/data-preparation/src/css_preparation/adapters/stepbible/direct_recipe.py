@@ -27,6 +27,7 @@ from ...indexes.direct_rows import SOURCE_INDEX_METHOD
 from ...prepare.evidence import SourceIdentity, SourceLevel, canonical_digest
 from ...prepare.records import RecordError
 from ...validate.direct import check_position_pages, check_ranges
+from .correction_recipe import correction_payload
 from .direct_candidate import candidate_from_book, tagged_candidate
 from .direct_checkpoints import (
     clean_payload,
@@ -54,6 +55,8 @@ OPERATIONS = frozenset(
         "build",
         "check",
         "quality",
+        "correct",
+        "correct-check",
     )
 )
 
@@ -97,7 +100,12 @@ class DirectBookRecipe:
             operation = extent.get("operation")
             if (
                 operation not in OPERATIONS
-                or unit["kind"] != ("quality" if operation == "quality" else "prepare")
+                or unit["kind"]
+                != ("quality" if operation in ("quality", "correct-check") else "prepare")
+                or (operation in ("correct", "correct-check") and (
+                    type(extent.get("max_records")) is not int
+                    or not 1 <= extent["max_records"] <= 1000
+                ))
                 or extent.get("book") != book
                 or extent.get("coordinate_version") != component.coordinate_version
             ):
@@ -130,6 +138,7 @@ class DirectBookRecipe:
                 [identity, METHOD, SOURCE_INDEX_METHOD, component.reuse_parameters()]
             ),
             extent_order=component.source.books.index(self.book),
+            read_active=job["native_extent"]["operation"] in ("correct", "correct-check"),
         )
 
     def _with_identity(self, storage, source):
@@ -174,7 +183,7 @@ class DirectBookRecipe:
             ]
         )
 
-    def _candidate(self, storage, source, outputs):
+    def _lexicon_basis(self, storage):
         checked = checked_lexicons(storage, self.lexicons)
         lemma_basis = None
         if checked:
@@ -184,6 +193,10 @@ class DirectBookRecipe:
                 ),
                 "component_ids": sorted({identity for _, _, identity in checked}),
             }
+        return checked, lemma_basis
+
+    def _candidate(self, storage, source, outputs):
+        checked, lemma_basis = self._lexicon_basis(storage)
         if outputs is None:
             return tagged_candidate(
                 self._original(storage),
@@ -263,6 +276,11 @@ class DirectBookRecipe:
     def _run(self, job, storage, source, outputs, recheck):
         extent = job["native_extent"]
         operation = extent["operation"]
+        if operation in ("correct", "correct-check"):
+            checked, lemma_basis = self._lexicon_basis(storage)
+            return correction_payload(
+                self, job, storage, source, outputs, checked, lemma_basis
+            )
         if operation in ("analyze", "clean", "shard"):
             return self._source_operation(operation, storage, source, outputs, recheck)
         if operation in ("stage", "build"):
@@ -306,5 +324,5 @@ class DirectBookRecipe:
             remaining_extent={},
             output_refs=[ref],
             checkpoint_ref=ref,
-            quality_receipt_ref=ref if operation == "quality" else None,
+            quality_receipt_ref=ref if job["kind"] == "quality" else None,
         )

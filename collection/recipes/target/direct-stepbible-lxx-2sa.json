@@ -16,6 +16,13 @@
     "byte_count": 1705713,
     "editions": [
       "Rahlfs"
+    ],
+    "lexicon_inputs": [
+      {
+        "source_revision": "stepdata-tbesg-5de0a47f/1",
+        "component": "tbesg",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c"
+      }
     ]
   },
   "native_extent": {
@@ -31,7 +38,8 @@
     "grammar_exact"
   ],
   "dependencies": [
-    "lxx-2sa-fetch/5"
+    "lxx-2sa-fetch/5",
+    "stepdata-tbesg-5de0a47f/1"
   ],
   "task_inputs": [
     {
@@ -41,6 +49,10 @@
     {
       "kind": "source_revision",
       "id": "lxx-2sa:b139d0cc9374"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tbesg-5de0a47f/1"
     }
   ],
   "manifest_revision": "lxx-2sa-fetch/5",

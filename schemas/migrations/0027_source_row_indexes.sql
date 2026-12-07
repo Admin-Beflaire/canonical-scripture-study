@@ -160,3 +160,26 @@ WHERE (r.object_id IS NULL OR o.id IS NOT NULL)
       AND n.family = r.family AND n.language = r.language
       AND n.method_version = r.method_version
       AND NOT EXISTS (SELECT 1 FROM eligible_component d WHERE d.id = n.component_id));
+
+-- Expose the exact attributed contributors of shared eligible rows as well as their anchor.
+DROP VIEW active_component;
+CREATE VIEW active_component AS
+SELECT c.id, c.source_id, c.source_revision_id, c.component, c.origin,
+  c.attribution_json, c.terms_basis, c.notices_json, c.restrictions_json,
+  c.public_redistribution
+FROM eligible_component c WHERE (
+  EXISTS (SELECT 1 FROM active_scope g WHERE g.component_id = c.id)
+  OR EXISTS (SELECT 1 FROM active_passage r WHERE r.component_id = c.id)
+  OR EXISTS (SELECT 1 FROM active_literary_unit r WHERE r.component_id = c.id)
+  OR EXISTS (SELECT 1 FROM active_exact_key r WHERE r.component_id = c.id)
+  OR EXISTS (SELECT 1 FROM active_scope_statement r WHERE r.component_id = c.id)
+  OR EXISTS (SELECT 1 FROM active_scope_package r WHERE r.component_id = c.id)
+  OR EXISTS (
+    SELECT 1 FROM exact_namespace_component n JOIN active_scope g
+      ON n.scope_id = g.scope_id AND n.generation = g.generation
+    WHERE n.component_id = c.id AND NOT EXISTS (
+      SELECT 1 FROM exact_namespace_component d
+      WHERE d.scope_id = n.scope_id AND d.generation = n.generation
+        AND d.family = n.family AND d.language = n.language
+        AND d.method_version = n.method_version
+        AND NOT EXISTS (SELECT 1 FROM eligible_component e WHERE e.id = d.component_id))));

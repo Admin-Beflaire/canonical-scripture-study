@@ -40,7 +40,7 @@ from .direct_checkpoints import (
 )
 from .direct_format import inspect_component
 from .direct_keys import INDEX_FAMILIES
-from .direct_lexicons import checked_inputs, checked_lexicons, load_assignments
+from .direct_lexicons import bind_inputs, checked_inputs, checked_lexicons, load_assignments
 from .direct_shards import METHOD, clean_book, index_book, prepare_shards, split_shards
 from .source import Component
 
@@ -313,14 +313,21 @@ class DirectBookRecipe:
     def run_scope(self, job, storage, run_id, recheck):
         self._checked_job(job)
         source = self._scope(job, storage)
-        basis = self._basis(source)
+        bound = replace(
+            self,
+            lexicons=bind_inputs(
+                self.lexicons, job["constraints"].get("lexicon_originals", {})
+            ),
+        )._with_identity(storage, source)
+        # Bind the actual registered retained pins before reusing checkpoints.
+        checked_lexicons(storage, bound.lexicons)
+        basis = bound._basis(source)
         operation = job["native_extent"]["operation"]
         outputs = (
             {}
             if operation in ("build", "quality", "check")
             else read_operations(storage, job, basis)
         )
-        bound = self._with_identity(storage, source)
         payload = bound._run(job, storage, source, outputs, recheck)
         recheck()
         ref = save_operation(storage, job, basis, operation, payload, run_id)

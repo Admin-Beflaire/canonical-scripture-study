@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from ..prepare.direct import ScopeInput
 from ..prepare.evidence import canonical_digest
@@ -15,6 +16,28 @@ def original_identity(locator: str, sha256: str, byte_count: int) -> str:
     return canonical_digest(
         {"locator": locator, "sha256": sha256, "byte_count": byte_count}
     )
+
+
+def checked_retained_original(storage, revision, component, pin):
+    """Bind the Control-provided pin to an eligible registered source component."""
+    if (
+        not isinstance(pin, dict)
+        or set(pin) != {"locator", "sha256", "byte_count"}
+        or not isinstance(pin["sha256"], str)
+        or not re.fullmatch(r"[a-f0-9]{64}", pin["sha256"])
+        or type(pin["byte_count"]) is not int
+        or not 0 < pin["byte_count"] <= 64_000_000
+        or pin["locator"] != f"originals/{revision}/{pin['sha256']}/original"
+    ):
+        raise RecordError("Invalid retained original identity")
+    rows = storage.select(
+        "SELECT id, input_identity FROM eligible_component "
+        "WHERE source_revision_id = ? AND component = ?",
+        [revision, component],
+    )
+    if len(rows) != 1 or rows[0]["input_identity"] != original_identity(**pin):
+        raise RecordError("Input is not the exact admitted retained component")
+    return rows[0]["id"]
 
 
 def save_operation(storage, job, basis, operation, payload, run_id):

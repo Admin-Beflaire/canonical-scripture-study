@@ -29,3 +29,8 @@ constraints.correction). Preparation returns a bounded proposal and changed
 local analysis; the quality unit checks it independently, without publication.
 Control must supply only verified committed checkpoints after a prior correction.
 No target execution or source admission follows from adding these recipes.
+
+The retained LXX recipes declare the admitted TBESG revision; Control supplies
+its recorded original pin in `constraints.lexicon_originals` (keyed by source
+revision). No digest is inferred from a Git blob SHA, and no new acquisition is
+performed. The approved character statement also has a direct retained recipe.

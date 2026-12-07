@@ -127,6 +127,7 @@ class DirectRecipeTests(unittest.TestCase):
                 }
             )
         self.plan = plan
+        self.extra_constraints = {}
         self.bound = DirectBookRecipe.from_recipe(plan)
         model = schema.ActiveScopeSchemaTests()
         model.setUp()
@@ -200,6 +201,7 @@ class DirectRecipeTests(unittest.TestCase):
         )
         if candidate is not None:
             job["constraints"]["candidate_basis"] = candidate
+        job["constraints"].update(self.extra_constraints)
         job["constraints"].update(constraints or {})
         result = run_job(
             json.dumps(job),
@@ -236,10 +238,6 @@ class DirectRecipeTests(unittest.TestCase):
             "Exo",
         )
 
-    def test_selective_operations_do_not_reparse_the_original(self):
-        self.setup_hebrew()
-        self.check_recipe()
-
     def check_recipe(self):
         shard = self.execute("shard")["output_refs"][0]
         reference = self.execute("reference", [shard])["output_refs"][0]
@@ -266,11 +264,12 @@ class DirectRecipeTests(unittest.TestCase):
             + "G9000\tG9000G =\tG9000G\tἆ\ta\tG:INJ\tsynthetic\tdefinition\n"
         ).encode()
         digest = hashlib.sha256(lexical).hexdigest()
-        pin = {
+        declaration = {
             "source_revision": "synthetic-lexicon",
             "component": "tbesg",
-            "aid_component": "tbesg",
             "commit": lex.COMMIT,
+        }
+        pin = {
             "locator": f"originals/synthetic-lexicon/{digest}/original",
             "sha256": digest,
             "byte_count": len(lexical),
@@ -286,15 +285,16 @@ class DirectRecipeTests(unittest.TestCase):
                 "sha256": source.sha256,
                 "byte_count": source.byte_count,
                 "editions": list(source.editions),
-                "lexicon_inputs": [pin],
+                "lexicon_inputs": [declaration],
             },
             "2Sa",
         )
+        self.extra_constraints = {"lexicon_originals": {"synthetic-lexicon": pin}}
         self.model.add_scope(
             "lexicon",
             "aid",
-            source_revision_id=pin["source_revision"],
-            component=pin["component"],
+            source_revision_id=declaration["source_revision"],
+            component=declaration["component"],
             input_identity=original_identity(pin["locator"], digest, len(lexical)),
         )
         self.storage.put_blob(pin["locator"], lexical)
@@ -322,7 +322,7 @@ class DirectRecipeTests(unittest.TestCase):
             link["entries"],
             [
                 {
-                    "source_revision_id": pin["source_revision"],
+                    "source_revision_id": declaration["source_revision"],
                     "entry_id": f"tbesg:{lex.COMMIT}:G1161G",
                 }
             ],
@@ -333,7 +333,7 @@ class DirectRecipeTests(unittest.TestCase):
                 "lexicon",
                 1,
                 "lexicon-v1",
-                pin["source_revision"],
+                declaration["source_revision"],
                 "synthetic-aid/1",
                 "direct-entry/1",
                 digest,
@@ -341,7 +341,7 @@ class DirectRecipeTests(unittest.TestCase):
             ),
             merge_aid_rows(
                 (),
-                [("lexicon-v1", pin["source_revision"], "greek", entries)],
+                [("lexicon-v1", declaration["source_revision"], "greek", entries)],
                 "lexicon_entry",
             ),
             "lexicon_entry",
@@ -443,7 +443,7 @@ class DirectRecipeTests(unittest.TestCase):
         for kind, checks in (
             (
                 "lexicons",
-                [("hebrew", "H0001", 2), ("greek", "G0001", 2)],
+                [("hebrew", "H0001", 2), ("greek", "G0001", 2), ("greek", "G0001H", 1)],
             ),
             (
                 "morphology",
@@ -473,7 +473,10 @@ class DirectRecipeTests(unittest.TestCase):
                         "input_identity": original_identity(**pin),
                     }
                     if i == 0:
-                        self.model.add_scope(kind, "aid", native_scope=kind, **fields)
+                        self.model.add_scope(
+                            kind, "aid", native_scope=kind,
+                            languages=("hebrew", "aramaic", "greek"), **fields
+                        )
                     else:
                         self.model.component(kind, "v2", **fields)
                     self.storage.put_blob(locator, original)
@@ -501,12 +504,34 @@ class DirectRecipeTests(unittest.TestCase):
                 self.assertEqual(
                     quality["quality_receipt_ref"], quality["output_refs"][0]
                 )
+                self.assertEqual(
+                    self.storage.select(
+                        "SELECT * FROM active_scope WHERE scope_id=?", [kind]
+                    ),
+                    [],
+                )
+                # Only Control selects; simulate a checked selection.
+                self.model.db.execute(
+                    "UPDATE scope_generation SET quality_receipt='q', "
+                    "command_scope_receipt='c' WHERE scope_id=?",
+                    (kind,),
+                )
+                self.model.db.execute(
+                    "UPDATE scope SET active_generation=1 WHERE id=?", (kind,)
+                )
+                family = self.plan["parameters"]["capability"]
+                method = "lexical-keys/1" if kind == "lexicons" else "aid-grammar/1"
                 for language, key, count in checks:
-                    hits = self.storage.select(
-                        "SELECT k.byte_start,k.byte_length,o.object_key "
-                        "FROM exact_key k JOIN object o ON o.id=k.object_id "
-                        "WHERE k.scope_id=? AND k.language=? AND k.key=?",
-                        [kind, language, key],
+                    hits = self.model.direct_query(
+                        "exact-key",
+                        scope_id=kind,
+                        generation=1,
+                        basis=basis,
+                        requests=json.dumps([
+                            {"family": family, "language": language, "key": key,
+                             "method_version": method, "capability": family,
+                             "after_ordinal": -1, "limit": 10}
+                        ]),
                     )
                     self.assertEqual(len(hits), 1)
                     hit = hits[0]
@@ -523,21 +548,15 @@ class DirectRecipeTests(unittest.TestCase):
                         len({entry["entry_id"] for entry in articles}), count
                     )
                     self.assertNotIn("RESTRICTED", repr(articles))
+                    self.assertEqual(hashlib.sha256(
+                        body[start : start + hit["byte_length"]]
+                    ).hexdigest(), hit["sha256"])
+                self.model.db.row_factory = schema.sqlite3.Row
                 self.assertEqual(
-                    self.storage.select(
-                        "SELECT * FROM active_scope WHERE scope_id=?", [kind]
-                    ),
-                    [],
-                )
-                # Only Control selects; simulate a checked selection to prove
-                # shared objects cannot be reopened after a contributor withdraws.
-                self.model.db.execute(
-                    "UPDATE scope_generation SET quality_receipt='q', "
-                    "command_scope_receipt='c' WHERE scope_id=?",
-                    (kind,),
-                )
-                self.model.db.execute(
-                    "UPDATE scope SET active_generation=1 WHERE id=?", (kind,)
+                    {r["id"] for r in self.storage.select(
+                        "SELECT id FROM active_component WHERE source_id=?", [kind]
+                    )},
+                    {kind + "-v1", kind + "-v2"},
                 )
                 self.assertTrue(
                     self.storage.select(

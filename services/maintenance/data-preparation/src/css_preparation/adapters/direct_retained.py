@@ -14,6 +14,7 @@ import re
 from ..contracts import unit_result
 from ..executor.scope_candidate import stage_candidate, verify_candidate
 from ..executor.scope_records import (
+    checked_retained_original,
     original_identity,
     read_operations,
     registered_scope,
@@ -47,16 +48,10 @@ def _aid_inputs(params, pins, storage):
     result = []
     for item in declared:
         pin = pins[item["source_revision"]]
-        if not isinstance(pin, dict) or set(pin) != {"locator", "sha256", "byte_count"}:
-            raise RecordError("Invalid aid original identity")
-        found = storage.select(
-            "SELECT id, input_identity FROM eligible_component "
-            "WHERE source_revision_id = ? AND component = ?",
-            [item["source_revision"], item["component"]],
+        identity = checked_retained_original(
+            storage, item["source_revision"], item["component"], pin
         )
-        if len(found) != 1 or found[0]["input_identity"] != original_identity(**pin):
-            raise RecordError("Aid source is not the exact admitted original")
-        result.append((item, pin, found[0]["id"]))
+        result.append((item, pin, identity))
     return result
 
 

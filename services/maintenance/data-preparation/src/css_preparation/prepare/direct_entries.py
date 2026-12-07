@@ -59,6 +59,10 @@ def entry_keys(entry, capability):
     if capability == "lexicon_entry":
         fields = ("extended_strongs", "strong_base", "bdb_id")
         extra = lexicon_lemmas(entry)
+        # The tagged source can supply a native disambiguated Strong identifier.
+        # The STEP parser's stable article ID already preserves that exact value.
+        if entry.work in ("TBESH", "TBESG", "TFLSJ"):
+            extra.add(entry.entry_id.rsplit(":", 1)[-1])
     elif capability == "grammar_expansion":
         fields = ("code",)
         extra = {_grammar_key(entry)}

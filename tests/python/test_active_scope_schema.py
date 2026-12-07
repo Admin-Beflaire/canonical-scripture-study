@@ -132,6 +132,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         *,
         visibility="study",
         native_scope=None,
+        languages=("grc",),
         **component_fields,
     ):
         self.insert(
@@ -142,7 +143,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             edition_id=scope,
             representation_id=scope,
             kind=kind,
-            languages_json='["grc"]',
+            languages_json=encoded(list(languages)),
             native_scheme="synthetic-native/1",
             attribution_json="{}",
         )

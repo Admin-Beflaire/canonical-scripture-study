@@ -125,7 +125,15 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             dependency_id=dependency("route", revision(scope)),
         )
 
-    def add_scope(self, scope, kind="bible", *, visibility="study", **component_fields):
+    def add_scope(
+        self,
+        scope,
+        kind="bible",
+        *,
+        visibility="study",
+        native_scope=None,
+        **component_fields,
+    ):
         self.insert(
             "source",
             id=scope,
@@ -139,7 +147,10 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             attribution_json="{}",
         )
         self.insert(
-            "scope", id=scope, source_id=scope, native_scope=BASIS["native_scope"]
+            "scope",
+            id=scope,
+            source_id=scope,
+            native_scope=native_scope or BASIS["native_scope"],
         )
         self.component(scope, "v1", visibility=visibility, **component_fields)
 

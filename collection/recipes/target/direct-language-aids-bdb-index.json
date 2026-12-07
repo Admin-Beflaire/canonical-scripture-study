@@ -1,0 +1,62 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-language-aids-bdb-index",
+  "revision": "direct-language-aids-bdb-index/1",
+  "adapter": {
+    "name": "direct-retained",
+    "method_version": "direct-retained/1"
+  },
+  "input_format": "language-aids/original",
+  "parameters": {
+    "kind": "aid",
+    "source_revision": "oshb-index-21c9add1/1",
+    "component": "bdb-index",
+    "aid_component": "bdb-index",
+    "commit": "21c9add13bc727d3a951361778e97e3ff7afd1ce",
+    "entries_per_shard": 1000,
+    "capability": "lexicon_entry",
+    "language": "hebrew"
+  },
+  "native_extent": {
+    "component": "oshb-index-21c9add1/1",
+    "coordinate_version": "language-aids/bdb-index/1"
+  },
+  "capabilities": [
+    "lexicon_entry"
+  ],
+  "dependencies": [
+    "oshb-index-21c9add1/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "source_revision",
+      "id": "oshb-index-21c9add1/1"
+    }
+  ],
+  "manifest_revision": "oshb-index-21c9add1/1",
+  "units": [
+    {
+      "unit_id": "prepare",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "oshb-index-21c9add1/1",
+        "coordinate_version": "language-aids/bdb-index/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "component": "oshb-index-21c9add1/1",
+        "coordinate_version": "language-aids/bdb-index/1"
+      },
+      "depends_on": [
+        "prepare"
+      ],
+      "required_capabilities": [
+        "lexicon_entry"
+      ]
+    }
+  ]
+}

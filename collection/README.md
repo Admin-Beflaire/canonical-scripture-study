@@ -14,7 +14,9 @@ recipe and a build recipe under new revision names; the earlier manifest and rec
 because their pinned file no longer exists on `main`.
 
 The direct target recipes in `recipes/target/` for TAHOT Genesis, TAGNT Matthew,
-LXX 2 Samuel and TBESG use existing pinned inputs. The isolated directory keeps
+LXX 2 Samuel and all nine retained language-aid components use existing pinned inputs.
+The aid recipes cover TBESH, TBESG, both TFLSJ parts, BDB and its lexical index,
+TEHMC, TEGMC and TIPNR using the same staged build and quality route. The isolated directory keeps
 legacy Control recipe families unchanged until target Control is implemented.
 Text recipes
 chain shard, reference, selective index, stage and quality through the fixed

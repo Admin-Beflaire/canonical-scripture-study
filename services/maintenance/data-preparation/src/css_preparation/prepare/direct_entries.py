@@ -52,6 +52,24 @@ def entry_keys(entry, capability):
     )
 
 
+def entry_language(entry, default):
+    """Use explicit source language or the source's Strong numbering family."""
+    lookup = entry.lookup
+    if entry.work == "TIPNR":
+        # H identifies the Hebrew/Aramaic Strong numbering family, not a
+        # linguistic judgement about the named person or place.
+        return "greek" if lookup["disambiguated_strong"].startswith("G") else "hebrew"
+    if lookup.get("language") in ("arc", "aram", "aramaic"):
+        return "aramaic"
+    if lookup.get("language") in ("he", "heb", "hebrew"):
+        return "hebrew"
+    if entry.work == "TBESH" and (lookup.get("morphology") or "").startswith("A:"):
+        return "aramaic"
+    if entry.work == "TEHMC" and lookup["code"].startswith("A:"):
+        return "aramaic"
+    return default
+
+
 def _key_method(capability, source_format):
     return LEXICON_KEY_METHOD if capability == "lexicon_entry" else source_format
 
@@ -71,7 +89,8 @@ def index_aid_shard(builder, data, capability, language, unit, start_order=0):
     offsets = defaultdict(int)
     # Across partitions the caller uses one ordinal map to avoid collisions.
     for row in builder.records["exact_key"]:
-        offsets[row["key"]] = max(offsets[row["key"]], row["ordinal"] + 1)
+        key = (row["language"], row["key"])
+        offsets[key] = max(offsets[key], row["ordinal"] + 1)
     byte_start = 0
     scalar_start = 0
     order = start_order - 1
@@ -94,20 +113,21 @@ def index_aid_shard(builder, data, capability, language, unit, start_order=0):
             coverage_state="available",
             **locator,
         )
+        lang = entry_language(entry, language)
         for key in sorted(entry_keys(entry, capability)):
             builder.add(
                 "exact_key",
                 family=capability,
-                language=language,
+                language=lang,
                 key=key,
                 method_version=_key_method(capability, builder.source.format),
-                ordinal=offsets[key],
+                ordinal=offsets[(lang, key)],
                 kind="entry",
                 coverage_state="available",
                 native_ref_json=ref,
                 **locator,
             )
-            offsets[key] += 1
+            offsets[(lang, key)] += 1
         byte_start += len(line)
         scalar_start = end + 1
     return order + 1
@@ -139,7 +159,13 @@ def aid_candidate(source: ScopeInput, partitions, capability, language, storage=
     }
     return builder.finish(
         capabilities=("source_context", capability),
-        coverage={"exact_keys": [namespace], "reference": {"state": "available"}},
+        coverage={
+            "exact_keys": [
+                {**namespace, "language": lang}
+                for lang in sorted({row["language"] for row in builder.records["exact_key"]})
+            ],
+            "reference": {"state": "available"},
+        },
     )
 
 

@@ -15,6 +15,7 @@ from ..contracts import unit_result
 from ..executor.scope_candidate import stage_candidate, verify_candidate
 from ..executor.scope_records import (
     original_identity,
+    read_operations,
     registered_scope,
     retained_bytes,
     save_operation,
@@ -157,8 +158,16 @@ class RetainedScopeRecipe:
         candidate = self._build(source, original, storage)
         quality = job["kind"] == "quality"
         if quality:
-            if job["constraints"].get("candidate_basis") != candidate.basis:
-                raise RecordError("Quality expected a different candidate")
+            stages = read_operations(storage, job, source.input_method_digest).get(
+                "stage", []
+            )
+            if (
+                len(stages) != 1
+                or stages[0]["candidate_basis"] != candidate.basis
+                or stages[0]["generation"] != source.generation
+                or job["constraints"].get("candidate_basis") != candidate.basis
+            ):
+                raise RecordError("Quality expected a different checked candidate")
             verify_candidate(candidate, storage)
         else:
             stage_candidate(candidate, storage, recheck)
@@ -173,6 +182,7 @@ class RetainedScopeRecipe:
                 "generation": source.generation,
                 "coverage": candidate.generation["coverage_json"],
             },
+            run_id,
         )
         return unit_result(
             job,

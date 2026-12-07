@@ -16,6 +16,7 @@ from typing import Any, Mapping
 
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
+from ..validate.direct import check_position_pages, check_ranges
 
 # The insertion order follows the target's foreign keys. These are the only
 # generation-owned tables that Preparation may write.
@@ -236,7 +237,8 @@ def _insert(table: str, row: dict, candidate: ScopeCandidate, basis: str) -> tup
         raise RecordError("Invalid candidate column")
     markers, values = zip(*(_parameter(k, v) for k, v in row.items()), strict=True)
     guard = _GATE
-    args = _gate_args(candidate, row.get("component_id"))
+    component = None if table == "unit_text_range" else row.get("component_id")
+    args = _gate_args(candidate, component)
     if table != "scope_generation":
         guard += """
         AND EXISTS (SELECT 1 FROM scope_generation g
@@ -335,6 +337,8 @@ def stage_candidate(candidate: ScopeCandidate, storage, recheck) -> str:
     success receipt. Rebuilding the same candidate resumes verified work.
     """
     candidate.validate()
+    check_position_pages(candidate)
+    check_ranges(candidate, lambda identity: _external_object(storage, identity))
     _assert_gate(candidate, storage)
     basis = candidate.basis
     missing = _missing("scope_generation", candidate, storage)
@@ -357,16 +361,48 @@ def stage_candidate(candidate: ScopeCandidate, storage, recheck) -> str:
     return basis
 
 
-def verify_candidate(expected: ScopeCandidate, storage) -> None:
-    """Read back the independently rebuilt exact rows and source bytes."""
-    expected.validate()
+def verify_saved_records(expected: ScopeCandidate, storage) -> None:
+    """Independently compare the exact candidate D1 record inventory."""
     _assert_gate(expected, storage)
     for table in KEYS:
         if _missing(table, expected, storage):
             raise RecordError("Saved candidate is incomplete")
+
+
+def verify_saved_objects(expected: ScopeCandidate, storage) -> None:
+    """Independently read back immutable serving bytes and headers."""
+    expected._validate_objects()
     for row in expected.objects:
         if _object_row(row, storage) is None or (
             storage.read_blob(row["object_key"]) != expected.blobs[row["id"]]
         ):
             raise RecordError("Saved object is missing or corrupt")
+
+
+def _external_object(storage, identity):
+    rows = storage.select(
+        "SELECT o.object_key, o.byte_count, o.sha256, o.header_length, o.header_digest "
+        "FROM object o JOIN eligible_component c ON c.id = o.component_id "
+        "WHERE o.id = ? AND o.state = 'available'", [identity]
+    )
+    if len(rows) != 1:
+        raise RecordError("Referenced object is not available")
+    row = rows[0]
+    data = storage.read_blob(row["object_key"])
+    if len(data) != row["byte_count"] or _digest(data) != row["sha256"]:
+        raise RecordError("Referenced object bytes differ from registration")
+    length = row["header_length"]
+    if length is not None and _digest(data[:length]) != row["header_digest"]:
+        raise RecordError("Referenced object header differs from registration")
+    return data
+
+
+def verify_candidate(expected: ScopeCandidate, storage) -> None:
+    """Compose the independent checks over the independently rebuilt candidate."""
+    expected.validate()
+    _assert_gate(expected, storage)
+    verify_saved_records(expected, storage)
+    verify_saved_objects(expected, storage)
+    check_position_pages(expected)
+    check_ranges(expected, lambda identity: _external_object(storage, identity))
     _assert_gate(expected, storage)

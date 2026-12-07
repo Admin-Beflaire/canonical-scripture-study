@@ -10,8 +10,11 @@ from css_preparation.executor.scope_candidate import (
     ScopeCandidate,
     stage_candidate,
     verify_candidate,
+    verify_saved_objects,
+    verify_saved_records,
 )
 from css_preparation.prepare.records import RecordError, decoded
+from css_preparation.validate.direct import check_position_pages, check_ranges
 from css_shared import position_pages
 import test_active_scope_schema as schema
 from test_active_scope_schema import BASIS, dependency, reference
@@ -147,6 +150,10 @@ class ScopeCandidateTests(unittest.TestCase):
         writes = self.storage.writes
         stage_candidate(self.candidate, self.storage, lambda: None)
         self.assertEqual(self.storage.writes, writes)
+        verify_saved_records(self.candidate, self.storage)
+        verify_saved_objects(self.candidate, self.storage)
+        check_ranges(self.candidate)
+        check_position_pages(self.candidate)
         self.db.execute("DELETE FROM exact_key")
         with self.assertRaises(RecordError):
             verify_candidate(self.candidate, self.storage)
@@ -178,3 +185,13 @@ class ScopeCandidateTests(unittest.TestCase):
             stage_candidate(
                 replace(self.candidate, records=rows), self.storage, lambda: None
             )
+
+    def test_quality_checks_can_refuse_a_self_consistent_bad_candidate(self):
+        rows = deepcopy(self.candidate.records)
+        rows["passage"][0]["byte_start"] += 1
+        with self.assertRaises(RecordError):
+            check_ranges(replace(self.candidate, records=rows))
+        rows = deepcopy(self.candidate.records)
+        rows["exact_key"][0]["hit_count"] += 1
+        with self.assertRaises(RecordError):
+            check_position_pages(replace(self.candidate, records=rows))

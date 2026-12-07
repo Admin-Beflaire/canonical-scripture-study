@@ -110,7 +110,7 @@ class DirectPreparationTests(unittest.TestCase):
         with self.assertRaises(RecordError):
             verify_byte_ranges(replace(result, shards=(broken,)))
 
-    def test_greek_keeps_variant_only_words_but_not_their_search_hits(self):
+    def test_greek_indexes_all_source_rows_without_changing_base_wording(self):
         component, raw, result = prepare("tagnt")
         shard = result.shards[0]
         body = shard.body[shard.header_length :].decode()
@@ -125,10 +125,10 @@ class DirectPreparationTests(unittest.TestCase):
         self.assertEqual(native.coverage_state, "partial")
         self.assertGreater(native.byte_length, 0)
         lemmas = {p.key: p for p in result.keys if p.family == "lemma"}
-        self.assertNotIn("G2222", lemmas)
-        self.assertNotIn("G4444", lemmas)
+        self.assertEqual(decode_positions(lemmas["G2222"].positions, 1), ((1, 0, 1, 0, 0),))
+        self.assertEqual(decode_positions(lemmas["G4444"].positions, 1), ((5, 2, 0, 0, 0),))
         self.assertEqual(
-            decode_positions(lemmas["G2532"].positions, 1), ((1, 0, 2, 0, 0),)
+            decode_positions(lemmas["G2532"].positions, 1), ((2, 0, 2, 0, 0),)
         )
         self.assertEqual(lemmas["G2532"].positions, lemmas["G1473"].positions)
         verses = book_verses(read_component(raw, component), component, "Mat")
@@ -301,6 +301,8 @@ class DirectPreparationTests(unittest.TestCase):
         shard = result.shards[0]
         self.assertIn(b"Lagarde 2Kgdms.1.1 pdf p319 l1", shard.body)
         self.assertIn(b"Rahlfs operative", shard.body)
+        variant = next(p for p in result.keys if p.family == "word" and p.key == "δε")
+        self.assertEqual(decode_positions(variant.positions, 1), ((2, 0, 2, 0, 0),))
         mapped = [row for row in result.locators if row.reference_key == "2Sam.1.3"]
         self.assertEqual(
             [row.native_identity for row in mapped], ["2Sa.1.1", "2Sa.1.3"]

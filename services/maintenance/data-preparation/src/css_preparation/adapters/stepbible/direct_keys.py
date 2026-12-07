@@ -3,30 +3,25 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
-from css_shared.direct_positions import MAX_PAGE_HITS, POSITION, position_pages
+from dataclasses import dataclass, replace
+from css_shared.direct_positions import MAX_PAGE_HITS
 from typing import Sequence
 
 from ...indexes.direct_correction import LocalOccurrences
+from ...indexes.direct_rows import (
+    INDEX_FAMILIES,
+    key_pages_from_hits,
+)
+from .format import join_forms, native_form
 from ...prepare.records import RecordError
 from .prepare import Verse
 from .rules import RULES, analyses, grammar_keys, lemma_analysis
 from .source import Component
 
-POSITION_FORMAT = "direct-positions/1"
-INDEX_FAMILIES = frozenset(("word", "form", "lemma", "grammar"))
 Position = tuple[int, int, int, int, int]
 Key = tuple[str, str, str]
 
 
-@dataclass(frozen=True)
-class KeyPage:
-    family: str
-    language: str
-    key: str
-    ordinal: int
-    positions: bytes
-    hit_count: int
 
 
 def _owner(verse: Verse, start: int, end: int) -> tuple[int, int]:
@@ -36,7 +31,7 @@ def _owner(verse: Verse, start: int, end: int) -> tuple[int, int]:
         if span is not None and span[0] <= start and end <= span[1]
     ]
     if len(matches) != 1:
-        raise RecordError("Candidate token is not in exactly one base-text word row")
+        raise RecordError("Candidate token is not in exactly one source word row")
     return matches[0]
 
 
@@ -87,12 +82,27 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int, famili
     return row, {key for key in keys if key[0] in families}, bool(alternatives)
 
 
+def _source_verse(verse, component):
+    """For Greek, index every attested row, not just the base reading.
+
+    The native passage and its base-text spans remain unchanged. Variant-only
+    rows have their own searchable positions; free-text annotations do not.
+    """
+    if component.source.language != "greek":
+        return verse
+    text, ranges = join_forms(
+        (native_form(word, "greek") for word in verse.words), "greek"
+    )
+    return replace(verse, text=text, ranges=ranges)
+
+
 def _collect(verses: Sequence[Verse], component: Component, families=INDEX_FAMILIES):
     rule = RULES[component.source.language]
     hits: dict[Key, list[Position]] = defaultdict(list)
     incomplete = 0
     word_order = 0
-    for native_ordinal, verse in enumerate(verses):
+    for native_ordinal, original in enumerate(verses):
+        verse = _source_verse(original, component)
         row_tokens: dict[int, int] = defaultdict(int)
         for start, end in rule.tokenize(verse.text):
             row, keys, analysed = _token_keys(verse, component, start, end, families)
@@ -113,26 +123,11 @@ def key_pages(
     *,
     page_hits: int = MAX_PAGE_HITS,
 ) -> tuple[tuple[KeyPage, ...], int]:
-    """Build only base-text pages; alternative editions are not base occurrences."""
+    """Build one set of source-row pages, including distinct variant rows."""
     hits, incomplete, _ = _collect(verses, component)
-    return _pages(hits, page_hits), incomplete
+    return key_pages_from_hits(hits, page_hits), incomplete
 
 
-def _pages(hits, page_hits):
-    result = []
-    for (family, language, key), positions in sorted(hits.items()):
-        for ordinal, payload in enumerate(position_pages(positions, page_hits)):
-            result.append(
-                KeyPage(
-                    family,
-                    language,
-                    key,
-                    ordinal,
-                    payload,
-                    len(payload) // POSITION.size,
-                )
-            )
-    return tuple(result)
 
 
 @dataclass(frozen=True)
@@ -190,4 +185,4 @@ def merge_shard_indexes(indexes: Sequence[ShardIndex], *, page_hits=MAX_PAGE_HIT
         words += index.word_count
         native += index.native_count
         incomplete += index.incomplete
-    return _pages(hits, page_hits), incomplete
+    return key_pages_from_hits(hits, page_hits), incomplete

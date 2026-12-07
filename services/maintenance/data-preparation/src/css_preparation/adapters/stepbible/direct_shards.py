@@ -29,10 +29,8 @@ from .direct_format import (
     inspect_component,
     shard_words,
 )
+from ...indexes.direct_rows import INDEX_FAMILIES, POSITION_FORMAT, KeyPage
 from .direct_keys import (
-    INDEX_FAMILIES,
-    POSITION_FORMAT,
-    KeyPage,
     ShardIndex,
     index_verses,
     merge_shard_indexes,

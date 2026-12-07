@@ -6,10 +6,11 @@ from collections import defaultdict
 from dataclasses import asdict
 import json
 
+from ...indexes.direct_rows import source_namespace, write_source_pages
 from ...prepare.direct import DirectBuilder, ScopeInput
 from ...prepare.reader_references import reader_catalogue, reader_orders
 from ...prepare.records import RecordError
-from .direct_shards import METHOD, POSITION_FORMAT, PreparedBook, prepare_book
+from .direct_shards import METHOD, PreparedBook, prepare_book
 from .rules import RULES
 from .source import Component
 
@@ -172,56 +173,27 @@ def _missing_references(builder: DirectBuilder, book: PreparedBook, scheme: str)
             )
 
 
-def _namespace(component, family, language, book, component_id):
-    rule = RULES[component.source.language]
-    incomplete = book.missing_analyses and family != "word"
-    return {
-        "family": family,
-        "language": language,
-        "method_version": METHOD,
-        "qualifier_kind": "base",
-        "qualifier_id": "",
-        "state": "partial" if incomplete else "available",
-        "gap_reason": "One or more base tokens lack source analysis"
-        if incomplete
-        else None,
-        "extent": {"book": book.book},
-        "normalization_rule": rule.normalization_rule
-        if family in ("word", "form")
-        else "source-exact/1",
-        "tokenizer_version": rule.tokenizer_version,
-        "analysis_basis": component.analysis_revision_id
-        if family != "word"
-        else component.revision_id,
-        "index_encoding": POSITION_FORMAT,
-        "component_ids": [component_id],
-    }
-
-
 def _index(builder: DirectBuilder, book: PreparedBook, component: Component):
     languages = {component.source.language}
     if component.source.language == "hebrew":
         languages.add("aramaic")
+    rule = RULES[component.source.language]
     namespaces = [
-        _namespace(component, family, language, book, builder.source.component_id)
+        source_namespace(
+            family,
+            language,
+            rule,
+            {"book": book.book},
+            component.analysis_revision_id if family != "word" else component.revision_id,
+            builder.source.component_id,
+            "One or more source tokens lack source analysis"
+            if book.missing_analyses and family != "word"
+            else None,
+        )
         for language in sorted(languages)
         for family in _FAMILIES
     ]
-    for page in book.keys:
-        builder.add(
-            "exact_key",
-            family=page.family,
-            language=page.language,
-            key=page.key,
-            method_version=METHOD,
-            qualifier_kind="base",
-            qualifier_id="",
-            ordinal=page.ordinal,
-            kind="positions",
-            coverage_state="available",
-            positions=page.positions,
-            hit_count=page.hit_count,
-        )
+    write_source_pages(builder, book.keys)
     return namespaces
 
 

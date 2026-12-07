@@ -2,8 +2,8 @@
 
 The existing edition parser checks the original artifact, anchors and stream
 order. Keep the exact reading dictionaries, not inferred common wording or
-invented witness readings. Each qualified occurrence points to its actual row
-and reading; editorial streams do not participate in witness/base counts.
+invented witness readings. Each occurrence points to one source row; the
+row supplies the attributed readings, order, and editorial distinctions.
 """
 
 from __future__ import annotations
@@ -12,7 +12,14 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass
 import json
 
-from css_shared.direct_positions import MAX_PAGE_HITS, POSITION, position_pages
+from css_shared.direct_positions import MAX_PAGE_HITS
+
+from ...indexes.direct_rows import (
+    INDEX_FAMILIES,
+    key_pages_from_hits,
+    source_namespace,
+    write_source_pages,
+)
 
 from ...prepare.direct import DirectBuilder
 from ...prepare.direct_entries import json_line
@@ -84,16 +91,6 @@ def read_edition_shard(shard):
     return header, verses, offsets
 
 
-def _qualifiers(stream, header):
-    if stream == header["base_stream"]:
-        yield ("base", "")
-    item = header["metadata"]["inputs"][stream]
-    # A manuscript evidence pointer attached to an editorial reading does
-    # not itself create a manuscript stream.
-    kind = "witness" if item.get("kind") == "manuscript" else "edition"
-    yield (kind, stream)
-
-
 def _forms(row, reading, base):
     form = reading["form"]
     yield "word", GREEK.normalize(form)
@@ -110,22 +107,23 @@ def _forms(row, reading, base):
         yield "grammar", tags["morphology"]
 
 
-def _collect_positions(verses, header, native_start=0):
+def _collect_positions(verses, header, native_start=0, word_start=0):
     hits = defaultdict(list)
+    order = word_start
     for ordinal, rows in enumerate(verses.values(), native_start):
         for row_number, row in enumerate(rows):
-            for reading_number, reading in enumerate(row.readings):
-                position = (
-                    reading["native_order"] - 1,
-                    ordinal,
-                    row_number,
-                    reading_number,
-                    0,
-                )
-                for qualifier in _qualifiers(reading["stream_key"], header):
-                    for family, key in _forms(row, reading, header["base_stream"]):
-                        hits[(*qualifier, family, key)].append(position)
-    return hits
+            keys = {
+                (family, "greek", key)
+                for reading in row.readings
+                for family, key in _forms(row, reading, header["base_stream"])
+            }
+            # The input parser checks a single normalized match form per row.
+            # Shared attestations/analyses must not multiply a source-row hit.
+            position = (order, ordinal, row_number, 0, 0)
+            for key in keys:
+                hits[key].append(position)
+            order += 1
+    return hits, order
 
 
 def _coverage_note(rows, header):
@@ -165,11 +163,11 @@ def _coverage_note(rows, header):
 
 
 def _native_records(builder, shards, book):
-    result, all_hits, native_start = {}, defaultdict(list), 0
+    result, all_hits, native_start, word_start = {}, defaultdict(list), 0, 0
     for shard in shards:
         header, verses, offsets = read_edition_shard(shard)
         object_id = builder.object(shard.data, header_length=shard.header_length)
-        hits = _collect_positions(verses, header, native_start)
+        hits, word_start = _collect_positions(verses, header, native_start, word_start)
         for key, positions in hits.items():
             all_hits[key].extend(positions)
         notes = bytearray()
@@ -303,51 +301,19 @@ def _gap(builder, scheme, ref, status, reason, role="word_lines"):
 
 
 def _indexes(builder, hits, book):
-    namespaces = []
-    header = {"base_stream": book.base_stream, "metadata": book.metadata}
-    for stream in book.metadata["inputs"]:
-        for kind, qualifier in _qualifiers(stream, header):
-            for family in ("word", "form", "lemma", "grammar"):
-                # Coverage declarations in an edition map do not establish that
-                # every word has analysis. Missing analyses remain explicit.
-                complete = family == "word" and kind == "base"
-                namespaces.append(
-                    {
-                        "family": family,
-                        "language": "greek",
-                        "method_version": METHOD,
-                        "qualifier_kind": kind,
-                        "qualifier_id": qualifier,
-                        "state": "available" if complete else "partial",
-                        "gap_reason": None
-                        if complete
-                        else "Source coverage or attributed analysis is incomplete",
-                        "extent": book.metadata["coverage"][stream],
-                        "normalization_rule": GREEK.normalization_rule
-                        if family in ("word", "form")
-                        else "source-exact/1",
-                        "tokenizer_version": GREEK.tokenizer_version,
-                        "analysis_basis": builder.source.revision,
-                        "index_encoding": "direct-positions/1",
-                        "component_ids": [builder.source.component_id],
-                    }
-                )
-    for (kind, qualifier, family, key), positions in sorted(hits.items()):
-        for ordinal, data in enumerate(position_pages(positions, MAX_PAGE_HITS)):
-            builder.add(
-                "exact_key",
-                family=family,
-                language="greek",
-                key=key,
-                method_version=METHOD,
-                qualifier_kind=kind,
-                qualifier_id=qualifier,
-                ordinal=ordinal,
-                kind="positions",
-                coverage_state="available",
-                positions=data,
-                hit_count=len(data) // POSITION.size,
-            )
+    namespaces = [
+        source_namespace(
+            family,
+            "greek",
+            GREEK,
+            book.metadata["coverage"],
+            builder.source.revision,
+            builder.source.component_id,
+            None if family == "word" else "Attributed source analysis is incomplete",
+        )
+        for family in sorted(INDEX_FAMILIES)
+    ]
+    write_source_pages(builder, key_pages_from_hits(hits, MAX_PAGE_HITS))
     return namespaces
 
 

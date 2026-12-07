@@ -1,4 +1,4 @@
-# Direct index format 1
+# Direct index format 1 — source-row method 1
 
 Target-only declarations on migrations 0025–0026. The existing R2 index contracts
 remain legacy; none of these access paths reads a posting manifest, directory or
@@ -58,22 +58,25 @@ Distinct homonyms and analyses remain in the serving evidence.
 `direct-positions/1`: fixed-width unsigned big-endian tuples of five 32-bit
 integers (20 bytes each), in lexicographic numeric order:
 
-1. actual word order in the selected base, witness or editorial stream;
+1. actual word/token order in the complete serving source row stream;
 2. ordinal of the containing **serving source native range**, not its reader alias;
 3. zero-based row within that complete native range, counting across ordered pieces;
-4. zero-based attributed reading within the row (zero for an ordinary word line);
-5. zero-based word within that reading (zero for a single-word reading).
+4. zero for the common source-row method (reopen the entire attributed row);
+5. zero-based word/token within the row (zero for a single-word row).
 
 The range ordinal seeks the native scheme's stored passage (including all
-pieces); row/reading/word recover the actual native identity and wording.
+pieces); row/token recover the exact source row and all its attributed readings.
 A witness-only row may have a different serving anchor from the witness's
-native verse: the chosen reading supplies witness-native coordinate/order,
+native verse: the retained row supplies witness-native coordinate/order,
 reading identity, correspondence, coverage, grades, evidence and kaige.
-The base namespace includes base occurrences only, not alternate or witness-only
-readings. Separate witness and editorial namespaces use the same shape with
-distinct qualifier kind/ID; the analysis namespace preserves explicitly
-attributed analysis-specific lookup. Never add different namespaces together
-as a base count.
+All text corpora use one source-row namespace per key family/language, with
+`method_version=source-rows/1`. Keep the existing wire qualifier `base` with
+empty ID for compatibility with the deployed candidate schema; it denotes
+source-row hits under this method, not base-text counts. No separate edition
+or witness pages are produced. Count shared rows only once per key and token;
+distinct variant word rows remain discoverable. Derive edition/base/witness
+counts and reading details from the attributed rows, never treat source-row
+counts as base-text counts. Notes are not additional word occurrences.
 
 Sort and deduplicate the **entire** namespace/key occurrence list before splitting
 into sequential pages (ordinal starts at zero). Multiple analyses matching the
@@ -104,7 +107,7 @@ an entry or chunk count.
   count and remaining row count even after the last page. Null ordinal is not
   a hit. Only selected pages/entries return payload and attributed range.
   Sum position counts across *disjoint eligible extents of the same namespace*,
-  not across alternative analyses or witness/base namespaces.
+  not across alternative analyses or duplicate attestations.
 - `unit-links.sql` and `unit-members.sql`: seek reference-to-unit links
   and unit-to-ordered structural spans in the independent active scope.
   Structural references, direction, basis and participant roles remain the

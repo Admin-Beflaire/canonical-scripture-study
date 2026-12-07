@@ -1,4 +1,4 @@
-"""Direct production-builder fixture: actual reading pointers, not alignment counts."""
+"""Direct production-builder fixture: source-row pointers and attributed readings."""
 
 import json
 import unittest
@@ -21,11 +21,12 @@ def readings_at(candidate, native, pages):
             data = candidate.blobs[record["object_id"]]
             start = record["byte_start"]
             lines = data[start : start + record["byte_length"]].splitlines()
-            yield order, json.loads(lines[row_index])["readings"][reading_index]
+            assert reading_index == 0
+            yield order, json.loads(lines[row_index])["readings"]
 
 
 class DirectAmalgamTest(unittest.TestCase):
-    def test_variant_native_order_and_editorial_count_are_separate(self):
+    def test_common_source_rows_preserve_witness_and_editorial_evidence(self):
         model = schema.ActiveScopeSchemaTests()
         model.setUp()
         self.addCleanup(model.doCleanups)
@@ -46,39 +47,27 @@ class DirectAmalgamTest(unittest.TestCase):
         stage_candidate(candidate, storage, lambda: None)
         verify_candidate(candidate, storage)
         keys = candidate.rows("exact_key")
-        base = [
-            row
-            for row in keys
-            if row["family"] == "word" and row["qualifier_kind"] == "base"
-        ]
-        self.assertEqual(sum(row["hit_count"] for row in base), 4)
-        lagarde = [
-            row
-            for row in keys
-            if row["family"] == "word" and row["qualifier_id"] == fixture.LAGARDE
-        ]
-        self.assertEqual(sum(row["hit_count"] for row in lagarde), 2)
+        words = [row for row in keys if row["family"] == "word"]
+        self.assertEqual({(row["qualifier_kind"], row["qualifier_id"]) for row in keys}, {("base", "")})
+        self.assertEqual({row["method_version"] for row in keys}, {"source-rows/1"})
+        self.assertEqual(sum(row["hit_count"] for row in words), 7)
+        self.assertEqual(sum(row["hit_count"] for row in words if row["key"] == "λογοσ"), 2)
         native = {
             row["reference_ordinal"]: row
             for row in candidate.rows("passage")
             if row["scheme"] == source.coordinate and row["role"] == "word_lines"
         }
-        for order, reading in readings_at(candidate, native, lagarde):
-            self.assertEqual(reading["stream_key"], fixture.LAGARDE)
-            self.assertEqual(reading["native_order"], order + 1)
-            self.assertEqual(reading["native_ref"], "2Kgdms.11.8")
-        witness = [
-            row
-            for row in keys
-            if row["qualifier_kind"] == "witness" and row["family"] == "word"
-        ]
-        self.assertEqual(sum(row["hit_count"] for row in witness), 2)
-        readings = []
-        for order, item in readings_at(candidate, native, witness):
-            self.assertEqual(item["native_order"], order + 1)
-            readings.append(item)
-        self.assertEqual({item["grade"] for item in readings}, {"Gold", "Silver"})
-        self.assertTrue(any(item.get("kaige") for item in readings))
+        source_rows = sorted(readings_at(candidate, native, words))
+        self.assertEqual([order for order, _ in source_rows], list(range(7)))
+        readings = [item for _, row in source_rows for item in row]
+        self.assertEqual(sum(item["stream_key"] == fixture.BASE for item in readings), 4)
+        lagarde = [item for item in readings if item["stream_key"] == fixture.LAGARDE]
+        self.assertEqual([item["native_order"] for item in lagarde], [2, 1])
+        self.assertTrue(all(item["native_ref"] == "2Kgdms.11.8" for item in lagarde))
+        witness = [item for item in readings if item["stream_key"] == fixture.WITNESS]
+        self.assertEqual({item["grade"] for item in witness}, {"Gold", "Silver"})
+        self.assertEqual([item["native_order"] for item in witness], [2, 1])
+        self.assertTrue(any(item.get("kaige") for item in witness))
         shifted = [
             row
             for row in candidate.rows("passage")

@@ -499,9 +499,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.declare_exact_namespaces(("lemma", ["text-v1"]))
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.executescript(
-                (
-                    ROOT / "schemas/migrations/0027_source_row_indexes.sql"
-                ).read_text(encoding="utf-8")
+                (ROOT / "schemas/migrations/0027_source_row_indexes.sql").read_text(
+                    encoding="utf-8"
+                )
             )
         columns = self.rows("PRAGMA table_info(exact_key)")
         self.assertIn("qualifier_kind", {column[1] for column in columns})

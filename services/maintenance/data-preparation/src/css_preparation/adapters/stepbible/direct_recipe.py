@@ -7,7 +7,7 @@ updates the selected generation.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping, Any
 
 from ...contracts import unit_result
@@ -23,7 +23,7 @@ from ...executor.scope_records import (
     registered_scope,
     save_operation,
 )
-from ...prepare.evidence import canonical_digest
+from ...prepare.evidence import SourceIdentity, SourceLevel, canonical_digest
 from ...prepare.records import RecordError
 from ...validate.direct import check_position_pages, check_ranges
 from .direct_candidate import candidate_from_book, tagged_candidate
@@ -74,7 +74,7 @@ class DirectBookRecipe:
         component = Component.from_parameters(recipe["parameters"])
         book = recipe["native_extent"].get("book")
         if (
-            component.source.key not in ("tahot", "tagnt")
+            component.source.key not in ("tahot", "tagnt", "lxx")
             or book not in component.source.books
             or recipe["native_extent"]
             != {"book": book, "coordinate_version": component.coordinate_version}
@@ -119,6 +119,26 @@ class DirectBookRecipe:
             method=canonical_digest([identity, METHOD, component.reuse_parameters()]),
             extent_order=component.source.books.index(self.book),
         )
+
+    def _with_identity(self, storage, source):
+        if not self.component.source.retained:
+            return self
+        rows = storage.select(
+            "SELECT s.work_id, s.edition_id, s.representation_id, c.origin, c.attribution_json, c.notices_json "
+            "FROM source_component c JOIN source s ON s.id = c.source_id WHERE c.id = ?",
+            [source.component_id],
+        )
+        if len(rows) != 1 or not rows[0]["notices_json"]:
+            raise RecordError("Retained LXX has no registered source attribution")
+        row = rows[0]
+        identity = SourceIdentity(
+            SourceLevel(row["work_id"], row["work_id"]),
+            SourceLevel(row["edition_id"], row["edition_id"]),
+            SourceLevel(row["representation_id"], row["representation_id"]),
+            SourceLevel(source.revision, source.revision, row["attribution_json"]),
+            row["notices_json"][0], row["origin"],
+        )
+        return replace(self, component=replace(self.component, known_identity=identity))
 
     def _original(self, storage):
         return self.component.check_original(
@@ -237,7 +257,8 @@ class DirectBookRecipe:
             if operation in ("build", "quality", "check")
             else read_operations(storage, job, basis)
         )
-        payload = self._run(job, storage, source, outputs, recheck)
+        bound = self._with_identity(storage, source)
+        payload = bound._run(job, storage, source, outputs, recheck)
         recheck()
         ref = save_operation(storage, job, basis, operation, payload, run_id)
         return unit_result(

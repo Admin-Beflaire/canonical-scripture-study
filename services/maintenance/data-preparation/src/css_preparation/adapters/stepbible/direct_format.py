@@ -14,8 +14,21 @@ from .source import Component
 KEPT = {
     "tahot": (0, 1, 2, 4, 5, 6, 7, 11),
     "tagnt": (0, 1, 3, 4, 5, 6, 7, 13),
+    "lxx": (0, 1, 3, 4, 5, 6, 7, 8, 9, 10),
 }
 HEADINGS = {
+    "lxx": (
+        "Eng (Rahlfs) Ref & Type",
+        "Greek (transliteration)",
+        "dStrongs = Grammar",
+        "Dictionary form = Gloss",
+        "Editions",
+        "Meaning variants",
+        "Spelling variants",
+        "Edition places",
+        "Kaige",
+        "Lagarde alternative",
+    ),
     "tahot": (
         "Eng (Heb) Ref & Type",
         "Hebrew",
@@ -67,6 +80,8 @@ def clean_row(line: str, source: str) -> bytes:
     cells = line.split("\t")
     if len(cells) != COLUMNS:
         raise RecordError("Candidate word row has the wrong column count")
+    if source == "lxx" and any(cells[i] for i in range(COLUMNS) if i not in KEPT[source]):
+        raise RecordError("LXX row contains unique data outside the declared columns")
     return ("\t".join(cells[i] for i in KEPT[source]) + "\n").encode("utf-8")
 
 
@@ -76,7 +91,7 @@ def _check_heading(cells: list[str], source: str, number: int) -> None:
     found = tuple(cells[i] for i in KEPT[source])
     expected = HEADINGS[source]
     # Some TAGNT repeated headings leave the retained notes column unnamed.
-    blank_note_heading = source == "tagnt" and found == (*expected[:-1], "")
+    blank_note_heading = source in ("tagnt", "lxx") and found == (*expected[:-1], "")
     if found != expected and not blank_note_heading:
         raise RecordError(f"Unexpected tagged-text column heading at line {number}")
 
@@ -98,7 +113,7 @@ def inspect_component(data: bytes, component: Component) -> ComponentInput:
     """
     source = component.source.key
     if source not in KEPT:
-        raise RecordError("Candidate TAHOT/TAGNT layout only")
+        raise RecordError("Unsupported candidate tagged-text layout")
     try:
         lines = tuple(
             line.removesuffix("\r")

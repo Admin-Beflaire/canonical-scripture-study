@@ -240,6 +240,25 @@ class DirectPreparationTests(unittest.TestCase):
         with self.assertRaises(RecordError):
             replace_shard_pages({added: ()}, old, new, word_start=3, native_start=2)
 
+    def test_retained_lxx_columns_keep_edition_places_kaige_and_note(self):
+        heading = [""] * 17
+        for column, title in zip(KEPT["lxx"], HEADINGS["lxx"], strict=True):
+            heading[column] = title
+        rows = fixture.lxx_lines()[len(fixture.HEADER):]
+        cells = rows[0].split("\t")
+        cells[10] = "Lagarde: synthetic alternative reading with citation"
+        rows[0] = "\t".join(cells)
+        component, raw, storage = fixture.lxx_component([
+            "Synthetic LXX source metadata", "\tSynthetic attribution",
+            "\t".join(heading), *rows,
+        ])
+        result = prepare_book(raw, component.with_storage(storage), "2Sa")
+        shard = result.shards[0]
+        self.assertIn(b"Lagarde 2Kgdms.1.1 pdf p319 l1", shard.body)
+        self.assertIn(b"Rahlfs operative", shard.body)
+        self.assertIn(b"synthetic alternative reading with citation", shard.body)
+        self.assertTrue(any(note["kind"] == "edition_note" for note in result.notes["2Sa.1.1"]))
+
     def test_summary_notes_remain_attributed_and_unknown_data_fails(self):
         _, _, result = prepare(
             "tahot",

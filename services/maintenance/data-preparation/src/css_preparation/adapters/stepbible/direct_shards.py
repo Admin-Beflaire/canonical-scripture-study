@@ -139,9 +139,10 @@ def _header(component: Component, chapter: str, documentation: bytes) -> bytes:
         "columns": HEADINGS[component.source.key],
         "retained_cells": KEPT[component.source.key],
         "attribution": identity.attribution,
-        "licence": LICENCE,
+        "licence": identity.revision.details.get("licence") if component.source.retained else LICENCE,
         "origin": identity.origin,
         "documentation_sha256": digest(documentation),
+        **({"source_metadata": documentation.decode("utf-8")} if component.source.retained else {}),
         "native_scheme": component.coordinate_version,
         "versification": component.source.versification,
         "base_edition": component.source.base_edition,
@@ -221,7 +222,12 @@ def _verse_locators(
         enumerate(verse.words), key=lambda pair: pair[1].reference
     ):
         indices = [index for index, _ in rows]
-        anchor, role = _reader_anchor(marker, book_info, verse.words[0].book)
+        try:
+            anchor, role = _reader_anchor(marker, book_info, verse.words[0].book)
+        except RecordError:
+            if component.source.retained:
+                continue  # Native-only retained material has no fabricated reader alias.
+            raise
         ref = ".".join(map(str, anchor))
         result.append(
             _locator(
@@ -394,6 +400,14 @@ def note_records(verses, component):
     result = defaultdict(list)
     for annotation in annotations:
         result[annotation.span_key].append(asdict(annotation))
+    if component.source.key == "lxx":
+        for verse in verses:
+            for row, word in enumerate(verse.words):
+                if word.cells[9]:
+                    result[verse.unit_id].append({
+                        "kind": "edition_note", "row": row, "wording": word.cells[9],
+                        "provider": component.source.provider,
+                    })
     return dict(result)
 
 

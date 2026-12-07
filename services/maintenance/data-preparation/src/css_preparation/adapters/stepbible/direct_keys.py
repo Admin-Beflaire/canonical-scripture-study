@@ -10,7 +10,7 @@ from typing import Sequence
 from ...indexes.direct_correction import LocalOccurrences
 from ...prepare.records import RecordError
 from .prepare import Verse
-from .rules import RULES, analyses, grammar_keys
+from .rules import RULES, analyses, grammar_keys, lemma_analysis
 from .source import Component
 
 POSITION_FORMAT = "direct-positions/1"
@@ -66,6 +66,11 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int, famili
         if families - {"word"}
         else ()
     )
+    if not alternatives and component.source.retained and families - {"word"}:
+        alternatives = lemma_analysis(
+            word, f"{verse.unit_id}:{start}:{end}", component.analysis_revision_id,
+            component.source.provider, component.source.analysis_basis,
+        )
     language = _language(word, alternatives, component)
     keys = {("word", language, normalized)}
     if alternatives:

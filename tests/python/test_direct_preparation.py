@@ -7,10 +7,11 @@ import unittest
 
 from css_preparation.adapters.stepbible.direct_shards import (
     prepare_book,
+    index_shard,
     verify_byte_ranges,
 )
 from css_preparation.adapters.stepbible.direct_format import HEADINGS, KEPT
-from css_preparation.adapters.stepbible.direct_keys import key_pages
+from css_preparation.adapters.stepbible.direct_keys import key_pages, merge_shard_indexes
 from css_shared.direct_positions import decode_positions
 from css_preparation.adapters.stepbible.prepare import book_verses, read_component
 from css_preparation.prepare.reader_references import reader_catalogue
@@ -153,6 +154,25 @@ class DirectPreparationTests(unittest.TestCase):
         self.assertEqual(
             decode_positions(keys["H3333"].positions, 1), ((1, 0, 0, 0, 1),)
         )
+
+    def test_index_shards_independently_and_reuse_local_coordinates(self):
+        rows = headed("tahot")[:3] + [
+            fixture.row("Exo.1.1#01=L", "אָב", "ab", "", "{H1234}", "HNcmsa"),
+            fixture.row("Exo.2.1#01=L", "גַד", "gad", "", "{H3333}", "HNcmsa"),
+        ]
+        component, raw = fixture.component("tahot", rows)
+        result = prepare_book(raw, component, "Exo")
+        first, second = (
+            index_shard(shard, component, "Exo") for shard in result.shards
+        )
+        self.assertEqual(second.hits[("lemma", "hebrew", "H3333")], [(0, 0, 0, 0, 0)])
+        pages, missing = merge_shard_indexes((first, second))
+        self.assertEqual((pages, missing), (result.keys, result.missing_analyses))
+        # A previous shard gains one token; the second shard's local analysis
+        # is reused and only its book-wide position moves.
+        shifted, _ = merge_shard_indexes((replace(first, word_count=2), second))
+        page = next(item for item in shifted if item.key == "H3333")
+        self.assertEqual(decode_positions(page.positions, 1), ((2, 1, 0, 0, 0),))
 
     def test_summary_notes_remain_attributed_and_unknown_data_fails(self):
         _, _, result = prepare(

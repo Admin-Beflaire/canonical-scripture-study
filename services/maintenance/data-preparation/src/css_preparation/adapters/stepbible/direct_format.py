@@ -163,3 +163,28 @@ def _audit_component(
         raise RecordError("No verified tagged-text column heading")
     metadata = ("\n".join(documentation) + "\n").encode("utf-8")
     return ComponentInput(lines, words, metadata, tuple(notes), dict(audit))
+
+
+def shard_words(data: bytes, source: str, language: str) -> tuple[TaggedWord, ...]:
+    """Parse only the retained cells of a verified shard, using the source parser.
+
+    This is a layout expansion, not a reconstruction of omitted source content.
+    Unknown or missing retained fields are refused.
+    """
+    try:
+        lines = data.decode("utf-8").splitlines()
+        expanded = []
+        for line in lines:
+            values = line.split("\t")
+            if len(values) != len(KEPT[source]):
+                raise RecordError("Serving word row has the wrong column count")
+            cells = [""] * COLUMNS
+            for index, value in zip(KEPT[source], values, strict=True):
+                cells[index] = value
+            expanded.append("\t".join(cells))
+        rows = tuple(read_words(expanded, language))
+    except (UnicodeError, FormatError) as error:
+        raise RecordError("Invalid serving word rows") from error
+    if not rows or len(rows) != len(lines):
+        raise RecordError("Serving shard contains an unclassified word row")
+    return rows

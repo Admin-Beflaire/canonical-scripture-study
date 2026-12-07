@@ -27,8 +27,9 @@ from .direct_format import (
     SummaryNote,
     clean_row,
     inspect_component,
+    shard_words,
 )
-from .direct_keys import POSITION_FORMAT, KeyPage, key_pages
+from .direct_keys import POSITION_FORMAT, KeyPage, ShardIndex, index_verses, merge_shard_indexes
 from .prepare import Verse, book_verses, evidence_specs
 from .reader_references import _reader_anchor
 from .source import Component, LICENCE
@@ -341,6 +342,34 @@ def _notes(verses, component):
     return dict(result)
 
 
+def index_shard(shard: ChapterShard, component: Component, book: str) -> ShardIndex:
+    """Step two: index a single verified serving shard, not the original component."""
+    if (
+        digest(shard.body) != shard.sha256
+        or digest(shard.body[:shard.header_length]) != shard.header_digest
+        or not 0 < shard.header_length < len(shard.body)
+    ):
+        raise RecordError("Candidate shard or header digest mismatch")
+    try:
+        header = json.loads(shard.body[2:shard.header_length])
+    except (UnicodeError, ValueError) as error:
+        raise RecordError("Invalid serving shard header") from error
+    if (
+        header.get("format") != METHOD
+        or header.get("revision") != component.revision_id
+        or header.get("component_sha256") != component.sha256
+        or header.get("chapter") != shard.chapter
+        or header.get("retained_cells") != list(KEPT[component.source.key])
+    ):
+        raise RecordError("Serving shard uses a different source or layout basis")
+    words = shard_words(
+        shard.body[shard.header_length:], component.source.key, component.source.language
+    )
+    if any(word.book != book or _chapter(word.unit_id) != shard.chapter for word in words):
+        raise RecordError("Serving shard contains another chapter")
+    return index_verses(book_verses(words, component, book), component)
+
+
 def prepare_book(data: bytes, component: Component, book: str) -> PreparedBook:
     source = inspect_component(data, component)
     verses = book_verses(source.words, component, book)
@@ -354,7 +383,9 @@ def prepare_book(data: bytes, component: Component, book: str) -> PreparedBook:
         for ref in chapter
         if ref not in present
     )
-    keys, missing = key_pages(verses, component)
+    keys, missing = merge_shard_indexes(
+        tuple(index_shard(shard, component, book) for shard in shards)
+    )
     prepared = PreparedBook(
         component.revision_id,
         book,

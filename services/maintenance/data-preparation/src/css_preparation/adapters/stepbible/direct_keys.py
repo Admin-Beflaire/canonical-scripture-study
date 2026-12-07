@@ -90,7 +90,7 @@ def _collect(verses: Sequence[Verse], component: Component):
             word_order += 1
             for key in keys:
                 hits[key].append(position)
-    return hits, incomplete
+    return hits, incomplete, word_order
 
 
 def key_pages(
@@ -100,7 +100,11 @@ def key_pages(
     page_hits: int = MAX_PAGE_HITS,
 ) -> tuple[tuple[KeyPage, ...], int]:
     """Build only base-text pages; alternative editions are not base occurrences."""
-    hits, incomplete = _collect(verses, component)
+    hits, incomplete, _ = _collect(verses, component)
+    return _pages(hits, page_hits), incomplete
+
+
+def _pages(hits, page_hits):
     result = []
     for (family, language, key), positions in sorted(hits.items()):
         for ordinal, payload in enumerate(position_pages(positions, page_hits)):
@@ -114,4 +118,40 @@ def key_pages(
                     len(payload) // POSITION.size,
                 )
             )
-    return tuple(result), incomplete
+    return tuple(result)
+
+
+@dataclass(frozen=True)
+class ShardIndex:
+    """Local source-stream coordinates; safe to reuse for an unchanged shard."""
+
+    word_count: int
+    native_count: int
+    hits: dict[Key, list[Position]]
+    incomplete: int
+
+
+def index_verses(verses: Sequence[Verse], component: Component) -> ShardIndex:
+    hits, incomplete, word_count = _collect(verses, component)
+    return ShardIndex(word_count, len(verses), hits, incomplete)
+
+
+def merge_shard_indexes(indexes: Sequence[ShardIndex], *, page_hits=MAX_PAGE_HITS):
+    """Shift local coordinates, then sort/deduplicate/page the book namespaces.
+
+    Unchanged shard indexes need no new linguistic analysis even when a prior
+    shard changes length. Only the affected keys and later positional offsets
+    need reconciliation before the next candidate is checked.
+    """
+    hits: dict[Key, list[Position]] = defaultdict(list)
+    words, native, incomplete = 0, 0, 0
+    for index in indexes:
+        for key, positions in index.hits.items():
+            hits[key].extend(
+                (order + words, ordinal + native, row, reading, token)
+                for order, ordinal, row, reading, token in positions
+            )
+        words += index.word_count
+        native += index.native_count
+        incomplete += index.incomplete
+    return _pages(hits, page_hits), incomplete

@@ -383,7 +383,8 @@ def _external_object(storage, identity):
     rows = storage.select(
         "SELECT o.object_key, o.byte_count, o.sha256, o.header_length, o.header_digest "
         "FROM object o JOIN eligible_component c ON c.id = o.component_id "
-        "WHERE o.id = ? AND o.state = 'available'", [identity]
+        "WHERE o.id = ? AND o.state = 'available'",
+        [identity],
     )
     if len(rows) != 1:
         raise RecordError("Referenced object is not available")

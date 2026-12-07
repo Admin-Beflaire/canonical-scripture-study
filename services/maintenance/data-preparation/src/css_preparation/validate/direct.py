@@ -32,7 +32,13 @@ def check_range(row: dict, data: bytes) -> None:
 def check_ranges(candidate, load_external=None) -> None:
     """Check all actual object/range attachments; never infer empty evidence."""
     objects = dict(candidate.blobs)
-    for table in ("passage", "literary_unit", "exact_key", "scope_statement", "unit_text_range"):
+    for table in (
+        "passage",
+        "literary_unit",
+        "exact_key",
+        "scope_statement",
+        "unit_text_range",
+    ):
         for row in candidate.rows(table):
             identity = row.get("object_id")
             if identity is None:
@@ -47,7 +53,13 @@ def check_ranges(candidate, load_external=None) -> None:
 def _namespace(row):
     return tuple(
         row[key]
-        for key in ("family", "language", "method_version", "qualifier_kind", "qualifier_id")
+        for key in (
+            "family",
+            "language",
+            "method_version",
+            "qualifier_kind",
+            "qualifier_id",
+        )
     )
 
 
@@ -76,7 +88,9 @@ def _check_pages(rows):
         try:
             positions = decode_positions(row["positions"], row["hit_count"])
         except (ValueError, TypeError) as error:
-            raise RecordError("Invalid candidate exact position count or encoding") from error
+            raise RecordError(
+                "Invalid candidate exact position count or encoding"
+            ) from error
         if previous is not None and previous >= positions[0]:
             raise RecordError("Candidate key pages are not strictly ordered")
         previous = positions[-1]

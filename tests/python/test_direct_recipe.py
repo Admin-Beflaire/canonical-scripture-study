@@ -99,12 +99,22 @@ class DirectRecipeTests(unittest.TestCase):
         model.setUp()
         self.addCleanup(model.doCleanups)
         self.storage = TargetStorage(model.db, source, raw)
-        self.storage.db.execute("UPDATE scope SET native_scope = 'Exo'")
-        self.storage.db.execute(
-            "UPDATE source_component SET source_revision_id = ?, component = ?, input_identity = ?",
-            (source.revision_id, source.component, original_identity(source.original_key, source.sha256, source.byte_count)),
+        model.insert(
+            "source", id="direct-source", source_key="direct-source",
+            work_id="work", edition_id="edition", representation_id="representation",
+            kind="bible", languages_json='["hebrew"]',
+            native_scheme=source.coordinate_version, attribution_json="{}",
         )
-        self.storage.db.execute("UPDATE source SET native_scheme = ?", (source.coordinate_version,))
+        model.insert("scope", id="direct-scope", source_id="direct-source", native_scope="Exo")
+        model.insert(
+            "source_component", id="direct-component", source_id="direct-source",
+            source_revision_id=source.revision_id, component=source.component,
+            origin="synthetic", input_identity=original_identity(source.original_key, source.sha256, source.byte_count),
+            attribution_json="{}", terms_basis="synthetic fixture only", notices_json="[]",
+            restrictions_json="[]", admission_ref="fixture-admission",
+            retention_allowed=1, preparation_allowed=1, both_hosts_eligible=1,
+            public_redistribution="not_allowed", visibility="study",
+        )
 
     def execute(self, unit, dependencies=(), candidate=None):
         planned = next(item for item in self.plan["units"] if item["unit_id"] == unit)
@@ -114,7 +124,7 @@ class DirectRecipeTests(unittest.TestCase):
             task_id="direct-task", unit_id=unit, kind=planned["kind"],
             native_extent=planned["native_extent"], input_refs=self.plan["task_inputs"],
             dependency_refs=list(dependencies), checkpoint_ref=None,
-            required_capabilities=[], constraints={"scope_id": "text", "generation": 1, "expected_scope_basis": None},
+            required_capabilities=[], constraints={"scope_id": "direct-scope", "generation": 1, "expected_scope_basis": None},
         )
         if candidate is not None:
             job["constraints"]["candidate_basis"] = candidate

@@ -183,6 +183,29 @@ def _direct_job(job_json, run_id, recipe, storage, gate):
     return execute_unit(job_json, **gate, process=process)
 
 
+def _legacy_quality(job, job_json, run_id, recipe, storage, gate):
+    if recipe.read_source is None:
+        return unit_result(
+            job,
+            run_id,
+            "failed",
+            diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
+        )
+    read_expected = recipe.read_expected
+    return check_candidate_quality(
+        job_json,
+        **gate,
+        inventory=_inventory(job, storage),
+        read_rows=storage.read_rows,
+        read_blob=storage.read_blob,
+        read_source=lambda revision: recipe.read_source(revision, storage),
+        receipts=storage.receipt_store(),
+        rebuild=(lambda job: read_expected(job, storage))
+        if read_expected
+        else None,
+    )
+
+
 def run_job(
     job_text: str,
     kind: str,
@@ -226,26 +249,7 @@ def run_job(
         if kind == ANALYSIS:
             return _analyse_job(job_json, run_id, recipe, storage, gate)
         if kind == "quality":
-            if recipe.read_source is None:
-                return unit_result(
-                    job,
-                    run_id,
-                    "failed",
-                    diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
-                )
-            read_expected = recipe.read_expected
-            return check_candidate_quality(
-                job_json,
-                **gate,
-                inventory=_inventory(job, storage),
-                read_rows=storage.read_rows,
-                read_blob=storage.read_blob,
-                read_source=lambda revision: recipe.read_source(revision, storage),
-                receipts=storage.receipt_store(),
-                rebuild=(lambda job: read_expected(job, storage))
-                if read_expected
-                else None,
-            )
+            return _legacy_quality(job, job_json, run_id, recipe, storage, gate)
         module = getattr(recipe, kind)
         if module is None:
             return unit_result(

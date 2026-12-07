@@ -8,13 +8,20 @@ import unittest
 from css_preparation.adapters.stepbible.direct_shards import (
     prepare_book,
     index_shard,
+    read_shard,
+    clean_book,
+    split_shards,
+    byte_positions,
+    reference_records,
     index_book,
     prepare_shards,
     verify_byte_ranges,
 )
-from css_preparation.adapters.stepbible.direct_format import HEADINGS, KEPT
+from css_preparation.adapters.stepbible.direct_format import HEADINGS, KEPT, inspect_component
 from css_preparation.adapters.stepbible.direct_keys import (
     key_pages,
+    index_verses,
+    extend_shard_index,
     merge_shard_indexes,
 )
 from css_shared.direct_positions import decode_positions, position_pages
@@ -171,11 +178,19 @@ class DirectPreparationTests(unittest.TestCase):
             fixture.row("Exo.2.1#01=L", "גַד", "gad", "", "{H3333}", "HNcmsa"),
         ]
         component, raw = fixture.component("tahot", rows)
-        sharded = prepare_shards(raw, component, "Exo")
+        cleaned = clean_book(inspect_component(raw, component), component, "Exo")
+        sharded = split_shards(cleaned, component)
+        self.assertEqual(sharded, prepare_shards(raw, component, "Exo"))
         analyses = tuple(
             index_shard(shard, component, "Exo") for shard in sharded.shards
         )
         result = index_book(sharded, component, indexes=analyses)
+        shard = sharded.shards[0]
+        verses = read_shard(shard, component, "Exo")
+        word = index_verses(verses, component, families={"word"})
+        other = index_verses(verses, component, families={"form", "lemma", "grammar"})
+        self.assertEqual(extend_shard_index(word, other), analyses[0].keys)
+        self.assertEqual(reference_records(shard, verses, component, "Exo", byte_positions(shard)), analyses[0].locators)
         first, second = (item.keys for item in analyses)
         with self.assertRaises(RecordError):
             index_book(sharded, component, indexes=analyses[::-1])

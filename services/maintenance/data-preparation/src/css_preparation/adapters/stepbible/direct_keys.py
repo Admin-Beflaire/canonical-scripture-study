@@ -14,6 +14,7 @@ from .rules import RULES, analyses, grammar_keys
 from .source import Component
 
 POSITION_FORMAT = "direct-positions/1"
+INDEX_FAMILIES = frozenset(("word", "form", "lemma", "grammar"))
 Position = tuple[int, int, int, int, int]
 Key = tuple[str, str, str]
 
@@ -47,7 +48,7 @@ def _language(word, alternatives, component: Component) -> str:
     return component.source.language
 
 
-def _token_keys(verse: Verse, component: Component, start: int, end: int):
+def _token_keys(verse: Verse, component: Component, start: int, end: int, families):
     row, offset = _owner(verse, start, end)
     word = verse.words[row]
     rule = RULES[component.source.language]
@@ -60,7 +61,7 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int):
         component.source.provider,
         component.source.analysis_basis,
         (start - offset, end - offset),
-    )
+    ) if families - {"word"} else ()
     language = _language(word, alternatives, component)
     keys = {("word", language, normalized)}
     if alternatives:
@@ -71,10 +72,10 @@ def _token_keys(verse: Verse, component: Component, start: int, end: int):
         keys.update(
             ("grammar", lang, key.split(":", 2)[2]) for key in grammar_keys(alternative)
         )
-    return row, keys, bool(alternatives)
+    return row, {key for key in keys if key[0] in families}, bool(alternatives)
 
 
-def _collect(verses: Sequence[Verse], component: Component):
+def _collect(verses: Sequence[Verse], component: Component, families=INDEX_FAMILIES):
     rule = RULES[component.source.language]
     hits: dict[Key, list[Position]] = defaultdict(list)
     incomplete = 0
@@ -82,10 +83,10 @@ def _collect(verses: Sequence[Verse], component: Component):
     for native_ordinal, verse in enumerate(verses):
         row_tokens: dict[int, int] = defaultdict(int)
         for start, end in rule.tokenize(verse.text):
-            row, keys, analysed = _token_keys(verse, component, start, end)
+            row, keys, analysed = _token_keys(verse, component, start, end, families)
             token = row_tokens[row]
             row_tokens[row] += 1
-            if not analysed:
+            if families - {"word"} and not analysed:
                 incomplete += 1
             position = (word_order, native_ordinal, row, 0, token)
             word_order += 1
@@ -127,11 +128,27 @@ class ShardIndex(LocalOccurrences):
     """Local source-stream coordinates; safe to reuse for an unchanged shard."""
 
     incomplete: int
+    families: frozenset[str] = INDEX_FAMILIES
 
 
-def index_verses(verses: Sequence[Verse], component: Component) -> ShardIndex:
-    hits, incomplete, word_count = _collect(verses, component)
-    return ShardIndex(word_count, len(verses), hits, incomplete)
+def index_verses(verses: Sequence[Verse], component: Component, *, families=INDEX_FAMILIES) -> ShardIndex:
+    """Build only the requested index families, sharing token analysis in one call."""
+    families = frozenset(families)
+    if not families or not families <= INDEX_FAMILIES:
+        raise RecordError("Unknown or empty index family selection")
+    hits, incomplete, word_count = _collect(verses, component, families)
+    return ShardIndex(word_count, len(verses), hits, incomplete, families)
+
+
+def extend_shard_index(previous: ShardIndex, added: ShardIndex) -> ShardIndex:
+    """Combine disjoint family analyses of the same verified shard and method."""
+    if (previous.word_count, previous.native_count) != (added.word_count, added.native_count) or previous.families & added.families:
+        raise RecordError("Cannot combine conflicting local indexes")
+    return ShardIndex(
+        previous.word_count, previous.native_count,
+        {**previous.hits, **added.hits}, max(previous.incomplete, added.incomplete),
+        previous.families | added.families,
+    )
 
 
 def merge_shard_indexes(indexes: Sequence[ShardIndex], *, page_hits=MAX_PAGE_HITS):
@@ -143,6 +160,8 @@ def merge_shard_indexes(indexes: Sequence[ShardIndex], *, page_hits=MAX_PAGE_HIT
     """
     hits: dict[Key, list[Position]] = defaultdict(list)
     words, native, incomplete = 0, 0, 0
+    if indexes and any(index.families != indexes[0].families for index in indexes):
+        raise RecordError("Shard indexes have different family coverage")
     for index in indexes:
         for key, positions in index.hits.items():
             hits[key].extend(

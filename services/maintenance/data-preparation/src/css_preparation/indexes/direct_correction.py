@@ -46,7 +46,7 @@ def _positions(pages: Pages) -> tuple[Position, ...]:
         for page in pages
         for position in decode_positions(page, len(page) // POSITION.size)
     )
-    if any(a >= b for a, b in zip(values, values[1:])):
+    if any(a >= b for a, b in zip(values, values[1:], strict=False)):
         raise RecordError("Previous key pages are not strictly ordered")
     return values
 

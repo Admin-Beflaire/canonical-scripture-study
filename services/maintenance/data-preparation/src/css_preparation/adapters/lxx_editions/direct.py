@@ -103,7 +103,7 @@ def _forms(row, reading, base):
 
 def _collect_positions(verses, header, native_start=0):
     hits = defaultdict(list)
-    for ordinal, (unit, rows) in enumerate(verses.items(), native_start):
+    for ordinal, rows in enumerate(verses.values(), native_start):
         for row_number, row in enumerate(rows):
             for reading_number, reading in enumerate(row.readings):
                 position = (reading["native_order"] - 1, ordinal, row_number, reading_number, 0)

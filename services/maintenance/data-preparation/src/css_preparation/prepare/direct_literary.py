@@ -218,5 +218,6 @@ def literary_candidate(source, assertions, storage):
             _project(builder, row, span, storage)
     if not seen:
         raise RecordError("Literary scope has no attributed assertions")
-    builder.route("nrsva/1", next(iter(assertions[0]["spans"]))["book"], "available")
+    for book in sorted({span["book"] for item in assertions for span in item["spans"]}):
+        builder.route("nrsva/1", book, "available")
     return builder.finish(reader_scheme="nrsva/1", capabilities=("literary_context",))

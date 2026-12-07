@@ -474,8 +474,11 @@ class DirectRecipeTests(unittest.TestCase):
                     }
                     if i == 0:
                         self.model.add_scope(
-                            kind, "aid", native_scope=kind,
-                            languages=("hebrew", "aramaic", "greek"), **fields
+                            kind,
+                            "aid",
+                            native_scope=kind,
+                            languages=("hebrew", "aramaic", "greek"),
+                            **fields,
                         )
                     else:
                         self.model.component(kind, "v2", **fields)
@@ -527,11 +530,19 @@ class DirectRecipeTests(unittest.TestCase):
                         scope_id=kind,
                         generation=1,
                         basis=basis,
-                        requests=json.dumps([
-                            {"family": family, "language": language, "key": key,
-                             "method_version": method, "capability": family,
-                             "after_ordinal": -1, "limit": 10}
-                        ]),
+                        requests=json.dumps(
+                            [
+                                {
+                                    "family": family,
+                                    "language": language,
+                                    "key": key,
+                                    "method_version": method,
+                                    "capability": family,
+                                    "after_ordinal": -1,
+                                    "limit": 10,
+                                }
+                            ]
+                        ),
                     )
                     self.assertEqual(len(hits), 1)
                     hit = hits[0]
@@ -548,14 +559,20 @@ class DirectRecipeTests(unittest.TestCase):
                         len({entry["entry_id"] for entry in articles}), count
                     )
                     self.assertNotIn("RESTRICTED", repr(articles))
-                    self.assertEqual(hashlib.sha256(
-                        body[start : start + hit["byte_length"]]
-                    ).hexdigest(), hit["sha256"])
+                    self.assertEqual(
+                        hashlib.sha256(
+                            body[start : start + hit["byte_length"]]
+                        ).hexdigest(),
+                        hit["sha256"],
+                    )
                 self.model.db.row_factory = schema.sqlite3.Row
                 self.assertEqual(
-                    {r["id"] for r in self.storage.select(
-                        "SELECT id FROM active_component WHERE source_id=?", [kind]
-                    )},
+                    {
+                        r["id"]
+                        for r in self.storage.select(
+                            "SELECT id FROM active_component WHERE source_id=?", [kind]
+                        )
+                    },
                     {kind + "-v1", kind + "-v2"},
                 )
                 self.assertTrue(

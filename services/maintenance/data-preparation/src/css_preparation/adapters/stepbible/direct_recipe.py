@@ -40,7 +40,12 @@ from .direct_checkpoints import (
 )
 from .direct_format import inspect_component
 from .direct_keys import INDEX_FAMILIES
-from .direct_lexicons import bind_inputs, checked_inputs, checked_lexicons, load_assignments
+from .direct_lexicons import (
+    bind_inputs,
+    checked_inputs,
+    checked_lexicons,
+    load_assignments,
+)
 from .direct_shards import METHOD, clean_book, index_book, prepare_shards, split_shards
 from .source import Component
 

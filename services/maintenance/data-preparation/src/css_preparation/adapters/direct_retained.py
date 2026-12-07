@@ -259,7 +259,9 @@ class RetainedScopeRecipe:
             revision = job["native_extent"].get("source_revision")
             if revision is not None:
                 item = next(
-                    value for value in original if value[0]["source_revision"] == revision
+                    value
+                    for value in original
+                    if value[0]["source_revision"] == revision
                 )
                 return _operation_result(
                     storage,

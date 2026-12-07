@@ -166,6 +166,12 @@ def _analyse_job(
     return execute_unit(job_json, **gate, process=analyse)
 
 
+def _registration(job, storage):
+    if job["contract_version"] == DIRECT_CONTRACT_VERSION:
+        return storage.registered_scope
+    return storage.registered
+
+
 def _direct_job(job_json, run_id, recipe, storage, gate):
     """Use the same trusted dispatch gate for a target recipe unit."""
     def process(job):
@@ -200,8 +206,9 @@ def run_job(
         )
 
     def registered(reference: dict[str, Any]) -> bool:
-        saved = storage.registered_scope if job["contract_version"] == DIRECT_CONTRACT_VERSION else storage.registered
-        return saved(reference) or declared_input(reference, kind, recipe, recipes)
+        return _registration(job, storage)(reference) or declared_input(
+            reference, kind, recipe, recipes
+        )
 
     gate = dict(run_id=run_id, read_control=read_control, registered=registered)
     try:

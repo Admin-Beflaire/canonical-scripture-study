@@ -116,9 +116,7 @@ class DirectCorrectionTest(unittest.TestCase):
         self.assertNotEqual(body, changed_note)
         changed_word = changed_note.replace(b"H1234", b"H2222")
         extra = clean_row(
-            text_fixture.row(
-                "Exo.1.1#02=L", "גַד", "gad", "", "{H3333}", "HNcmsa"
-            ),
+            text_fixture.row("Exo.1.1#02=L", "גַד", "gad", "", "{H3333}", "HNcmsa"),
             "tahot",
         )
         first, rest = changed_note.split(b"\n", 1)

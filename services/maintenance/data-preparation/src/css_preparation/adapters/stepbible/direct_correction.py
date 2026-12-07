@@ -23,7 +23,6 @@ from .direct_shards import (
     assemble_book,
     digest,
     index_shard,
-    verify_byte_ranges,
 )
 
 
@@ -56,6 +55,13 @@ def _replace_pages(pages, indexes, position, replacement):
         for ordinal, data in enumerate(changed.get(key, previous[key])):
             kept.append(KeyPage(*key, ordinal, data, len(data) // POSITION.size))
     return tuple(sorted(kept, key=lambda p: (p.family, p.language, p.key, p.ordinal)))
+
+
+def _targets(analysis):
+    return {
+        (item.scheme, item.reference_key, item.native_identity, item.reader_role)
+        for item in analysis.locators
+    }
 
 
 @dataclass(frozen=True)
@@ -115,7 +121,6 @@ def prepare_correction(
         previous.supplemental_notes,
         previous.audit,
     )
-    verify_byte_ranges(previous)
     # Check that the local analysis inventory reconstructs the prior references
     # and notes before relying on its offsets. Key bytes come from the checked book.
     checked = assemble_book(
@@ -153,9 +158,10 @@ def prepare_correction(
         r2_key=f"direct/{component.revision_id}/{chapter}/{sha}/words.tsv",
     )
     replacement = index_shard(revised, component, sharded.book, assignments=assignments)
-    # Existing summary placement cannot silently become stale when references move.
-    before = {item.native_identity for item in indexes[position].locators}
-    after = {item.native_identity for item in replacement.locators}
+    # Retain original summary evidence and its original match attribution.
+    # Reference-placement changes need the ordinary staged preparation path.
+    before = _targets(indexes[position])
+    after = _targets(replacement)
     if before != after:
         raise RecordError("Changed native references require staged source preparation")
     updated = (*indexes[:position], replacement, *indexes[position + 1 :])

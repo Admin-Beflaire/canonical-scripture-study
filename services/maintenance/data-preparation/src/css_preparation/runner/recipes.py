@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from ..adapters import AdapterDeclaration
+from ..adapters.direct_retained import METHOD as DIRECT_RETAINED, RetainedScopeRecipe
 from ..adapters.usfm import DECLARATION as USFM, UsfmRecipe
 from ..adapters.stepbible import DECLARATION as STEPBIBLE, BookRecipe
 from ..adapters.stepbible.direct_recipe import DirectBookRecipe
@@ -141,6 +142,9 @@ def _key(adapter: AdapterDeclaration) -> tuple[str, str]:
 
 
 ADAPTERS = {
+    ("direct-retained", DIRECT_RETAINED): lambda value: Recipe(
+        run_scope=RetainedScopeRecipe.from_recipe(value).run_scope
+    ),
     ("stepbible-direct", DIRECT_TAGGED): _direct_book,
     _key(STEPBIBLE): _step_book,
     _key(STEPBIBLE_FETCH): lambda value: _fetch(ComponentFetch.from_recipe(value)),

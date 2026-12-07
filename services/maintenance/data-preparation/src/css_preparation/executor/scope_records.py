@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from ..prepare.direct import ScopeInput
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
 from .records import check_record_ref
@@ -68,3 +69,44 @@ def read_operations(storage, job, basis):
             raise RecordError("Checkpoint belongs to another operation")
         result.setdefault(record["operation"], []).append(record["payload"])
     return result
+
+
+def registered_scope(job, storage, *, revision, component, extent, coordinate,
+                     format, input_identity, method, extent_order=0):
+    """Resolve the same admitted inactive scope for every target adapter."""
+    constraints = job["constraints"]
+    generation = constraints.get("generation")
+    if type(generation) is not int or generation < 1:
+        raise RecordError("Control must name the exact candidate generation")
+    rows = storage.select(
+        "SELECT c.id, c.input_identity, s.active_generation, g.basis_digest "
+        "FROM scope s JOIN eligible_component c ON c.source_id = s.source_id "
+        "LEFT JOIN scope_generation g ON g.scope_id = s.id AND g.generation = s.active_generation "
+        "WHERE s.id = ? AND s.native_scope = ? AND s.withdrawn = 0 "
+        "AND c.source_revision_id = ? AND c.component = ?",
+        [constraints["scope_id"], extent, revision, component],
+    )
+    expected = constraints["expected_scope_basis"]
+    if (
+        len(rows) != 1
+        or rows[0]["input_identity"] != input_identity
+        or rows[0]["basis_digest"] != expected
+        or rows[0]["active_generation"] == generation
+    ):
+        raise RecordError("Scope, admission or exact retained input basis differs")
+    return ScopeInput(
+        constraints["scope_id"], generation, rows[0]["id"], revision,
+        coordinate, format, method, expected, extent_order,
+    )
+
+
+def retained_bytes(storage, locator, sha256, byte_count):
+    """Read only a registered exact original; never reacquire on a cache miss."""
+    import hashlib
+
+    if not locator.startswith("originals/"):
+        raise RecordError("Input must name the protected original")
+    data = storage.read_blob(locator)
+    if len(data) != byte_count or hashlib.sha256(data).hexdigest() != sha256:
+        raise RecordError("Retained original differs from registered bytes")
+    return data

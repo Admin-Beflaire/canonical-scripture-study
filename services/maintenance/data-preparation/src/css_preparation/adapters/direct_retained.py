@@ -1,0 +1,132 @@
+"""Target recipes for retained source inputs, with independent build and quality.
+
+The checked dispatch names the reviewed recipe; the registered component
+binds the retained original's digest and size. No source admission, acquisition
+or selection is performed here.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import re
+
+from ..contracts import unit_result
+from ..executor.scope_candidate import stage_candidate, verify_candidate
+from ..executor.scope_records import original_identity, registered_scope, retained_bytes, save_operation
+from ..prepare.direct_entries import aid_candidate, aid_shard, package_candidate, statement_candidate
+from ..prepare.evidence import canonical_digest
+from ..prepare.records import RecordError
+from .language_aid_entries import bdb_entries, bdb_index_entries, step_entries
+
+
+METHOD = "direct-retained/1"
+_KINDS = {"aid", "statement", "package"}
+
+
+def _aid(original, params, source, storage):
+    name, commit = params["aid_component"], params["commit"]
+    if name == "bdb":
+        entries = bdb_entries(original, commit=commit)
+    elif name == "bdb-index":
+        entries = bdb_index_entries(original, commit=commit)
+    else:
+        entries = step_entries(name, original, commit=commit)
+    # Natural bounded partitions; entry order and identity are independent of
+    # their physical partition sizes. The reviewed recipe chooses that size.
+    size = params["entries_per_shard"]
+    shards = (
+        (f"p{i // size:04d}", aid_shard(entries[i : i + size]))
+        for i in range(0, len(entries), size)
+    )
+    return aid_candidate(source, shards, params["capability"], params["language"], storage)
+
+
+def _package(original, source, storage):
+    def resolve(entry):
+        rows = storage.select(
+            "SELECT dependency_id FROM active_dependency WHERE scope_id = ? AND dependency_id = ? LIMIT 1",
+            [entry["target_scope_id"], entry["target_dependency_id"]],
+        )
+        return rows == [{"dependency_id": entry["target_dependency_id"]}]
+
+    return package_candidate(source, json.loads(original), resolve, storage)
+
+
+@dataclass(frozen=True)
+class RetainedScopeRecipe:
+    recipe: dict
+
+    @classmethod
+    def from_recipe(cls, recipe):
+        params = recipe["parameters"]
+        kind = params.get("kind")
+        revision = params.get("source_revision")
+        if (
+            kind not in _KINDS or not isinstance(revision, str)
+            or not revision or not params.get("component")
+            or recipe["task_inputs"] != [{"kind": "source_revision", "id": revision}]
+            or recipe["dependencies"] != [revision]
+            or not recipe["native_extent"].get("coordinate_version")
+        ):
+            raise RecordError("Retained recipe has no exact reviewed source scope")
+        if kind == "aid" and (
+            type(params.get("entries_per_shard")) is not int
+            or not 1 <= params["entries_per_shard"] <= 10000
+            or not re.fullmatch(r"[a-f0-9]{40}", params.get("commit", ""))
+        ):
+            raise RecordError("Invalid reviewed aid recipe partition or source")
+        for unit in recipe["units"]:
+            if unit["kind"] not in ("prepare", "quality") or unit["native_extent"] != recipe["native_extent"]:
+                raise RecordError("Retained recipe does not declare a matching operation extent")
+        return cls(recipe)
+
+    def _input(self, job, storage):
+        params = self.recipe["parameters"]
+        extent = self.recipe["native_extent"]
+        original = job["constraints"].get("original")
+        if not isinstance(original, dict) or set(original) != {"locator", "sha256", "byte_count"}:
+            raise RecordError("Control must identify the registered retained original")
+        identity = original_identity(**original)
+        source = registered_scope(
+            job, storage, revision=params["source_revision"], component=params["component"],
+            extent=extent["component"], coordinate=extent["coordinate_version"], format=METHOD,
+            input_identity=identity, method=canonical_digest([identity, METHOD, params]),
+        )
+        return source, retained_bytes(storage, **original)
+
+    def _build(self, source, original, storage):
+        params = self.recipe["parameters"]
+        kind = params["kind"]
+        if kind == "aid":
+            return _aid(original, params, source, storage)
+        if kind == "statement":
+            return statement_candidate(source, original, storage)
+        return _package(original, source, storage)
+
+    def run_scope(self, job, storage, run_id, recheck):
+        if not any(
+            all(unit[key] == job[key] for key in ("unit_id", "kind", "native_extent"))
+            for unit in self.recipe["units"]
+        ) or job["input_refs"] != self.recipe["task_inputs"]:
+            raise RecordError("Job does not match the retained source recipe")
+        source, original = self._input(job, storage)
+        candidate = self._build(source, original, storage)
+        quality = job["kind"] == "quality"
+        if quality:
+            if job["constraints"].get("candidate_basis") != candidate.basis:
+                raise RecordError("Quality expected a different candidate")
+            verify_candidate(candidate, storage)
+        else:
+            stage_candidate(candidate, storage, recheck)
+        recheck()
+        ref = save_operation(
+            storage, job, source.input_method_digest, "quality" if quality else "stage",
+            {"candidate_basis": candidate.basis, "generation": source.generation,
+             "coverage": candidate.generation["coverage_json"]},
+        )
+        return unit_result(
+            job, run_id, "succeeded", completed_extent=job["native_extent"],
+            remaining_extent={}, output_refs=[ref], checkpoint_ref=ref,
+            quality_receipt_ref=ref if quality else None,
+        )

@@ -17,8 +17,7 @@ from ...executor.scope_candidate import (
     verify_saved_objects,
     verify_saved_records,
 )
-from ...executor.scope_records import original_identity, read_operations, save_operation
-from ...prepare.direct import ScopeInput
+from ...executor.scope_records import original_identity, read_operations, registered_scope, save_operation
 from ...prepare.evidence import canonical_digest
 from ...prepare.records import RecordError
 from ...validate.direct import check_position_pages, check_ranges
@@ -100,45 +99,15 @@ class DirectBookRecipe:
 
     def _scope(self, job, storage):
         component = self.component
-        constraints = job["constraints"]
-        generation = constraints.get("generation")
-        if type(generation) is not int or generation < 1:
-            raise RecordError("Control must name the exact candidate generation")
-        rows = storage.select(
-            "SELECT c.id, c.input_identity, s.active_generation, g.basis_digest "
-            "FROM scope s JOIN eligible_component c ON c.source_id = s.source_id "
-            "LEFT JOIN scope_generation g ON g.scope_id = s.id AND g.generation = s.active_generation "
-            "WHERE s.id = ? AND s.native_scope = ? AND s.withdrawn = 0 "
-            "AND c.source_revision_id = ? AND c.component = ?",
-            [
-                constraints["scope_id"],
-                self.book,
-                component.revision_id,
-                component.component,
-            ],
-        )
-        expected = constraints["expected_scope_basis"]
         identity = original_identity(
             component.original_key, component.sha256, component.byte_count
         )
-        if (
-            len(rows) != 1
-            or rows[0]["input_identity"] != identity
-            or rows[0]["basis_digest"] != expected
-            or rows[0]["active_generation"] == generation
-        ):
-            raise RecordError("Scope, admission or exact retained input basis differs")
-        method = canonical_digest([identity, METHOD, component.reuse_parameters()])
-        return ScopeInput(
-            constraints["scope_id"],
-            generation,
-            rows[0]["id"],
-            component.revision_id,
-            component.coordinate_version,
-            METHOD,
-            method,
-            expected,
-            component.source.books.index(self.book),
+        return registered_scope(
+            job, storage, revision=component.revision_id, component=component.component,
+            extent=self.book, coordinate=component.coordinate_version, format=METHOD,
+            input_identity=identity,
+            method=canonical_digest([identity, METHOD, component.reuse_parameters()]),
+            extent_order=component.source.books.index(self.book),
         )
 
     def _original(self, storage):

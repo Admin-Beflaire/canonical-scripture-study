@@ -17,11 +17,15 @@ from css_preparation.adapters.stepbible.direct_keys import (
     key_pages,
     merge_shard_indexes,
 )
-from css_shared.direct_positions import decode_positions
+from css_shared.direct_positions import decode_positions, position_pages
 from css_preparation.adapters.stepbible.prepare import book_verses, read_component
 from css_preparation.prepare.reader_references import reader_catalogue
 from css_preparation.prepare.records import RecordError
-from css_preparation.indexes.direct_correction import LocalOccurrences, affected_keys, replace_shard_pages
+from css_preparation.indexes.direct_correction import (
+    LocalOccurrences,
+    affected_keys,
+    replace_shard_pages,
+)
 import stepbible_fixture as fixture
 
 
@@ -185,24 +189,30 @@ class DirectPreparationTests(unittest.TestCase):
         self.assertEqual(decode_positions(page.positions, 1), ((2, 1, 0, 0, 0),))
 
     def test_correction_only_replaces_changed_key_pages(self):
-        old = LocalOccurrences(1, 1, {("lemma", "hebrew", "H1234"): [(0, 0, 0, 0, 0)]})
-        new = LocalOccurrences(1, 1, {("lemma", "hebrew", "H3333"): [(0, 0, 0, 0, 0)]})
-        from css_shared.direct_positions import position_pages
-
         removed = ("lemma", "hebrew", "H1234")
         added = ("lemma", "hebrew", "H3333")
         later = ("lemma", "hebrew", "H6667")
+        old = LocalOccurrences(1, 1, {removed: [(0, 0, 0, 0, 0)]})
+        new = LocalOccurrences(1, 1, {added: [(0, 0, 0, 0, 0)]})
         previous = {
-            removed: tuple(position_pages([(3, 2, 0, 0, 0)])),
+            removed: tuple(position_pages([(3, 2, 0, 0, 0)], 4096)),
             added: (),
-            later: tuple(position_pages([(4, 3, 0, 0, 0)])),
+            later: tuple(position_pages([(4, 3, 0, 0, 0)], 4096)),
         }
         self.assertEqual(affected_keys(old, new), {removed, added})
+        self.assertEqual(
+            replace_shard_pages(previous, old, old, word_start=3, native_start=2),
+            (),
+        )
         changes = replace_shard_pages(previous, old, new, word_start=3, native_start=2)
         self.assertEqual({change.key for change in changes}, {removed, added})
-        self.assertFalse(next(change.replacement for change in changes if change.key == removed))
+        self.assertFalse(
+            next(change.replacement for change in changes if change.key == removed)
+        )
         changed_count = replace(new, word_count=2)
-        shifted = replace_shard_pages(previous, old, changed_count, word_start=3, native_start=2)
+        shifted = replace_shard_pages(
+            previous, old, changed_count, word_start=3, native_start=2
+        )
         page = next(change.replacement[0] for change in shifted if change.key == later)
         self.assertEqual(decode_positions(page, 1), ((5, 3, 0, 0, 0),))
         with self.assertRaises(RecordError):

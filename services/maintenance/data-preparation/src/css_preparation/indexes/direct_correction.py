@@ -10,7 +10,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
-from css_shared.direct_positions import MAX_PAGE_HITS, POSITION, decode_positions, position_pages
+from css_shared.direct_positions import (
+    MAX_PAGE_HITS,
+    POSITION,
+    decode_positions,
+    position_pages,
+)
 
 from ..prepare.records import RecordError
 
@@ -53,9 +58,7 @@ def _absolute(values, word_start, native_start):
     }
 
 
-def _replace(
-    positions, old, new, key, word_start, native_start
-):
+def _replace(positions, old, new, key, word_start, native_start):
     word_end = word_start + old.word_count
     native_end = native_start + old.native_count
     word_delta = new.word_count - old.word_count
@@ -113,9 +116,7 @@ def replace_shard_pages(
         raise RecordError("Correction does not name every locally changed key")
     changes = []
     for key, pages in sorted(previous.items()):
-        updated = _replace(
-            _positions(pages), old, new, key, word_start, native_start
-        )
+        updated = _replace(_positions(pages), old, new, key, word_start, native_start)
         replacement = tuple(position_pages(updated, page_hits))
         if replacement != pages:
             changes.append(PositionChange(key, pages, replacement))

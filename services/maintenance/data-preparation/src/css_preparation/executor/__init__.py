@@ -60,6 +60,35 @@ def execute_unit(
     The runner supplies these adapters without changing the versioned wire format.
     """
     job = parse_job_input(job_json)
+    check_dispatch(job_json, job, run_id, read_control)
+
+    refs = list(job["input_refs"])
+    refs.extend(
+        {
+            "kind": "artifact",
+            "id": item["artifact_id"],
+            "sha256": item["sha256"],
+            "byte_count": item["byte_count"],
+        }
+        for item in job["dependency_refs"]
+    )
+    checkpoint = job.get("checkpoint_ref")
+    if checkpoint is not None:
+        refs.append({
+            "kind": "artifact", "id": checkpoint["artifact_id"],
+            "sha256": checkpoint["sha256"], "byte_count": checkpoint["byte_count"],
+        })
+    for ref in refs:
+        if not registered(ref):
+            raise InputNotRegisteredError(
+                f"Input or dependency is not registered: {ref['kind']} {ref['id']}"
+            )
+
+    return process(job)
+
+
+def check_dispatch(job_json: str, job: dict, run_id: str, read_control) -> None:
+    """Recheck the recorded dispatch before a bounded candidate write."""
     if not isinstance(run_id, str) or not _ID.fullmatch(run_id):
         raise UnitNotRunnableError("Invalid runner identity")
 
@@ -92,20 +121,3 @@ def execute_unit(
     if exact_basis != state.job_input_basis:
         raise UnitNotRunnableError("Dispatched job inputs changed")
 
-    refs = list(job["input_refs"])
-    refs.extend(
-        {
-            "kind": "artifact",
-            "id": item["artifact_id"],
-            "sha256": item["sha256"],
-            "byte_count": item["byte_count"],
-        }
-        for item in job["dependency_refs"]
-    )
-    for ref in refs:
-        if not registered(ref):
-            raise InputNotRegisteredError(
-                f"Input or dependency is not registered: {ref['kind']} {ref['id']}"
-            )
-
-    return process(job)

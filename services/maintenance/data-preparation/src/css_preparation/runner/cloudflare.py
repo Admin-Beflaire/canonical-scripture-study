@@ -307,3 +307,17 @@ class CloudflareStorage:
             and row.get("sha256") == digest
             and row.get("byte_count") == size
         )
+
+    def registered_scope(self, reference: dict[str, Any]) -> bool:
+        """Resolve target inputs without querying legacy output/source tables."""
+        kind, identity = reference.get("kind"), reference.get("id")
+        if not isinstance(identity, str) or not _ID.fullmatch(identity):
+            return False
+        if kind == "source_revision":
+            return bool(self.select(
+                "SELECT id FROM eligible_component WHERE source_revision_id = ? LIMIT 1",
+                [identity],
+            ))
+        if kind == "artifact" and identity.startswith("receipt:"):
+            return self.registered(reference)
+        return False

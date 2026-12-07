@@ -51,6 +51,7 @@ class Recipe:
     read_expected: Callable[[Mapping[str, Any], Any], RecordSet] | None = None
     rebuild_evidence: Callable[[Any], RecordSet] | None = None
     read_original: Callable[[Mapping[str, Any], Any], tuple[bytes, str]] | None = None
+    run_scope: Callable[[dict[str, Any], Any, str, Callable[[], None]], dict[str, Any]] | None = None
 
 
 def _step_book(value: Mapping[str, Any]) -> Recipe:

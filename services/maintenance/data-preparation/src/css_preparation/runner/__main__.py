@@ -24,8 +24,8 @@ from typing import Any, Mapping
 
 from css_shared.error_record import annotation, error_record
 
-from ..contracts import ContractError, parse_job_input, unit_result
-from ..executor import InputNotRegisteredError, UnitNotRunnableError, execute_unit
+from ..contracts import DIRECT_CONTRACT_VERSION, ContractError, parse_job_input, unit_result
+from ..executor import InputNotRegisteredError, UnitNotRunnableError, check_dispatch, execute_unit
 from ..executor.unit import StopWorkError, UnitProgress, run_unit
 from ..executor.quality import check_candidate_quality
 from ..prepare.evidence import OutputBasis
@@ -166,6 +166,17 @@ def _analyse_job(
     return execute_unit(job_json, **gate, process=analyse)
 
 
+def _direct_job(job_json, run_id, recipe, storage, gate):
+    """Use the same trusted dispatch gate for a target recipe unit."""
+    def process(job):
+        if recipe.run_scope is None:
+            raise RecordError("Recipe does not implement a target scope operation")
+        def recheck():
+            check_dispatch(job_json, job, run_id, gate["read_control"])
+        return recipe.run_scope(job, storage, run_id, recheck)
+    return execute_unit(job_json, **gate, process=process)
+
+
 def run_job(
     job_text: str,
     kind: str,
@@ -189,9 +200,8 @@ def run_job(
         )
 
     def registered(reference: dict[str, Any]) -> bool:
-        return storage.registered(reference) or declared_input(
-            reference, kind, recipe, recipes
-        )
+        saved = storage.registered_scope if job["contract_version"] == DIRECT_CONTRACT_VERSION else storage.registered
+        return saved(reference) or declared_input(reference, kind, recipe, recipes)
 
     gate = dict(run_id=run_id, read_control=read_control, registered=registered)
     try:
@@ -204,6 +214,8 @@ def run_job(
                 "failed",
                 diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
             )
+        if job["contract_version"] == DIRECT_CONTRACT_VERSION:
+            return _direct_job(job_json, run_id, recipe, storage, gate)
         if kind == ANALYSIS:
             return _analyse_job(job_json, run_id, recipe, storage, gate)
         if kind == "quality":

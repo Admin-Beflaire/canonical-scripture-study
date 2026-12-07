@@ -18,10 +18,11 @@ from ..prepare.direct_entries import aid_candidate, aid_shard, package_candidate
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
 from .language_aid_entries import bdb_entries, bdb_index_entries, step_entries
+from .lxx_editions.direct import METHOD as AMALGAM, edition_candidate
 
 
 METHOD = "direct-retained/1"
-_KINDS = {"aid", "statement", "package"}
+_KINDS = {"aid", "statement", "package", "amalgam"}
 
 
 def _aid(original, params, source, storage):
@@ -90,7 +91,8 @@ class RetainedScopeRecipe:
         identity = original_identity(**original)
         source = registered_scope(
             job, storage, revision=params["source_revision"], component=params["component"],
-            extent=extent["component"], coordinate=extent["coordinate_version"], format=METHOD,
+            extent=extent["component"], coordinate=extent["coordinate_version"],
+            format=AMALGAM if params["kind"] == "amalgam" else METHOD,
             input_identity=identity, method=canonical_digest([identity, METHOD, params]),
         )
         return source, retained_bytes(storage, **original)
@@ -100,6 +102,8 @@ class RetainedScopeRecipe:
         kind = params["kind"]
         if kind == "aid":
             return _aid(original, params, source, storage)
+        if kind == "amalgam":
+            return edition_candidate(source, original, params["book"], params["base_stream"], storage)
         if kind == "statement":
             return statement_candidate(source, original, storage)
         return _package(original, source, storage)

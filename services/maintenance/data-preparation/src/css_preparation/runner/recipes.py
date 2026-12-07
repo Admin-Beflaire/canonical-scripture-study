@@ -16,6 +16,8 @@ from typing import Any, Callable, Mapping
 from ..adapters import AdapterDeclaration
 from ..adapters.usfm import DECLARATION as USFM, UsfmRecipe
 from ..adapters.stepbible import DECLARATION as STEPBIBLE, BookRecipe
+from ..adapters.stepbible.direct_recipe import DirectBookRecipe
+from ..adapters.stepbible.direct_shards import METHOD as DIRECT_TAGGED
 from ..adapters.stepbible.fetch import DECLARATION as STEPBIBLE_FETCH, ComponentFetch
 from ..adapters.acquire_only import DECLARATION as ACQUIRE_ONLY, AcquireRecipe
 from ..adapters.step_aids import DECLARATION as LANGUAGE_AIDS, AidRecipe
@@ -64,6 +66,11 @@ def _step_book(value: Mapping[str, Any]) -> Recipe:
         else None,
         rebuild_evidence=book.rebuild_evidence,
     )
+
+
+def _direct_book(value: Mapping[str, Any]) -> Recipe:
+    bound = DirectBookRecipe.from_recipe(value)
+    return Recipe(run_scope=bound.run_scope)
 
 
 def _usfm_book(value: Mapping[str, Any]) -> Recipe:
@@ -132,6 +139,7 @@ def _key(adapter: AdapterDeclaration) -> tuple[str, str]:
 
 
 ADAPTERS = {
+    ("stepbible-direct", DIRECT_TAGGED): _direct_book,
     _key(STEPBIBLE): _step_book,
     _key(STEPBIBLE_FETCH): lambda value: _fetch(ComponentFetch.from_recipe(value)),
     _key(ACQUIRE_ONLY): lambda value: _fetch(AcquireRecipe.from_recipe(value)),

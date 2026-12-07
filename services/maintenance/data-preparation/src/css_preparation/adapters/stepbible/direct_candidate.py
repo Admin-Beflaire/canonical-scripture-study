@@ -207,7 +207,15 @@ def tagged_candidate(
         METHOD,
     ):
         raise RecordError("Direct scope does not match the reviewed tagged component")
-    book = prepare_book(data, component, book_id)
+    return candidate_from_book(prepare_book(data, component, book_id), component, source, storage)
+
+
+def candidate_from_book(book: PreparedBook, component: Component, source: ScopeInput, storage=None):
+    if (book.revision, source.revision, source.coordinate, source.format) != (
+        component.revision_id, component.revision_id, component.coordinate_version, METHOD
+    ):
+        raise RecordError("Prepared book does not match the direct scope basis")
+    book_id = book.book
     builder = DirectBuilder(source, storage)
     catalogue, info = reader_catalogue(book_id)
     scheme = catalogue["reader_scheme_version"]

@@ -11,7 +11,9 @@ from .records import check_record_ref
 
 def original_identity(locator: str, sha256: str, byte_count: int) -> str:
     """The registered component input identity binds its exact retained bytes."""
-    return canonical_digest({"locator": locator, "sha256": sha256, "byte_count": byte_count})
+    return canonical_digest(
+        {"locator": locator, "sha256": sha256, "byte_count": byte_count}
+    )
 
 
 def save_operation(storage, job, basis, operation, payload):
@@ -26,7 +28,9 @@ def save_operation(storage, job, basis, operation, payload):
         "task_basis": job["basis_digest"],
         "payload": payload,
     }
-    data = json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    data = json.dumps(
+        record, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+    ).encode()
     store = storage.receipt_store()
     ref = store.save(data)
     saved = store.load(ref)

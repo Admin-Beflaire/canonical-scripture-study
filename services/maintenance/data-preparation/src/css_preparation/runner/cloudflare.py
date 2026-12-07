@@ -314,10 +314,12 @@ class CloudflareStorage:
         if not isinstance(identity, str) or not _ID.fullmatch(identity):
             return False
         if kind == "source_revision":
-            return bool(self.select(
-                "SELECT id FROM eligible_component WHERE source_revision_id = ? LIMIT 1",
-                [identity],
-            ))
+            return bool(
+                self.select(
+                    "SELECT id FROM eligible_component WHERE source_revision_id = ? LIMIT 1",
+                    [identity],
+                )
+            )
         if kind == "artifact" and identity.startswith("receipt:"):
             return self.registered(reference)
         return False

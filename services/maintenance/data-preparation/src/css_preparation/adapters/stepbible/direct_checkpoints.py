@@ -23,7 +23,11 @@ from .direct_shards import (
 
 def _supplements(items):
     return tuple(
-        Supplement(SummaryNote(**item["note"]), tuple(item["native_refs"]), item["matches_retained_cell"])
+        Supplement(
+            SummaryNote(**item["note"]),
+            tuple(item["native_refs"]),
+            item["matches_retained_cell"],
+        )
         for item in items
     )
 
@@ -41,9 +45,12 @@ def clean_payload(cleaned):
 
 def restore_clean(payload):
     return CleanBook(
-        payload["revision"], payload["book"], payload["documentation"].encode("utf-8"),
+        payload["revision"],
+        payload["book"],
+        payload["documentation"].encode("utf-8"),
         tuple((ref, text.encode("utf-8")) for ref, text in payload["verses"]),
-        _supplements(payload["supplements"]), payload["audit"],
+        _supplements(payload["supplements"]),
+        payload["audit"],
     )
 
 
@@ -62,18 +69,26 @@ def save_shards(sharded, source, storage, recheck):
         del descriptor["body"]
         records.append(descriptor)
     return {
-        "revision": sharded.revision, "book": sharded.book,
+        "revision": sharded.revision,
+        "book": sharded.book,
         "documentation": sharded.documentation.decode("utf-8"),
-        "shards": records, "supplements": [asdict(item) for item in sharded.supplemental_notes],
+        "shards": records,
+        "supplements": [asdict(item) for item in sharded.supplemental_notes],
         "audit": sharded.audit,
     }
 
 
 def restore_shards(payload, storage):
     return ShardedBook(
-        payload["revision"], payload["book"], payload["documentation"].encode("utf-8"),
-        tuple(ChapterShard(**item, body=storage.read_blob(item["r2_key"])) for item in payload["shards"]),
-        _supplements(payload["supplements"]), payload["audit"],
+        payload["revision"],
+        payload["book"],
+        payload["documentation"].encode("utf-8"),
+        tuple(
+            ChapterShard(**item, body=storage.read_blob(item["r2_key"]))
+            for item in payload["shards"]
+        ),
+        _supplements(payload["supplements"]),
+        payload["audit"],
     )
 
 
@@ -92,11 +107,18 @@ def reference_payload(sharded, component, extent):
     result = []
     for shard in selected_shards(sharded, extent):
         verses = read_shard(shard, component, sharded.book)
-        result.append({
-            "sha256": shard.sha256,
-            "locators": [asdict(item) for item in reference_records(shard, verses, component, sharded.book)],
-            "notes": note_records(verses, component),
-        })
+        result.append(
+            {
+                "sha256": shard.sha256,
+                "locators": [
+                    asdict(item)
+                    for item in reference_records(
+                        shard, verses, component, sharded.book
+                    )
+                ],
+                "notes": note_records(verses, component),
+            }
+        )
     return result
 
 
@@ -105,20 +127,31 @@ def index_payload(sharded, component, extent, families):
     for shard in selected_shards(sharded, extent):
         verses = read_shard(shard, component, sharded.book)
         index = index_verses(verses, component, families=families)
-        result.append({
-            "sha256": shard.sha256,
-            "word_count": index.word_count, "native_count": index.native_count,
-            "families": sorted(index.families), "incomplete": index.incomplete,
-            "hits": [[key, positions] for key, positions in sorted(index.hits.items())],
-        })
+        result.append(
+            {
+                "sha256": shard.sha256,
+                "word_count": index.word_count,
+                "native_count": index.native_count,
+                "families": sorted(index.families),
+                "incomplete": index.incomplete,
+                "hits": [
+                    [key, positions] for key, positions in sorted(index.hits.items())
+                ],
+            }
+        )
     return result
 
 
 def _restore_index(item):
     return ShardIndex(
-        item["word_count"], item["native_count"],
-        {tuple(key): [tuple(position) for position in positions] for key, positions in item["hits"]},
-        item["incomplete"], frozenset(item["families"]),
+        item["word_count"],
+        item["native_count"],
+        {
+            tuple(key): [tuple(position) for position in positions]
+            for key, positions in item["hits"]
+        },
+        item["incomplete"],
+        frozenset(item["families"]),
     )
 
 
@@ -137,14 +170,20 @@ def combine_analyses(sharded, references, indexes):
             key = item["sha256"]
             current = _restore_index(item)
             previous = by_shard.get(key)
-            by_shard[key] = current if previous is None else extend_shard_index(previous, current)
+            by_shard[key] = (
+                current if previous is None else extend_shard_index(previous, current)
+            )
     result = []
     for shard in sharded.shards:
         if shard.sha256 not in ref_rows or shard.sha256 not in by_shard:
             raise RecordError("Incomplete shard analysis outputs")
         row = ref_rows[shard.sha256]
-        result.append(AnalyzedShard(
-            shard.sha256, by_shard[shard.sha256],
-            tuple(Locator(**item) for item in row["locators"]), row["notes"],
-        ))
+        result.append(
+            AnalyzedShard(
+                shard.sha256,
+                by_shard[shard.sha256],
+                tuple(Locator(**item) for item in row["locators"]),
+                row["notes"],
+            )
+        )
     return tuple(result)

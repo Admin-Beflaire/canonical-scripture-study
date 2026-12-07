@@ -24,15 +24,32 @@ from ...prepare.records import RecordError
 from ...validate.direct import check_position_pages, check_ranges
 from .direct_candidate import candidate_from_book, tagged_candidate
 from .direct_checkpoints import (
-    clean_payload, combine_analyses, index_payload, reference_payload,
-    restore_clean, restore_shards, save_shards,
+    clean_payload,
+    combine_analyses,
+    index_payload,
+    reference_payload,
+    restore_clean,
+    restore_shards,
+    save_shards,
 )
 from .direct_format import inspect_component
 from .direct_keys import INDEX_FAMILIES
 from .direct_shards import METHOD, clean_book, index_book, prepare_shards, split_shards
 from .source import Component
 
-OPERATIONS = frozenset(("analyze", "clean", "shard", "reference", "index", "stage", "build", "check", "quality"))
+OPERATIONS = frozenset(
+    (
+        "analyze",
+        "clean",
+        "shard",
+        "reference",
+        "index",
+        "stage",
+        "build",
+        "check",
+        "quality",
+    )
+)
 
 
 def _one(outputs, name):
@@ -55,7 +72,8 @@ class DirectBookRecipe:
         if (
             component.source.key not in ("tahot", "tagnt")
             or book not in component.source.books
-            or recipe["native_extent"] != {"book": book, "coordinate_version": component.coordinate_version}
+            or recipe["native_extent"]
+            != {"book": book, "coordinate_version": component.coordinate_version}
             or recipe["task_inputs"] != component.task_inputs()
             or recipe["dependencies"] != [component.acquisition_id]
         ):
@@ -92,45 +110,79 @@ class DirectBookRecipe:
             "LEFT JOIN scope_generation g ON g.scope_id = s.id AND g.generation = s.active_generation "
             "WHERE s.id = ? AND s.native_scope = ? AND s.withdrawn = 0 "
             "AND c.source_revision_id = ? AND c.component = ?",
-            [constraints["scope_id"], self.book, component.revision_id, component.component],
+            [
+                constraints["scope_id"],
+                self.book,
+                component.revision_id,
+                component.component,
+            ],
         )
         expected = constraints["expected_scope_basis"]
-        identity = original_identity(component.original_key, component.sha256, component.byte_count)
+        identity = original_identity(
+            component.original_key, component.sha256, component.byte_count
+        )
         if (
-            len(rows) != 1 or rows[0]["input_identity"] != identity
-            or rows[0]["basis_digest"] != expected or rows[0]["active_generation"] == generation
+            len(rows) != 1
+            or rows[0]["input_identity"] != identity
+            or rows[0]["basis_digest"] != expected
+            or rows[0]["active_generation"] == generation
         ):
             raise RecordError("Scope, admission or exact retained input basis differs")
         method = canonical_digest([identity, METHOD, component.reuse_parameters()])
         return ScopeInput(
-            constraints["scope_id"], generation, rows[0]["id"], component.revision_id,
-            component.coordinate_version, METHOD, method, expected,
+            constraints["scope_id"],
+            generation,
+            rows[0]["id"],
+            component.revision_id,
+            component.coordinate_version,
+            METHOD,
+            method,
+            expected,
             component.source.books.index(self.book),
         )
 
     def _original(self, storage):
-        return self.component.check_original(storage.read_blob(self.component.original_key))
+        return self.component.check_original(
+            storage.read_blob(self.component.original_key)
+        )
 
     def _basis(self, source):
         # Local analyses can be reused across tasks/generations, but never for
         # another scope, component, original or processing method.
-        return canonical_digest([
-            source.scope_id, source.component_id, source.revision,
-            source.coordinate, source.format, source.input_method_digest, self.book,
-        ])
+        return canonical_digest(
+            [
+                source.scope_id,
+                source.component_id,
+                source.revision,
+                source.coordinate,
+                source.format,
+                source.input_method_digest,
+                self.book,
+            ]
+        )
 
     def _candidate(self, storage, source, outputs):
         if not outputs:
-            return tagged_candidate(self._original(storage), self.component, self.book, source, storage)
+            return tagged_candidate(
+                self._original(storage), self.component, self.book, source, storage
+            )
         sharded = restore_shards(_one(outputs, "shard"), storage)
-        analyses = combine_analyses(sharded, outputs.get("reference", []), outputs.get("index", []))
+        analyses = combine_analyses(
+            sharded, outputs.get("reference", []), outputs.get("index", [])
+        )
         book = index_book(sharded, self.component, indexes=analyses)
         return candidate_from_book(book, self.component, source, storage)
 
     def _build(self, operation, storage, source, outputs, recheck):
-        candidate = self._candidate(storage, source, outputs if operation == "stage" else {})
+        candidate = self._candidate(
+            storage, source, outputs if operation == "stage" else {}
+        )
         digest = stage_candidate(candidate, storage, recheck)
-        return {"candidate_basis": digest, "generation": source.generation, "coverage": candidate.generation["coverage_json"]}
+        return {
+            "candidate_basis": digest,
+            "generation": source.generation,
+            "coverage": candidate.generation["coverage_json"],
+        }
 
     def _quality(self, job, storage, source, operation):
         expected = self._candidate(storage, source, {})
@@ -142,7 +194,11 @@ class DirectBookRecipe:
             "ranges": lambda: check_ranges(expected),
             "positions": lambda: check_position_pages(expected),
         }
-        selected = tuple(checks) if operation == "quality" else tuple(job["native_extent"].get("checks", ()))
+        selected = (
+            tuple(checks)
+            if operation == "quality"
+            else tuple(job["native_extent"].get("checks", ()))
+        )
         if not selected or not set(selected) <= checks.keys():
             raise RecordError("Unknown or empty quality check selection")
         if operation == "quality":
@@ -151,17 +207,23 @@ class DirectBookRecipe:
             for name in selected:
                 checks[name]()
         return {
-            "candidate_basis": expected.basis, "generation": source.generation,
-            "checked": list(selected), "coverage": expected.generation["coverage_json"],
+            "candidate_basis": expected.basis,
+            "generation": source.generation,
+            "checked": list(selected),
+            "coverage": expected.generation["coverage_json"],
             "coverage_state": expected.generation["coverage_state"],
         }
 
     def _source_operation(self, operation, storage, source, outputs, recheck):
         if operation == "shard":
             if outputs.get("clean"):
-                sharded = split_shards(restore_clean(_one(outputs, "clean")), self.component)
+                sharded = split_shards(
+                    restore_clean(_one(outputs, "clean")), self.component
+                )
             else:
-                sharded = prepare_shards(self._original(storage), self.component, self.book)
+                sharded = prepare_shards(
+                    self._original(storage), self.component, self.book
+                )
             return save_shards(sharded, source, storage, recheck)
         analyzed = inspect_component(self._original(storage), self.component)
         if operation == "analyze":
@@ -180,19 +242,30 @@ class DirectBookRecipe:
         sharded = restore_shards(_one(outputs, "shard"), storage)
         if operation == "reference":
             return reference_payload(sharded, self.component, extent)
-        return index_payload(sharded, self.component, extent, extent.get("families", INDEX_FAMILIES))
+        return index_payload(
+            sharded, self.component, extent, extent.get("families", INDEX_FAMILIES)
+        )
 
     def run_scope(self, job, storage, run_id, recheck):
         self._checked_job(job)
         source = self._scope(job, storage)
         basis = self._basis(source)
         operation = job["native_extent"]["operation"]
-        outputs = {} if operation in ("build", "quality", "check") else read_operations(storage, job, basis)
+        outputs = (
+            {}
+            if operation in ("build", "quality", "check")
+            else read_operations(storage, job, basis)
+        )
         payload = self._run(job, storage, source, outputs, recheck)
         recheck()
         ref = save_operation(storage, job, basis, operation, payload)
         return unit_result(
-            job, run_id, "succeeded", completed_extent=job["native_extent"],
-            remaining_extent={}, output_refs=[ref], checkpoint_ref=ref,
+            job,
+            run_id,
+            "succeeded",
+            completed_extent=job["native_extent"],
+            remaining_extent={},
+            output_refs=[ref],
+            checkpoint_ref=ref,
             quality_receipt_ref=ref if operation == "quality" else None,
         )

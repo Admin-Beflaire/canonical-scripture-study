@@ -35,7 +35,11 @@ class TargetStorage(Storage):
         def save(data):
             digest = hashlib.sha256(data).hexdigest()
             self.put_blob(f"receipt/{digest}", data)
-            return {"artifact_id": f"receipt:{digest[:32]}", "sha256": digest, "byte_count": len(data)}
+            return {
+                "artifact_id": f"receipt:{digest[:32]}",
+                "sha256": digest,
+                "byte_count": len(data),
+            }
 
         return RecordStore(save, lambda ref: self.read_blob(f"receipt/{ref['sha256']}"))
 
@@ -55,8 +59,16 @@ class Dispatch:
     def read_state(self, task_id, unit_id, attempt, *, run_id, job_input_basis):
         job = self.job
         return ControlState(
-            task_id, job["task_revision"], "running", job["basis_digest"],
-            unit_id, attempt, job["task_revision"], job_input_basis, run_id, "dispatched",
+            task_id,
+            job["task_revision"],
+            "running",
+            job["basis_digest"],
+            unit_id,
+            attempt,
+            job["task_revision"],
+            job_input_basis,
+            run_id,
+            "dispatched",
         )
 
 
@@ -73,8 +85,12 @@ class DirectRecipeTests(unittest.TestCase):
             "adapter": {"name": "stepbible-direct", "method_version": METHOD},
             "native_extent": self.extent,
             "parameters": {
-                "source": "tahot", "commit": source.commit, "component": source.component,
-                "path": source.path, "sha256": source.sha256, "byte_count": source.byte_count,
+                "source": "tahot",
+                "commit": source.commit,
+                "component": source.component,
+                "path": source.path,
+                "sha256": source.sha256,
+                "byte_count": source.byte_count,
             },
             "task_inputs": source.task_inputs(),
             "dependencies": [source.acquisition_id],
@@ -88,11 +104,14 @@ class DirectRecipeTests(unittest.TestCase):
             ("stage", "stage", {}),
             ("quality", "quality", {}),
         ):
-            plan["units"].append({
-                "unit_id": unit, "kind": "quality" if operation == "quality" else "prepare",
-                "native_extent": {**self.extent, "operation": operation, **extra},
-                "depends_on": [],
-            })
+            plan["units"].append(
+                {
+                    "unit_id": unit,
+                    "kind": "quality" if operation == "quality" else "prepare",
+                    "native_extent": {**self.extent, "operation": operation, **extra},
+                    "depends_on": [],
+                }
+            )
         self.plan = plan
         self.bound = DirectBookRecipe.from_recipe(plan)
         model = schema.ActiveScopeSchemaTests()
@@ -100,41 +119,76 @@ class DirectRecipeTests(unittest.TestCase):
         self.addCleanup(model.doCleanups)
         self.storage = TargetStorage(model.db, source, raw)
         model.insert(
-            "source", id="direct-source", source_key="direct-source",
-            work_id="work", edition_id="edition", representation_id="representation",
-            kind="bible", languages_json='["hebrew"]',
-            native_scheme=source.coordinate_version, attribution_json="{}",
+            "source",
+            id="direct-source",
+            source_key="direct-source",
+            work_id="work",
+            edition_id="edition",
+            representation_id="representation",
+            kind="bible",
+            languages_json='["hebrew"]',
+            native_scheme=source.coordinate_version,
+            attribution_json="{}",
         )
-        model.insert("scope", id="direct-scope", source_id="direct-source", native_scope="Exo")
         model.insert(
-            "source_component", id="direct-component", source_id="direct-source",
-            source_revision_id=source.revision_id, component=source.component,
-            origin="synthetic", input_identity=original_identity(source.original_key, source.sha256, source.byte_count),
-            attribution_json="{}", terms_basis="synthetic fixture only", notices_json="[]",
-            restrictions_json="[]", admission_ref="fixture-admission",
-            retention_allowed=1, preparation_allowed=1, both_hosts_eligible=1,
-            public_redistribution="not_allowed", visibility="study",
+            "scope", id="direct-scope", source_id="direct-source", native_scope="Exo"
+        )
+        model.insert(
+            "source_component",
+            id="direct-component",
+            source_id="direct-source",
+            source_revision_id=source.revision_id,
+            component=source.component,
+            origin="synthetic",
+            input_identity=original_identity(
+                source.original_key, source.sha256, source.byte_count
+            ),
+            attribution_json="{}",
+            terms_basis="synthetic fixture only",
+            notices_json="[]",
+            restrictions_json="[]",
+            admission_ref="fixture-admission",
+            retention_allowed=1,
+            preparation_allowed=1,
+            both_hosts_eligible=1,
+            public_redistribution="not_allowed",
+            visibility="study",
         )
 
     def execute(self, unit, dependencies=(), candidate=None):
         planned = next(item for item in self.plan["units"] if item["unit_id"] == unit)
         job = deepcopy(WIRE["job_input"])
         job.update(
-            contract_version="maintenance-job/2", recipe_revision=self.plan["revision"],
-            task_id="direct-task", unit_id=unit, kind=planned["kind"],
-            native_extent=planned["native_extent"], input_refs=self.plan["task_inputs"],
-            dependency_refs=list(dependencies), checkpoint_ref=None,
-            required_capabilities=[], constraints={"scope_id": "direct-scope", "generation": 1, "expected_scope_basis": None},
+            contract_version="maintenance-job/2",
+            recipe_revision=self.plan["revision"],
+            task_id="direct-task",
+            unit_id=unit,
+            kind=planned["kind"],
+            native_extent=planned["native_extent"],
+            input_refs=self.plan["task_inputs"],
+            dependency_refs=list(dependencies),
+            checkpoint_ref=None,
+            required_capabilities=[],
+            constraints={
+                "scope_id": "direct-scope",
+                "generation": 1,
+                "expected_scope_basis": None,
+            },
         )
         if candidate is not None:
             job["constraints"]["candidate_basis"] = candidate
         result = run_job(
-            json.dumps(job), job["kind"], run_id="987654321", control=Dispatch(job),
+            json.dumps(job),
+            job["kind"],
+            run_id="987654321",
+            control=Dispatch(job),
             storage=self.storage,
-            recipes={self.plan["revision"]: Recipe(
-                run_scope=self.bound.run_scope,
-                declares=lambda ref, kind: self.source.declares_acquisition(ref),
-            )},
+            recipes={
+                self.plan["revision"]: Recipe(
+                    run_scope=self.bound.run_scope,
+                    declares=lambda ref, kind: self.source.declares_acquisition(ref),
+                )
+            },
         )
         self.assertEqual(result["state"], "succeeded", result["diagnostics"])
         self.assertEqual(result["checkpoint_ref"], result["output_refs"][0])
@@ -148,7 +202,9 @@ class DirectRecipeTests(unittest.TestCase):
         result = self.execute("stage", [shard, reference, word, analysis])
         self.assertEqual(self.storage.original_reads, 1)
         self.assertEqual(self.storage.select("SELECT * FROM active_passage", []), [])
-        receipt = json.loads(self.storage.receipt_store().load(result["output_refs"][0]))
+        receipt = json.loads(
+            self.storage.receipt_store().load(result["output_refs"][0])
+        )
         basis = receipt["payload"]["candidate_basis"]
         quality = self.execute("quality", [result["output_refs"][0]], basis)
         self.assertEqual(quality["quality_receipt_ref"], quality["output_refs"][0])

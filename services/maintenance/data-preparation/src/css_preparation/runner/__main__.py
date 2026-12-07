@@ -24,8 +24,18 @@ from typing import Any, Mapping
 
 from css_shared.error_record import annotation, error_record
 
-from ..contracts import DIRECT_CONTRACT_VERSION, ContractError, parse_job_input, unit_result
-from ..executor import InputNotRegisteredError, UnitNotRunnableError, check_dispatch, execute_unit
+from ..contracts import (
+    DIRECT_CONTRACT_VERSION,
+    ContractError,
+    parse_job_input,
+    unit_result,
+)
+from ..executor import (
+    InputNotRegisteredError,
+    UnitNotRunnableError,
+    check_dispatch,
+    execute_unit,
+)
 from ..executor.unit import StopWorkError, UnitProgress, run_unit
 from ..executor.quality import check_candidate_quality
 from ..prepare.evidence import OutputBasis
@@ -174,12 +184,16 @@ def _registration(job, storage):
 
 def _direct_job(job_json, run_id, recipe, storage, gate):
     """Use the same trusted dispatch gate for a target recipe unit."""
+
     def process(job):
         if recipe.run_scope is None:
             raise RecordError("Recipe does not implement a target scope operation")
+
         def recheck():
             check_dispatch(job_json, job, run_id, gate["read_control"])
+
         return recipe.run_scope(job, storage, run_id, recheck)
+
     return execute_unit(job_json, **gate, process=process)
 
 
@@ -200,9 +214,7 @@ def _legacy_quality(job, job_json, run_id, recipe, storage, gate):
         read_blob=storage.read_blob,
         read_source=lambda revision: recipe.read_source(revision, storage),
         receipts=storage.receipt_store(),
-        rebuild=(lambda job: read_expected(job, storage))
-        if read_expected
-        else None,
+        rebuild=(lambda job: read_expected(job, storage)) if read_expected else None,
     )
 
 

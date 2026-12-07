@@ -74,10 +74,14 @@ def execute_unit(
     )
     checkpoint = job.get("checkpoint_ref")
     if checkpoint is not None:
-        refs.append({
-            "kind": "artifact", "id": checkpoint["artifact_id"],
-            "sha256": checkpoint["sha256"], "byte_count": checkpoint["byte_count"],
-        })
+        refs.append(
+            {
+                "kind": "artifact",
+                "id": checkpoint["artifact_id"],
+                "sha256": checkpoint["sha256"],
+                "byte_count": checkpoint["byte_count"],
+            }
+        )
     for ref in refs:
         if not registered(ref):
             raise InputNotRegisteredError(
@@ -120,4 +124,3 @@ def check_dispatch(job_json: str, job: dict, run_id: str, read_control) -> None:
     exact_basis = hashlib.sha256(job_json.encode("utf-8")).hexdigest()
     if exact_basis != state.job_input_basis:
         raise UnitNotRunnableError("Dispatched job inputs changed")
-

@@ -75,7 +75,9 @@ def correction_payload(bound, job, storage, source, outputs, checked, lemma_basi
     )
     builder = DirectBuilder(source, storage)
     position = next(
-        i for i, shard in enumerate(result.book.shards) if shard.chapter == request["chapter"]
+        i
+        for i, shard in enumerate(result.book.shards)
+        if shard.chapter == request["chapter"]
     )
     shard = result.book.shards[position]
     identity = builder.object(shard.body, header_length=shard.header_length)
@@ -88,7 +90,9 @@ def correction_payload(bound, job, storage, source, outputs, checked, lemma_basi
         **result.payload(),
         "input_digest": canonical_digest(request),
         "shard": inventory,
-        "reference": [reference_record(local.shard_sha256, local.locators, local.notes)],
+        "reference": [
+            reference_record(local.shard_sha256, local.locators, local.notes)
+        ],
         "index": [index_record(local.shard_sha256, local.keys)],
     }
     # The independent quality unit rebuilds the same proposal from its exact
@@ -100,7 +104,9 @@ def correction_payload(bound, job, storage, source, outputs, checked, lemma_basi
             for item in outputs.get("correct", [])
             if item["batch"]["resulting_basis"] == wanted
         ]
-        if len(proposals) != 1 or canonical_digest(proposals[0]) != canonical_digest(payload):
+        if len(proposals) != 1 or canonical_digest(proposals[0]) != canonical_digest(
+            payload
+        ):
             raise RecordError("Correction quality differs from the checked proposal")
         return {
             "candidate_basis": result.batch.resulting_basis,

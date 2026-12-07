@@ -101,11 +101,18 @@ class DirectBookRecipe:
             if (
                 operation not in OPERATIONS
                 or unit["kind"]
-                != ("quality" if operation in ("quality", "correct-check") else "prepare")
-                or (operation in ("correct", "correct-check") and (
-                    type(extent.get("max_records")) is not int
-                    or not 1 <= extent["max_records"] <= 1000
-                ))
+                != (
+                    "quality"
+                    if operation in ("quality", "correct-check")
+                    else "prepare"
+                )
+                or (
+                    operation in ("correct", "correct-check")
+                    and (
+                        type(extent.get("max_records")) is not int
+                        or not 1 <= extent["max_records"] <= 1000
+                    )
+                )
                 or extent.get("book") != book
                 or extent.get("coordinate_version") != component.coordinate_version
             ):
@@ -138,7 +145,8 @@ class DirectBookRecipe:
                 [identity, METHOD, SOURCE_INDEX_METHOD, component.reuse_parameters()]
             ),
             extent_order=component.source.books.index(self.book),
-            read_active=job["native_extent"]["operation"] in ("correct", "correct-check"),
+            read_active=job["native_extent"]["operation"]
+            in ("correct", "correct-check"),
         )
 
     def _with_identity(self, storage, source):

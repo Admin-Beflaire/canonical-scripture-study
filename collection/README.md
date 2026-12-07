@@ -13,8 +13,10 @@ A new version changes the file and adds a manifest (with the file's SHA-256 and 
 recipe and a build recipe under new revision names; the earlier manifest and recipes are removed
 because their pinned file no longer exists on `main`.
 
-The direct target recipes for TAHOT Genesis, TAGNT Matthew, LXX 2 Samuel and TBESG
-use existing pinned inputs, separately from the legacy recipes. Text recipes
+The direct target recipes in `recipes/target/` for TAHOT Genesis, TAGNT Matthew,
+LXX 2 Samuel and TBESG use existing pinned inputs. The isolated directory keeps
+legacy Control recipe families unchanged until target Control is implemented.
+Text recipes
 chain shard, reference, selective index, stage and quality through the fixed
 runner. The correction recipes require the exact active generation/basis,
 prior checked operation references and a private receipt reference to the

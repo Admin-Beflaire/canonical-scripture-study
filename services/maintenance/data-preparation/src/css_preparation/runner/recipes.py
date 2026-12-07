@@ -2,7 +2,7 @@
 
 Jobs select a registered recipe by identity; they never name modules, scripts or
 branches. The registry is built from the reviewed recipe files in `collection/recipes/`
-(the same files Control reads from main) and the declared adapters. An unknown recipe is
+(including the isolated target subdirectory) and the declared adapters. An unknown recipe is
 refused; a recipe file that does not resolve stops the runner rather than being skipped.
 """
 
@@ -162,7 +162,9 @@ def load_recipes(directory: Path = RECIPE_DIRECTORY) -> dict[str, Recipe]:
     recipes: dict[str, Recipe] = {}
     derived = []
     seen: set[str] = set()
-    for path in sorted(directory.glob("*.json")):
+    # Target recipes must not become legacy Control recipe-family members.
+    paths = [*directory.glob("*.json"), *directory.glob("target/*.json")]
+    for path in sorted(paths):
         value = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(value, dict) or path.stem != value.get("id"):
             raise ValueError(

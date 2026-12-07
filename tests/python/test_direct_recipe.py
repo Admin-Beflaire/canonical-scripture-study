@@ -372,7 +372,9 @@ class DirectRecipeTests(unittest.TestCase):
         self.model.db.execute(
             "UPDATE scope SET active_generation = 1 WHERE id = 'direct-scope'"
         )
-        shard = json.loads(self.storage.receipt_store().load(refs[0]))["payload"]["shards"][0]
+        shard = json.loads(self.storage.receipt_store().load(refs[0]))["payload"][
+            "shards"
+        ][0]
         body = self.storage.read_blob(shard["r2_key"])[shard["header_length"] :]
         body = body.replace(b"H1234", b"H2223")
         body_ref = self.storage.receipt_store().save(body)
@@ -385,7 +387,9 @@ class DirectRecipeTests(unittest.TestCase):
             },
         }
         writes = self.storage.writes
-        proposal = self.execute("correct", refs, constraints=constraints)["output_refs"][0]
+        proposal = self.execute("correct", refs, constraints=constraints)[
+            "output_refs"
+        ][0]
         result = json.loads(self.storage.receipt_store().load(proposal))["payload"]
         self.assertEqual(result["batch"]["expected_basis"], basis)
         self.assertEqual(
@@ -403,7 +407,8 @@ class DirectRecipeTests(unittest.TestCase):
         self.assertEqual(self.storage.original_reads, 2)
         self.assertEqual(
             self.storage.select(
-                "SELECT basis_digest FROM active_scope WHERE scope_id = 'direct-scope'", []
+                "SELECT basis_digest FROM active_scope WHERE scope_id = 'direct-scope'",
+                [],
             ),
             [{"basis_digest": basis}],
         )

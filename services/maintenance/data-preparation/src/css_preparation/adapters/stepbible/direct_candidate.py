@@ -273,9 +273,7 @@ def candidate_from_book(
         reader_scheme=scheme,
         capabilities=_CAPS,
         coverage={
-            "reference": {
-                "state": "partial" if reference_gaps else "available"
-            },
+            "reference": {"state": "partial" if reference_gaps else "available"},
             "exact_keys": namespaces,
             "input_audit": book.audit,
         },

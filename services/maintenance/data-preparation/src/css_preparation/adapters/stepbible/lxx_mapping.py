@@ -120,7 +120,11 @@ def _resolve_link(entry, ref, role, native, book, canonical, pieces):
         pieces[ref] += 1
         return [], [ReaderGap(ref, role, piece, status, entry["reason"], basis)]
     if not spans or status not in (
-        "exact", "partial", "reordered", "composite", "disputed"
+        "exact",
+        "partial",
+        "reordered",
+        "composite",
+        "disputed",
     ):
         raise RecordError("Unsupported checked edition reader correspondence")
     result = []

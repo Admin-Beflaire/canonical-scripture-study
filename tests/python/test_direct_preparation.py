@@ -257,21 +257,36 @@ class DirectPreparationTests(unittest.TestCase):
             "inputs": {"ra:2Sam": {"edition": "Rahlfs"}},
             "reader_map": {
                 "catalogue": {"version": "nrsva/1", "sha256": catalogue_sha},
-                "ranges": [{
-                    "first": "2Sam.1.1", "last": "2Sam.1.1",
-                    "stream_keys": ["ra:2Sam"], "evidence": "synthetic checked range",
-                }],
-                "links": [{
-                    "stream_key": "ra:2Sam", "reader_ref": "2Sam.1.3",
-                    "role": "numbered_text", "status": "composite",
-                    "evidence": "synthetic checked exception",
-                    "spans": [{"native_ref": "2Sam.1.1"}, {"native_ref": "2Sam.1.3"}],
-                }, {
-                    "stream_key": "ra:2Sam", "reader_ref": "2Sam.1.2",
-                    "role": "numbered_text", "status": "missing",
-                    "evidence": "synthetic checked absence", "spans": [],
-                    "reason": "No native base wording here",
-                }],
+                "ranges": [
+                    {
+                        "first": "2Sam.1.1",
+                        "last": "2Sam.1.1",
+                        "stream_keys": ["ra:2Sam"],
+                        "evidence": "synthetic checked range",
+                    }
+                ],
+                "links": [
+                    {
+                        "stream_key": "ra:2Sam",
+                        "reader_ref": "2Sam.1.3",
+                        "role": "numbered_text",
+                        "status": "composite",
+                        "evidence": "synthetic checked exception",
+                        "spans": [
+                            {"native_ref": "2Sam.1.1"},
+                            {"native_ref": "2Sam.1.3"},
+                        ],
+                    },
+                    {
+                        "stream_key": "ra:2Sam",
+                        "reader_ref": "2Sam.1.2",
+                        "role": "numbered_text",
+                        "status": "missing",
+                        "evidence": "synthetic checked absence",
+                        "spans": [],
+                        "reason": "No native base wording here",
+                    },
+                ],
             },
         }
         component, raw, storage = fixture.lxx_component(
@@ -286,10 +301,10 @@ class DirectPreparationTests(unittest.TestCase):
         shard = result.shards[0]
         self.assertIn(b"Lagarde 2Kgdms.1.1 pdf p319 l1", shard.body)
         self.assertIn(b"Rahlfs operative", shard.body)
-        mapped = [
-            row for row in result.locators if row.reference_key == "2Sam.1.3"
-        ]
-        self.assertEqual([row.native_identity for row in mapped], ["2Sa.1.1", "2Sa.1.3"])
+        mapped = [row for row in result.locators if row.reference_key == "2Sam.1.3"]
+        self.assertEqual(
+            [row.native_identity for row in mapped], ["2Sa.1.1", "2Sa.1.3"]
+        )
         self.assertTrue(all(row.mapping_state == "composite" for row in mapped))
         self.assertEqual(result.reader_gaps[0].state, "missing")
         self.assertNotIn("2Sam.1.2", result.unresolved_reader_refs)

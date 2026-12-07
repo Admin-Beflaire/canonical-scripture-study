@@ -125,7 +125,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             dependency_id=dependency("route", revision(scope)),
         )
 
-    def add_scope(self, scope, kind="bible", *, visibility="study"):
+    def add_scope(self, scope, kind="bible", *, visibility="study", **component_fields):
         self.insert(
             "source",
             id=scope,
@@ -141,17 +141,27 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.insert(
             "scope", id=scope, source_id=scope, native_scope=BASIS["native_scope"]
         )
-        self.component(scope, "v1", visibility=visibility)
+        self.component(scope, "v1", visibility=visibility, **component_fields)
 
-    def component(self, scope, suffix, *, visibility="study", eligible=1):
+    def component(
+        self,
+        scope,
+        suffix,
+        *,
+        visibility="study",
+        eligible=1,
+        source_revision_id=None,
+        component="text",
+        input_identity="protected-input",
+    ):
         self.insert(
             "source_component",
             id=f"{scope}-{suffix}",
             source_id=scope,
-            source_revision_id=revision(scope, suffix),
-            component="text",
+            source_revision_id=source_revision_id or revision(scope, suffix),
+            component=component,
             origin="synthetic fixture",
-            input_identity="protected-input",
+            input_identity=input_identity,
             attribution_json="{}",
             terms_basis="synthetic fixture only",
             notices_json="[]",
@@ -689,10 +699,16 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.assertEqual(exhausted["remaining_rows"], 0)
         self.assertIsNone(exhausted["ordinal"])
         # A lexical analysis dependency can be withdrawn independently.
-        self.db.execute("UPDATE source_component SET withdrawn = 1 WHERE id = 'lexicon-v1'")
-        withheld = self.scope_query("exact-key", requests=self.direct_requests(*requests))
+        self.db.execute(
+            "UPDATE source_component SET withdrawn = 1 WHERE id = 'lexicon-v1'"
+        )
+        withheld = self.scope_query(
+            "exact-key", requests=self.direct_requests(*requests)
+        )
         self.assertEqual([r["position_count"] for r in withheld], [None, 2, None, None])
-        self.db.execute("UPDATE source_component SET withdrawn = 0 WHERE id = 'lexicon-v1'")
+        self.db.execute(
+            "UPDATE source_component SET withdrawn = 0 WHERE id = 'lexicon-v1'"
+        )
         # A page component can be withdrawn without withdrawing the scope's
         # generation component. Even an unlisted key loses complete coverage.
         self.db.execute(

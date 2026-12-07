@@ -268,15 +268,12 @@ class DirectRecipeTests(unittest.TestCase):
             },
             "2Sa",
         )
-        self.model.add_scope("lexicon", "aid")
-        self.model.db.execute(
-            "UPDATE source_component SET source_revision_id = ?, component = ?, "
-            "input_identity = ? WHERE id = 'lexicon-v1'",
-            (
-                pin["source_revision"],
-                pin["component"],
-                original_identity(pin["locator"], digest, len(lexical)),
-            ),
+        self.model.add_scope(
+            "lexicon",
+            "aid",
+            source_revision_id=pin["source_revision"],
+            component=pin["component"],
+            input_identity=original_identity(pin["locator"], digest, len(lexical)),
         )
         self.storage.put_blob(pin["locator"], lexical)
         self.check_recipe()
@@ -299,12 +296,15 @@ class DirectRecipeTests(unittest.TestCase):
         link = next(item for item in notes if item["kind"] == "lexicon_lemma_link")
         self.assertEqual(link["key"], "G1161")
         self.assertEqual(link["lemma"], "δέ")
-        self.assertEqual(link["entries"], [
-            {
-                "source_revision_id": pin["source_revision"],
-                "entry_id": f"tbesg:{lex.COMMIT}:G1161G",
-            }
-        ])
+        self.assertEqual(
+            link["entries"],
+            [
+                {
+                    "source_revision_id": pin["source_revision"],
+                    "entry_id": f"tbesg:{lex.COMMIT}:G1161G",
+                }
+            ],
+        )
         entries = step_entries("tbesg", lexical, commit=lex.COMMIT)
         aid = aid_candidate(
             ScopeInput(

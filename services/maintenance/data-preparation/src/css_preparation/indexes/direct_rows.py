@@ -8,11 +8,6 @@ SOURCE_INDEX_METHOD = "source-rows/1"
 POSITION_FORMAT = "direct-positions/1"
 INDEX_FAMILIES = frozenset(("word", "form", "lemma", "grammar"))
 
-# Keep the existing empty-ID wire qualifier, not a second index for the base
-# text. SOURCE_INDEX_METHOD explicitly identifies the source-row semantics.
-SOURCE_QUALIFIER = {"qualifier_kind": "base", "qualifier_id": ""}
-
-
 @dataclass(frozen=True)
 class KeyPage:
     family: str
@@ -45,7 +40,6 @@ def source_namespace(family, language, rule, extent, analysis_basis, component_i
         "family": family,
         "language": language,
         "method_version": SOURCE_INDEX_METHOD,
-        **SOURCE_QUALIFIER,
         "state": "partial" if gap else "available",
         "gap_reason": gap,
         "extent": extent,
@@ -67,7 +61,6 @@ def write_source_pages(builder, pages):
             language=page.language,
             key=page.key,
             method_version=SOURCE_INDEX_METHOD,
-            **SOURCE_QUALIFIER,
             ordinal=page.ordinal,
             kind="positions",
             coverage_state="available",

@@ -74,7 +74,11 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.db.execute("PRAGMA foreign_keys = ON")
         # Match the D1 compound SELECT limit, including expanded views.
         self.db.setlimit(sqlite3.SQLITE_LIMIT_COMPOUND_SELECT, 5)
-        for migration in ("0025_active_scope.sql", "0026_direct_indexes.sql"):
+        for migration in (
+            "0025_active_scope.sql",
+            "0026_direct_indexes.sql",
+            "0027_source_row_indexes.sql",
+        ):
             self.db.executescript(
                 (ROOT / "schemas/migrations" / migration).read_text(encoding="utf-8")
             )
@@ -481,30 +485,10 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 "UPDATE object SET state = 'deleting' WHERE id = 'replacement'"
             )
 
-    def test_exact_key_qualifiers_and_source_only_packages(self):
+    def test_exact_keys_and_source_only_packages(self):
         self.stage_text()
-        self.declare_exact_namespaces(
-            ("base", "", ["text-v1"]), ("witness", "w1", ["text-v1"])
-        )
-        for qualifier, qualifier_id in (("base", ""), ("witness", "w1")):
-            self.insert(
-                "exact_key",
-                scope_id="text",
-                generation=1,
-                component_id="text-v1",
-                family="lemma",
-                language="grc",
-                key="fixture",
-                method_version="fixture/1",
-                qualifier_kind=qualifier,
-                qualifier_id=qualifier_id,
-                ordinal=0,
-                kind="positions",
-                coverage_state="available",
-                positions=next(position_pages([(1, 1, 0, 0, 0)], 1)),
-                hit_count=1,
-                dependency_id=dependency(qualifier),
-            )
+        self.declare_exact_namespaces(("lemma", ["text-v1"]))
+        self.add_key_pages([(1, 1, 0, 0, 0)], key="fixture")
         self.insert(
             "exact_key",
             scope_id="text",
@@ -514,7 +498,6 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             language="grc",
             key="absent",
             method_version="fixture/1",
-            qualifier_kind="base",
             ordinal=0,
             kind="gap",
             coverage_state="known_empty",
@@ -523,9 +506,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.publish("text", 1)
         self.assertEqual(
             self.rows(
-                "SELECT qualifier_kind, hit_count FROM active_exact_key WHERE key = 'fixture' ORDER BY qualifier_kind"
+                "SELECT hit_count FROM active_exact_key WHERE key = 'fixture'"
             ),
-            [("base", 1), ("witness", 1)],
+            [(1,)],
         )
         self.assertEqual(
             self.rows(
@@ -587,7 +570,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         )
 
     def add_key_pages(
-        self, qualifier, qualifier_id, positions, *, key="G3056a", components=None
+        self, positions, *, key="G3056a", family="lemma", components=None
     ):
         for ordinal, data in enumerate(position_pages(positions, 2)):
             self.insert(
@@ -595,35 +578,31 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                 scope_id="text",
                 generation=1,
                 component_id=components[ordinal] if components else "text-v1",
-                family="lemma",
+                family=family,
                 language="grc",
                 key=key,
                 method_version="fixture/1",
-                qualifier_kind=qualifier,
-                qualifier_id=qualifier_id,
                 ordinal=ordinal,
                 kind="positions",
                 coverage_state="available",
                 positions=data,
                 hit_count=len(data) // 20,
-                dependency_id=dependency([qualifier, qualifier_id, ordinal, key]),
+                dependency_id=dependency([family, ordinal, key]),
             )
 
     def direct_requests(self, *requests, after=-1):
         return encoded(
             [
                 {
-                    "family": "lemma",
+                    "family": family,
                     "language": "grc",
                     "key": key,
                     "method_version": "fixture/1",
-                    "qualifier_kind": kind,
-                    "qualifier_id": identity,
                     "capability": "lemma_search",
                     "after_ordinal": after,
                     "limit": 1,
                 }
-                for key, kind, identity in requests
+                for key, family in requests
             ]
         )
 
@@ -637,16 +616,14 @@ class ActiveScopeSchemaTests(unittest.TestCase):
                     {
                         "exact_keys": [
                             {
-                                "family": "lemma",
+                                "family": family,
                                 "language": "grc",
                                 "method_version": "fixture/1",
-                                "qualifier_kind": kind,
-                                "qualifier_id": identity,
                                 "state": "available",
                                 "index_encoding": "direct-positions/1",
                                 "component_ids": components,
                             }
-                            for kind, identity, components in namespaces
+                            for family, components in namespaces
                         ]
                     }
                 ),
@@ -658,27 +635,27 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         base = [(3, 1, 2, 0, 0), (1, 1, 0, 0, 0), (1, 1, 0, 0, 1)]
         self.component("text", "v2")
         self.declare_exact_namespaces(
-            ("base", "", ["text-v1", "text-v2"]), ("witness", "ms", ["text-v1"])
+            ("lemma", ["text-v1", "text-v2"]), ("grammar", ["text-v1"])
         )
         self.add_key_pages(
-            "base", "", [*base, base[0]], components=("text-v1", "text-v2")
+            [*base, base[0]], components=("text-v1", "text-v2")
         )
-        # A witness-only word and a shared row with a different native order.
-        witness = [(1, 1, 2, 1, 0), (2, 1, 0, 1, 0)]
-        self.add_key_pages("witness", "ms", witness)
+        # Another key family has independent coverage and remains eligible.
+        grammar = [(1, 1, 2, 0, 0), (2, 1, 0, 0, 0)]
+        self.add_key_pages(grammar, key="N-NSM", family="grammar")
         self.publish("text", 1)
         requests = (
-            ("G3056a", "base", ""),
-            ("G3056a", "witness", "ms"),
-            ("absent", "base", ""),
-            ("absent", "witness", "unindexed"),
+            ("G3056a", "lemma"),
+            ("N-NSM", "grammar"),
+            ("absent", "lemma"),
+            ("absent", "form"),
         )
         rows = self.scope_query("exact-key", requests=self.direct_requests(*requests))
         self.assertEqual([r["position_count"] for r in rows], [3, 2, 0, None])
         self.assertEqual(
             decode_positions(rows[0]["positions"], 2), tuple(sorted(base)[:2])
         )
-        self.assertEqual(decode_positions(rows[1]["positions"], 2), tuple(witness))
+        self.assertEqual(decode_positions(rows[1]["positions"], 2), tuple(grammar))
         self.assertIsNotNone(rows[2]["namespace"])
         self.assertIsNone(rows[3]["namespace"])
         continuation = self.scope_query(
@@ -700,7 +677,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(sqlite3.IntegrityError, "Coverage omits"):
             self.declare_exact_namespaces(
-                ("base", "", ["text-v1"]), ("witness", "ms", ["text-v1"])
+                ("lemma", ["text-v1"]), ("grammar", ["text-v1"])
             )
         withheld = self.scope_query(
             "exact-key", requests=self.direct_requests(*requests)

@@ -1,6 +1,6 @@
 # Direct index format 1 — source-row method 1
 
-Target-only declarations on migrations 0025–0026. The existing R2 index contracts
+Target-only declarations on migrations 0025–0027. The existing R2 index contracts
 remain legacy; none of these access paths reads a posting manifest, directory or
 release summary. Preparation (#175) writes and validates this format; Study
 (#177) executes allowed queries and verifies serving bytes. No loader or live
@@ -19,7 +19,7 @@ capability does not establish absence. Consumers check supported coordinate,
 reader catalogue and serving formats before using a scope.
 
 Each generation's `coverage_json.exact_keys` is an array of distinct records
-identified by `family, language, method_version, qualifier_kind, qualifier_id`.
+identified by `family, language, method_version`.
 Each has a checked `state` (available, known_empty, partial, missing, unresolved),
 a gap reason where applicable, the exact checked extent, normalization rule,
 tokenizer version, analysis/input basis and index encoding (`direct-positions/1`
@@ -70,9 +70,8 @@ A witness-only row may have a different serving anchor from the witness's
 native verse: the retained row supplies witness-native coordinate/order,
 reading identity, correspondence, coverage, grades, evidence and kaige.
 All text corpora use one source-row namespace per key family/language, with
-`method_version=source-rows/1`. Keep the existing wire qualifier `base` with
-empty ID for compatibility with the deployed candidate schema; it denotes
-source-row hits under this method, not base-text counts. No separate edition
+`method_version=source-rows/1`. It denotes source-row hits, not base-text
+counts. No separate edition
 or witness pages are produced. Count shared rows only once per key and token;
 distinct variant word rows remain discoverable. Derive edition/base/witness
 counts and reading details from the attributed rows, never treat source-row

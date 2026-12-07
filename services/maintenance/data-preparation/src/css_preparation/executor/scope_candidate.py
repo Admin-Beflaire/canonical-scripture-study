@@ -40,8 +40,6 @@ KEYS = {
         "language",
         "key",
         "method_version",
-        "qualifier_kind",
-        "qualifier_id",
         "ordinal",
     ),
     "scope_package": ("scope_id", "generation"),
@@ -61,7 +59,7 @@ KEYS = {
 }
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]*")
 _DIGEST = re.compile(r"[a-f0-9]{64}")
-_DEFAULTS = {"unit_key": "", "qualifier_id": "", "extent_order": 0}
+_DEFAULTS = {"unit_key": "", "extent_order": 0}
 # Bounded transport, not a measured serving page size. A BLOB read is hex
 # encoded by SQL, so even 100 maximum-size position pages fit the response.
 _READ_ROWS = 100

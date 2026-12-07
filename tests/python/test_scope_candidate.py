@@ -61,8 +61,6 @@ class ScopeCandidateTests(unittest.TestCase):
             "family": "word",
             "language": "grc",
             "method_version": "synthetic/1",
-            "qualifier_kind": "base",
-            "qualifier_id": "",
         }
         candidate = ScopeCandidate(
             expected_scope_basis=None,

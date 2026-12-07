@@ -57,8 +57,6 @@ def _namespace(row):
             "family",
             "language",
             "method_version",
-            "qualifier_kind",
-            "qualifier_id",
         )
     )
 

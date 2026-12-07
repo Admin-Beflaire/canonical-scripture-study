@@ -8,6 +8,8 @@ import unittest
 from css_preparation.adapters.stepbible.direct_shards import (
     prepare_book,
     index_shard,
+    index_book,
+    prepare_shards,
     verify_byte_ranges,
 )
 from css_preparation.adapters.stepbible.direct_format import HEADINGS, KEPT
@@ -161,10 +163,12 @@ class DirectPreparationTests(unittest.TestCase):
             fixture.row("Exo.2.1#01=L", "גַד", "gad", "", "{H3333}", "HNcmsa"),
         ]
         component, raw = fixture.component("tahot", rows)
-        result = prepare_book(raw, component, "Exo")
-        first, second = (
-            index_shard(shard, component, "Exo") for shard in result.shards
-        )
+        sharded = prepare_shards(raw, component, "Exo")
+        analyses = tuple(index_shard(shard, component, "Exo") for shard in sharded.shards)
+        result = index_book(sharded, component, indexes=analyses)
+        first, second = (item.keys for item in analyses)
+        with self.assertRaises(RecordError):
+            index_book(sharded, component, indexes=analyses[::-1])
         self.assertEqual(second.hits[("lemma", "hebrew", "H3333")], [(0, 0, 0, 0, 0)])
         pages, missing = merge_shard_indexes((first, second))
         self.assertEqual((pages, missing), (result.keys, result.missing_analyses))

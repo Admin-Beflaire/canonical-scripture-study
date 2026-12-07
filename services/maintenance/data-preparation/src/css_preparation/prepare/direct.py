@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 import hashlib
-from typing import Any
 
 from css_shared import dependency_id
 

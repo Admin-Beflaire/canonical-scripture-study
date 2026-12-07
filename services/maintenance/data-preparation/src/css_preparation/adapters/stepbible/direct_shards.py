@@ -95,6 +95,28 @@ class PreparedBook:
     notes: dict[str, list[dict]]
 
 
+@dataclass(frozen=True)
+class ShardedBook:
+    """Source-shaped data only; no occurrence pages or reference indexes."""
+
+    revision: str
+    book: str
+    documentation: bytes
+    shards: tuple[ChapterShard, ...]
+    supplemental_notes: tuple[Supplement, ...]
+    audit: dict[str, int]
+
+
+@dataclass(frozen=True)
+class AnalyzedShard:
+    """Local positions and reference evidence reusable at a new book offset."""
+
+    shard_sha256: str
+    keys: ShardIndex
+    locators: tuple[Locator, ...]
+    notes: dict[str, list[dict]]
+
+
 def _chapter(ref: str) -> str:
     return ref.rsplit(".", 1)[0]
 
@@ -214,29 +236,20 @@ def _verse_locators(
 
 
 def _make_shards(
-    verses: tuple[Verse, ...], component: Component, book: str, source: ComponentInput
-):
-    catalogue, book_info = reader_catalogue(book)
-    chapters: dict[str, list[tuple[int, Verse]]] = defaultdict(list)
-    for order, verse in enumerate(verses):
-        chapters[_chapter(verse.unit_id)].append((order, verse))
-    shards, locators = [], []
-    pieces: Counter[str] = Counter()
+    verses: tuple[Verse, ...], component: Component, source: ComponentInput
+) -> tuple[ChapterShard, ...]:
+    chapters: dict[str, list[Verse]] = defaultdict(list)
+    for verse in verses:
+        chapters[_chapter(verse.unit_id)].append(verse)
+    shards = []
     for chapter, items in chapters.items():
         header = _header(component, chapter, source.documentation)
         body = bytearray(header)
-        for order, verse in items:
-            offsets = [len(body)]
+        for verse in items:
             for word in verse.words:
                 body.extend(
                     clean_row(source.lines[word.line - 1], component.source.key)
                 )
-                offsets.append(len(body))
-            locators.extend(
-                _verse_locators(
-                    verse, order, component, offsets, body, pieces, catalogue, book_info
-                )
-            )
         payload = bytes(body)
         sha = digest(payload)
         shards.append(
@@ -249,7 +262,7 @@ def _make_shards(
                 digest(header),
             )
         )
-    return tuple(shards), _composite(locators, catalogue["reader_scheme_version"])
+    return tuple(shards)
 
 
 def _composite(locators: list[Locator], reader_scheme: str) -> tuple[Locator, ...]:
@@ -342,8 +355,8 @@ def _notes(verses, component):
     return dict(result)
 
 
-def index_shard(shard: ChapterShard, component: Component, book: str) -> ShardIndex:
-    """Step two: index a single verified serving shard, not the original component."""
+def _shard_verses(shard: ChapterShard, component: Component, book: str):
+    """Read exact retained cells from a verified shard, independent of the original."""
     if (
         digest(shard.body) != shard.sha256
         or digest(shard.body[:shard.header_length]) != shard.header_digest
@@ -367,38 +380,117 @@ def index_shard(shard: ChapterShard, component: Component, book: str) -> ShardIn
     )
     if any(word.book != book or _chapter(word.unit_id) != shard.chapter for word in words):
         raise RecordError("Serving shard contains another chapter")
-    return index_verses(book_verses(words, component, book), component)
+    return book_verses(words, component, book)
 
 
-def prepare_book(data: bytes, component: Component, book: str) -> PreparedBook:
+def index_shard(shard: ChapterShard, component: Component, book: str) -> AnalyzedShard:
+    """Step two: analyze one immutable shard, including its local byte locators."""
+    verses = _shard_verses(shard, component, book)
+    catalogue, book_info = reader_catalogue(book)
+    pieces: Counter[str] = Counter()
+    locators = []
+    body = bytearray(shard.body)
+    line_offsets = [shard.header_length]
+    for line in shard.body[shard.header_length:].splitlines(keepends=True):
+        line_offsets.append(line_offsets[-1] + len(line))
+    for order, verse in enumerate(verses):
+        offsets = [line_offsets[word.line - 1] for word in verse.words]
+        offsets.append(line_offsets[verse.words[-1].line])
+        locators.extend(
+            _verse_locators(
+                verse, order, component, offsets, body, pieces, catalogue, book_info
+            )
+        )
+    return AnalyzedShard(
+        shard.sha256, index_verses(verses, component), tuple(locators), _notes(verses, component)
+    )
+
+
+def prepare_shards(data: bytes, component: Component, book: str) -> ShardedBook:
+    """Step one: verify, clean and divide the original without building indexes."""
     source = inspect_component(data, component)
     verses = book_verses(source.words, component, book)
-    shards, locators = _make_shards(verses, component, book, source)
-    catalogue, book_info = reader_catalogue(book)
-    reader_scheme = catalogue["reader_scheme_version"]
-    present = {row.reference_key for row in locators if row.scheme == reader_scheme}
-    unresolved = tuple(
-        ref
-        for chapter in chapter_anchors(book_info)
-        for ref in chapter
-        if ref not in present
-    )
-    keys, missing = merge_shard_indexes(
-        tuple(index_shard(shard, component, book) for shard in shards)
-    )
-    prepared = PreparedBook(
+    return ShardedBook(
         component.revision_id,
         book,
+        source.documentation,
+        _make_shards(verses, component, source),
+        _supplements(verses, component, source),
+        source.audit,
+    )
+
+
+def _merge_locators(indexes, reader_scheme):
+    locators, notes = [], {}
+    native = 0
+    pieces: Counter[str] = Counter()
+    for analyzed in indexes:
+        for locator in analyzed.locators:
+            is_reader = locator.scheme == reader_scheme
+            locators.append(
+                replace(
+                    locator,
+                    native_order=locator.native_order + native * ROW_STRIDE,
+                    reference_ordinal=locator.reference_ordinal if is_reader else locator.reference_ordinal + native,
+                    piece=pieces[locator.reference_key] if is_reader else locator.piece,
+                )
+            )
+            if is_reader:
+                pieces[locator.reference_key] += 1
+        native += analyzed.keys.native_count
+        if notes.keys() & analyzed.notes.keys():
+            raise RecordError("Native note targets occur in more than one shard")
+        notes.update(analyzed.notes)
+    return _composite(locators, reader_scheme), notes
+
+
+def index_book(
+    source: ShardedBook, component: Component, *, indexes=None
+) -> PreparedBook:
+    """Combine checked local analyses; unchanged shard results can be reused.
+
+    The caller may supply analyses for the unchanged shards. Every supplied
+    analysis must be bound to the exact shard and method by the checkpoint
+    verifier before reuse. This pure builder does not authorize that reuse.
+    """
+    if source.revision != component.revision_id:
+        raise RecordError("Sharded book has a different source revision")
+    if indexes is None:
+        indexes = tuple(
+            index_shard(shard, component, source.book) for shard in source.shards
+        )
+    if len(indexes) != len(source.shards) or any(
+        item.shard_sha256 != shard.sha256
+        for item, shard in zip(indexes, source.shards, strict=True)
+    ):
+        raise RecordError("Incomplete or mismatched shard index inventory")
+    catalogue, book_info = reader_catalogue(source.book)
+    scheme = catalogue["reader_scheme_version"]
+    locators, notes = _merge_locators(indexes, scheme)
+    present = {row.reference_key for row in locators if row.scheme == scheme}
+    unresolved = tuple(
+        ref for chapter in chapter_anchors(book_info) for ref in chapter
+        if ref not in present
+    )
+    keys, missing = merge_shard_indexes(tuple(item.keys for item in indexes))
+    prepared = PreparedBook(
+        source.revision,
+        source.book,
         POSITION_FORMAT,
         source.documentation,
-        shards,
+        source.shards,
         locators,
         keys,
-        _supplements(verses, component, source),
+        source.supplemental_notes,
         unresolved,
         missing,
         source.audit,
-        _notes(verses, component),
+        notes,
     )
     verify_byte_ranges(prepared)
     return prepared
+
+
+def prepare_book(data: bytes, component: Component, book: str) -> PreparedBook:
+    """Compose the two independently reusable source and index stages."""
+    return index_book(prepare_shards(data, component, book), component)

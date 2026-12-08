@@ -181,7 +181,7 @@ test('both tools work on the baseline protocol, read-only, with guidance sent on
   ]);
   for (const tool of result.tools)
     assert.equal(tool.annotations.readOnlyHint, true, tool.name);
-  for (const lookup of ['commentary', 'background']) {
+  for (const lookup of ['commentary', 'background'] as const) {
     assert.ok(
       STUDY_SCHEMA.properties.search_leads.items.properties.lookup.enum.includes(
         lookup,

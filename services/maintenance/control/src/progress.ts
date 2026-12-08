@@ -823,14 +823,16 @@ export async function reconcile(
 const OPEN_PER_ROUND = 5;
 
 /** The scheduled check: reconcile and continue a few open tasks, so work does not depend on
- *  someone asking for its status. Failures are reported; the next round tries again. */
+ *  someone asking for its status. A build whose checked candidate waits for a select task has
+ *  nothing to continue and does not take a place. Failures are reported; the next round tries again. */
 export async function continueOpen(
   env: Env,
   github: GitHubActions | null,
 ): Promise<void> {
   const open = await env.db
     .prepare(
-      `SELECT id FROM control_task WHERE state IN ('queued','running','checked')
+      `SELECT id FROM control_task WHERE state IN ('queued','running')
+      OR (state = 'checked' AND json_extract(outcome_json, '$.candidate') IS NULL)
     ORDER BY rowid LIMIT ?`,
     )
     .bind(OPEN_PER_ROUND)

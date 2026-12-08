@@ -93,6 +93,50 @@ test('a checked generation becomes active alone, and a repeat after a lost respo
   );
 });
 
+/** A second generation of s1, staged after the first one was published. */
+const stageSecond = (db: Db) =>
+  db.sqlite.exec(`
+    INSERT INTO scope_generation(scope_id, generation, component_id, coordinate_version, format,
+      basis_digest, capabilities_json, coverage_json, coverage_state)
+    VALUES ('s1', 2, 'rev-1:text', 'c', 'f', '${B}', '[]', '{}', 'known_empty');`);
+
+test('a build pinned to an older basis cannot overwrite what was published in between', async () => {
+  const {db, env} = world();
+  assert.equal((await publishScope(env, TASK, spec())).state, 'committed');
+  stageSecond(db);
+  const late = await publishScope(env, TASK, {
+    ...spec('s1', 2),
+    expected_basis: null,
+  });
+  assert.equal(late.state, 'rejected');
+  assert.equal(activeOf(db), 1);
+  const current = await publishScope(env, TASK, {
+    ...spec('s1', 2),
+    expected_basis: A,
+  });
+  assert.equal(current.state, 'committed');
+  assert.equal(activeOf(db), 2);
+});
+
+test('no other publication of a scope starts until the previous outcome has its receipt', async () => {
+  const {db, env} = world();
+  const create = env.records.create;
+  let failing = true;
+  env.records.create = async (key, text) =>
+    failing && key.startsWith('records/receipts/')
+      ? false
+      : create.call(env.records, key, text);
+  assert.equal((await publishScope(env, TASK, spec())).state, 'unresolved');
+  stageSecond(db);
+  const next = {...spec('s1', 2), expected_basis: A};
+  const held = await publishScope(env, TASK, next);
+  assert.equal(held.state, 'blocked');
+  assert.equal(activeOf(db), 1);
+  failing = false;
+  assert.equal((await publishScope(env, TASK, next)).state, 'committed');
+  assert.equal(activeOf(db), 2);
+});
+
 /** An attempt whose transaction is not the checked basis, as a stale candidate would be. */
 function intentOf(overrides: Partial<Intent> = {}): Intent {
   return {
@@ -230,7 +274,7 @@ test('after a restore only committed attempts are replayed; rejected ones can no
   assert.deepEqual([repeated.replayed, repeated.withheld], [[], []]);
 });
 
-test('an attempt without a proven outcome is rejected on recovery, and a scope that cannot be replayed is withheld', async () => {
+test('recovery never turns a missing outcome or a failed replay into a rejection; both scopes are withheld and stay closed', async () => {
   const w = world();
   const lost = intentOf({scope_id: 's2', attempt_id: '3'.repeat(64)});
   await w.records.create(
@@ -246,10 +290,19 @@ test('an attempt without a proven outcome is rejected on recovery, and a scope t
   back.db.sqlite.exec('PRAGMA foreign_keys = OFF');
   back.db.sqlite.exec(`DELETE FROM scope_generation WHERE scope_id = 's1'`);
   const done = await recover(back.env, RECOVERY);
-  assert.deepEqual(done.withheld, ['s1']);
+  assert.deepEqual(done.withheld, ['s1', 's2']);
   assert.equal(activeOf(back.db, 's1'), null);
-  assert.ok(done.rejected.includes('3'.repeat(64)));
-  assert.equal(activeOf(back.db, 's2'), null);
+  // No receipt and no decision: unresolved and kept open, so no other attempt of s2 can start.
+  assert.deepEqual(done.unresolved, ['3'.repeat(64)]);
+  assert.deepEqual(done.rejected, []);
+  const attempts = back.db.sqlite
+    .prepare(`SELECT scope_id, state FROM control_attempt ORDER BY scope_id`)
+    .all();
+  // The proven commit of s1 stays open instead of becoming a rejection.
+  assert.deepEqual(
+    attempts.map(item => item.state),
+    ['intended', 'intended'],
+  );
 });
 
 test('a current withdrawal survives a restore and wins over a replayed publication', async () => {
@@ -313,6 +366,27 @@ test('withdrawing needs a known revision, and lifting it is a later decision of 
     0,
   );
   assert.ok(files.size >= 2);
+  // The exclusion of the first decision no longer excludes, and a restore keeps it lifted.
+  const exclusions = () =>
+    db.sqlite
+      .prepare(
+        `SELECT decision_ref, active FROM control_exclusion ORDER BY decision_ref`,
+      )
+      .all();
+  assert.deepEqual(
+    exclusions().map(item => item.active),
+    [0, 0],
+  );
+  // A database restored from before the lift still shows it excluded; recovery lifts it again.
+  db.sqlite.exec(
+    `UPDATE control_exclusion SET active = 1 WHERE decision_ref = 'owner-decision:1';
+    UPDATE source_component SET withdrawn = 1 WHERE source_revision_id = 'rev-1';`,
+  );
+  await recover(env, RECOVERY);
+  assert.deepEqual(
+    exclusions().map(item => item.active),
+    [0, 0],
+  );
 });
 
 /** A source scope whose one record changes identity, and two packages that name records. */

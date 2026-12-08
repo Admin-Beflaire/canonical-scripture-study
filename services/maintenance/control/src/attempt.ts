@@ -133,6 +133,57 @@ async function finish(
   };
 }
 
+/** An attempt D1 has already decided gets its terminal receipt, read back from D1. Null while D1
+ *  has not decided it. This is the one reconciliation of a decided attempt, used when the next
+ *  attempt of the scope starts and by recovery. */
+export async function settleDecided(
+  env: Env,
+  intent: Intent,
+): Promise<AttemptOutcome | null> {
+  const row = await stateOf(env.db, intent.attempt_id);
+  if (!row || row.state === 'intended') return null;
+  return finish(
+    env,
+    intent,
+    row.state,
+    row.state === 'rejected' ? 'rejected earlier' : undefined,
+  );
+}
+
+/** No other attempt of the scope starts while the previous one is decided in D1 but has no stored
+ *  receipt: that receipt is written first, or the scope stays blocked. */
+async function settleEarlier(env: Env, intent: Intent): Promise<string | null> {
+  const last = await env.db
+    .prepare(
+      `SELECT attempt_id, state FROM control_attempt WHERE scope_id = ? AND attempt_id <> ?
+    ORDER BY rowid DESC LIMIT 1`,
+    )
+    .bind(intent.scope_id, intent.attempt_id)
+    .first<{attempt_id: string; state: string}>();
+  // An open attempt is already refused by the unique index of open attempts.
+  if (!last || last.state === 'intended') return null;
+  if (
+    await readRecord<Receipt>(
+      env.records,
+      receiptKey(intent.scope_id, last.attempt_id),
+    )
+  )
+    return null;
+  const earlier = await readRecord<Intent>(
+    env.records,
+    intentKey(intent.scope_id, last.attempt_id),
+  );
+  // A rejection before the intent was stored changed nothing; a commit always has its intent.
+  if (!earlier)
+    return last.state === 'committed'
+      ? 'an earlier committed attempt has no stored intent'
+      : null;
+  const done = await settleDecided(env, earlier);
+  return done?.state === 'unresolved'
+    ? `the previous attempt is not settled: ${done.reason ?? 'no receipt'}`
+    : null;
+}
+
 /** A failed or lost transaction becomes a definitive rejection only through this guarded update:
  *  afterwards the same transaction can no longer commit. */
 export async function reject(env: Env, intent: Intent, why: string) {
@@ -171,6 +222,8 @@ export async function runAttempt(
     receiptKey(intent.scope_id, intent.attempt_id),
   );
   if (settled) return settledOutcome(env, intent, settled);
+  const unsettled = await settleEarlier(env, intent);
+  if (unsettled) return {...base, state: 'blocked', reason: unsettled};
   const refused = await open(env, intent);
   if (refused) return {...base, state: 'blocked', reason: refused};
   const row = await stateOf(env.db, intent.attempt_id);
@@ -245,7 +298,9 @@ export async function markRejected(
 }
 
 /** Replay an attempt whose committed receipt is stored but whose commit the database lost. The
- *  guarded batch re-checks every condition; the stored receipt is never rewritten. */
+ *  guarded batch re-checks every condition; the stored receipt is never rewritten. A replay that
+ *  does not commit leaves the attempt open, never rejected: its commit is proven, so the scope
+ *  stays blocked and withheld until it is repaired. */
 export async function replay(
   env: Env,
   intent: Intent,
@@ -265,6 +320,5 @@ export async function replay(
   }
   if ((await stateOf(env.db, intent.attempt_id))?.state === 'committed')
     return {committed: true};
-  await markRejected(env, intent);
   return {committed: false, reason};
 }

@@ -39,6 +39,14 @@ function statements(env: Env, task: TaskRef, w: Withdrawal): D1Statement[] {
         task.revision,
         w.active ? 1 : 0,
       ),
+    // The latest decision alone decides: every earlier decision of the subject stays as history
+    // but no longer excludes (a lift under a new decision lifts the original exclusion too).
+    db
+      .prepare(
+        `UPDATE control_exclusion SET active = 0, revision = ?
+      WHERE source_or_component_id = ? AND decision_ref <> ? AND active = 1`,
+      )
+      .bind(task.revision, w.subject, w.decision_ref),
     db
       .prepare(
         'UPDATE source_component SET withdrawn = ? WHERE source_revision_id = ?',
@@ -106,7 +114,8 @@ export async function withdraw(
   return {state: active ? 'withdrawn' : 'lifted'};
 }
 
-/** Apply the current withdrawals again after a database restore. Returns the subjects applied. */
+/** Apply the latest decision of every subject again after a database restore, a lift as well as
+ *  a withdrawal. Returns the subjects applied. */
 export async function reapplyWithdrawals(
   env: Env,
   task: TaskRef,
@@ -119,7 +128,8 @@ export async function reapplyWithdrawals(
   const applied: string[] = [];
   for (const key of [...latestBySubject.values()].sort()) {
     const w = await readRecord<Withdrawal>(env.records, key);
-    if (!w?.active) continue;
+    if (!w) continue;
+    // A lifted subject is applied too: the restored database may still show it excluded.
     await env.db.batch(statements(env, task, w));
     applied.push(w.subject);
   }

@@ -1,4 +1,5 @@
 import type {ArtifactRef, InputRef} from './contracts.ts';
+import {batchProblem, type CorrectionBatch} from './correction.ts';
 import {canonicalJson, sha256, type D1Database} from './d1.ts';
 import type {PublishSpec} from './publication.ts';
 import type {ObjectStore} from './store.ts';
@@ -86,14 +87,23 @@ interface Staged {
   command_scope_receipt: string | null;
 }
 
-/** Why a staged generation is not the candidate this task checked and may publish. */
+/** Why a staged generation is not the candidate this task checked and may publish. A correction
+ *  changes the generation that is active, so that one must still have the basis it was made for. */
 function stagedProblems(
   staged: Staged,
   inputs: InputRef[],
   candidateBasis: string | null,
+  correction: CorrectionBatch | null,
 ): string[] {
   const problems: string[] = [];
-  if (staged.basis_digest !== candidateBasis)
+  if (correction) {
+    if (staged.basis_digest !== correction.expected_basis)
+      problems.push(
+        'the generation is not the one the correction was made for',
+      );
+    if (!staged.quality_receipt)
+      problems.push('only a published generation can be corrected');
+  } else if (staged.basis_digest !== candidateBasis)
     problems.push('the staged generation is not the checked candidate');
   if (
     !inputs.some(
@@ -127,14 +137,34 @@ function receiptProblems(
   return problems;
 }
 
+/** A correction must be the one this task pinned: its scope, generation and basis before. */
+function correctionProblems(
+  pin: ScopePin | undefined,
+  batch: CorrectionBatch,
+): string[] {
+  const problem = batchProblem(batch);
+  if (problem) return [problem];
+  const generation =
+    batch.changes[0]?.previous?.generation ??
+    batch.changes[0]?.replacement?.generation;
+  return pin &&
+    (batch.scope_id !== pin.scope_id ||
+      generation !== pin.generation ||
+      batch.expected_basis !== pin.expected_scope_basis)
+    ? ['the correction is not the one the task pinned']
+    : [];
+}
+
 export async function scopeCheck(
   db: D1Database,
   task: {id: string; inputs: InputRef[]},
   pin: ScopePin | undefined,
   quality: ArtifactRef | null,
   candidateBasis: string | null,
+  correction: CorrectionBatch | null = null,
 ): Promise<ScopeCheck> {
   const problems = receiptProblems(pin, quality, candidateBasis);
+  if (correction) problems.push(...correctionProblems(pin, correction));
   const staged = pin
     ? await db
         .prepare(
@@ -148,7 +178,9 @@ export async function scopeCheck(
     : null;
   if (pin && !staged) problems.push('the staged generation does not exist');
   if (staged)
-    problems.push(...stagedProblems(staged, task.inputs, candidateBasis));
+    problems.push(
+      ...stagedProblems(staged, task.inputs, candidateBasis, correction),
+    );
   const ok = !problems.length && pin && quality && candidateBasis;
   const specs: PublishSpec[] = ok
     ? [
@@ -156,6 +188,7 @@ export async function scopeCheck(
           scope_id: pin.scope_id,
           generation: pin.generation,
           kind: 'publish',
+          expected_basis: pin.expected_scope_basis,
           quality_receipt: quality.artifact_id,
           command_scope_receipt: await commandReceipt(
             task,

@@ -7,6 +7,11 @@ import {
   type CorrectionBatch,
 } from '../../services/maintenance/control/src/correction.ts';
 import {publishScope} from '../../services/maintenance/control/src/publication.ts';
+import {
+  checkAndPublish,
+  selectCandidate,
+} from '../../services/maintenance/control/src/publish-step.ts';
+import type {TaskRow} from '../../services/maintenance/control/src/tasks.ts';
 import {localD1} from './d1.ts';
 import {
   controlEnv,
@@ -157,4 +162,82 @@ test('a batch that is not about the active generation, or touches another scope,
     w.db.sqlite.prepare('SELECT COUNT(*) AS n FROM control_attempt').get()?.n,
     1,
   );
+});
+
+/** A build task that pinned the active generation, and a select task that names it. */
+function tasks(w: Awaited<ReturnType<typeof world>>) {
+  const scope = (steps: string[], constraints = {}) =>
+    JSON.stringify({
+      steps,
+      inputs: [{kind: 'source_revision', id: 'rev-1'}],
+      operations: [],
+      extent: {},
+      capabilities: [],
+      constraints,
+      decision_refs: [],
+    });
+  const outcome = JSON.stringify({
+    completed_extent: {},
+    remaining_extent: {},
+    limitations: [],
+    scope_pin: {scope_id: 's1', generation: 1, expected_scope_basis: A},
+  });
+  const insert = w.db.sqlite.prepare(
+    `INSERT INTO control_task(id, requester, request_key, instruction, scope_json, basis_digest, revision,
+    state, outcome_json) VALUES (?, 'owner', ?, 'x', ?, ?, 1, 'running', ?)`,
+  );
+  insert.run('build', 'b', scope(['build']), A, outcome);
+  insert.run(
+    'select',
+    's',
+    scope(['select'], {candidate: 'build'}),
+    B,
+    JSON.stringify({
+      completed_extent: {},
+      remaining_extent: {},
+      limitations: [],
+    }),
+  );
+  const get = (id: string) =>
+    w.db.sqlite
+      .prepare('SELECT * FROM control_task WHERE id = ?')
+      .get(id) as unknown as TaskRow;
+  return get;
+}
+
+const QUALITY = {
+  artifact_id: `receipt:${'a'.repeat(32)}`,
+  sha256: 'a'.repeat(64),
+  byte_count: 1,
+};
+
+test('a checked correction waits for select, is checked again against its pinned basis, and is not applied over a change made in between', async () => {
+  for (const intervening of [false, true]) {
+    const w = await world();
+    const get = tasks(w);
+    await checkAndPublish(w.env, get('build'), QUALITY, B, batch());
+    const built = get('build');
+    assert.equal(built.state, 'checked');
+    assert.ok(built.scope_ref?.startsWith('scope:'), 'a real scope receipt');
+    assert.equal(built.quality_ref, QUALITY.artifact_id);
+    assert.equal(row(w).basis, A, 'not applied without select');
+    if (intervening) {
+      // Another change reaches the active generation first.
+      const other = batch({
+        resulting_basis: C,
+        changes: [
+          batch().changes[0],
+          {
+            table: 'scope_generation',
+            previous: {scope_id: 's1', generation: 1, basis_digest: A},
+            replacement: {scope_id: 's1', generation: 1, basis_digest: C},
+          },
+        ],
+      });
+      assert.equal((await correctScope(w.env, TASK, other)).state, 'committed');
+    }
+    await selectCandidate(w.env, get('select'));
+    assert.equal(get('select').state, intervening ? 'blocked' : 'completed');
+    assert.equal(row(w).basis, intervening ? C : B);
+  }
 });

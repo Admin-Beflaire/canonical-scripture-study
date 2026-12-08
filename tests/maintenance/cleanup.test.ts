@@ -157,3 +157,47 @@ test('after a restore, an object whose deletion was recorded is never served: it
     null,
   );
 });
+
+test('an object marked for retirement is protected again when a generation that reads it is published', async () => {
+  const {env, db} = world();
+  const t0 = 1_000_000;
+  await tidyObjects(env, t0);
+  assert.ok(
+    state(db, 'o2').retire_after,
+    'o2 is marked while nothing reads it',
+  );
+  assert.equal(
+    (
+      await publishScope(env, TASK, {
+        scope_id: 's1',
+        generation: 1,
+        kind: 'publish',
+        quality_receipt: 'receipt:q',
+        command_scope_receipt: 'scope:c',
+      })
+    ).state,
+    'committed',
+  );
+  db.sqlite.exec(`
+    INSERT INTO scope_generation(scope_id, generation, component_id, coordinate_version, format,
+      basis_digest, capabilities_json, coverage_json, coverage_state)
+    VALUES ('s1', 2, 'rev-1:text', 'c', 'f', '${B}', '[]', '{}', 'available');
+    INSERT INTO literary_unit(scope_id, generation, component_id, unit_key, native_ref_json, kind, direction,
+      basis_json, mapping_state, uncertainty, coverage_state, object_id, byte_start, byte_length, sha256, dependency_id)
+    VALUES ('s1', 2, 'rev-1:text', 'u', '{"source_revision_id":"rev-1"}', 'k', 'd', '{}', 'exact', 'none',
+      'available', 'o2', 0, 5, '${A}', '${B}');`);
+  const second = await publishScope(env, TASK, {
+    scope_id: 's1',
+    generation: 2,
+    kind: 'publish',
+    expected_basis: A,
+    quality_receipt: 'receipt:q2',
+    command_scope_receipt: 'scope:c2',
+  });
+  assert.equal(second.state, 'committed');
+  // The old retirement time is gone, so dropping the last reference later starts a new retention.
+  assert.equal(state(db, 'o2').retire_after, null);
+  const round = await tidyObjects(env, t0 + 8 * DAY);
+  assert.equal(round.claimed, 0);
+  assert.equal(state(db, 'o2').state, 'available');
+});

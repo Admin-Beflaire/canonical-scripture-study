@@ -571,6 +571,19 @@ test('R22-1: a GitHub outage postpones progression but never breaks or blocks th
   for (const mode of ['down', 'offline'] as const) {
     const {db, gh, github} = githubWorld();
     const call = await initializedCaller(db, github);
+    // Finished builds that wait for a select task take no place in the scheduled round.
+    for (let index = 0; index < 5; index++)
+      db.sqlite
+        .prepare(
+          `INSERT INTO control_task(id, requester, request_key, instruction, scope_json, basis_digest,
+        revision, state, outcome_json) VALUES (?, 'owner', ?, 'x', '{}', ?, 1, 'checked', ?)`,
+        )
+        .run(
+          `waiting-${index}`,
+          `waiting-${index}`,
+          'a'.repeat(64),
+          JSON.stringify({candidate: {scope_id: 's'}}),
+        );
     gh.state[mode] = true;
     const created = await call('tools/call', {
       name: 'request_task',

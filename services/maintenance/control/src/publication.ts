@@ -16,7 +16,13 @@ import {
   receipted,
   taskOpen,
 } from './guards.ts';
-import {attemptId, intentKey, readRecord, type Intent} from './records.ts';
+import {
+  attemptId,
+  deletionKey,
+  intentKey,
+  readRecord,
+  type Intent,
+} from './records.ts';
 
 /** Guarded scope publication (Maintenance Control To-Be §4): a staged generation, or an earlier
  *  retained one (`restore`), becomes the active generation of exactly its own scope. Nothing
@@ -27,6 +33,9 @@ export interface PublishSpec {
   scope_id: string;
   generation: number;
   kind: 'publish' | 'restore';
+  /** The basis that must still be active: the one pinned when the build started. Omitted for a
+   *  restore, which replaces whatever is active now. */
+  expected_basis?: string | null;
   /** The quality receipt reference and Control's command-scope receipt for this candidate. */
   quality_receipt: string;
   command_scope_receipt: string;
@@ -93,6 +102,14 @@ export function publishStatements(
       )
       .bind(generation, scope, intent.expected_basis ?? ''),
     guard(db, isActive(scope, generation)),
+    // What the active generation reads is protected again: an earlier retirement time (a restored
+    // generation) must not survive into the moment its last reference is dropped.
+    db
+      .prepare(
+        `UPDATE object SET retire_after = NULL WHERE state = 'available' AND id IN
+      (SELECT object_id FROM scope_reference WHERE scope_id = ? AND generation = ?)`,
+      )
+      .bind(scope, generation),
     db
       .prepare(
         `UPDATE control_attempt SET state = 'committed' WHERE attempt_id = ? AND state = 'intended'`,
@@ -140,11 +157,29 @@ async function intentFor(
     generation: spec.generation,
     input_digest: found.basis_digest,
     candidate_digest: found.basis_digest,
-    expected_basis: found.active_basis,
+    expected_basis:
+      spec.expected_basis === undefined
+        ? found.active_basis
+        : spec.expected_basis,
     resulting_basis: found.basis_digest,
     quality_ref: spec.quality_receipt,
     scope_ref: spec.command_scope_receipt,
   };
+}
+
+/** A key whose deletion was started is never served again, even where this database no longer
+ *  knows it (a restore): the durable deletion record outside D1 decides. */
+async function deletionStarted(env: Env, spec: PublishSpec) {
+  const keys = await env.db
+    .prepare(
+      `SELECT o.object_key FROM scope_reference r JOIN object o ON o.id = r.object_id
+    WHERE r.scope_id = ? AND r.generation = ?`,
+    )
+    .bind(spec.scope_id, spec.generation)
+    .all<{object_key: string}>();
+  for (const {object_key} of keys.results)
+    if ((await env.records.head(deletionKey(object_key))) !== null) return true;
+  return false;
 }
 
 /** Publish one scope generation. A restore must find the receipts it was published with. */
@@ -170,6 +205,8 @@ export async function publishScope(
     return {...none, reason: 'the generation carries other receipts'};
   if (spec.kind === 'restore' && !bound)
     return {...none, reason: 'only a published generation can be restored'};
+  if (await deletionStarted(env, spec))
+    return {...none, reason: 'the generation reads an object being deleted'};
   const intent = await intentFor(env, task, spec, found);
   return runAttempt(env, intent, () => publishStatements(env, task, intent));
 }

@@ -75,6 +75,8 @@ export interface Outcome {
       generation: number;
       stale_entries: number;
     }>;
+    /** A page of stale packages was full: more may exist. */
+    stale_packages_more?: boolean;
     withheld?: string[];
   };
   /** The scope this task stages: its generation and the basis expected to be active. */
@@ -93,6 +95,10 @@ export interface Outcome {
     generation: number;
     candidate_basis: string;
     quality: ArtifactRef;
+    /** The basis that was active when the build was pinned; select needs it still active. */
+    expected_scope_basis: string | null;
+    /** The stored correction batch, when the build made a correction instead of a generation. */
+    correction?: string;
   };
   removal_report?: Record<string, unknown>;
   restore_report?: Record<string, unknown>;

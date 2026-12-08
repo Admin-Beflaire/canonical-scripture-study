@@ -125,34 +125,64 @@ function partial(row: Row) {
   );
 }
 
-type Found = {
-  key: AidKey;
+/** One stored row of the shared aid rows, with the requested keys that point at it. */
+interface Entry {
+  keys: AidKey[];
+  row: Row;
+}
+type Column = {
+  e: number;
+  keys: AidKey[];
   component: string;
   column: Stored['sources'][string];
-}[];
+};
 
-/** Why reading stopped, and the keys whose entries are not yet read. */
-export interface Stopped {
-  error: ReadError;
-  unread: AidKey[];
+/** An article and its place: entry row `e`, article `n` of that row. */
+export interface Placed {
+  article: Article;
+  e: number;
+  n: number;
 }
 
-/** The stored columns of the entry rows, key by key. A read that cannot happen now stops at
- *  its key, so the keys before it are delivered; the first key's failure is the request's. */
+/** Why reading stopped, and the first entry row not read. */
+export interface Stopped {
+  error: ReadError;
+  e: number;
+}
+
+/** The entry rows in the order of the requested keys; one row is read once. */
+function entryRows(keys: AidKey[], asked: AidKey[], rows: Row[]): Entry[] {
+  const found = new Map<string, Entry>();
+  rows
+    .filter(row => row.kind === 'entry')
+    .map(row => ({key: asked[Number(row.request_index)], row}))
+    .sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key))
+    .forEach(({key, row}) => {
+      const place = `${row.object_id} ${row.byte_start} ${row.byte_length}`;
+      const entry = found.get(place) ?? {keys: [], row};
+      entry.keys.push(key);
+      found.set(place, entry);
+    });
+  return [...found.values()];
+}
+
+/** The stored columns of the entry rows from `from`. A read that cannot happen now stops at
+ *  its row, so the rows before it are delivered; the first row's failure is the request's. */
 async function columns(
   session: ReadSession,
-  keys: AidKey[],
-  entries: {key: AidKey; row: Row}[],
+  entries: Entry[],
+  from: number,
   sources: string[] | null,
 ) {
-  const found: Found = [];
+  const found: Column[] = [];
   const withheld: Limitation[] = [];
-  for (const {key, row} of entries) {
+  for (let e = from; e < entries.length; e++) {
+    const {keys, row} = entries[e];
     let stored;
     try {
       stored = await withholding(
         note => withheld.push(note),
-        key.key,
+        keys[0].key,
         async () => {
           const range = locator(row);
           return range
@@ -161,26 +191,27 @@ async function columns(
         },
       );
     } catch (error) {
-      if (!interrupted(error) || key === entries[0].key) throw error;
-      const stopped = {error, unread: keys.slice(keys.indexOf(key))};
-      return {found: found.filter(f => f.key !== key), withheld, stopped};
+      if (!interrupted(error) || e === from) throw error;
+      return {found, withheld, stopped: {error, e}};
     }
     for (const [component, column] of Object.entries(stored?.sources ?? {}))
       if (!sources || sources.includes(column.source_revision_id))
-        found.push({key, component, column});
+        found.push({e, keys, component, column});
   }
   return {found, withheld, stopped: null};
 }
 
-/** The shared rows' articles for each requested key, one column per eligible source that
- *  has an entry; absent per-source cells are not reported. `covered` names the keys an
- *  active index answered, so an unindexed key is not an empty one. */
+/** The shared rows' articles for the requested keys, one column per eligible source that
+ *  has an entry, read from entry row `from`; absent per-source cells are not reported.
+ *  `covered` names the keys an active index answered, so an unindexed key is not an empty
+ *  one. */
 export async function aidArticles(
   session: ReadSession,
   keys: AidKey[],
   sources: string[] | null,
+  from: number,
 ): Promise<{
-  articles: Article[];
+  articles: Placed[];
   covered: AidKey[];
   withheld: Limitation[];
   stopped: Stopped | null;
@@ -188,14 +219,11 @@ export async function aidArticles(
   const {rows, asked, unreadable} = await keyRows(session, keys);
   const answered = rows.filter(row => row.namespace !== null);
   const covered = answered.map(row => asked[Number(row.request_index)]);
-  const entries = rows
-    .filter(row => row.kind === 'entry')
-    .map(row => ({key: asked[Number(row.request_index)], row}))
-    .sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
+  const entries = entryRows(keys, asked, rows);
   // A cache hit needs no object read, so nothing is read ahead of the cache.
   if (!session.words)
-    await prefetch(session, registered(entries.map(({row}) => row)));
-  const read = await columns(session, keys, entries, sources);
+    await prefetch(session, registered(entries.slice(from).map(e => e.row)));
+  const read = await columns(session, entries, from, sources);
   const gaps = answered
     .filter(partial)
     .map(row =>
@@ -215,34 +243,40 @@ export async function aidArticles(
 
 async function attributed(
   session: ReadSession,
-  found: Found,
-): Promise<Article[]> {
+  found: Column[],
+): Promise<Placed[]> {
   if (!found.length) return [];
   const rows: Row[] = await session.select(COMPONENTS, {
     ids: JSON.stringify([...new Set(found.map(f => f.component))]),
   });
   const eligible = new Map(rows.map(row => [row.id, row]));
-  const seen = new Set<string>();
-  return found.flatMap(({key, component, column}) => {
+  const counts = new Map<number, number>();
+  return found.flatMap(({e, keys, component, column}) => {
     const row = eligible.get(component);
     if (!row) return [];
-    return column.articles
-      .filter(article => (article.keys as string[]).includes(key.key))
-      .filter(article => {
-        const id = `${component}:${article.entry_id}`;
-        return !seen.has(id) && !!seen.add(id);
-      })
-      .map(article => ({
-        family: key.family,
-        key: key.key,
-        language: key.language,
-        source_revision_id: column.source_revision_id,
-        attribution: parseJson(String(row.attribution_json)),
-        entry_id: String(article.entry_id),
-        work: String(article.work),
-        edition: String(article.edition),
-        body: String(article.body),
-        lookup: article.lookup as Record<string, unknown>,
-      }));
+    return column.articles.flatMap(article => {
+      const key = keys.find(k => (article.keys as string[]).includes(k.key));
+      if (!key) return [];
+      const n = counts.get(e) ?? 0;
+      counts.set(e, n + 1);
+      return [
+        {
+          e,
+          n,
+          article: {
+            family: key.family,
+            key: key.key,
+            language: key.language,
+            source_revision_id: column.source_revision_id,
+            attribution: parseJson(String(row.attribution_json)),
+            entry_id: String(article.entry_id),
+            work: String(article.work),
+            edition: String(article.edition),
+            body: String(article.body),
+            lookup: article.lookup as Record<string, unknown>,
+          },
+        },
+      ];
+    });
   });
 }

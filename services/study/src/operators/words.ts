@@ -19,7 +19,7 @@ import {
 } from '../read/states.ts';
 import {BatchBuilder, type Batch} from '../results/batch.ts';
 import {continueAt, resumedPosition} from '../results/continuation.ts';
-import {addArticle, lookupName, nameKey} from './aids.ts';
+import {addArticles, lookupName, nameKey, type AidPosition} from './aids.ts';
 
 export const EVIDENCE_FOCUS = [
   'lexicon',
@@ -44,14 +44,12 @@ const HITS = 40;
 const MAX_PENDING = 16;
 const MAX_DONE = 48;
 
-/** Occurrences left (null from the start, false when exhausted), the entry keys left, those
- *  already delivered and the position within the pending entries. */
-type Cursor = {
+/** Occurrences left (null from the start, false when exhausted), the pending entry keys,
+ *  those already delivered and the position within the pending entries. */
+type Cursor = AidPosition & {
   h: SearchCursor | null | false;
   a: string[];
   d: string[];
-  n: number;
-  k: number;
 };
 
 const FAMILIES = {
@@ -96,8 +94,9 @@ function check(pos: unknown, key: unknown) {
   return (
     key === null &&
     !!p &&
-    Object.keys(p).sort().join(',') === 'a,d,h,k,n' &&
+    Object.keys(p).sort().join(',') === 'a,d,e,h,k,n' &&
     searchCursor(p.h) &&
+    natural(p.e) &&
     natural(p.n) &&
     natural(p.k) &&
     packedKeys(p.a, MAX_PENDING) &&
@@ -234,44 +233,40 @@ function uncovered(
   }
 }
 
-/** Delivers the pending entries. Those an interrupted read did not reach stay pending. */
+/** Delivers the pending entries from the cursor; entry rows already delivered are not read
+ *  again. `alone` marks a batch with nothing else to deliver. */
 async function addAids(
   session: ReadSession,
   w: WordWorkload,
   builder: BatchBuilder,
   cursor: Cursor,
+  alone = false,
 ) {
   if (!cursor.a.length) return;
   const keys = cursor.a.map(unpack);
   let found;
   try {
-    found = await aidArticles(session, keys, null);
+    found = await aidArticles(session, keys, null, cursor.e);
   } catch (error) {
-    if (!interrupted(error)) throw error;
+    // Alone, the same continuation would repeat for ever: the failure is the request's.
+    if (!interrupted(error) || alone) throw error;
     builder.limit(limitation(error.state, 'language aids', error.message));
     return;
   }
-  const {articles, covered, withheld, stopped} = found;
+  const {covered, withheld, stopped} = found;
   builder.limit(...withheld);
   uncovered(w, builder, keys, covered);
   if (stopped)
     builder.limit(
       limitation(stopped.error.state, 'language aids', stopped.error.message),
     );
-  for (; cursor.n < articles.length; cursor.n++, cursor.k = 0) {
-    const left = addArticle(builder, articles[cursor.n], cursor.k);
-    if (left !== null) {
-      cursor.k = left;
-      return;
-    }
+  const next = addArticles(builder, found, cursor);
+  if (next) {
+    Object.assign(cursor, next);
+    return;
   }
-  const unread = stopped?.unread.map(pack) ?? [];
-  const done = cursor.a.filter(key => !unread.includes(key));
-  cursor.d = [...cursor.d, ...done].slice(-MAX_DONE);
-  cursor.a = unread;
-  // The position counts within the keys that are still pending.
-  cursor.n = unread.length ? cursor.n - articles.length : 0;
-  cursor.k = unread.length ? cursor.k : 0;
+  cursor.d = [...cursor.d, ...cursor.a].slice(-MAX_DONE);
+  Object.assign(cursor, {a: [], e: 0, n: 0, k: 0});
 }
 
 function checkWorkload(w: WordWorkload) {
@@ -310,8 +305,9 @@ function search(
   });
 }
 
-/** Entries still pending from an earlier batch come first, before the search uses the
- *  allowance; then one page of occurrences with the entries it names for the first time. */
+/** Entries still pending from an earlier batch are a batch of their own, so no other read
+ *  can take their allowance; else one page of occurrences with the entries it names for the
+ *  first time. */
 async function page(
   session: ReadSession,
   adapter: SearchAdapter,
@@ -320,19 +316,20 @@ async function page(
   cursor: Cursor,
   first: boolean,
 ) {
-  await addAids(session, w, builder, cursor);
+  if (cursor.a.length) {
+    await addAids(session, w, builder, cursor, true);
+    return [];
+  }
   if (cursor.h === false) return [];
   const result = await search(session, adapter, w, cursor.h);
   builder.limit(...result.limitations);
-  if (!cursor.a.length) {
-    const seed =
-      first && w.lookup === 'proper_name' ? [pack(nameKey(w.key))] : [];
-    const {count, keys} = take(w, cursor, result.hits, seed);
-    cursor.a = keys;
-    if (entriesFirst(w)) await addAids(session, w, builder, cursor);
-    cursor.h = addHits(builder, result, count);
-    if (!entriesFirst(w)) await addAids(session, w, builder, cursor);
-  }
+  const seed =
+    first && w.lookup === 'proper_name' ? [pack(nameKey(w.key))] : [];
+  const {count, keys} = take(w, cursor, result.hits, seed);
+  cursor.a = keys;
+  if (entriesFirst(w)) await addAids(session, w, builder, cursor);
+  cursor.h = addHits(builder, result, count);
+  if (!entriesFirst(w)) await addAids(session, w, builder, cursor);
   // Only a completely searched extent without matches is "no match"; a gap is not.
   const empty = result.searched.every(
     entry => !entry.matches && entry.state === 'searched',
@@ -371,7 +368,7 @@ export async function wordBatch(
     return builder.finish(w, {delivered, continuation: null, guidance});
   }
   const resumed = await resumedPosition<Cursor>(token, w, 'words', check);
-  const cursor = resumed ?? {h: null, a: [], d: [], n: 0, k: 0};
+  const cursor = resumed ?? {h: null, a: [], d: [], e: 0, n: 0, k: 0};
   const searched = await page(session, adapter, w, builder, cursor, !resumed);
   return builder.finish(w, {
     delivered,

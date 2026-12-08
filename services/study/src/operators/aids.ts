@@ -1,4 +1,10 @@
-import {aidArticles, type AidKey, type Article} from '../read/aids.ts';
+import {
+  aidArticles,
+  type AidKey,
+  type Article,
+  type Placed,
+  type Stopped,
+} from '../read/aids.ts';
 import {isIdentifier} from '../read/bytes.ts';
 import type {ReadSession} from '../read/session.ts';
 import {ReadError, limitation, type Limitation} from '../read/states.ts';
@@ -109,7 +115,7 @@ function linkedEntries({entry_id, lookup}: Article) {
 }
 
 /** One attributed entry; distinct entries and homonyms stay separate. */
-export function addArticle(
+function addArticle(
   builder: BatchBuilder,
   article: Article,
   skip: number,
@@ -141,11 +147,28 @@ export function addArticle(
   return left;
 }
 
-type Cursor = {n: number; k: number};
+/** The first entry row, article of that row and part of that article not delivered. */
+export type AidPosition = {e: number; n: number; k: number};
+
+/** Adds the entries from `at`; where they continue, or null when none is left. */
+export function addArticles(
+  builder: BatchBuilder,
+  found: {articles: Placed[]; stopped: Stopped | null},
+  at: AidPosition,
+): AidPosition | null {
+  for (const {article, e, n} of found.articles) {
+    if (e === at.e && n < at.n) continue;
+    const skip = e === at.e && n === at.n ? at.k : 0;
+    const left = addArticle(builder, article, skip);
+    if (left !== null) return {e, n, k: left};
+  }
+  // Reading that stopped continues at the first entry row not read.
+  return found.stopped ? {e: found.stopped.e, n: 0, k: 0} : null;
+}
 
 const bounded = (v: unknown) =>
   Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) < 1e5;
-const check = positionCheck({n: bounded, k: bounded});
+const check = positionCheck({e: bounded, n: bounded, k: bounded});
 
 /** A bounded lookup in the shared aid rows of the active data. */
 export async function aidBatch(
@@ -156,22 +179,16 @@ export async function aidBatch(
   notes: Limitation[] = [],
 ): Promise<Batch> {
   const keys = aidKeys(w.lookup, w.key);
-  const resumed = await resumedPosition<Cursor>(token, w, 'aid', check);
-  let {n, k} = resumed ?? {n: 0, k: 0};
+  const resumed = await resumedPosition<AidPosition>(token, w, 'aid', check);
+  const at = resumed ?? {e: 0, n: 0, k: 0};
   const builder = new BatchBuilder(session, notes);
-  const {articles, covered, withheld, stopped} = await aidArticles(
-    session,
-    keys,
-    w.sources,
-  );
+  const found = await aidArticles(session, keys, w.sources, at.e);
+  const {articles, covered, withheld, stopped} = found;
   builder.limit(...withheld);
-  if (stopped) {
-    // Nothing new would repeat the same continuation for ever.
-    if (n >= articles.length) throw stopped.error;
+  if (stopped)
     builder.limit(
       limitation(stopped.error.state, w.key, stopped.error.message),
     );
-  }
   if (!covered.length)
     builder.limit(
       limitation(
@@ -180,23 +197,14 @@ export async function aidBatch(
         'No active readable language-aid index covers this lookup',
       ),
     );
-  else if (!articles.length && !withheld.length)
+  else if (!resumed && !stopped && !articles.length && !withheld.length)
     builder.limit(
       limitation('missing_evidence', w.key, 'No entry for this key'),
     );
-  // Reading that stopped continues at the first entry not delivered.
-  let more = !!stopped;
-  for (; n < articles.length; n++, k = 0) {
-    const left = addArticle(builder, articles[n], k);
-    if (left !== null) {
-      k = left;
-      more = true;
-      break;
-    }
-  }
+  const next = addArticles(builder, found, at);
   return builder.finish(w, {
     delivered: {lookup: w.lookup, key: w.key, sources: w.sources},
-    continuation: await continueAt(w, 'aid', more ? {n, k} : null),
+    continuation: await continueAt(w, 'aid', next),
     guidance,
   });
 }

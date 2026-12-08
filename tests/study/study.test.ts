@@ -6,10 +6,11 @@ import {
 } from '../../packages/shared/src/platform.ts';
 import {
   GUIDANCE_VERSION,
+  DISCOVERY,
   SKILLS,
   STUDY_INSTRUCTIONS,
 } from '../../services/study/src/guidance.ts';
-import {studyServer} from '../../services/study/src/mcp.ts';
+import {STUDY_SCHEMA, studyServer} from '../../services/study/src/mcp.ts';
 import {compareUtf8} from '../../services/study/src/read/bytes.ts';
 import {limitsFor} from '../../services/study/src/read/budget.ts';
 import {ReadError} from '../../services/study/src/read/states.ts';
@@ -180,6 +181,14 @@ test('both tools work on the baseline protocol, read-only, with guidance sent on
   ]);
   for (const tool of result.tools)
     assert.equal(tool.annotations.readOnlyHint, true, tool.name);
+  for (const lookup of ['commentary', 'background']) {
+    assert.ok(
+      STUDY_SCHEMA.properties.search_leads.items.properties.lookup.enum.includes(
+        lookup,
+      ),
+    );
+    assert.ok(DISCOVERY.includes(lookup));
+  }
   const skill_code = SKILLS.find(s => s.modes.includes('passage'))!.code;
   const call = (references: string[]) =>
     rpc(handler, 'tools/call', {

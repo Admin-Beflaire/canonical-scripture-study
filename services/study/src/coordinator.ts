@@ -2,10 +2,11 @@ import type {StudyReadEnvironment} from './read/bindings.ts';
 import {RequestBudget, limitsFor, type BudgetUsage} from './read/budget.ts';
 import type {SearchAdapter} from './read/search.ts';
 import {ReadSession} from './read/session.ts';
-import {ReadError, limitation, type Limitation} from './read/states.ts';
+import {ReadError, limitation} from './read/states.ts';
 import {GUIDANCE_VERSION} from './guidance.ts';
 import {aidBatch, nameTag, AID_LOOKUPS} from './operators/aids.ts';
 import {packageBatch, statementBatch} from './operators/library.ts';
+import {discoveryBatch, DISCOVERY_LOOKUPS} from './operators/discovery.ts';
 import {passageBatch} from './operators/passage.ts';
 import {
   wordBatch,
@@ -100,7 +101,7 @@ function asked(request: StudyRequest): Asked {
   )
     throw new ReadError(
       'invalid_request',
-      'Give references (for passages) or search_leads (for words); for example references ["Gen 1:1-2:3"] or search_leads [{"lookup":"lemma","key":"H7225"}]',
+      'Give references (for passages) or search_leads (for evidence); for example references ["Gen 1:1-2:3"] or search_leads [{"lookup":"lemma","key":"H7225"}]',
     );
   return {references, leads};
 }
@@ -110,19 +111,6 @@ const baseOf = (request: StudyRequest) => ({
   depth: request.depth ?? 'standard',
   language: request.language ?? 'en',
 });
-
-/** What a lead cannot reach yet, stated rather than returned as an empty result. */
-function leadNotes(mode: Mode): Limitation[] {
-  return mode === 'theme'
-    ? [
-        limitation(
-          'unsupported_capability',
-          'discovery',
-          'Search covers the original-language word indexes. Commentary and background have no search index; read them by reference. Recorded quotations, allusions and parallels come with a passage read.',
-        ),
-      ]
-    : [];
-}
 
 /** The tag of a name study: a word study of a complete name tag returns its identity
  *  entries and the occurrences of that tag together. */
@@ -145,14 +133,15 @@ function searchLead(
   if (!lead || typeof lead !== 'object')
     throw new ReadError('invalid_request', 'A search lead is {lookup, key}');
   const continuation = request.continuation ?? null;
-  const notes = continuation ? [] : leadNotes(request.mode);
   const workload = {
     ...baseOf(request),
     lookup: lead.lookup,
     key: lead.key,
     sources: request.sources ? [...new Set(request.sources)].sort() : null,
   };
-  const rest = [continuation, GUIDANCE_VERSION, notes] as const;
+  const rest = [continuation, GUIDANCE_VERSION] as const;
+  if ((DISCOVERY_LOOKUPS as readonly string[]).includes(lead.lookup))
+    return discoveryBatch(session, workload, continuation, GUIDANCE_VERSION);
   if (lead.lookup === 'package')
     return packageBatch(session, workload, ...rest);
   const tag = nameStudy(request, lead);
@@ -161,6 +150,7 @@ function searchLead(
       session,
       {...workload, key: tag, focus: request.focus},
       ...rest,
+      [],
       adapter,
     );
   if ((AID_LOOKUPS as readonly string[]).includes(lead.lookup))
@@ -169,6 +159,7 @@ function searchLead(
     session,
     {...workload, focus: request.focus},
     ...rest,
+    [],
     adapter,
   );
 }

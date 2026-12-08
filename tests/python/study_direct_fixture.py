@@ -24,6 +24,7 @@ from css_preparation.prepare.direct_entries import (
     statement_candidate,
 )
 from css_preparation.prepare.direct_literary import literary_candidate
+from css_preparation.prepare.direct_source_entries import source_entry_candidate
 from css_preparation.prepare.reader_references import reader_orders
 import lxx_edition_fixture as lxx
 import stepbible_fixture as step
@@ -155,6 +156,33 @@ def translation(build):
     build.publish(
         builder.finish(reader_scheme="nrsva/1", capabilities=("source_context",))
     )
+
+
+def source_entries(build):
+    for kind, body in (
+        ("commentary", "A covenant interpretation in its own context."),
+        ("background", "A covenant custom in its historical setting."),
+    ):
+        source = build.source(
+            kind,
+            f"{kind}-revision",
+            "synthetic-entry/1",
+            "plain-text/1",
+            kind,
+            ("english",),
+        )
+        build.publish(
+            source_entry_candidate(
+                source,
+                [
+                    (f"{kind}:entry-{i + 1}", body + f" Entry {i + 1}.")
+                    for i in range(9 if kind == "commentary" else 1)
+                ],
+                kind,
+                "english",
+                build.storage,
+            )
+        )
 
 
 def entries(name, original):
@@ -310,6 +338,7 @@ def main(path):
     tagged(build)
     amalgam(build)
     translation(build)
+    source_entries(build)
     aids(
         build,
         "lexicons",

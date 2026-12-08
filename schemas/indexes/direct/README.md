@@ -207,3 +207,16 @@ allow unaffected immutable shards to be reused. The anchor is an admitted
 component of the logical scope, not a new source admission; the stable method
 is distinct from the receipt's exact input basis. Replacing/withdrawing the
 anchor requires a checked replacement scope basis under Control (#176).
+
+### Source-entry discovery
+
+Commentary and background use the same exact-key entry branch, not a new index.
+Each independent source extent declares family/capability `commentary` or
+`background`, method `source-entry-keys/1`, with its source language and checked
+extent. For plain source entries the initial method uses the existing as-written
+word rule (including case); each exact word and native entry ID (with the `entry:` prefix) points to the
+same verified `plain-text/1` native range. One entry appears at most once per
+key, in source-native order. The adapter supplies full attributed native context,
+not an extracted inference. Entry IDs permit direct reopening of the cited range;
+the returned digest distinguishes changed wording. A reader-reference route,
+where supplied, remains independent. No new source is admitted by this format.

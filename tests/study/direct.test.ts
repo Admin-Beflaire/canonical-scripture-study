@@ -116,6 +116,18 @@ test('a recorded quotation brings every end an active source holds and states th
   );
   // A connection is no literary context: the chapter still supplies it.
   assert.ok(states(batches[0]).includes('missing_evidence literary_unit'));
+  // Preparation indexes the other endpoint even though the input links only the quoting end.
+  const reverse = await drain(ask, {
+    mode: 'passage',
+    references: ['Exod 3:1'],
+  });
+  const reverseEnds = reverse.flatMap(batch => of(batch, 'relationship'));
+  assert.deepEqual(reverseEnds, ends);
+  assert.ok(
+    states(reverse[0]).includes(
+      'missing_evidence units quotes Isa.1.1-Isa.1.1',
+    ),
+  );
 });
 
 test('comparison gives a translation its basis; what no source supplies is stated, never empty', async () => {
@@ -153,6 +165,50 @@ test('comparison gives a translation its basis; what no source supplies is state
     search_leads: [{lookup: 'proper_name', key: 'Moses'}],
   });
   assert.deepEqual(states(named), ['invalid_request request']);
+});
+
+test('source-level discovery returns attributed context beyond passage or package lists', async () => {
+  const {ask, db} = directFixture();
+  for (const lookup of ['commentary', 'background']) {
+    const lead = {
+      mode: 'theme' as const,
+      search_leads: [{lookup, key: 'covenant'}],
+    };
+    const pages = await drain(ask, lead);
+    const [found] = pages;
+    const entries = pages.flatMap(batch => of(batch, lookup));
+    assert.equal(entries.length, lookup === 'commentary' ? 9 : 1);
+    const [entry] = entries;
+    assert.equal(entry.source_revision_id, `${lookup}-revision`);
+    assert.match((entry.body as string[]).join(''), /covenant/);
+    assert.equal(found.coverage[0].state, 'available');
+    const ref = entry.native_reference as Reference & {entry_digest: string};
+    assert.ok(
+      found.citations.some(
+        citation => JSON.stringify(citation) === JSON.stringify(ref),
+      ),
+    );
+    const reopened = await ask({
+      ...lead,
+      sources: [`${lookup}-revision`],
+      search_leads: [{lookup, key: `entry:${ref.segments[0].unit_id}`}],
+    });
+    assert.deepEqual(of(reopened, lookup)[0].native_reference, ref);
+    const absent = await ask({
+      ...lead,
+      search_leads: [{lookup, key: 'absent'}],
+    });
+    assert.ok(states(absent).includes(`no_match ${lookup}`));
+  }
+  db.sqlite.exec(
+    "UPDATE source_component SET withdrawn=1 WHERE id='commentary-v1'",
+  );
+  const withdrawn = await ask({
+    mode: 'theme',
+    search_leads: [{lookup: 'commentary', key: 'covenant'}],
+  });
+  assert.deepEqual(withdrawn.evidence, []);
+  assert.ok(states(withdrawn).includes('missing_index commentary'));
 });
 
 test('a recorded gap ends the search as partial, not as no match', async () => {

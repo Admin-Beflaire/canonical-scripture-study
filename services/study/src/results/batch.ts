@@ -20,6 +20,8 @@ export interface Batch {
   coverage: {
     source_revision_id: string;
     capability: string;
+    extent?: string;
+    language?: string;
     state: string;
     limitation: string | null;
   }[];

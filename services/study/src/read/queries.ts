@@ -19,13 +19,14 @@ SELECT g.scope_id, g.source_id, g.native_scope, g.generation, g.component_id,
   g.source_revision_id, g.reader_scheme_version, g.coordinate_version, g.format,
   g.basis_digest, g.capabilities_json, json_remove(g.coverage_json, '$.exact_keys') AS coverage_json,
   g.coverage_state, g.gap_reason, g.route_alias, g.route_state, g.route_gap, g.route_dependency,
-  s.work_id, s.edition_id, s.textual_basis, s.source_key, s.native_scheme, s.kind, s.attribution_json,
+  s.work_id, s.edition_id, s.textual_basis, s.source_key, s.native_scheme, s.kind, s.attribution_json, s.languages_json,
   v.extent_order,
   EXISTS (SELECT 1 FROM json_each(g.capabilities_json)
     WHERE value = :capability) AS capability_supported
 FROM routed g JOIN source s ON s.id = g.source_id
 JOIN scope_generation v ON v.scope_id = g.scope_id AND v.generation = g.generation
 WHERE (:source_id IS NULL OR g.source_id = :source_id)
+  AND (:kind IS NULL OR s.kind = :kind)
   AND (:language IS NULL
     OR EXISTS (SELECT 1 FROM json_each(s.languages_json) WHERE value = :language))
   AND (NOT :supported_only OR EXISTS (
@@ -313,7 +314,7 @@ SELECT g.scope_id, g.source_id, g.native_scope, g.generation, g.component_id,
   g.source_revision_id, g.reader_scheme_version, g.coordinate_version, g.format,
   g.basis_digest, g.capabilities_json, g.coverage_state, g.gap_reason,
   r.book_alias AS route_alias, r.coverage_state AS route_state, r.gap_reason AS route_gap,
-  s.work_id, s.edition_id, s.textual_basis, s.source_key, s.kind, s.attribution_json,
+  s.work_id, s.edition_id, s.textual_basis, s.source_key, s.kind, s.attribution_json, s.languages_json,
   1 AS capability_supported
 FROM active_scope g CROSS JOIN json_each(:books) b CROSS JOIN book_route r
 JOIN source s ON s.id = g.source_id

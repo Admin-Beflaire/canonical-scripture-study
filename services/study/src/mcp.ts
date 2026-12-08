@@ -31,6 +31,7 @@ import {
   SUPERSCRIPTION_RULE,
   WORD_FOCUS,
   WORD_LOOKUPS,
+  DISCOVERY,
 } from './guidance.ts';
 import type {StudyReadEnvironment} from './read/bindings.ts';
 import {ReadError} from './read/states.ts';
@@ -72,7 +73,7 @@ export const STUDY_SCHEMA = {
       type: 'array',
       minItems: 1,
       maxItems: 1,
-      description: `One search per call. ${WORD_LOOKUPS} ${NOT_OFFERED}`,
+      description: `One search per call. ${WORD_LOOKUPS} ${DISCOVERY} ${NOT_OFFERED}`,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -89,6 +90,8 @@ export const STUDY_SCHEMA = {
               'grammar_info',
               'proper_name',
               'package',
+              'commentary',
+              'background',
               'phrase',
               'proximity',
               'fuzzy',

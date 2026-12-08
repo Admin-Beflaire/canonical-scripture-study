@@ -12,6 +12,7 @@ export interface Scope {
   revision: string;
   sourceKey: string;
   kind: string;
+  languages: string[];
   coordinate: string;
   readerScheme: string | null;
   format: string;
@@ -39,6 +40,7 @@ function scopeFrom(session: ReadSession, row: Row): Scope {
     revision: String(row.source_revision_id),
     sourceKey: String(row.source_key),
     kind: String(row.kind),
+    languages: parseJson(String(row.languages_json)) as string[],
     coordinate: String(row.coordinate_version),
     readerScheme: optional(row.reader_scheme_version),
     format: String(row.format),
@@ -63,6 +65,7 @@ export interface RouteQuery {
   books: string[] | null;
   capability: string;
   supportedOnly: boolean;
+  kind?: string;
 }
 
 /** All active scopes a request applies to, in stable source and extent order. */
@@ -78,6 +81,7 @@ export async function activeScopes(
       scheme: READER_SCHEME,
       books: query.books && JSON.stringify(query.books),
       source_id: null,
+      kind: query.kind ?? null,
       language: null,
       capability: query.capability,
       supported_only: query.supportedOnly ? 1 : 0,

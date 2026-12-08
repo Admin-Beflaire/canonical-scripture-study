@@ -793,6 +793,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             "language": "grc",
             "capability": "reference",
             "supported_only": 0,
+            "kind": None,
             "source_id": None,
             "after_source": "",
             "after_extent": -1,

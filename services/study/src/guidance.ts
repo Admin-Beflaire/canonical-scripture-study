@@ -18,7 +18,7 @@ import {presentation} from './presentation.ts';
  *  text with get_guidance, and passes the code it ends with in every study call. The
  *  instructions only lead there. Every rule on using the study tool is complete in the tool's
  *  or a field's description. */
-export const GUIDANCE_VERSION = 'study-guidance/42';
+export const GUIDANCE_VERSION = 'study-guidance/43';
 
 /** One rule for the translation skill and for the translations other skills include. */
 const LATER_IDEA_RULE =
@@ -48,6 +48,7 @@ export const WORD_LOOKUPS = `Words: give search_leads with lookup and key. looku
 export const WORD_FOCUS = `For a word study, focus optionally moves lexicon, grammar, names or occurrences to the front. Use names for a person question, grammar for a morphology question and occurrences for an enumeration. Follow linked-aid continuations before deciding what evidence is available.`;
 export const PROPER_NAMES = `Proper names (TIPNR): use lookup "proper_name" with the complete disambiguated Strong tag (for example G2264G); a word study without sources returns the name entries and the occurrences of that tag. Check each entry's references and source before applying it to an occurrence, and keep persons who share a name apart. Where no name index is selected the tool says so; search the word or lemma instead. lookup "package" takes a subject and returns the current references of a study package, where one covers it; it never closes the search.`;
 export const LANGUAGE_AIDS = `Language aids: use lookup "lexicon" with a Strong number (e.g. H7307 or G3686), "grammar_info" with an exact source morphology code, and "lexicon_entry" with an exact entry key. For a compound Hebrew morphology code, split the components and use the H or A language prefix on each, for example HR/Ncfsa becomes HR and HNcfsa. For Greek compound codes, look up each source component separately. Word-search hits may include aid_matches per analysis, pointing to the attributed language_aid evidence returned with the hits. Across batches match separately delivered entries by lookup and key. Keep distinct entries and source attribution. A lexical-index entry can give linked_entry_keys: look up each with "lexicon_entry" to read the BDB article. To reopen a cited entry, use the lookup and key of its citation with its source revision in sources. A gloss is not a full definition; missing entries and transcription limitations remain gaps. When delivery_part is present, join the ordered parts of that entry; obtain all continuations.`;
+export const DISCOVERY = `For independent commentary and background discovery, use lookup "commentary" or "background" with an exact source term as written (e.g. "covenant") or the cited native entry ID prefixed with "entry:". Results are attributed source entries, not ranked. Use sources to restrict to the cited revision; compare entry_digest when reopening by entry ID. Missing indexing is reported separately from no match.`;
 export const NOT_OFFERED = `Phrase, proximity and fuzzy search are not offered; the tool says so instead of changing the query.`;
 export const SELECTED_DATA = `Each call reads the data selected at that moment; nothing is kept between conversations.`;
 export const SKILL_CODE =
@@ -132,7 +133,7 @@ export const TRANSLATION_RULES: readonly string[] = Object.freeze([
   'Read the translation skill (or call get_guidance with topic "translation") before translating.',
 ]);
 
-const DATA = `What is loaded can grow over time. The study tool reads the active data, reports which sources it read and with what coverage, and names what is missing. Translations, other witnesses, commentary, background, proper-name evidence and study packages appear only where they are selected. Commentary and background have no search. A passage read that is not focused or native inspection also returns the quotations, allusions, parallels and cross-references the data records for it (kind "relationship"), with their basis, all their ends and the text of each end an active source holds; they are leads, and none recorded does not show that none exists.`;
+const DATA = `What is loaded can grow over time. The study tool reads the active data, reports which sources it read and with what coverage, and names what is missing. Translations, other witnesses, commentary, background, proper-name evidence and study packages appear only where they are selected. ${DISCOVERY} Follow continuations and inspect attributed context and coverage, including contrary leads. A passage read that is not focused or native inspection also returns the quotations, allusions, parallels and cross-references the data records for it (kind "relationship"), with their basis, all their ends and the text of each end an active source holds; they are leads, and none recorded does not show that none exists.`;
 
 const PURPOSE =
   'Canonical Scripture Study — original-language Bible evidence. The study tool supplies attributed source evidence; you translate, reason and explain.';
@@ -164,7 +165,7 @@ function steps(modes: readonly Mode[], give: string): string {
 - Say what "limitations" and "remaining" leave out.`;
 }
 
-const EVIDENCE = ': passages in references, or one word search in search_leads';
+const EVIDENCE = ': passages in references, or one search in search_leads';
 
 const TRANSLATION_SECTION = `Working translation (key rules; the full rules are in the translation skill)
 Translate from the evidence of this study and keep this skill's mode and code.

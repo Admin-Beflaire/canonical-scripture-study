@@ -33,6 +33,12 @@ def json_line(value):
 
 AID_FORMAT = "aid-amalgam/1"
 GRAMMAR_KEY_METHOD = "aid-grammar/1"
+NAME_KEY_METHOD = "proper-name-keys/1"
+_KEY_METHODS = {
+    "lexicon_entry": LEXICON_KEY_METHOD,
+    "grammar_expansion": GRAMMAR_KEY_METHOD,
+    "proper_name": NAME_KEY_METHOD,
+}
 
 
 def entry_language(entry, default):
@@ -41,6 +47,10 @@ def entry_language(entry, default):
         return "aramaic"
     if entry.work == "TEHMC" and lookup["code"].startswith("A"):
         return "aramaic"
+    if entry.work.startswith("oshb-") and lookup.get("language") == "arc":
+        return "aramaic"
+    if entry.work == "TIPNR":
+        return "greek" if lookup["disambiguated_strong"][0] == "G" else "hebrew"
     return default
 
 
@@ -66,6 +76,9 @@ def entry_keys(entry, capability):
     elif capability == "grammar_expansion":
         fields = ("code",)
         extra = {_grammar_key(entry)}
+    elif capability == "proper_name":
+        fields = ("disambiguated_strong",)
+        extra = set()
     else:
         raise RecordError("Unsupported amalgamated aid family")
     return (
@@ -82,6 +95,8 @@ def entry_keys(entry, capability):
 def _group_key(entry, capability):
     if capability == "lexicon_entry":
         return entry.lookup.get("strong_base") or entry.entry_id
+    if capability == "proper_name":
+        return entry.lookup["disambiguated_strong"]
     return _grammar_key(entry)
 
 
@@ -141,7 +156,7 @@ def aid_candidate(source, rows, capability, component_ids, storage=None):
     for row in rows:
         groups[_shard_key(row)].append(row)
     offsets = defaultdict(int)
-    method = LEXICON_KEY_METHOD if capability == "lexicon_entry" else GRAMMAR_KEY_METHOD
+    method = _KEY_METHODS[capability]
     languages = set()
     for _, members in sorted(groups.items()):
         members.sort(key=lambda row: row["key"])

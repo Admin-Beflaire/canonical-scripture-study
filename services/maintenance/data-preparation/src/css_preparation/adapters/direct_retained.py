@@ -30,8 +30,9 @@ from ..prepare.direct_entries import (
 from ..prepare.direct_literary import literary_candidate
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
-from .language_aid_entries import AidEntry, step_entries
+from .language_aid_entries import AidEntry
 from .lxx_editions.direct import METHOD as AMALGAM, edition_candidate
+from .step_aids import aid_entries_of
 
 
 METHOD = "direct-retained/2"
@@ -55,7 +56,7 @@ def _aid_inputs(params, pins, storage):
 
 
 def _aid_source(item, pin, identity, storage):
-    entries = step_entries(
+    entries = aid_entries_of(
         item["component"], retained_bytes(storage, **pin), commit=item["commit"]
     )
     return {
@@ -103,8 +104,16 @@ def _check_aid_params(params, recipe):
         raise RecordError("Amalgam recipe must declare its admitted components")
     capability = params.get("capability")
     allowed = {
-        "lexicon_entry": {"tbesh": "hebrew", "tbesg": "greek"},
+        "lexicon_entry": {
+            "tbesh": "hebrew",
+            "tbesg": "greek",
+            "tflsj-0-5624": "greek",
+            "tflsj-extra": "greek",
+            "bdb": "hebrew",
+            "bdb-index": "hebrew",
+        },
         "grammar_expansion": {"tehmc": "hebrew", "tegmc": "greek"},
+        "proper_name": {"tipnr": "hebrew"},
     }
     if capability not in allowed:
         raise RecordError("Invalid amalgamated aid capability")

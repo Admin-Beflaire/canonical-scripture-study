@@ -38,6 +38,17 @@ _COMPONENTS = {
     "bdb-index",
     "tipnr",
 }
+
+
+def aid_entries_of(component: str, original: bytes, *, commit: str):
+    """The one reader per reviewed aid component."""
+    if component == "bdb":
+        return bdb_entries(original, commit=commit)
+    if component == "bdb-index":
+        return bdb_index_entries(original, commit=commit)
+    return step_entries(component, original, commit=commit)
+
+
 _LOG = logging.getLogger(__name__)
 _CACHE_VERSION = (
     1  # Bump when entry decoding, partitioning or serialization semantics change.
@@ -115,12 +126,7 @@ class AidRecipe:
 
     def _native(self, storage: Any):
         original = retained_original(storage, self.revision)
-        if self.component == "bdb":
-            entries = bdb_entries(original, commit=self.commit)
-        elif self.component == "bdb-index":
-            entries = bdb_index_entries(original, commit=self.commit)
-        else:
-            entries = step_entries(self.component, original, commit=self.commit)
+        entries = aid_entries_of(self.component, original, commit=self.commit)
         width = math.ceil(len(entries) / self.partitions)
         groups = [entries[i : i + width] for i in range(0, len(entries), width)]
         if len(groups) != self.partitions:

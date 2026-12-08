@@ -76,9 +76,14 @@ Enhancements off uses its bounded stateless legacy adapter: 2025-03-26,
 2025-06-18 and 2025-11-25 are locally tested candidate baselines, **not a confirmed
 common-host baseline**. Enhancements on adds the SDK's 2026-07-28 entry while
 retaining legacy handling. Tests use fixture tools for discovery, calls, readable
-results and application cursor continuation. Production servers have no domain
-tools yet; job operations return 501 until Control supplies them. Study/Maintenance
-packages own domain tools and actual sign-in/host acceptance. Node tests and
+results and application cursor continuation. Both application Workers supply domain
+tools through the shared transport. Study registers `study` for read-only evidence
+retrieval and `get_guidance`. Maintenance Control registers `get_guidance`,
+`get_recipe`, `request_task`, `get_task`, `control_task` and `tidy_releases`.
+Control also implements the authenticated preparation-runner POST routes
+`/internal/jobs/state` and `/internal/jobs/result`; the runner can read its own
+dispatch and report its result, not create or control tasks. Actual sign-in and
+host acceptance remain separate from construction checks. Node tests and
 bundling alone do not establish workerd execution or either host's support.
 
 ## Permissions and setup readbacks
@@ -86,7 +91,7 @@ bundling alone do not establish workerd execution or either host's support.
 | Consumer | Inputs and actual scope to verify before use |
 | --- | --- |
 | Study | D1/R2 bindings and auth/budget settings only; no dispatch/deploy/admin token |
-| Control | Same bindings, separate host/job audiences; later fixed-workflow dispatch token |
+| Control | Same bindings, separate host/job audiences; optional `PREPARATION_DISPATCH_TOKEN` and `GITHUB_REPOSITORY` for fixed preparation workflow dispatch on `main` |
 | Preparation | D1 API candidate writes, bucket-scoped R2 object credentials, internal-job Access token; no deploy/Terraform token |
 | Provisioning | D1 Write, Workers R2 Storage Write, Access Apps and Policies Write for intended account; state protected separately |
 | Deployment | Workers Admin/Editor and required route/custom-domain zone access; same owner-managed account API token may also serve provisioning, but environments keep credentials isolated from preparation |

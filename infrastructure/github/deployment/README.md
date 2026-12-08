@@ -78,13 +78,17 @@ If the receipt upload fails, the run fails; local temporary files are removed in
 ordinary completion paths.
 
 Readbacks compare D1/R2 identities and runtime variables, and check that workers.dev
-and preview access are disabled. Protected HTTP probes reject missing/invalid
-credentials and authenticated login redirects. They negotiate every configured
-legacy baseline candidate with enhancements either enabled or disabled, ping the
-server and list tools where advertised. The existing transport scaffolds have no
-domain tools. Core calls/continuation and real ChatGPT/Claude observations remain
-application/CF-02 acceptance work; HTTP success never establishes that a shared
-host baseline has been observed. CF-02 can deploy a representative fixture in the
+and preview access are disabled. Protected HTTP probes require unauthenticated
+access to be denied and authenticated RPC responses rather than login redirects.
+They negotiate every configured legacy baseline candidate with enhancements either
+enabled or disabled, ping the server and check that the tools list is an array
+where advertised. Study and Maintenance Control register their own domain tools;
+the deployment-check identity is restricted to protocol checks and discovery,
+and the probe requires a `tools/call` request to be rejected. These checks do not
+exercise domain tool behaviour or continuation. Core calls/continuation and real
+ChatGPT/Claude observations remain application/CF-02 acceptance work; HTTP
+success never establishes that a shared host baseline has been observed.
+CF-02 can deploy a representative fixture in the
 selected Study or Control Worker through this same path, with intended resources
 and migrations, rather than introduce a third application.
 

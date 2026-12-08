@@ -181,7 +181,7 @@ LIMIT :limit
 `;
 
 export const UNIT_MEMBERS = `
--- Assertion -> ordered member spans (structure metadata, not text expansion).
+-- Assertions -> their ordered member spans (structure metadata, not text expansion).
 -- Use UNIT_RANGES for the corresponding direct serving locators.
 SELECT p.*, u.kind, u.direction, u.level, u.basis_json, u.uncertainty,
   u.native_ref_json AS assertion_reference, u.dependency_id AS unit_dependency,
@@ -197,9 +197,10 @@ JOIN active_passage p
 JOIN eligible_component c ON c.id = u.component_id
 LEFT JOIN object o ON o.id = u.object_id AND o.state = 'available'
 WHERE u.scope_id = :scope_id AND u.generation = :generation AND g.basis_digest = :basis
-  AND u.unit_key = :unit_key AND p.role = 'unit_span' AND p.unit_key <> ''
-  AND p.piece > :after_piece
-ORDER BY p.piece
+  AND u.unit_key IN (SELECT value FROM json_each(:unit_keys))
+  AND p.role = 'unit_span' AND p.unit_key <> ''
+  AND (p.unit_key, p.piece) > (:after_unit, :after_piece)
+ORDER BY p.unit_key, p.piece
 LIMIT :limit
 `;
 

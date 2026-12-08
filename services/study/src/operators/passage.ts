@@ -33,6 +33,7 @@ import {
 import {parseReference} from '../scope/references.ts';
 import {verseItem} from './passage-items.ts';
 import {
+  connects,
   nativePlan,
   readerPlan,
   type PassageWorkload,
@@ -206,8 +207,10 @@ async function rangeParts(session: ReadSession, row: Row): Promise<Part[]> {
 
 function unitHead(unit: UnitRead, row: Row) {
   const assertion = unit.assertions.get(String(row.unit_key))!;
+  const ends = unit.ends.get(String(row.unit_key));
   return {
-    kind: 'literary_context',
+    kind: connects(assertion) ? 'relationship' : 'literary_context',
+    ...(ends ? {ends} : {}),
     unit: {
       key: row.unit_key,
       kind: assertion.kind,

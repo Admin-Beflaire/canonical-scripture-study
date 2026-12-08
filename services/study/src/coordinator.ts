@@ -118,7 +118,7 @@ function leadNotes(mode: Mode): Limitation[] {
         limitation(
           'unsupported_capability',
           'discovery',
-          'Search covers the original-language word indexes. Commentary, background and quotation or allusion have no search index; read them by reference.',
+          'Search covers the original-language word indexes. Commentary and background have no search index; read them by reference. Recorded quotations, allusions and parallels come with a passage read.',
         ),
       ]
     : [];

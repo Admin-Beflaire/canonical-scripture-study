@@ -1,4 +1,10 @@
-import {REFERENCE, UNIT_LINKS, UNIT_OVERLAP, UNIT_RANGES} from './queries.ts';
+import {
+  REFERENCE,
+  UNIT_LINKS,
+  UNIT_MEMBERS,
+  UNIT_OVERLAP,
+  UNIT_RANGES,
+} from './queries.ts';
 import {bound, type Scope} from './scopes.ts';
 import type {ReadSession, Row} from './session.ts';
 
@@ -171,6 +177,21 @@ export function unitOverlap(
       after_unit: row.unit_key,
       after_piece: row.piece,
     }),
+  );
+}
+
+/** The ordered member spans of the named units. */
+export function unitMembers(
+  session: ReadSession,
+  scope: Scope,
+  units: string[],
+): Promise<Row[]> {
+  return paged(
+    session,
+    UNIT_MEMBERS,
+    {...bound(scope), unit_keys: JSON.stringify(units)},
+    {after_unit: '', after_piece: -1},
+    row => ({after_unit: row.unit_key, after_piece: row.piece}),
   );
 }
 

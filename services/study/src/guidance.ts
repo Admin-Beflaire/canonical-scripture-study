@@ -18,7 +18,7 @@ import {presentation} from './presentation.ts';
  *  text with get_guidance, and passes the code it ends with in every study call. The
  *  instructions only lead there. Every rule on using the study tool is complete in the tool's
  *  or a field's description. */
-export const GUIDANCE_VERSION = 'study-guidance/41';
+export const GUIDANCE_VERSION = 'study-guidance/42';
 
 /** One rule for the translation skill and for the translations other skills include. */
 const LATER_IDEA_RULE =
@@ -132,7 +132,7 @@ export const TRANSLATION_RULES: readonly string[] = Object.freeze([
   'Read the translation skill (or call get_guidance with topic "translation") before translating.',
 ]);
 
-const DATA = `What is loaded can grow over time. The study tool reads the active data, reports which sources it read and with what coverage, and names what is missing. Translations, other witnesses, commentary, background, proper-name evidence and study packages appear only where they are selected. Commentary and background have no search, and manuscript relationships are not offered yet.`;
+const DATA = `What is loaded can grow over time. The study tool reads the active data, reports which sources it read and with what coverage, and names what is missing. Translations, other witnesses, commentary, background, proper-name evidence and study packages appear only where they are selected. Commentary and background have no search. A passage read that is not focused or native inspection also returns the quotations, allusions, parallels and cross-references the data records for it (kind "relationship"), with their basis, all their ends and the text of each end an active source holds; they are leads, and none recorded does not show that none exists.`;
 
 const PURPOSE =
   'Canonical Scripture Study — original-language Bible evidence. The study tool supplies attributed source evidence; you translate, reason and explain.';

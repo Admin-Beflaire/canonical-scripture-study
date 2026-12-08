@@ -843,7 +843,8 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         members = self.scope_query(
             "unit-members",
             scope="structure",
-            unit_key="unit",
+            unit_keys=encoded(["unit"]),
+            after_unit="",
             after_piece=-1,
             limit=10,
         )

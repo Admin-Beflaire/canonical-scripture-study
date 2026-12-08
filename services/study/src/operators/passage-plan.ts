@@ -10,6 +10,7 @@ import {TEXT_FORMATS} from '../read/formats.ts';
 import {
   allUnitRanges,
   unitLinks,
+  unitMembers,
   unitOverlap,
   type ReferenceQuery,
 } from '../read/passages.ts';
@@ -42,11 +43,18 @@ export interface VerseRead {
   /** Reader keys asked for; null when reading a source's own numbering. */
   requested: Set<string> | null;
 }
+/** One end of a recorded connection between passages. */
+export interface End {
+  role: unknown;
+  reader_span: string;
+}
 /** One attributed literary-unit scope and the units linked to the request. */
 export interface UnitRead {
   scope: Scope;
   keys: string[];
   assertions: Map<string, Row>;
+  /** The ordered ends of the units that connect passages. */
+  ends: Map<string, End[]>;
 }
 export interface Plan {
   reads: VerseRead[];
@@ -67,6 +75,10 @@ interface Asked {
 }
 
 const SUPPLEMENTS = ['commentary', 'background'];
+/** Assertion kinds that connect passages; they are not the context a passage sits in. */
+const CONNECTIONS = ['quotation', 'allusion', 'parallel', 'cross_reference'];
+export const connects = (assertion: Row) =>
+  CONNECTIONS.includes(String(assertion.kind));
 
 /** One reference as NRSVA reader verses, applying the declared alternate numbering. */
 function readerAsked(text: string, numberingNotes: string[]): Asked {
@@ -194,8 +206,8 @@ async function overlapping(
   );
 }
 
-/** The literary units linked to the request or nested in or overlapping those, from every
- *  unit source, and the references they enclose. */
+/** The literary units and connections linked to the request or nested in or overlapping
+ *  its units, from every unit source, and the references the units enclose. */
 async function literaryUnits(
   session: ReadSession,
   asked: Asked[],
@@ -217,18 +229,76 @@ async function literaryUnits(
       : [];
     linked.push({assertions, rows});
   }
-  const rows = linked.flatMap(unit => unit.rows);
+  const rows = linked.flatMap(({assertions, rows}) =>
+    rows.filter(row => !connects(assertions.get(String(row.unit_key))!)),
+  );
   const books = accounts(asked, targets, rows);
   const units: UnitRead[] = [];
   for (const [i, scope] of holding.entries()) {
     const {assertions} = linked[i];
     const keys = await overlapping(session, scope, assertions, books);
-    if (keys.length) units.push({scope, keys, assertions});
+    if (keys.length)
+      units.push({scope, keys, assertions, ends: new Map<string, End[]>()});
   }
   const enclosing = registered(
     rows.filter(row => targets.has(String(row.target_scope_id))),
   ).sort((a, b) => b.length - a.length);
   return {units, enclosing, found: enclosed(asked, targets, rows)};
+}
+
+/** The ends of the connections found, and the text sources of every book they name, so
+ *  each end an active source holds is read and a missing one is stated. */
+async function followEnds(
+  session: ReadSession,
+  w: PassageWorkload,
+  units: UnitRead[],
+  targets: Set<string>,
+  builder: BatchBuilder,
+) {
+  const ends: {subject: string; book: string}[] = [];
+  for (const unit of units) {
+    const keys = unit.keys.filter(key => connects(unit.assertions.get(key)!));
+    if (!keys.length) continue;
+    for (const row of await unitMembers(session, unit.scope, keys)) {
+      const key = String(row.unit_key);
+      const span = `${row.target_start}-${row.target_end}`;
+      unit.ends.set(key, [
+        ...(unit.ends.get(key) ?? []),
+        {role: row.participant_role, reader_span: span},
+      ]);
+      ends.push({
+        subject: `${unit.scope.sourceKey} ${key} ${span}`,
+        book: String(row.target_book),
+      });
+    }
+  }
+  if (!ends.length) {
+    if (['comparison', 'theme'].includes(w.mode) && w.context)
+      builder.limit(
+        limitation(
+          'missing_evidence',
+          'relationships',
+          'The active data records no quotation, allusion or parallel for these verses; this does not show that there is none',
+        ),
+      );
+    return;
+  }
+  const scopes = await activeScopes(session, {
+    books: [...new Set(ends.map(end => end.book))],
+    capability: 'source_context',
+    supportedOnly: false,
+  });
+  const held = textScopes(scopes, w, builder);
+  for (const scope of held) targets.add(scope.id);
+  for (const end of ends)
+    if (!held.some(scope => scope.book === end.book))
+      builder.limit(
+        limitation(
+          'missing_evidence',
+          end.subject,
+          'No active text supplies this end of the recorded connection',
+        ),
+      );
 }
 
 /** What no active source supplies for the request, stated rather than left empty. */
@@ -295,6 +365,27 @@ function readable(scopes: Scope[], builder: BatchBuilder) {
   });
 }
 
+/** The text sources among these scopes that a reader request reads. */
+function textScopes(
+  scopes: Scope[],
+  w: PassageWorkload,
+  builder: BatchBuilder,
+) {
+  const text = readable(
+    scopes.filter(scope => wanted(scope, w)),
+    builder,
+  );
+  for (const scope of text.filter(s => s.readerScheme !== READER_SCHEME))
+    builder.limit(
+      limitation(
+        'unresolved_mapping',
+        scope.sourceKey,
+        'Prepared against another reader catalogue; inspect its own numbering',
+      ),
+    );
+  return text.filter(s => s.readerScheme === READER_SCHEME);
+}
+
 /** Resolve reader references to the active text scopes and literary units. */
 export async function readerPlan(
   session: ReadSession,
@@ -310,19 +401,7 @@ export async function readerPlan(
     capability: 'source_context',
     supportedOnly: false,
   });
-  const text = readable(
-    scopes.filter(scope => wanted(scope, w)),
-    builder,
-  );
-  for (const scope of text.filter(s => s.readerScheme !== READER_SCHEME))
-    builder.limit(
-      limitation(
-        'unresolved_mapping',
-        scope.sourceKey,
-        'Prepared against another reader catalogue; inspect its own numbering',
-      ),
-    );
-  const usable = text.filter(s => s.readerScheme === READER_SCHEME);
+  const usable = textScopes(scopes, w, builder);
   const targets = new Set(usable.map(scope => scope.id));
   const structures = w.context
     ? scopes.filter(s => s.capabilities.includes('literary_context'))
@@ -333,6 +412,7 @@ export async function readerPlan(
     structures,
     targets,
   );
+  await followEnds(session, w, units, targets, builder);
   missing(w, asked, usable, builder);
   const reads = asked.flatMap((ref, i) => {
     const chapter = w.context && !found.has(i);

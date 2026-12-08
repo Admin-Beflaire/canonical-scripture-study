@@ -121,7 +121,11 @@ an entry or chunk count.
 - `UNIT_LINKS` and `UNIT_MEMBERS`: seek reference-to-unit links
   and unit-to-ordered structural spans in the independent active scope.
   Structural references, direction, basis and participant roles remain the
-  authoritative assertions; no text or word index rewrite.
+  authoritative assertions; no text or word index rewrite. Assertions of kind
+  `quotation`, `allusion`, `parallel` or `cross_reference` connect passages:
+  Study reads every end of one linked to or found inside the requested account,
+  and never treats it as the enclosing literary context. Link every covered
+  reference of each end, so the connection is found from either side.
   `UNIT_OVERLAP` seeks intersecting structural spans by their checked
   target-book/ordinal interval, including smaller nested or overlapping units,
   without traversing links for each covered verse. Preserve their independent
@@ -168,7 +172,7 @@ Bind parameters only; callers use validated bounded request lists, positive
 page limits and a byte budget. Start numeric cursors at -1 and text cursors
 at the empty string; continue strictly after the last returned ordered tuple
 (reference: native order, reference ordinal, key, role, piece; scope routes: source key, extent order, scope ID; key: page ordinal;
-unit links: source, scope, reference, unit, piece; member: piece; unit overlaps: start ordinal, end ordinal, unit key, piece; unit ranges: request index, source key, span piece, target extent order, target scope, range piece).
+unit links: source, scope, reference, unit, piece; member: unit key, piece; unit overlaps: start ordinal, end ordinal, unit key, piece; unit ranges: request index, source key, span piece, target extent order, target scope, range piece).
 For an interrupted key page also retain the tuple offset. Preserve query,
 scope/generation, basis and all relevant active dependencies in continuation.
 Discover applicable scopes before each coherent read and verify they and the

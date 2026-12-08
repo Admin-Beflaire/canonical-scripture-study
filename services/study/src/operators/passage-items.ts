@@ -123,7 +123,8 @@ function addWords(building: Building, verse: Verse, span: Span | null) {
       for (const witness of witnessTexts(verse))
         parts.push({field: 'witness_texts', value: witness});
   }
-  if (w.mode === 'word_analysis')
+  // Inspection shows every stored row, so a cited alternative or witness row reopens.
+  if (w.mode === 'word_analysis' || w.mode === 'inspect_source')
     for (const word of verse.words.filter(inSpan))
       parts.push({
         field: 'words',
@@ -188,11 +189,14 @@ async function segment(building: Building, row: Row) {
   );
   const chars = Array.from(verse.text);
   const {part, citation} = mappedPart(row, chars);
+  // The digest of the stored verse: a search citation with the same one cites these rows.
+  const digest = range.sha256.slice(0, 16);
   parts.push({
     field: 'segments',
     value: {
       role,
       native_reference: citation,
+      verse_digest: digest,
       text: part ? chars.slice(part.start, part.end).join('') : verse.text,
       ...(part ? {native_verse: verse.text} : {}),
       ...(read.requested

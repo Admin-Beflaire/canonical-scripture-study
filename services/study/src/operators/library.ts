@@ -107,6 +107,13 @@ export async function packageBatch(
   let more = rows.length >= limit;
   for (const row of rows) {
     session.note(row.scope_id, row.generation, row.basis_digest);
+    // A held entry is current only on the basis of the scope that holds its evidence.
+    if (row.target_basis)
+      session.note(
+        row.target_scope_id,
+        row.target_generation,
+        row.target_basis,
+      );
     if (Number(row.listed) > Number(row.current))
       builder.limit(
         limitation(

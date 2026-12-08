@@ -6,12 +6,14 @@ import {
   readerVerses,
 } from '../../../../packages/shared/src/reader-catalogue.ts';
 import {readerOrder} from '../../../../packages/shared/src/reader-order.ts';
+import {TEXT_FORMATS} from '../read/formats.ts';
 import {
-  FIRST_RANGE,
+  allUnitRanges,
   unitLinks,
-  unitRanges,
+  unitOverlap,
   type ReferenceQuery,
 } from '../read/passages.ts';
+import {registered, type Locator} from '../read/ranges.ts';
 import {
   activeScopes,
   sourceScopes,
@@ -51,6 +53,8 @@ export interface Plan {
   units: UnitRead[];
   /** Active text scopes a unit range may open. */
   targets: Set<string>;
+  /** The ranges of the linked units, read instead of the verses they contain. */
+  enclosing: Locator[];
   numberingNotes: string[];
 }
 
@@ -135,33 +139,96 @@ function enclosed(asked: Asked[], targets: Set<string>, rows: Row[]) {
   return found;
 }
 
-/** The literary units linked to the request, and the references they enclose. */
+/** The reader-order intervals the linked units span in the asked books, merged. */
+function accounts(asked: Asked[], targets: Set<string>, rows: Row[]) {
+  const books = new Map<string, [number, number][]>();
+  const spans = rows
+    .filter(row => targets.has(String(row.target_scope_id)))
+    .map(row => ({
+      book: String(row.target_book),
+      first: readerOrder(String(row.target_start)),
+      last: readerOrder(String(row.target_end)),
+    }))
+    .filter(
+      (span): span is {book: string; first: number; last: number} =>
+        span.first !== undefined &&
+        span.last !== undefined &&
+        asked.some(ref => ref.aliases.includes(span.book)),
+    )
+    .sort((a, b) => a.first - b.first);
+  for (const {book, first, last} of spans) {
+    const merged = books.get(book) ?? [];
+    books.set(book, merged);
+    const open = merged.at(-1);
+    if (open && first <= open[1] + 1) open[1] = Math.max(open[1], last);
+    else merged.push([first, last]);
+  }
+  return books;
+}
+
+/** Adds the units that overlap the accounts and orders all units largest first, so an
+ *  enclosing range is read before the ranges inside it. */
+async function overlapping(
+  session: ReadSession,
+  scope: Scope,
+  assertions: Map<string, Row>,
+  books: Map<string, [number, number][]>,
+): Promise<string[]> {
+  const spans = new Map<string, Map<unknown, number>>();
+  for (const [book, intervals] of books)
+    for (const interval of intervals)
+      for (const row of await unitOverlap(session, scope, book, interval)) {
+        const key = String(row.unit_key);
+        if (!assertions.has(key)) assertions.set(key, row);
+        const pieces = spans.get(key) ?? new Map<unknown, number>();
+        pieces.set(
+          row.piece,
+          Number(row.target_end_ordinal) - Number(row.target_start_ordinal),
+        );
+        spans.set(key, pieces);
+      }
+  const size = (key: string) =>
+    [...(spans.get(key)?.values() ?? [])].reduce((a, b) => a + b + 1, 0);
+  return [...assertions.keys()].sort(
+    (a, b) => size(b) - size(a) || (a < b ? -1 : 1),
+  );
+}
+
+/** The literary units linked to the request or nested in or overlapping those, from every
+ *  unit source, and the references they enclose. */
 async function literaryUnits(
   session: ReadSession,
   asked: Asked[],
   structures: Scope[],
   targets: Set<string>,
 ) {
-  const units: UnitRead[] = [];
-  const found = new Set<number>();
-  for (const scope of structures) {
+  const holding = structures.filter(scope =>
+    asked.some(ref => holds(ref, scope)),
+  );
+  const linked: {assertions: Map<string, Row>; rows: Row[]}[] = [];
+  for (const scope of holding) {
     const keys = asked
       .filter(ref => holds(ref, scope))
       .flatMap(ref => ref.keys);
-    if (!keys.length) continue;
     const links = await unitLinks(session, scope, keys);
-    if (!links.length) continue;
     const assertions = new Map(links.map(row => [String(row.unit_key), row]));
-    const {rows} = await unitRanges(
-      session,
-      scope,
-      [...assertions.keys()],
-      FIRST_RANGE,
-    );
-    for (const i of enclosed(asked, targets, rows)) found.add(i);
-    units.push({scope, keys: [...assertions.keys()], assertions});
+    const rows = assertions.size
+      ? await allUnitRanges(session, scope, [...assertions.keys()])
+      : [];
+    linked.push({assertions, rows});
   }
-  return {units, found};
+  const rows = linked.flatMap(unit => unit.rows);
+  const books = accounts(asked, targets, rows);
+  const units: UnitRead[] = [];
+  for (const [i, scope] of holding.entries()) {
+    const {assertions} = linked[i];
+    const keys = await overlapping(session, scope, assertions, books);
+    if (keys.length) units.push({scope, keys, assertions});
+  }
+  const enclosing = registered(
+    rows.filter(row => targets.has(String(row.target_scope_id))),
+  ).sort((a, b) => b.length - a.length);
+  return {units, enclosing, found: enclosed(asked, targets, rows)};
 }
 
 /** What no active source supplies for the request, stated rather than left empty. */
@@ -212,6 +279,22 @@ function missing(
   }
 }
 
+/** The scopes whose format this Study reads; the others need a rebuild. */
+function readable(scopes: Scope[], builder: BatchBuilder) {
+  return scopes.filter(scope => {
+    const reads = TEXT_FORMATS.includes(scope.format);
+    if (!reads)
+      builder.limit(
+        limitation(
+          'incompatible_index',
+          scope.sourceKey,
+          'This Study does not read the format of this source; it needs a rebuild',
+        ),
+      );
+    return reads;
+  });
+}
+
 /** Resolve reader references to the active text scopes and literary units. */
 export async function readerPlan(
   session: ReadSession,
@@ -227,7 +310,10 @@ export async function readerPlan(
     capability: 'source_context',
     supportedOnly: false,
   });
-  const text = scopes.filter(scope => wanted(scope, w));
+  const text = readable(
+    scopes.filter(scope => wanted(scope, w)),
+    builder,
+  );
   for (const scope of text.filter(s => s.readerScheme !== READER_SCHEME))
     builder.limit(
       limitation(
@@ -241,7 +327,7 @@ export async function readerPlan(
   const structures = w.context
     ? scopes.filter(s => s.capabilities.includes('literary_context'))
     : [];
-  const {units, found} = await literaryUnits(
+  const {units, enclosing, found} = await literaryUnits(
     session,
     asked,
     structures,
@@ -272,7 +358,7 @@ export async function readerPlan(
         requested: new Set(ref.keys),
       }));
   });
-  return {reads, units, targets, numberingNotes};
+  return {reads, units, targets, enclosing, numberingNotes};
 }
 
 /** Source-qualified native references, for inspection and for reopening a citation. */
@@ -301,7 +387,7 @@ export async function nativePlan(
           `${w.sources[0]} does not hold ${ref.book} in the active data`,
         ),
       );
-    for (const scope of scopes)
+    for (const scope of readable(scopes, builder))
       reads.push({
         scope,
         query: {
@@ -313,5 +399,11 @@ export async function nativePlan(
         requested: null,
       });
   }
-  return {reads, units: [], targets: new Set(), numberingNotes: []};
+  return {
+    reads,
+    units: [],
+    targets: new Set(),
+    enclosing: [],
+    numberingNotes: [],
+  };
 }

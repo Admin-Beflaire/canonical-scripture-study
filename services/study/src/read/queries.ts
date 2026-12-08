@@ -324,7 +324,8 @@ ORDER BY g.scope_id, r.book_alias
 export const NATIVE_VERSES = `
 -- Resolve search positions: verse rows by native ordinal, batched over scopes.
 SELECT p.scope_id, p.reference_ordinal, p.reference_key, p.role, p.piece, p.native_ref_json,
-  p.coverage_state, p.object_id, p.byte_start, p.byte_length, p.sha256, c.source_revision_id,
+  p.coverage_state, p.gap_reason, p.object_id, p.byte_start, p.byte_length, p.sha256,
+  c.source_revision_id,
   o.object_key, o.format AS object_format, o.byte_count, o.header_length, o.header_digest
 FROM json_each(:verses) q CROSS JOIN active_scope g CROSS JOIN active_passage p
 LEFT JOIN eligible_component c ON c.id = p.component_id
@@ -356,7 +357,8 @@ ORDER BY t.scope_id LIMIT 2
 export const PACKAGE_ENTRIES = `
 -- Current entries of the packages on one subject; stale held entries are omitted by the view.
 SELECT p.scope_id, p.generation, g.basis_digest, p.subject, e.ordinal, e.kind,
-  e.target_scope_id, e.native_ref_json, e.external_locator, e.attribution,
+  e.target_scope_id, t.generation AS target_generation, t.basis_digest AS target_basis,
+  e.native_ref_json, e.external_locator, e.attribution,
   (SELECT COUNT(*) FROM package_entry a
     WHERE a.scope_id = p.scope_id AND a.generation = p.generation) AS listed,
   (SELECT COUNT(*) FROM active_package_entry a
@@ -364,7 +366,7 @@ SELECT p.scope_id, p.generation, g.basis_digest, p.subject, e.ordinal, e.kind,
 FROM active_scope_package p
 JOIN active_scope g ON g.scope_id = p.scope_id AND g.generation = p.generation
 LEFT JOIN active_package_entry e ON e.scope_id = p.scope_id AND e.generation = p.generation
- 
+LEFT JOIN active_scope t ON t.scope_id = e.target_scope_id
 WHERE lower(p.subject) = lower(:subject)
   AND (p.scope_id, COALESCE(e.ordinal, -1)) > (:after_scope, :after_ordinal)
 ORDER BY p.scope_id, e.ordinal LIMIT :limit

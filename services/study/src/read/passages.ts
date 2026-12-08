@@ -1,4 +1,4 @@
-import {REFERENCE, UNIT_LINKS, UNIT_RANGES} from './queries.ts';
+import {REFERENCE, UNIT_LINKS, UNIT_OVERLAP, UNIT_RANGES} from './queries.ts';
 import {bound, type Scope} from './scopes.ts';
 import type {ReadSession, Row} from './session.ts';
 
@@ -97,24 +97,81 @@ export async function referenceRows(
   return {rows, more};
 }
 
+/** Every page of one keyset statement; `after` names the keyset of a page's last row. */
+async function paged(
+  session: ReadSession,
+  sql: string,
+  params: Row,
+  first: Row,
+  after: (last: Row) => Row,
+): Promise<Row[]> {
+  const found: Row[] = [];
+  const limit = session.budget.limits.rowsPerQuery;
+  for (let keyset = first; ; keyset = after(found.at(-1)!)) {
+    const rows = await session.select(sql, {...params, ...keyset, limit});
+    found.push(...rows);
+    if (rows.length < limit) return found;
+  }
+}
+
 /** The independently published unit assertions linked to the requested reader references. */
-export async function unitLinks(
+export function unitLinks(
   session: ReadSession,
   scope: Scope,
   keys: string[],
 ): Promise<Row[]> {
-  return session.select(UNIT_LINKS, {
-    ...bound(scope),
-    scheme: 'nrsva/1',
-    book: scope.book,
-    references: JSON.stringify(keys),
-    after_source: '',
-    after_scope: '',
-    after_key: '',
-    after_unit: '',
-    after_piece: -1,
-    limit: session.budget.limits.rowsPerQuery,
-  });
+  return paged(
+    session,
+    UNIT_LINKS,
+    {
+      ...bound(scope),
+      scheme: 'nrsva/1',
+      book: scope.book,
+      references: JSON.stringify(keys),
+    },
+    {
+      after_source: '',
+      after_scope: '',
+      after_key: '',
+      after_unit: '',
+      after_piece: -1,
+    },
+    last => ({
+      after_source: last.source_key,
+      after_scope: last.scope_id,
+      after_key: last.reference_key,
+      after_unit: last.unit_key,
+      after_piece: last.piece,
+    }),
+  );
+}
+
+/** Every unit span that overlaps an interval of reader order, nested ones included. */
+export function unitOverlap(
+  session: ReadSession,
+  scope: Scope,
+  book: string,
+  [first, last]: [number, number],
+): Promise<Row[]> {
+  return paged(
+    session,
+    UNIT_OVERLAP,
+    {
+      ...bound(scope),
+      scheme: 'nrsva/1',
+      book,
+      first_ordinal: first,
+      last_ordinal: last,
+      target_source_id: null,
+    },
+    {after_start: -1, after_end: -1, after_unit: '', after_piece: -1},
+    row => ({
+      after_start: row.target_start_ordinal,
+      after_end: row.target_end_ordinal,
+      after_unit: row.unit_key,
+      after_piece: row.piece,
+    }),
+  );
 }
 
 /** The keyset of the unit range seek. */
@@ -160,4 +217,18 @@ export async function unitRanges(
       row.target_basis_digest,
     );
   return {rows, more: rows.length >= limit};
+}
+
+/** All checked text ranges of units. */
+export async function allUnitRanges(
+  session: ReadSession,
+  structure: Scope,
+  units: string[],
+): Promise<Row[]> {
+  const found: Row[] = [];
+  for (let after = FIRST_RANGE; ; after = rangeKey(found.at(-1)!)) {
+    const {rows, more} = await unitRanges(session, structure, units, after);
+    found.push(...rows);
+    if (!more) return found;
+  }
 }

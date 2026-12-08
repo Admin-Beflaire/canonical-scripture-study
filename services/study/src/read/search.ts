@@ -2,17 +2,26 @@ import {decodePositions} from '../../../../packages/shared/src/direct-positions.
 import {EXACT_KEY, NATIVE_VERSES} from './queries.ts';
 import {
   header,
+  noteEntries,
   streams,
   verses,
   AMALGAM,
+  WORD_FORMATS,
   type Header,
+  type Verse,
   type Word,
 } from './formats.ts';
 import {normalizeKey, scriptOf} from '../scope/keys.ts';
-import {locator, prefetch, readText} from './ranges.ts';
+import {locator, prefetch, readText, registered} from './ranges.ts';
 import {activeScopes, bound, type Scope} from './scopes.ts';
 import type {ReadSession, Row} from './session.ts';
-import {ReadError, limitation, withholding, type Limitation} from './states.ts';
+import {
+  ReadError,
+  interrupted,
+  limitation,
+  withholding,
+  type Limitation,
+} from './states.ts';
 
 export const SUPPORTED_LOOKUPS = ['word', 'form', 'lemma', 'grammar'] as const;
 export const UNSUPPORTED_LOOKUPS = ['phrase', 'proximity', 'fuzzy'] as const;
@@ -40,13 +49,19 @@ export interface SearchHit {
   source: string;
   attribution: unknown;
   coordinate_version: string;
+  /** The cited row: its verse span, row, token and the digest of the stored verse. */
   native_reference: unknown;
+  /** Whether the searched key stands in the base wording or only in an alternative. */
+  reading: 'base' | 'alternative';
   /** Position within the stored verse: the actual attributed row. */
   row: number;
   token: number;
   form: string;
   details: Record<string, unknown>;
   witnesses?: Record<string, unknown>;
+  /** The verse's recorded notes that bear on this row or on how it was matched. */
+  notes?: Record<string, unknown>[];
+  notes_unavailable?: string;
   verse: string;
   resume: SearchCursor;
 }
@@ -54,7 +69,11 @@ export interface SearchedScope {
   source_revision_id: string;
   source: string;
   scopes: number;
+  /** Source rows that carry the key, base and alternative wording together. */
   matches: number;
+  /** The occurrences of this batch by where the key stands. */
+  delivered_base: number;
+  delivered_alternative: number;
   state: 'searched' | 'partial';
 }
 export interface SearchResult {
@@ -101,14 +120,27 @@ async function namespaces(session: ReadSession, request: SearchRequest) {
   const wanted = scopes.filter(
     scope => !request.sources || request.sources.includes(scope.revision),
   );
-  if (!wanted.length)
-    throw new ReadError(
-      'missing_index',
-      `No active source offers ${request.lookup} search for this request`,
-    );
-  return wanted.flatMap(scope =>
-    keyed(request).languages.map(language => ({scope, language})),
+  const readable = wanted.filter(s => WORD_FORMATS.includes(s.format));
+  const unreadable = [
+    ...new Set(wanted.filter(s => !readable.includes(s)).map(s => s.sourceKey)),
+  ].map(source =>
+    limitation(
+      'incompatible_index',
+      source,
+      'This Study does not read the format of this index; it needs a rebuild',
+    ),
   );
+  if (!readable.length)
+    throw new ReadError(
+      unreadable.length ? 'incompatible_index' : 'missing_index',
+      `No active source offers readable ${request.lookup} search for this request`,
+    );
+  return {
+    all: readable.flatMap(scope =>
+      keyed(request).languages.map(language => ({scope, language})),
+    ),
+    unreadable,
+  };
 }
 
 const startsAt = (at: Namespace, cursor: SearchCursor) =>
@@ -151,13 +183,20 @@ function counted(all: Namespace[], rows: Row[]) {
       source: scope.sourceKey,
       scopes: 0,
       matches: 0,
+      delivered_base: 0,
+      delivered_alternative: 0,
       state: 'searched' as const,
     };
     sources.set(scope.revision, entry);
     entry.scopes += 1;
     entry.matches += Number(row.position_count);
     const namespace = JSON.parse(String(row.namespace)) as {state?: string};
-    if (namespace.state !== 'available' || row.key_gap) entry.state = 'partial';
+    if (
+      namespace.state !== 'available' ||
+      row.key_gap ||
+      Number(row.incomplete_rows)
+    )
+      entry.state = 'partial';
   }
   return {sources, found};
 }
@@ -269,22 +308,63 @@ function matching(word: Word, request: SearchRequest) {
   return readings.filter(r => normalizeKey(request.lookup, r.form) === key);
 }
 
-function hitOf(
-  request: SearchRequest,
-  position: Position,
-  word: Word,
-  verse: Row,
+const cursorAt = ({at, ordinal, offset}: Position): SearchCursor => ({
+  scope: at.scope.id,
+  language: at.language,
+  ordinal,
+  offset,
+});
+
+/** What one position opens: the stored verse, the actual row and the recorded notes. */
+interface Opened {
+  position: Position;
+  head: Header;
+  verse: Verse;
+  word: Word;
+  /** The stored verse's own reference and the digest of its bytes. */
+  reference: {segments: {unit_id: string}[]};
+  digest: string;
+}
+
+/** Whether the key stands in the base wording of the row or only beside it. */
+function standing(
   head: Header,
-  text: string,
-): SearchHit {
-  const {scope, language} = position.at;
+  word: Word,
+  readings: Reading[] | undefined,
+): SearchHit['reading'] {
+  const base = readings
+    ? readings.some(r => r.stream_key === head.base_stream)
+    : word.at !== null;
+  return base ? 'base' : 'alternative';
+}
+
+/** The exact row: its own span where it stands in the base wording, else the whole verse. */
+function cited(opened: Opened, reading: SearchHit['reading']) {
+  const {reference, word, position, digest} = opened;
+  const [segment] = reference.segments;
+  return {
+    ...reference,
+    ...(reading === 'base' && word.at
+      ? {segments: [{...segment, start: word.at[0], end: word.at[1]}]}
+      : {}),
+    row: position.row,
+    token: position.token,
+    verse_digest: digest,
+  };
+}
+
+function hitOf(request: SearchRequest, opened: Opened): SearchHit {
+  const {position, head, word, verse} = opened;
+  const {scope} = position.at;
   const readings = matching(word, request);
+  const reading = standing(head, word, readings);
   return {
     source_revision_id: scope.revision,
     source: scope.sourceKey,
     attribution: scope.attribution,
     coordinate_version: scope.coordinate,
-    native_reference: JSON.parse(String(verse.native_ref_json)),
+    native_reference: cited(opened, reading),
+    reading,
     row: position.row,
     token: position.token,
     form: readings?.[0]?.form ?? word.form,
@@ -309,13 +389,59 @@ function hitOf(
           ),
         }
       : {}),
-    verse: text,
-    resume: {
-      scope: scope.id,
-      language,
-      ordinal: position.ordinal,
-      offset: position.offset,
-    },
+    verse: verse.text,
+    resume: cursorAt(position),
+  };
+}
+
+type Note = Record<string, unknown>;
+
+/** A verse note narrowed to what bears on this hit: the lemma link that matched it, the
+ *  coverage of a matched witness and the variants recorded for the row. */
+function bearing(request: SearchRequest, opened: Opened, note: Note): Note[] {
+  if (note.kind === 'lexicon_lemma_link')
+    return request.lookup === 'lemma' && note.key === keyed(request).key
+      ? [note]
+      : [];
+  if (note.kind === 'witness_coverage')
+    return matching(opened.word, request)?.some(
+      r => r.stream_key === note.stream_key && note.evidence_class !== 'base',
+    )
+      ? [note]
+      : [];
+  // An amalgam row carries its own variant readings.
+  if (note.kind === 'textual_variant') return [];
+  const details = note.details as {words?: {row: number}[]} | undefined;
+  if (!details?.words) return [note];
+  const {words, ...labels} = details;
+  const own = words.filter(entry => entry.row === opened.position.row + 1);
+  return own.length || Object.keys(labels).length
+    ? [{...note, details: {...labels, words: own}}]
+    : [];
+}
+
+async function rowNotes(
+  session: ReadSession,
+  request: SearchRequest,
+  opened: Opened,
+  rows: Row[],
+): Promise<Pick<SearchHit, 'notes' | 'notes_unavailable'>> {
+  const notes: Note[] = [];
+  let unavailable: string | undefined;
+  for (const row of rows) {
+    const range = locator(row);
+    if (!range) {
+      if (row.coverage_state !== 'known_empty')
+        unavailable = String(row.gap_reason ?? row.coverage_state);
+      continue;
+    }
+    const text = await readText(session, range);
+    for (const note of noteEntries(row.object_format, text, opened.head))
+      notes.push(...bearing(request, opened, note));
+  }
+  return {
+    ...(notes.length ? {notes} : {}),
+    ...(unavailable ? {notes_unavailable: unavailable} : {}),
   };
 }
 
@@ -324,25 +450,39 @@ async function hitAt(
   session: ReadSession,
   request: SearchRequest,
   position: Position,
-  verse: Row | undefined,
+  rows: Row[],
 ): Promise<SearchHit> {
-  const range = verse && locator(verse);
-  if (!verse || !range)
+  const stored = rows.find(row => row.role === 'word_lines');
+  const range = stored && locator(stored);
+  if (!stored || !range)
     throw new ReadError('corrupt', 'An indexed position has no stored verse');
   const head = await header(session, range);
-  const [stored] = verses(
+  const [verse] = verses(
     position.at.scope.format,
     await readText(session, range),
     head,
-    String(verse.reference_key),
+    String(stored.reference_key),
   );
-  const word = stored?.words[position.row];
+  const word = verse?.words[position.row];
   if (!word)
     throw new ReadError('corrupt', 'An indexed position has no stored row');
-  return hitOf(request, position, word, verse, head, stored.text);
+  const opened = {
+    position,
+    head,
+    verse,
+    word,
+    reference: JSON.parse(String(stored.native_ref_json)),
+    digest: range.sha256.slice(0, 16),
+  };
+  const notes = rows.filter(row => row.role === 'notes');
+  return {
+    ...hitOf(request, opened),
+    ...(await rowNotes(session, request, opened, notes)),
+  };
 }
 
-/** Opens each position's actual stored row, so edition and witness facts come from the shard. */
+/** Opens each position's actual stored row, so edition and witness facts come from the
+ *  shard. Stops at the first position it cannot read now, which the next call starts at. */
 async function resolve(
   session: ReadSession,
   request: SearchRequest,
@@ -350,37 +490,46 @@ async function resolve(
 ) {
   const hits: SearchHit[] = [];
   const withheld: Limitation[] = [];
-  if (!found.length) return {hits, withheld};
-  const rows = await session.select(NATIVE_VERSES, {
-    verses: JSON.stringify(
-      found.map(p => [p.at.scope.id, p.at.scope.basis, p.native]),
-    ),
-  });
-  const words = rows.filter(row => row.role === 'word_lines');
-  await prefetch(
-    session,
-    words.flatMap(row => locator(row) ?? []),
+  if (!found.length) return {hits, withheld, stopped: null};
+  const wanted = new Map(
+    found.map(p => [
+      `${p.at.scope.id} ${p.native}`,
+      [p.at.scope.id, p.at.scope.basis, p.native],
+    ]),
   );
-  for (const position of found) {
-    const verse = words.find(
+  const rows = await session.select(NATIVE_VERSES, {
+    verses: JSON.stringify([...wanted.values()]),
+  });
+  const of = (position: Position) =>
+    rows.filter(
       row =>
         row.scope_id === position.at.scope.id &&
         Number(row.reference_ordinal) === position.native,
     );
-    const hit = await withholding(
-      note => withheld.push(note),
-      `${position.at.scope.sourceKey} position ${position.native}`,
-      () => hitAt(session, request, position, verse),
-    );
-    if (hit) hits.push(hit);
+  await prefetch(session, registered(found.flatMap(of)));
+  for (const position of found) {
+    const subject = `${position.at.scope.sourceKey} position ${position.native}`;
+    try {
+      const hit = await withholding(
+        note => withheld.push(note),
+        subject,
+        () => hitAt(session, request, position, of(position)),
+      );
+      if (hit) hits.push(hit);
+    } catch (error) {
+      if (!interrupted(error)) throw error;
+      if (error.state === 'temporary_failure')
+        withheld.push(limitation(error.state, subject, error.message));
+      return {hits, withheld, stopped: cursorAt(position)};
+    }
   }
-  return {hits, withheld};
+  return {hits, withheld, stopped: null};
 }
 
 /** Exact lookup over the active D1 positions: deterministic source and native order. */
 export const exactKeySearch: SearchAdapter = {
   async search(session, request) {
-    const all = await namespaces(session, request);
+    const {all, unreadable} = await namespaces(session, request);
     const from = request.after
       ? all.findIndex(at => startsAt(at, request.after!))
       : 0;
@@ -392,12 +541,12 @@ export const exactKeySearch: SearchAdapter = {
     const rows = await keyRows(session, request, all, from);
     const {found, next} = positions(request, all, rows, from);
     const {searched, limitations} = searchedScope(request, all, rows);
-    const {hits, withheld} = await resolve(session, request, found);
+    const {hits, withheld, stopped} = await resolve(session, request, found);
     return {
       searched,
-      limitations: [...limitations, ...withheld],
+      limitations: [...unreadable, ...limitations, ...withheld],
       hits,
-      next,
+      next: stopped ?? next,
     };
   },
 };

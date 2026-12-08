@@ -4,7 +4,7 @@ import type {SearchAdapter} from './read/search.ts';
 import {ReadSession} from './read/session.ts';
 import {ReadError, limitation, type Limitation} from './read/states.ts';
 import {GUIDANCE_VERSION} from './guidance.ts';
-import {aidBatch, AID_LOOKUPS} from './operators/aids.ts';
+import {aidBatch, nameTag, AID_LOOKUPS} from './operators/aids.ts';
 import {packageBatch, statementBatch} from './operators/library.ts';
 import {passageBatch} from './operators/passage.ts';
 import {
@@ -124,6 +124,15 @@ function leadNotes(mode: Mode): Limitation[] {
     : [];
 }
 
+/** The tag of a name study: a word study of a complete name tag returns its identity
+ *  entries and the occurrences of that tag together. */
+function nameStudy(request: StudyRequest, lead: SearchLead) {
+  const studied = ['word_study', 'word_analysis'].includes(request.mode);
+  return lead.lookup === 'proper_name' && studied && !request.sources
+    ? nameTag(String(lead.key))
+    : null;
+}
+
 function searchLead(
   session: ReadSession,
   request: StudyRequest,
@@ -144,13 +153,16 @@ function searchLead(
     sources: request.sources ? [...new Set(request.sources)].sort() : null,
   };
   const rest = [continuation, GUIDANCE_VERSION, notes] as const;
-  if (lead.lookup === 'proper_name')
-    throw new ReadError(
-      'unsupported_capability',
-      'No proper-name data is in the active data yet; search the word or lemma instead',
-    );
   if (lead.lookup === 'package')
     return packageBatch(session, workload, ...rest);
+  const tag = nameStudy(request, lead);
+  if (tag)
+    return wordBatch(
+      session,
+      {...workload, key: tag, focus: request.focus},
+      ...rest,
+      adapter,
+    );
   if ((AID_LOOKUPS as readonly string[]).includes(lead.lookup))
     return aidBatch(session, workload, ...rest);
   return wordBatch(

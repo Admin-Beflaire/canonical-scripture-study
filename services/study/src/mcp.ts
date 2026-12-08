@@ -165,7 +165,7 @@ export async function studyServer(
     {
       title: 'Study Scripture evidence',
       description: [
-        'Returns attributed original-language evidence for a study: passages by reference, or exact word occurrences with attributed lexicon and grammar evidence. Read-only.',
+        'Returns attributed original-language evidence for a study: passages by reference, or exact word occurrences with attributed lexicon, grammar and proper-name evidence. Read-only.',
         'Every study goes through a skill: before the first call, read the skill for your mode to its end (as a skill, or with get_guidance and its name) and pass the skill_code it ends with.',
         CONTINUATION,
         COVERAGE,

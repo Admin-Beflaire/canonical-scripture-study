@@ -6,6 +6,10 @@ import {ReadError} from './states.ts';
  *  Study composes wording with the same rules; it imports no preparation code. */
 export const TAGGED = 'stepbible-direct-shards/1';
 export const AMALGAM = 'amalgam-direct/1';
+/** Plain body text without word rows (a translation, commentary or background). */
+export const PLAIN = 'plain-text/1';
+export const WORD_FORMATS: readonly string[] = [TAGGED, AMALGAM];
+export const TEXT_FORMATS: readonly string[] = [...WORD_FORMATS, PLAIN];
 
 export interface Word {
   /** Index of the source row within its native verse, as search positions count it. */
@@ -40,6 +44,12 @@ export async function header(
   HEADERS.set(range.sha256, value as Header);
   return value as Header;
 }
+
+export const incompatible = (format: string) =>
+  new ReadError(
+    'incompatible_index',
+    `This Study does not read the format ${format}; it needs a rebuild`,
+  );
 
 export function parseJson(text: string): unknown {
   try {
@@ -211,8 +221,8 @@ function amalgamVerses(body: string, head: Header): Verse[] {
   });
 }
 
-/** The verses of one verified whole-line range. A source with plain body text (a translation,
- *  commentary or background) is returned as it is stored. */
+/** The verses of one verified whole-line range. Plain body text is returned as it is
+ *  stored; an unknown format is never read as if it were plain. */
 export function verses(
   format: unknown,
   body: string,
@@ -221,6 +231,7 @@ export function verses(
 ): Verse[] {
   if (format === TAGGED) return taggedVerses(body, head);
   if (format === AMALGAM) return amalgamVerses(body, head);
+  if (format !== PLAIN) throw incompatible(String(format));
   return [{unit, text: body.replace(/\n$/, ''), words: []}];
 }
 

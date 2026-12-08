@@ -13,6 +13,7 @@ export const AID_LOOKUPS = [
   'lexicon',
   'lexicon_entry',
   'grammar_info',
+  'proper_name',
 ] as const;
 export interface AidWorkload {
   mode: string;
@@ -23,13 +24,51 @@ export interface AidWorkload {
   sources: string[] | null;
 }
 
-const LANGUAGES = ['hebrew', 'aramaic', 'greek'];
+const LANGUAGES = ['hebrew', 'aramaic', 'greek'] as const;
+
+const LOOKUP = {
+  lexicon_entry: 'lexicon',
+  grammar_expansion: 'grammar_info',
+  proper_name: 'proper_name',
+} as const;
+export const lookupName = (family: AidKey['family']) => LOOKUP[family];
+
+/** A complete disambiguated Strong tag in the form the name index stores, or null. */
+export function nameTag(key: string): string | null {
+  const match = key.trim().match(/^([HG])(\d{1,5})([A-Z]?)$/i);
+  return match
+    ? match[1].toUpperCase() + match[2].padStart(4, '0') + match[3]
+    : null;
+}
+
+export const nameKey = (tag: string): AidKey => ({
+  family: 'proper_name',
+  language: tag.startsWith('G') ? 'greek' : 'hebrew',
+  key: tag,
+});
+
+/** A tag, or the exact entry ID a name citation gives. */
+function nameKeys(key: string): AidKey[] {
+  const tag = nameTag(key);
+  if (tag) return [nameKey(tag)];
+  if (!key.includes(':'))
+    throw new ReadError(
+      'invalid_request',
+      'Use a disambiguated Strong tag, such as G2264G',
+    );
+  return ['hebrew', 'greek'].map(language => ({
+    family: 'proper_name',
+    language,
+    key,
+  }));
+}
 
 /** The index keys of a host's aid lead. */
 export function aidKeys(lookup: string, rawKey: string): AidKey[] {
   if (!isIdentifier(rawKey, 256))
     throw new ReadError('invalid_request', 'Invalid language-aid lookup key');
   const key = rawKey.trim();
+  if (lookup === 'proper_name') return nameKeys(key);
   if (lookup === 'lexicon') {
     const match = key.match(/^([HG])(\d{1,5})$/i);
     if (!match)
@@ -57,16 +96,29 @@ export function aidKeys(lookup: string, rawKey: string): AidKey[] {
   );
 }
 
+const INDEX_ENTRY = /^oshb-lexical-index:([0-9a-f]{40}):/;
+
+/** The article keys a lexical-index entry points to, from its own source references. */
+function linkedEntries({entry_id, lookup}: Article) {
+  const commit = entry_id.match(INDEX_ENTRY)?.[1];
+  if (!commit || !Array.isArray(lookup.references)) return {};
+  const keys = (lookup.references as unknown[][]).flatMap(([id]) =>
+    id ? [`oshb-bdb:${commit}:${id}`] : [],
+  );
+  return keys.length ? {linked_entry_keys: [...new Set(keys)]} : {};
+}
+
 /** One attributed entry; distinct entries and homonyms stay separate. */
 export function addArticle(
   builder: BatchBuilder,
   article: Article,
   skip: number,
 ): number | null {
-  return builder.add(
+  const lookup = lookupName(article.family);
+  const left = builder.add(
     {
       kind: 'language_aid',
-      lookup: article.family === 'lexicon_entry' ? 'lexicon' : 'grammar_info',
+      lookup,
       key: article.key,
       source_revision_id: article.source_revision_id,
       attribution: article.attribution,
@@ -74,10 +126,19 @@ export function addArticle(
       edition: article.edition,
       entry_id: article.entry_id,
       details: article.lookup,
+      ...linkedEntries(article),
     },
     textParts('body', article.body),
     skip,
   );
+  // The exact entry, reopened by the same lookup with its ID as the key.
+  if (left === null)
+    builder.cite({
+      source_revision_id: article.source_revision_id,
+      lookup: lookup === 'lexicon' ? 'lexicon_entry' : lookup,
+      key: article.entry_id,
+    });
+  return left;
 }
 
 type Cursor = {n: number; k: number};
@@ -98,25 +159,33 @@ export async function aidBatch(
   const resumed = await resumedPosition<Cursor>(token, w, 'aid', check);
   let {n, k} = resumed ?? {n: 0, k: 0};
   const builder = new BatchBuilder(session, notes);
-  const {articles, covered, withheld} = await aidArticles(
+  const {articles, covered, withheld, stopped} = await aidArticles(
     session,
     keys,
     w.sources,
   );
   builder.limit(...withheld);
+  if (stopped) {
+    // Nothing new would repeat the same continuation for ever.
+    if (n >= articles.length) throw stopped.error;
+    builder.limit(
+      limitation(stopped.error.state, w.key, stopped.error.message),
+    );
+  }
   if (!covered.length)
     builder.limit(
       limitation(
         'missing_index',
         w.key,
-        'No active language-aid index covers this lookup',
+        'No active readable language-aid index covers this lookup',
       ),
     );
   else if (!articles.length && !withheld.length)
     builder.limit(
       limitation('missing_evidence', w.key, 'No entry for this key'),
     );
-  let more = false;
+  // Reading that stopped continues at the first entry not delivered.
+  let more = !!stopped;
   for (; n < articles.length; n++, k = 0) {
     const left = addArticle(builder, articles[n], k);
     if (left !== null) {

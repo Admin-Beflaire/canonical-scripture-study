@@ -39,8 +39,23 @@ export function limitation(
   return {state, scope, detail};
 }
 
-/** Runs the read of one independent item. Damaged material is withheld and stated, so the
- *  other evidence of the batch is still returned. */
+const WITHHELD: ReadState[] = [
+  'corrupt',
+  'exceeds_limits',
+  'incompatible_index',
+];
+
+/** Whether a read stopped for a reason a later call can overcome: the batch ends there and
+ *  continues from the first unread position. */
+export function interrupted(error: unknown): error is ReadError {
+  return (
+    error instanceof ReadError &&
+    (error.state === 'budget' || error.state === 'temporary_failure')
+  );
+}
+
+/** Runs the read of one independent item. Material that cannot be served is withheld and
+ *  stated, so the other evidence of the batch is still returned. */
 export async function withholding<T>(
   limit: (note: Limitation) => void,
   subject: string,
@@ -49,8 +64,9 @@ export async function withholding<T>(
   try {
     return await read();
   } catch (error) {
-    if (!(error instanceof ReadError) || error.state !== 'corrupt') throw error;
-    limit(limitation('corrupt', subject, error.message));
+    if (!(error instanceof ReadError) || !WITHHELD.includes(error.state))
+      throw error;
+    limit(limitation(error.state, subject, error.message));
     return null;
   }
 }

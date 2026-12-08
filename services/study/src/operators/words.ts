@@ -11,10 +11,15 @@ import {
   type SearchResult,
 } from '../read/search.ts';
 import type {ReadSession} from '../read/session.ts';
-import {ReadError, limitation, type Limitation} from '../read/states.ts';
+import {
+  ReadError,
+  interrupted,
+  limitation,
+  type Limitation,
+} from '../read/states.ts';
 import {BatchBuilder, type Batch} from '../results/batch.ts';
 import {continueAt, resumedPosition} from '../results/continuation.ts';
-import {addArticle} from './aids.ts';
+import {addArticle, lookupName, nameKey} from './aids.ts';
 
 export const EVIDENCE_FOCUS = [
   'lexicon',
@@ -35,15 +40,36 @@ export interface WordWorkload {
 }
 
 const HITS = 40;
-const MAX_AID_KEYS = 8;
+/** Entry keys waiting for delivery, and keys remembered as delivered, in one continuation. */
+const MAX_PENDING = 16;
+const MAX_DONE = 48;
 
-/** Occurrences left (null from the start, false when exhausted) and linked aids left. */
+/** Occurrences left (null from the start, false when exhausted), the entry keys left, those
+ *  already delivered and the position within the pending entries. */
 type Cursor = {
   h: SearchCursor | null | false;
-  a: AidKey[];
+  a: string[];
+  d: string[];
   n: number;
   k: number;
 };
+
+const FAMILIES = {
+  l: 'lexicon_entry',
+  g: 'grammar_expansion',
+  p: 'proper_name',
+} as const;
+const LANGUAGES = {h: 'hebrew', a: 'aramaic', g: 'greek'} as const;
+const PACKED = /^[lgp][hag]:.{1,64}$/;
+
+/** A key as a continuation carries it. */
+const pack = ({family, language, key}: AidKey) =>
+  `${family === 'proper_name' ? 'p' : family[0]}${language[0]}:${key}`;
+const unpack = (packed: string): AidKey => ({
+  family: FAMILIES[packed[0] as keyof typeof FAMILIES],
+  language: LANGUAGES[packed[1] as keyof typeof LANGUAGES],
+  key: packed.slice(3),
+});
 
 const natural = (v: unknown) =>
   Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) < 1e7;
@@ -60,33 +86,32 @@ function searchCursor(h: unknown) {
   );
 }
 
+const packedKeys = (v: unknown, max: number) =>
+  Array.isArray(v) &&
+  v.length <= max &&
+  v.every(key => typeof key === 'string' && PACKED.test(key));
+
 function check(pos: unknown, key: unknown) {
   const p = pos as Cursor;
   return (
     key === null &&
     !!p &&
-    Object.keys(p).sort().join(',') === 'a,h,k,n' &&
+    Object.keys(p).sort().join(',') === 'a,d,h,k,n' &&
     searchCursor(p.h) &&
     natural(p.n) &&
     natural(p.k) &&
-    Array.isArray(p.a) &&
-    p.a.length <= MAX_AID_KEYS &&
-    p.a.every(
-      a =>
-        (a.family === 'lexicon_entry' || a.family === 'grammar_expansion') &&
-        isIdentifier(a.language, 32) &&
-        isIdentifier(a.key, 64),
-    )
+    packedKeys(p.a, MAX_PENDING) &&
+    packedKeys(p.d, MAX_DONE)
   );
 }
 
-/** The lexicon and grammar keys a hit's own source analysis names. */
+/** The lexicon, grammar and name keys a hit's own source analysis names. */
 function linkedKeys(hit: SearchHit): AidKey[] {
   const d = hit.details;
   const tags = String(d.dStrongs ?? d['dStrongs = Grammar'] ?? d.strongs ?? '');
-  const lexical = [...tags.matchAll(/([HG])(\d{4,5})/g)]
-    .filter(m => !(m[1] === 'H' && m[2].startsWith('9')))
-    .map(m => ({prefix: m[1], key: m[1] + m[2]}));
+  const strongs = [...tags.matchAll(/([HG])(\d{4,5})([A-Z]?)/g)].filter(
+    m => !(m[1] === 'H' && m[2].startsWith('9')),
+  );
   const hebrew = typeof d.Grammar === 'string' ? d.Grammar : '';
   const language = hebrew.startsWith('A') ? 'aramaic' : 'hebrew';
   const codes = hebrew
@@ -100,34 +125,67 @@ function linkedKeys(hit: SearchHit): AidKey[] {
         ...(typeof d.morphology === 'string' ? [d.morphology] : []),
       ].map(key => ({language: 'greek', key}));
   return [
-    ...lexical.map(({prefix, key}) => ({
+    ...strongs.map(m => ({
       family: 'lexicon_entry' as const,
-      language: prefix === 'G' ? 'greek' : language,
-      key,
+      language: m[1] === 'G' ? 'greek' : language,
+      key: m[1] + m[2],
     })),
     ...codes.map(code => ({family: 'grammar_expansion' as const, ...code})),
+    ...strongs.map(m => nameKey(m[1] + m[2] + m[3])),
   ];
 }
 
-const lookupName = (key: AidKey) =>
-  key.family === 'lexicon_entry' ? 'lexicon' : 'grammar_info';
+/** Whether the hits bring their entries: not for an occurrences-only or grammar search. */
+const attaches = (w: WordWorkload) =>
+  w.focus !== 'occurrences' && w.lookup !== 'grammar';
 
-/** The distinct linked keys of a page of hits, the focused family first. */
-function pageKeys(hits: SearchHit[], first: AidKey['family']): AidKey[] {
-  const keys = new Map<string, AidKey>();
-  for (const key of hits.flatMap(linkedKeys))
-    keys.set(`${key.family}:${key.language}:${key.key}`, key);
-  return [...keys.values()]
-    .sort((a, b) => Number(b.family === first) - Number(a.family === first))
-    .slice(0, MAX_AID_KEYS);
+/** A focused study, and a name study, get the entries before the occurrences. */
+const entriesFirst = (w: WordWorkload) =>
+  w.focus ? w.focus !== 'occurrences' : w.lookup === 'proper_name';
+
+function family(w: WordWorkload): AidKey['family'] {
+  if (w.focus === 'names' || w.lookup === 'proper_name') return 'proper_name';
+  const grammar =
+    w.focus === 'grammar' || (!w.focus && w.mode === 'word_analysis');
+  return grammar ? 'grammar_expansion' : 'lexicon_entry';
+}
+
+/** The hits whose new entry keys fit one continuation, and those keys, focused first. */
+function take(
+  w: WordWorkload,
+  cursor: Cursor,
+  hits: SearchHit[],
+  seed: string[],
+) {
+  const keys = new Set(seed);
+  const done = new Set(cursor.d);
+  let count = 0;
+  for (const hit of hits) {
+    const added = attaches(w)
+      ? linkedKeys(hit)
+          .map(pack)
+          .filter(key => !done.has(key))
+      : [];
+    if (count && new Set([...keys, ...added]).size > MAX_PENDING) break;
+    for (const key of added) keys.add(key);
+    count++;
+  }
+  const first = Object.entries(FAMILIES).find(([, f]) => f === family(w))![0];
+  return {
+    count,
+    keys: [...keys]
+      .sort((a, b) => Number(b[0] === first) - Number(a[0] === first))
+      .slice(0, MAX_PENDING),
+  };
 }
 
 /** Adds occurrences until the batch is full; returns where they continue. */
 function addHits(
   builder: BatchBuilder,
   result: SearchResult,
+  count: number,
 ): SearchCursor | false {
-  for (const hit of result.hits) {
+  for (const hit of result.hits.slice(0, count)) {
     const {resume, attribution, ...found} = hit;
     const first = !builder.evidence.some(
       item =>
@@ -139,7 +197,7 @@ function addHits(
         ...found,
         ...(first ? {attribution} : {}),
         aid_matches: linkedKeys(hit).map(key => ({
-          lookup: lookupName(key),
+          lookup: lookupName(key.family),
           key: key.key,
         })),
       },
@@ -147,17 +205,59 @@ function addHits(
     );
     if (left !== null) return resume;
     builder.cite(hit.native_reference);
+    const source = result.searched.find(
+      entry => entry.source_revision_id === hit.source_revision_id,
+    );
+    if (source) source[`delivered_${hit.reading}`] += 1;
   }
-  return result.next ?? false;
+  return result.hits[count]?.resume ?? result.next ?? false;
 }
 
+/** Families the pending keys ask for that no active index answers. */
+function uncovered(
+  w: WordWorkload,
+  builder: BatchBuilder,
+  keys: AidKey[],
+  covered: AidKey[],
+) {
+  for (const asked of new Set(keys.map(key => key.family))) {
+    // Most words are no names, so only a question about names reports a missing index.
+    if (asked === 'proper_name' && family(w) !== 'proper_name') continue;
+    if (!covered.some(key => key.family === asked))
+      builder.limit(
+        limitation(
+          'missing_index',
+          lookupName(asked),
+          'No active readable index covers these words',
+        ),
+      );
+  }
+}
+
+/** Delivers the pending entries. Those an interrupted read did not reach stay pending. */
 async function addAids(
   session: ReadSession,
+  w: WordWorkload,
   builder: BatchBuilder,
   cursor: Cursor,
 ) {
-  const {articles, withheld} = await aidArticles(session, cursor.a, null);
+  if (!cursor.a.length) return;
+  const keys = cursor.a.map(unpack);
+  let found;
+  try {
+    found = await aidArticles(session, keys, null);
+  } catch (error) {
+    if (!interrupted(error)) throw error;
+    builder.limit(limitation(error.state, 'language aids', error.message));
+    return;
+  }
+  const {articles, covered, withheld, stopped} = found;
   builder.limit(...withheld);
+  uncovered(w, builder, keys, covered);
+  if (stopped)
+    builder.limit(
+      limitation(stopped.error.state, 'language aids', stopped.error.message),
+    );
   for (; cursor.n < articles.length; cursor.n++, cursor.k = 0) {
     const left = addArticle(builder, articles[cursor.n], cursor.k);
     if (left !== null) {
@@ -165,14 +265,20 @@ async function addAids(
       return;
     }
   }
-  cursor.a = [];
-  cursor.n = 0;
+  const unread = stopped?.unread.map(pack) ?? [];
+  const done = cursor.a.filter(key => !unread.includes(key));
+  cursor.d = [...cursor.d, ...done].slice(-MAX_DONE);
+  cursor.a = unread;
+  // The position counts within the keys that are still pending.
+  cursor.n = unread.length ? cursor.n - articles.length : 0;
+  cursor.k = unread.length ? cursor.k : 0;
 }
 
 function checkWorkload(w: WordWorkload) {
   const lookups: readonly string[] = [
     ...SUPPORTED_LOOKUPS,
     ...UNSUPPORTED_LOOKUPS,
+    'proper_name',
   ];
   if (!lookups.includes(w.lookup))
     throw new ReadError(
@@ -195,7 +301,8 @@ function search(
   after: SearchCursor | null,
 ) {
   return adapter.search(session, {
-    lookup: w.lookup as LookupKind,
+    // A name study searches the occurrences of its complete tag.
+    lookup: (w.lookup === 'proper_name' ? 'lemma' : w.lookup) as LookupKind,
     key: w.key.trim(),
     sources: w.sources,
     after,
@@ -203,30 +310,8 @@ function search(
   });
 }
 
-/** The entries to attach to a first page; none for an occurrences-only or grammar search. */
-function attached(w: WordWorkload, hits: SearchHit[]): AidKey[] {
-  if (w.focus === 'occurrences' || w.lookup === 'grammar') return [];
-  const grammar =
-    w.focus === 'grammar' || (!w.focus && w.mode === 'word_analysis');
-  return pageKeys(hits, grammar ? 'grammar_expansion' : 'lexicon_entry');
-}
-
-/** Adds the occurrences and the pending entries; a focused lexicon or grammar study gets
- *  the entries first. */
-async function addPage(
-  session: ReadSession,
-  w: WordWorkload,
-  builder: BatchBuilder,
-  cursor: Cursor,
-  result: SearchResult | null,
-) {
-  const aidsFirst = w.focus === 'lexicon' || w.focus === 'grammar';
-  if (aidsFirst && cursor.a.length) await addAids(session, builder, cursor);
-  if (result) cursor.h = addHits(builder, result);
-  if (!aidsFirst && cursor.a.length) await addAids(session, builder, cursor);
-}
-
-/** One page of occurrences and, on the first batch, the entries their analyses name. */
+/** Entries still pending from an earlier batch come first, before the search uses the
+ *  allowance; then one page of occurrences with the entries it names for the first time. */
 async function page(
   session: ReadSession,
   adapter: SearchAdapter,
@@ -235,17 +320,21 @@ async function page(
   cursor: Cursor,
   first: boolean,
 ) {
-  const result =
-    cursor.h === false ? null : await search(session, adapter, w, cursor.h);
-  if (result) builder.limit(...result.limitations);
-  if (first && result) cursor.a = attached(w, result.hits);
-  await addPage(session, w, builder, cursor, result);
+  await addAids(session, w, builder, cursor);
+  if (cursor.h === false) return [];
+  const result = await search(session, adapter, w, cursor.h);
+  builder.limit(...result.limitations);
+  if (!cursor.a.length) {
+    const seed =
+      first && w.lookup === 'proper_name' ? [pack(nameKey(w.key))] : [];
+    const {count, keys} = take(w, cursor, result.hits, seed);
+    cursor.a = keys;
+    if (entriesFirst(w)) await addAids(session, w, builder, cursor);
+    cursor.h = addHits(builder, result, count);
+    if (!entriesFirst(w)) await addAids(session, w, builder, cursor);
+  }
   // Only a searched extent without matches is "no match"; a withheld hit is not.
-  if (
-    result &&
-    result.searched.length &&
-    result.searched.every(entry => !entry.matches)
-  )
+  if (result.searched.length && result.searched.every(entry => !entry.matches))
     builder.limit(
       limitation(
         'no_match',
@@ -253,7 +342,7 @@ async function page(
         'No occurrence in the searched extent listed in searched_scope',
       ),
     );
-  return result?.searched ?? [];
+  return result.searched;
 }
 
 /** Exact word, form, lemma or grammar occurrences through the search interface. */
@@ -278,16 +367,8 @@ export async function wordBatch(
     );
     return builder.finish(w, {delivered, continuation: null, guidance});
   }
-  if (w.focus === 'names')
-    builder.limit(
-      limitation(
-        'unsupported_capability',
-        'names',
-        'No proper-name data is in the active data yet',
-      ),
-    );
   const resumed = await resumedPosition<Cursor>(token, w, 'words', check);
-  const cursor = resumed ?? {h: null, a: [], n: 0, k: 0};
+  const cursor = resumed ?? {h: null, a: [], d: [], n: 0, k: 0};
   const searched = await page(session, adapter, w, builder, cursor, !resumed);
   return builder.finish(w, {
     delivered,

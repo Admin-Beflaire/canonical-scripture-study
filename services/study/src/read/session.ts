@@ -34,6 +34,8 @@ export class ReadSession {
   readonly words: WordCache | null;
   readonly budget: RequestBudget;
   readonly used = new Map<string, {generation: number; basis: string}>();
+  /** A scope was read on two bases, so the evidence cannot be combined. */
+  #mixed = false;
   /** Bytes already fetched in this request, by object key. */
   readonly blocks = new Map<string, {offset: number; bytes: Uint8Array}[]>();
 
@@ -74,16 +76,19 @@ export class ReadSession {
     return result.results;
   }
 
-  /** Remembers the active basis a result depends on. */
+  /** Remembers the first basis a result depends on; a later different one is a conflict. */
   note(scopeId: unknown, generation: unknown, basis: unknown) {
-    this.used.set(String(scopeId), {
-      generation: Number(generation),
-      basis: String(basis),
-    });
+    const id = String(scopeId);
+    const read = {generation: Number(generation), basis: String(basis)};
+    const first = this.used.get(id);
+    if (!first) this.used.set(id, read);
+    else if (first.generation !== read.generation || first.basis !== read.basis)
+      this.#mixed = true;
   }
 
   /** Whether every scope used is still on the basis it was read on. */
   async coherent(): Promise<boolean> {
+    if (this.#mixed) return false;
     if (!this.used.size) return true;
     this.budget.spendCheck();
     const rows = await this.#all(BASIS, {

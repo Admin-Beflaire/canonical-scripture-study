@@ -9,10 +9,17 @@ import {
   type RangeKey,
   type RowKey,
 } from '../read/passages.ts';
-import {locator, prefetch, readText} from '../read/ranges.ts';
+import {
+  covers,
+  locator,
+  prefetch,
+  readText,
+  registered,
+} from '../read/ranges.ts';
 import type {ReadSession, Row} from '../read/session.ts';
 import {
   ReadError,
+  interrupted,
   limitation,
   type Limitation,
   withholding,
@@ -140,9 +147,12 @@ async function deliverRead(delivery: Delivery): Promise<boolean> {
       ...read.query,
       after,
     });
+    // A verse inside a linked unit is read with the unit, so its bytes are read once.
     await prefetch(
       session,
-      rows.slice(0, AHEAD).flatMap(row => locator(row) ?? []),
+      registered(rows.slice(0, AHEAD)).map(
+        of => plan.enclosing.find(unit => covers(unit, of)) ?? of,
+      ),
     );
     const groups = grouped(rows, more);
     for (const group of groups) {
@@ -228,13 +238,7 @@ async function deliverUnit(delivery: Delivery): Promise<boolean> {
       at.a as RangeKey,
     );
     const wanted = (row: Row) => plan.targets.has(String(row.target_scope_id));
-    await prefetch(
-      session,
-      rows
-        .filter(wanted)
-        .slice(0, AHEAD)
-        .flatMap(row => locator(row) ?? []),
-    );
+    await prefetch(session, registered(rows.filter(wanted).slice(0, AHEAD)));
     for (const row of rows) {
       if (wanted(row)) {
         if (!row.object_id)
@@ -271,16 +275,17 @@ const startOf = (plan: Plan, s: 0 | 1, i: number): Cursor => ({
   k: 0,
 });
 
-/** One read or unit from `at`; the position to continue from when the batch is full or the
- *  allowance is spent after something was delivered. */
+/** One read or unit from `at`; the position to continue from when the batch is full, or
+ *  the allowance or a provider read stops after something was delivered. */
 async function attempt(delivery: Delivery): Promise<Cursor | null> {
   const {at, builder} = delivery;
   try {
     const full = await (at.s ? deliverUnit : deliverRead)(delivery);
     return full ? at : null;
   } catch (error) {
-    const spent = error instanceof ReadError && error.state === 'budget';
-    if (!spent || !builder.evidence.length) throw error;
+    if (!interrupted(error) || !builder.evidence.length) throw error;
+    if (error.state === 'temporary_failure')
+      builder.limit(limitation(error.state, 'evidence', error.message));
     return at;
   }
 }

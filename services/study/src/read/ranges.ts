@@ -69,11 +69,29 @@ export function locator(row: Row): Locator | null {
   };
 }
 
+/** The ranges to read ahead; a damaged registration is reported by the read that needs it. */
+export function registered(rows: Row[]): Locator[] {
+  return rows.flatMap(row => {
+    try {
+      return locator(row) ?? [];
+    } catch (error) {
+      if (error instanceof ReadError) return [];
+      throw error;
+    }
+  });
+}
+
 export function headerOf(of: Locator): Locator | null {
   return of.headerDigest
     ? {...of, offset: 0, length: of.headerLength, sha256: of.headerDigest}
     : null;
 }
+
+/** Whether one registered range lies within another of the same object. */
+export const covers = (outer: Locator, inner: Locator) =>
+  outer.key === inner.key &&
+  outer.offset <= inner.offset &&
+  outer.offset + outer.length >= inner.offset + inner.length;
 
 function held(session: ReadSession, of: Locator): Uint8Array | null {
   const block = session.blocks
@@ -146,30 +164,38 @@ async function fetchBlock(
   session.blocks.set(key, blocks);
 }
 
-/** The blocks that cover the ranges not yet held: neighbours and enclosed ranges share one. */
+/** The blocks that cover the ranges not yet held, in the order they are first wanted:
+ *  neighbours and enclosed ranges share one, an enclosing range whatever its size. */
 function coalesced(session: ReadSession, wanted: Locator[]) {
   const sorted = wanted
+    .map((of, need) => ({...of, need}))
     .filter(of => !held(session, of))
     .sort((a, b) =>
-      a.key === b.key ? a.offset - b.offset : a.key < b.key ? -1 : 1,
+      a.key === b.key
+        ? a.offset - b.offset || b.length - a.length
+        : a.key < b.key
+          ? -1
+          : 1,
     );
-  const blocks: {key: string; offset: number; end: number}[] = [];
+  const blocks: {key: string; offset: number; end: number; need: number}[] = [];
   for (const of of sorted) {
     const last = blocks.at(-1);
     const end = of.offset + of.length;
     if (
       last?.key === of.key &&
-      of.offset <= last.end + GAP &&
-      Math.max(end, last.end) - last.offset <= session.budget.limits.pageBytes
-    )
+      (end <= last.end ||
+        (of.offset <= last.end + GAP &&
+          end - last.offset <= session.budget.limits.pageBytes))
+    ) {
       last.end = Math.max(end, last.end);
-    else blocks.push({key: of.key, offset: of.offset, end});
+      last.need = Math.min(of.need, last.need);
+    } else blocks.push({key: of.key, offset: of.offset, end, need: of.need});
   }
-  return blocks;
+  return blocks.sort((a, b) => a.need - b.need);
 }
 
 /** Reads ahead the ranges (and headers) of a batch as far as the allowance reaches; a range
- *  left unread here is reported by the read that needs it. */
+ *  left unread here, for any reason, is reported by the read that needs it. */
 export async function prefetch(session: ReadSession, wanted: Locator[]) {
   const all = wanted.flatMap(of => [of, headerOf(of) ?? of]);
   for (const block of coalesced(session, all)) {
@@ -182,8 +208,7 @@ export async function prefetch(session: ReadSession, wanted: Locator[]) {
       );
     } catch (error) {
       if (!(error instanceof ReadError)) throw error;
-      if (error.state === 'temporary_failure') throw error;
-      return;
+      if (error.state !== 'exceeds_limits') return;
     }
   }
 }

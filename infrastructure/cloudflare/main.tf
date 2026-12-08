@@ -38,7 +38,8 @@ resource "cloudflare_r2_managed_domain" "private" {
 resource "cloudflare_zero_trust_access_policy" "owner" {
   account_id = var.account_id
   name       = "css-owner-${var.instance}"
-  decision   = "allow"
+  # Legacy Control remains paused until an authorized transition or rollback.
+  decision   = var.instance == "main" ? "deny" : "allow"
   include    = [{ email = { email = var.owner_email } }]
 }
 # Study uses a distinct human identity policy; Control retains its existing owner policy.

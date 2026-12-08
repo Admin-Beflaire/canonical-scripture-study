@@ -97,6 +97,20 @@ class PlanRecordTests(unittest.TestCase):
             },
         )
 
+    def test_import_plan_reports_count_without_import_identity(self):
+        plan = (
+            '  # github_repository.project["private-key"] will be imported\n'
+            '  # (imported from "private-id")\n'
+            'Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.\n'
+        )
+        _, lines = run_tool(
+            "terraform", "--tool", "platform", "--stage", "plan", text=plan
+        )
+        self.assertEqual(parsed(lines[0])["counts"]["import"], 1)
+        self.assertEqual(parsed(lines[1])["ids"]["action"], "import")
+        self.assertNotIn("private-key", "\n".join(lines))
+        self.assertNotIn("private-id", "\n".join(lines))
+
     def test_no_value_from_the_plan_reaches_the_output(self):
         _, lines = run_tool(
             "terraform", "--tool", "platform", "--stage", "plan", text=PLAN
@@ -141,6 +155,34 @@ class FailureRecordTests(unittest.TestCase):
             second["message"], "The provider refused the credentials or the permission."
         )
         self.assertNotIn("0123456789abcdef", lines[1])
+
+    def test_json_terraform_diagnostic_retains_only_safe_kind(self):
+        event = {
+            "type": "diagnostic",
+            "diagnostic": {
+                "severity": "error",
+                "summary": "Error importing resource",
+                "detail": "HTTP 403: private-value",
+                "address": 'github_repository.project["private-key"]',
+            },
+        }
+        _, lines = run_tool(
+            "terraform",
+            "--tool",
+            "platform",
+            "--stage",
+            "plan",
+            "--exit",
+            "1",
+            text=json.dumps(event),
+        )
+        record = parsed(lines[0])
+        self.assertEqual(
+            record["message"], "The provider refused the credentials or the permission."
+        )
+        self.assertEqual(record["ids"]["resource"], "github_repository.project")
+        self.assertNotIn("private-value", lines[0])
+        self.assertNotIn("private-key", lines[0])
 
     def test_a_short_value_in_the_tool_summary_is_never_printed(self):
         for text in (

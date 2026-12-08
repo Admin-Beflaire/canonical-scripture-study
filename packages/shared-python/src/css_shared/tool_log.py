@@ -15,6 +15,7 @@ the step's own result.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -23,7 +24,7 @@ from typing import Mapping, Sequence
 from .error_record import OwnMessage, annotation, error_record
 
 MAX_FAILURES = 3
-MAX_RESOURCES = 8
+MAX_RESOURCES = 12
 
 _BOX = " \t│╷╵"
 _ADDRESS = re.compile(
@@ -46,10 +47,12 @@ _SQLITE_KINDS = (
     ("syntax error", "D1 rejected SQL syntax."),
 )
 _PLAN_TOTALS = re.compile(r"Plan: (\d+) to add, (\d+) to change, (\d+) to destroy")
+_PLAN_IMPORTS = re.compile(r"Plan: (\d+) to import,")
 _PLAN_HEADER = re.compile(r" {2}# (\S+) (.*)\Z")
 _ATTRIBUTE = re.compile(r"(?:[~+-]|-/\+|\+/-) +([a-z][a-z0-9_]*) *(?:=|\{)")
 _HEREDOC = re.compile(r"<<-?([A-Za-z_][A-Za-z0-9_]*) *\Z")
 _ACTIONS = (
+    ("will be imported", "import"),
     ("will be created", "create"),
     ("will be updated in-place", "update"),
     ("will be destroyed", "destroy"),
@@ -71,10 +74,14 @@ _KINDS = (
     (re.compile(r"state lock", re.IGNORECASE), "The state lock could not be acquired."),
     (
         re.compile(
-            r"unauthori[sz]ed|forbidden|authentication|permission|api token",
+            r"unauthori[sz]ed|forbidden|authentication|permission|api token|\b40[13]\b",
             re.IGNORECASE,
         ),
         "The provider refused the credentials or the permission.",
+    ),
+    (
+        re.compile(r"import.*not implemented|import.*not supported", re.IGNORECASE),
+        "The provider does not support the requested import.",
     ),
     (
         re.compile(r"already exists|conflict", re.IGNORECASE),
@@ -134,6 +141,25 @@ def _terraform_failures(text: str) -> list[dict]:
     lines_left = 0
     for raw in text.splitlines():
         line = raw.strip(_BOX)
+        if line.startswith("{"):
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict) and event.get("type") == "diagnostic":
+                diagnostic = event.get("diagnostic")
+                if isinstance(diagnostic, dict) and diagnostic.get("severity") == "error":
+                    summary = " ".join(
+                        str(diagnostic.get(key) or "") for key in ("summary", "detail")
+                    )
+                    found.append(
+                        {
+                            "summary": summary,
+                            "address": _address(str(diagnostic.get("address") or "")),
+                        }
+                    )
+                    lines_left = 0
+            continue
         if error := _TERRAFORM_ERROR.match(line):
             found.append({"summary": error[1], "address": None})
             lines_left = 6
@@ -269,6 +295,8 @@ def plan_records(
     counts = {"resources": len(resources)}
     if totals:
         counts.update(add=totals[0], change=totals[1], destroy=totals[2])
+    if imports := _PLAN_IMPORTS.search(_plain(text)):
+        counts["import"] = int(imports[1])
     records = [
         error_record(
             None,

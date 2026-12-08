@@ -178,19 +178,16 @@ jobs:
               cp "$WORK/config/adoption/imports.tf" "$WORK/config/imports.tf"
             fi
           fi
-          if [[ "$OPERATION" == apply ]]; then
-            terraform plan -input=false -lock=false -no-color -out=apply.tfplan > "$WORK/plan.log" 2>&1 || {
+          terraform plan -json -input=false -lock=false -out=apply.tfplan > "$WORK/plan-events.log" 2>&1 || {
+            status=$?
+            PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage plan --exit "$status" --log "$WORK/plan-events.log" --id target="$TARGET" --id run="$ATTEMPT_ID" || true
+            exit 1
+          }
+          terraform show -no-color apply.tfplan > "$WORK/plan.log" 2>&1 || {
             status=$?
             PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage plan --exit "$status" --log "$WORK/plan.log" --id target="$TARGET" --id run="$ATTEMPT_ID" || true
             exit 1
           }
-          else
-            terraform plan -input=false -lock=false -no-color > "$WORK/plan.log" 2>&1 || {
-            status=$?
-            PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage plan --exit "$status" --log "$WORK/plan.log" --id target="$TARGET" --id run="$ATTEMPT_ID" || true
-            exit 1
-          }
-          fi
           PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage plan --id target="$TARGET" --id run="$ATTEMPT_ID" --log "$WORK/plan.log" || true
           echo "Terraform plan completed"
       - name: Record begin marker before apply

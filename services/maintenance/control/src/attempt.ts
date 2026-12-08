@@ -62,8 +62,9 @@ export async function nextAttempt(
   return last.state === 'rejected' || another ? last.attempt + 1 : last.attempt;
 }
 
-/** Serialize attempts of one scope: the row is inserted only while the task is open and no other
- *  attempt of the scope is undecided. Repeating the same attempt changes nothing. */
+/** Serialize attempts of one scope: the row is inserted only while the task is open, no other
+ *  attempt of the scope is undecided and every decided one has its verified receipt (settled), all
+ *  in the one guarded insert, so concurrent callers cannot both pass. Repeating the same attempt changes nothing. */
 export async function open(env: Env, intent: Intent): Promise<string | null> {
   try {
     await env.db
@@ -73,6 +74,8 @@ export async function open(env: Env, intent: Intent): Promise<string | null> {
     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'intended'
     WHERE EXISTS (SELECT 1 FROM control_task WHERE id = ? AND revision = ?
       AND state IN ('queued','running','checked'))
+    AND NOT EXISTS (SELECT 1 FROM control_attempt p WHERE p.scope_id = ? AND p.attempt_id <> ?
+      AND p.state <> 'intended' AND p.settled = 0)
     ON CONFLICT(attempt_id) DO NOTHING`,
       )
       .bind(
@@ -87,12 +90,32 @@ export async function open(env: Env, intent: Intent): Promise<string | null> {
         intent.resulting_basis,
         intent.task_id,
         intent.task_revision,
+        intent.scope_id,
+        intent.attempt_id,
       )
       .run();
   } catch (error) {
     return limited(error);
   }
   return null;
+}
+
+/** The stored receipt of a decided attempt is verified: later attempts of the scope may start. */
+export const markSettled = (env: Env, attemptId: string) =>
+  env.db
+    .prepare(
+      `UPDATE control_attempt SET settled = 1 WHERE attempt_id = ? AND state <> 'intended'`,
+    )
+    .bind(attemptId)
+    .run();
+
+/** The receipt is the terminal receipt of exactly this intent. */
+export async function bound(intent: Intent, receipt: Receipt) {
+  return (
+    receipt.scope_id === intent.scope_id &&
+    receipt.attempt_id === intent.attempt_id &&
+    receipt.intent_digest === (await intentDigest(intent))
+  );
 }
 
 /** Write the terminal receipt after reading the decided state back from D1. */
@@ -118,6 +141,7 @@ async function finish(
       receiptKey(intent.scope_id, intent.attempt_id),
       receipt,
     );
+    await markSettled(env, intent.attempt_id);
   } catch (error) {
     return {
       ...base,
@@ -150,38 +174,49 @@ export async function settleDecided(
   );
 }
 
-/** No other attempt of the scope starts while the previous one is decided in D1 but has no stored
- *  receipt: that receipt is written first, or the scope stays blocked. */
-async function settleEarlier(env: Env, intent: Intent): Promise<string | null> {
-  const last = await env.db
+/** Every decided attempt of the scope (but `except`) gets its receipt stored and verified: a stored
+ *  receipt must be the one of that attempt's intent and state; one that is missing is written from
+ *  the state D1 decided. Returns why an attempt stays unsettled, or null. `open` refuses the next
+ *  attempt while any decided attempt is unsettled, so this is only the repair. */
+export async function settleScope(
+  env: Env,
+  scope_id: string,
+  except = '',
+): Promise<string | null> {
+  const rows = await env.db
     .prepare(
       `SELECT attempt_id, state FROM control_attempt WHERE scope_id = ? AND attempt_id <> ?
-    ORDER BY rowid DESC LIMIT 1`,
+    AND state <> 'intended' AND settled = 0 ORDER BY rowid`,
     )
-    .bind(intent.scope_id, intent.attempt_id)
-    .first<{attempt_id: string; state: string}>();
-  // An open attempt is already refused by the unique index of open attempts.
-  if (!last || last.state === 'intended') return null;
-  if (
-    await readRecord<Receipt>(
+    .bind(scope_id, except)
+    .all<{attempt_id: string; state: string}>();
+  for (const {attempt_id, state} of rows.results) {
+    const receipt = await readRecord<Receipt>(
       env.records,
-      receiptKey(intent.scope_id, last.attempt_id),
-    )
-  )
-    return null;
-  const earlier = await readRecord<Intent>(
-    env.records,
-    intentKey(intent.scope_id, last.attempt_id),
-  );
-  // A rejection before the intent was stored changed nothing; a commit always has its intent.
-  if (!earlier)
-    return last.state === 'committed'
-      ? 'an earlier committed attempt has no stored intent'
-      : null;
-  const done = await settleDecided(env, earlier);
-  return done?.state === 'unresolved'
-    ? `the previous attempt is not settled: ${done.reason ?? 'no receipt'}`
-    : null;
+      receiptKey(scope_id, attempt_id),
+    );
+    const intent = await readRecord<Intent>(
+      env.records,
+      intentKey(scope_id, attempt_id),
+    );
+    if (!intent) {
+      // A rejection before the intent was stored changed nothing; a commit always has its intent.
+      if (state === 'committed')
+        return 'an earlier committed attempt has no stored intent';
+      await markSettled(env, attempt_id);
+      continue;
+    }
+    if (receipt) {
+      if (!(await bound(intent, receipt)) || receipt.state !== state)
+        return 'an earlier attempt has a receipt that does not match it';
+      await markSettled(env, attempt_id);
+      continue;
+    }
+    const done = await settleDecided(env, intent);
+    if (done?.state === 'unresolved')
+      return `the previous attempt is not settled: ${done.reason ?? 'no receipt'}`;
+  }
+  return null;
 }
 
 /** A failed or lost transaction becomes a definitive rejection only through this guarded update:
@@ -222,12 +257,17 @@ export async function runAttempt(
     receiptKey(intent.scope_id, intent.attempt_id),
   );
   if (settled) return settledOutcome(env, intent, settled);
-  const unsettled = await settleEarlier(env, intent);
+  const unsettled = await settleScope(env, intent.scope_id, intent.attempt_id);
   if (unsettled) return {...base, state: 'blocked', reason: unsettled};
   const refused = await open(env, intent);
   if (refused) return {...base, state: 'blocked', reason: refused};
   const row = await stateOf(env.db, intent.attempt_id);
-  if (!row) return {...base, state: 'blocked', reason: 'the task is not open'};
+  if (!row)
+    return {
+      ...base,
+      state: 'blocked',
+      reason: 'the task is not open or an earlier attempt is not settled',
+    };
   try {
     await saveRecord(
       env.records,
@@ -264,13 +304,14 @@ async function settledOutcome(
       state: 'unresolved',
       reason: 'the receipt belongs to another intent',
     };
+  const row = await stateOf(env.db, intent.attempt_id);
+  if (row?.state === receipt.state) await markSettled(env, intent.attempt_id);
   if (receipt.state === 'rejected')
     return {
       ...base,
       state: 'rejected',
       ...(receipt.reason ? {reason: receipt.reason} : {}),
     };
-  const row = await stateOf(env.db, intent.attempt_id);
   return row?.state === 'committed'
     ? {...base, state: 'committed', resulting_basis: intent.resulting_basis}
     : {

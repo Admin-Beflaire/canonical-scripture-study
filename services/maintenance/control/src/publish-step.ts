@@ -110,7 +110,7 @@ export async function checkAndPublish(
   const scope = scopeOf(row);
   const outcome = JSON.parse(row.outcome_json) as Outcome;
   const checked = await scopeCheck(
-    env.db,
+    env,
     {id: row.id, inputs: scope.inputs},
     outcome.scope_pin,
     quality,
@@ -182,7 +182,7 @@ async function applyCorrection(
   batch: CorrectionBatch,
   receipts: {quality_ref: string; scope_ref: string},
 ): Promise<Progress> {
-  const result = await correctScope(env, taskOf(row), batch);
+  const result = await correctScope(env, taskOf(row), batch, receipts);
   const ok = result.state === 'committed';
   const withheld = ok ? await withheldReport(env, [result.scope_id]) : {};
   return finishTask(
@@ -235,7 +235,7 @@ export async function selectCandidate(
   if (candidate.correction && !batch)
     return blocked(env, row, 'the checked correction is not stored');
   const checked = await scopeCheck(
-    env.db,
+    env,
     {id: built.id, inputs: scopeOf(built).inputs},
     {
       scope_id: candidate.scope_id,

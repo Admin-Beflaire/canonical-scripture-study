@@ -7,7 +7,7 @@
 
 /** The longest decision reference request_task accepts; the guidance quotes the same number. */
 export const DECISION_REF_MAX = 200;
-export const GUIDANCE_VERSION = 'control-guidance/7';
+export const GUIDANCE_VERSION = 'control-guidance/8';
 
 export const ADMISSION_RULE =
   'An instruction to run a task alone does not admit a source. Ask if admission is missing.';
@@ -60,7 +60,7 @@ export const EXCLUDE =
 export const ROLLBACK =
   'To go back to an earlier published generation of a scope, send request_task with steps ["restore_scope"] and constraints.restore as [{scope_id, generation}]. Only a generation that was published can be restored, and withdrawn sources stay withdrawn.';
 export const VALIDATE =
-  'After a database restore, send request_task with steps ["validate_restore"]: it applies current withdrawals first, replays only committed publications, rejects unproven ones and withholds any scope it cannot prove.';
+  'After a database restore, send request_task with steps ["validate_restore"]: it applies current withdrawals first, replays only committed publications, keeps an outcome it cannot prove unresolved and withholds that scope until it is repaired.';
 
 export const FOLLOW =
   "get_task lists the tasks, or shows one task's state, checks and progress.";

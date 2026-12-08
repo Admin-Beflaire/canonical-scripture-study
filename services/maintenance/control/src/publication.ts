@@ -65,6 +65,21 @@ const candidateOf = (env: Env, spec: PublishSpec) =>
     .bind(spec.generation, spec.scope_id)
     .first<Candidate>();
 
+/** What a generation reads is protected again: an earlier retirement time (a restored generation
+ *  or an object a correction attaches) must not survive into the moment its last reference is
+ *  dropped. */
+export const renewReferences = (
+  db: Env['db'],
+  scope: string,
+  generation: number,
+): D1Statement =>
+  db
+    .prepare(
+      `UPDATE object SET retire_after = NULL WHERE state = 'available' AND id IN
+    (SELECT object_id FROM scope_reference WHERE scope_id = ? AND generation = ?)`,
+    )
+    .bind(scope, generation);
+
 /** The statements of one publication. Each write is followed by a guard on its own result. */
 export function publishStatements(
   env: Env,
@@ -102,14 +117,7 @@ export function publishStatements(
       )
       .bind(generation, scope, intent.expected_basis ?? ''),
     guard(db, isActive(scope, generation)),
-    // What the active generation reads is protected again: an earlier retirement time (a restored
-    // generation) must not survive into the moment its last reference is dropped.
-    db
-      .prepare(
-        `UPDATE object SET retire_after = NULL WHERE state = 'available' AND id IN
-      (SELECT object_id FROM scope_reference WHERE scope_id = ? AND generation = ?)`,
-      )
-      .bind(scope, generation),
+    renewReferences(db, scope, generation),
     db
       .prepare(
         `UPDATE control_attempt SET state = 'committed' WHERE attempt_id = ? AND state = 'intended'`,
@@ -168,19 +176,26 @@ async function intentFor(
 }
 
 /** A key whose deletion was started is never served again, even where this database no longer
- *  knows it (a restore): the durable deletion record outside D1 decides. */
-async function deletionStarted(env: Env, spec: PublishSpec) {
-  const keys = await env.db
-    .prepare(
-      `SELECT o.object_key FROM scope_reference r JOIN object o ON o.id = r.object_id
-    WHERE r.scope_id = ? AND r.generation = ?`,
-    )
-    .bind(spec.scope_id, spec.generation)
-    .all<{object_key: string}>();
-  for (const {object_key} of keys.results)
-    if ((await env.records.head(deletionKey(object_key))) !== null) return true;
+ *  knows it (a restore): the durable deletion record outside D1 decides. Each key once. */
+export async function deletionStarted(
+  env: Env,
+  keys: Iterable<string>,
+): Promise<boolean> {
+  for (const key of new Set(keys))
+    if ((await env.records.head(deletionKey(key))) !== null) return true;
   return false;
 }
+
+const keysOf = async (env: Env, spec: PublishSpec) =>
+  (
+    await env.db
+      .prepare(
+        `SELECT DISTINCT o.object_key FROM scope_reference r JOIN object o ON o.id = r.object_id
+      WHERE r.scope_id = ? AND r.generation = ?`,
+      )
+      .bind(spec.scope_id, spec.generation)
+      .all<{object_key: string}>()
+  ).results.map(row => row.object_key);
 
 /** Publish one scope generation. A restore must find the receipts it was published with. */
 export async function publishScope(
@@ -205,7 +220,7 @@ export async function publishScope(
     return {...none, reason: 'the generation carries other receipts'};
   if (spec.kind === 'restore' && !bound)
     return {...none, reason: 'only a published generation can be restored'};
-  if (await deletionStarted(env, spec))
+  if (await deletionStarted(env, await keysOf(env, spec)))
     return {...none, reason: 'the generation reads an object being deleted'};
   const intent = await intentFor(env, task, spec, found);
   return runAttempt(env, intent, () => publishStatements(env, task, intent));

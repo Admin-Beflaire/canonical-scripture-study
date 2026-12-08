@@ -16,14 +16,8 @@ import {
   notExcluded,
   taskOpen,
 } from './guards.ts';
-import type {TaskRef} from './publication.ts';
-import {
-  attemptId,
-  correctionKey,
-  deletionKey,
-  saveRecord,
-  type Intent,
-} from './records.ts';
+import {deletionStarted, renewReferences, type TaskRef} from './publication.ts';
+import {attemptId, correctionKey, saveRecord, type Intent} from './records.ts';
 
 /** A small scope correction (Maintenance Control To-Be §4): Preparation proposes the exact old and
  *  new records of the changed rows and the basis before and after; only Control applies them, as
@@ -249,6 +243,7 @@ export function correctionStatements(
     statements.push(write(db, change), guard(db, changed(1)));
   statements.push(
     guard(db, basisIs(scope, generation, batch.resulting_basis)),
+    renewReferences(db, scope, generation),
     db
       .prepare(
         `UPDATE control_attempt SET state = 'committed' WHERE attempt_id = ? AND state = 'intended'`,
@@ -259,18 +254,34 @@ export function correctionStatements(
   return statements;
 }
 
-/** New objects must already be stored with the stated size; Control never writes object bytes. */
+/** New objects must already be stored with the stated size; Control never writes object bytes.
+ *  No key the batch uses, new or already registered, may be one whose deletion was started. */
 async function objectsStored(env: Env, batch: CorrectionBatch) {
-  if (!batch.objects.length) return true;
-  if (!env.objects) return false;
-  for (const row of batch.objects)
-    if (
-      typeof row.object_key !== 'string' ||
-      (await env.objects.head(row.object_key)) !== row.byte_count ||
-      (await env.records.head(deletionKey(row.object_key))) !== null
-    )
-      return false;
-  return true;
+  const used = new Set<string>();
+  for (const row of batch.objects) {
+    if (typeof row.object_key !== 'string') return false;
+    used.add(row.object_key);
+  }
+  const ids = new Set<string>();
+  for (const {replacement} of batch.changes)
+    if (typeof replacement?.object_id === 'string')
+      ids.add(replacement.object_id);
+  if (ids.size) {
+    const found = await env.db
+      .prepare(
+        `SELECT DISTINCT object_key FROM object WHERE id IN (SELECT value FROM json_each(?))`,
+      )
+      .bind(JSON.stringify([...ids]))
+      .all<{object_key: string}>();
+    for (const {object_key} of found.results) used.add(object_key);
+  }
+  if (batch.objects.length) {
+    if (!env.objects) return false;
+    for (const row of batch.objects)
+      if ((await env.objects.head(row.object_key as string)) !== row.byte_count)
+        return false;
+  }
+  return !(await deletionStarted(env, used));
 }
 
 /** The generation a correction changes: the one active now, read before the transaction. */
@@ -280,30 +291,41 @@ const activeGeneration = (env: Env, scope: string) =>
     .bind(scope)
     .first<{generation: number | null}>();
 
-/** Apply one verified correction batch to the active generation of its scope. */
-export async function correctScope(
+/** Why the batch is refused before anything is written, else the generation it changes. */
+async function refusal(
   env: Env,
-  task: TaskRef,
   batch: CorrectionBatch,
-): Promise<AttemptOutcome> {
-  const none = {
-    scope_id: batch.scope_id,
-    attempt_id: '',
-    state: 'blocked' as const,
-  };
+): Promise<string | {generation: number}> {
   const problem = batchProblem(batch);
-  if (problem) return {...none, reason: problem};
+  if (problem) return problem;
   const active = await activeGeneration(env, batch.scope_id);
   const changedGeneration =
     batch.changes[0]?.previous?.generation ??
     batch.changes[0]?.replacement?.generation;
   if (!active?.generation || active.generation !== changedGeneration)
-    return {
-      ...none,
-      reason: 'the correction is not about the active generation',
-    };
+    return 'the correction is not about the active generation';
   if (!(await objectsStored(env, batch)))
-    return {...none, reason: 'a new object is not stored as stated'};
+    return 'an object is not stored as stated or its deletion was started';
+  return {generation: active.generation};
+}
+
+/** Apply one verified correction batch to the active generation of its scope; the attempt's
+ *  durable intent carries the receipts it was checked with. */
+export async function correctScope(
+  env: Env,
+  task: TaskRef,
+  batch: CorrectionBatch,
+  receipts: {quality_ref: string; scope_ref: string} | null = null,
+): Promise<AttemptOutcome> {
+  const refused = await refusal(env, batch);
+  if (typeof refused === 'string')
+    return {
+      scope_id: batch.scope_id,
+      attempt_id: '',
+      state: 'blocked',
+      reason: refused,
+    };
+  const active = refused;
   const digest = await batchDigest(batch);
   await saveRecord(env.records, correctionKey(digest), batch);
   const attempt = await nextAttempt(
@@ -332,8 +354,8 @@ export async function correctScope(
     candidate_digest: batch.resulting_basis,
     expected_basis: batch.expected_basis,
     resulting_basis: batch.resulting_basis,
-    quality_ref: null,
-    scope_ref: null,
+    quality_ref: receipts?.quality_ref ?? null,
+    scope_ref: receipts?.scope_ref ?? null,
   };
   return runAttempt(env, intent, () =>
     correctionStatements(env, task, intent, batch),

@@ -698,6 +698,7 @@ export async function taskReport(
         : {}),
     },
     publication: outcome.publication ?? null,
+    ...(outcome.removal_report ? {removal_report: outcome.removal_report} : {}),
     limitations: outcome.limitations,
     analysis_report_ref: outcome.analysis_report_ref,
     data_current:

@@ -201,3 +201,32 @@ test('an object marked for retirement is protected again when a generation that 
   assert.equal(round.claimed, 0);
   assert.equal(state(db, 'o2').state, 'available');
 });
+
+test('a key used by many references is checked once, and a deleted key cannot be published or attached', async () => {
+  const {env, db, files} = world();
+  db.sqlite.exec(`
+    INSERT INTO literary_unit(scope_id, generation, component_id, unit_key, native_ref_json, kind, direction,
+      basis_json, mapping_state, uncertainty, coverage_state, object_id, byte_start, byte_length, sha256, dependency_id)
+    VALUES ('s1', 1, 'rev-1:text', 'u2', '{"source_revision_id":"rev-1"}', 'k', 'd', '{}', 'exact', 'none',
+      'available', 'o1', 5, 5, '${A}', '${A}');`);
+  let heads = 0;
+  const head = env.records.head;
+  env.records.head = async key => {
+    if (key.startsWith('records/deletions/')) heads += 1;
+    return head.call(env.records, key);
+  };
+  const spec = {
+    scope_id: 's1',
+    generation: 1,
+    kind: 'publish' as const,
+    quality_receipt: 'receipt:q',
+    command_scope_receipt: 'scope:c',
+  };
+  files.set(
+    'records/deletions/objects/o1.json',
+    JSON.stringify({v: 1, object_id: 'o1', object_key: 'objects/o1'}),
+  );
+  const refused = await publishScope(env, TASK, spec);
+  assert.equal(refused.state, 'blocked');
+  assert.equal(heads, 1, 'two references to o1, one check');
+});

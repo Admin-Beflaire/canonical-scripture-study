@@ -1,6 +1,7 @@
+import type {Env} from './attempt.ts';
 import type {ArtifactRef, InputRef} from './contracts.ts';
 import {batchProblem, type CorrectionBatch} from './correction.ts';
-import {canonicalJson, sha256, type D1Database} from './d1.ts';
+import {canonicalJson, sha256} from './d1.ts';
 import type {PublishSpec} from './publication.ts';
 import type {ObjectStore} from './store.ts';
 
@@ -26,7 +27,11 @@ const RECEIPT = /^receipt:[0-9a-f]{32}$/;
 export async function operationOf(
   objects: ObjectStore | null,
   ref: ArtifactRef,
-): Promise<{operation: string; payload: Record<string, unknown>} | null> {
+): Promise<{
+  operation: string;
+  task_id: string | null;
+  payload: Record<string, unknown>;
+} | null> {
   const text = await objects?.read(
     `prepared/receipts/${ref.sha256}.json`,
     ref.byte_count,
@@ -36,6 +41,7 @@ export async function operationOf(
     const record = JSON.parse(text) as {
       format?: unknown;
       operation?: unknown;
+      task_id?: unknown;
       payload?: unknown;
     };
     return record.format === 'direct-operation/1' &&
@@ -44,6 +50,7 @@ export async function operationOf(
       typeof record.payload === 'object'
       ? {
           operation: record.operation,
+          task_id: typeof record.task_id === 'string' ? record.task_id : null,
           payload: record.payload as Record<string, unknown>,
         }
       : null;
@@ -155,59 +162,116 @@ function correctionProblems(
     : [];
 }
 
+/** The quality receipt is the stored operation record of this task and of exactly this candidate.
+ *  Preparation's own quality work is not repeated: only the binding is checked. */
+async function bindingProblems(
+  objects: Env['objects'],
+  taskId: string,
+  quality: ArtifactRef,
+  pin: ScopePin,
+  candidateBasis: string,
+): Promise<string[]> {
+  const record = await operationOf(objects, quality);
+  if (!record) return ['the quality receipt record cannot be read'];
+  const {payload} = record;
+  const problems: string[] = [];
+  if (record.task_id !== taskId)
+    problems.push('the quality receipt belongs to another task');
+  if (payload.candidate_basis !== candidateBasis)
+    problems.push('the quality receipt is for another candidate');
+  if (
+    typeof payload.generation === 'number' &&
+    payload.generation !== pin.generation
+  )
+    problems.push('the quality receipt is for another generation');
+  return problems;
+}
+
+/** What is wrong before the staged generation is even looked at. */
+async function earlyProblems(
+  objects: Env['objects'],
+  taskId: string,
+  pin: ScopePin | undefined,
+  quality: ArtifactRef | null,
+  candidateBasis: string | null,
+  correction: CorrectionBatch | null,
+): Promise<string[]> {
+  const problems = receiptProblems(pin, quality, candidateBasis);
+  if (correction) problems.push(...correctionProblems(pin, correction));
+  if (!problems.length && pin && quality && candidateBasis)
+    problems.push(
+      ...(await bindingProblems(objects, taskId, quality, pin, candidateBasis)),
+    );
+  return problems;
+}
+
+const specOf = async (
+  task: {id: string},
+  pin: ScopePin,
+  quality: ArtifactRef,
+  basis: string,
+): Promise<PublishSpec> => ({
+  scope_id: pin.scope_id,
+  generation: pin.generation,
+  kind: 'publish',
+  expected_basis: pin.expected_scope_basis,
+  quality_receipt: quality.artifact_id,
+  command_scope_receipt: await commandReceipt(task, pin, basis, quality),
+});
+
+const stagedOf = (db: Env['db'], pin: ScopePin) =>
+  db
+    .prepare(
+      `SELECT g.basis_digest, c.source_revision_id, c.withdrawn, g.quality_receipt,
+    g.command_scope_receipt FROM scope_generation g
+    JOIN source_component c ON c.id = g.component_id
+    WHERE g.scope_id = ? AND g.generation = ?`,
+    )
+    .bind(pin.scope_id, pin.generation)
+    .first<Staged>();
+
+const reportOf = (
+  taskId: string,
+  pin: ScopePin | undefined,
+  quality: ArtifactRef | null,
+  candidateBasis: string | null,
+) => ({
+  task_id: taskId,
+  scope_id: pin?.scope_id ?? null,
+  generation: pin?.generation ?? null,
+  candidate_basis: candidateBasis,
+  quality_receipt: quality,
+});
+
 export async function scopeCheck(
-  db: D1Database,
+  {db, objects}: Pick<Env, 'db' | 'objects'>,
   task: {id: string; inputs: InputRef[]},
   pin: ScopePin | undefined,
   quality: ArtifactRef | null,
   candidateBasis: string | null,
   correction: CorrectionBatch | null = null,
 ): Promise<ScopeCheck> {
-  const problems = receiptProblems(pin, quality, candidateBasis);
-  if (correction) problems.push(...correctionProblems(pin, correction));
-  const staged = pin
-    ? await db
-        .prepare(
-          `SELECT g.basis_digest, c.source_revision_id, c.withdrawn, g.quality_receipt,
-      g.command_scope_receipt FROM scope_generation g
-      JOIN source_component c ON c.id = g.component_id
-      WHERE g.scope_id = ? AND g.generation = ?`,
-        )
-        .bind(pin.scope_id, pin.generation)
-        .first<Staged>()
-    : null;
+  const problems = await earlyProblems(
+    objects,
+    task.id,
+    pin,
+    quality,
+    candidateBasis,
+    correction,
+  );
+  const staged = pin ? await stagedOf(db, pin) : null;
   if (pin && !staged) problems.push('the staged generation does not exist');
   if (staged)
     problems.push(
       ...stagedProblems(staged, task.inputs, candidateBasis, correction),
     );
-  const ok = !problems.length && pin && quality && candidateBasis;
-  const specs: PublishSpec[] = ok
-    ? [
-        {
-          scope_id: pin.scope_id,
-          generation: pin.generation,
-          kind: 'publish',
-          expected_basis: pin.expected_scope_basis,
-          quality_receipt: quality.artifact_id,
-          command_scope_receipt: await commandReceipt(
-            task,
-            pin,
-            candidateBasis,
-            quality,
-          ),
-        },
-      ]
-    : [];
+  const specs =
+    !problems.length && pin && quality && candidateBasis
+      ? [await specOf(task, pin, quality, candidateBasis)]
+      : [];
   return {
     problems,
     specs,
-    report: {
-      task_id: task.id,
-      scope_id: pin?.scope_id ?? null,
-      generation: pin?.generation ?? null,
-      candidate_basis: candidateBasis,
-      quality_receipt: quality,
-    },
+    report: reportOf(task.id, pin, quality, candidateBasis),
   };
 }

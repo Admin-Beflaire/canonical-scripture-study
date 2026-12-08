@@ -1,15 +1,16 @@
 import {
   markRejected,
+  bound,
   open,
   replay,
   settleDecided,
+  settleScope,
   type Env,
 } from './attempt.ts';
 import {correctionStatements, type CorrectionBatch} from './correction.ts';
 import {publishStatements, type TaskRef} from './publication.ts';
 import {
   correctionKey,
-  intentDigest,
   intentKey,
   keysUnder,
   readRecord,
@@ -121,10 +122,15 @@ async function statementsOf(env: Env, task: TaskRef, intent: Intent) {
   return batch ? () => correctionStatements(env, task, intent, batch) : null;
 }
 
+/** An attempt that cannot be settled stays open in D1: the one open attempt per scope then blocks
+ *  every other publication of it until the owner has it repaired and resumes recovery. */
+const holdOpen = async (env: Env, task: TaskRef, intent: Intent) =>
+  void (await open(env, await underTask(env, task, intent)));
+
 /** Replay committed attempts that the restored database lost, following the chain of bases from
  *  what is active now. Only an attempt whose stored receipt is the committed one of exactly this
- *  intent is replayed. Returns false when one cannot be replayed or placed in the chain; it then
- *  stays open and its scope is withheld. */
+ *  intent is replayed. Returns false when one cannot be replayed or placed in the chain; it is
+ *  then held open and its scope is withheld. */
 async function replayChain(
   env: Env,
   task: TaskRef,
@@ -137,7 +143,10 @@ async function replayChain(
       receipt?.state === 'committed' &&
       (await stateIn(env, intent.attempt_id)) !== 'committed'
     ) {
-      if (receipt.intent_digest !== (await intentDigest(intent))) return false;
+      if (!(await bound(intent, receipt))) {
+        await holdOpen(env, task, intent);
+        return false;
+      }
       pending.set(intent.attempt_id, intent);
     }
   let basis = await activeBasisOf(env, items[0].intent.scope_id);
@@ -145,10 +154,14 @@ async function replayChain(
     const next = [...pending.values()].find(
       i => (i.expected_basis ?? null) === basis,
     );
-    if (!next) return false;
+    if (!next) {
+      await holdOpen(env, task, [...pending.values()][0]);
+      return false;
+    }
     pending.delete(next.attempt_id);
     const local = await underTask(env, task, next);
     const statements = await statementsOf(env, task, local);
+    if (!statements) await holdOpen(env, task, next);
     if (!statements || !(await replay(env, local, statements)).committed)
       return false;
     out.replayed.push(next.attempt_id);
@@ -157,31 +170,33 @@ async function replayChain(
   return true;
 }
 
-/** Settle the attempts that are not committed by receipt. A stored rejection can no longer
- *  commit. An attempt D1 decided gets its receipt. Without a receipt or a decision there is no
- *  proof either way: the attempt is kept open, which blocks the scope, and reported unresolved.
+/** Settle the attempts that are not committed by receipt. A rejection stored for exactly that
+ *  attempt can no longer commit. An attempt D1 decided gets its receipt. Without a bound receipt
+ *  or a decision there is no proof either way: the attempt is kept open and reported unresolved.
  *  Returns whether every attempt is settled. */
 async function settle(env: Env, task: TaskRef, items: Known[], out: Recovery) {
   let settled = true;
+  const unresolved = (id: string) => {
+    out.unresolved.push(id);
+    settled = false;
+  };
   for (const {intent, receipt} of items) {
     if (receipt?.state === 'committed') continue;
     const local = await underTask(env, task, intent);
     if (receipt) {
-      if (!(await markRejected(env, local)))
-        out.rejected.push(intent.attempt_id);
+      if (!(await bound(intent, receipt)) || (await markRejected(env, local))) {
+        await holdOpen(env, task, intent);
+        unresolved(intent.attempt_id);
+      } else out.rejected.push(intent.attempt_id);
       continue;
     }
     if (await open(env, local)) {
-      out.unresolved.push(intent.attempt_id);
-      settled = false;
+      unresolved(intent.attempt_id);
       continue;
     }
     const done = await settleDecided(env, local);
     if (done?.state === 'rejected') out.rejected.push(intent.attempt_id);
-    else if (done?.state !== 'committed') {
-      out.unresolved.push(intent.attempt_id);
-      settled = false;
-    }
+    else if (done?.state !== 'committed') unresolved(intent.attempt_id);
   }
   return settled;
 }
@@ -196,10 +211,13 @@ export async function recover(env: Env, task: TaskRef): Promise<Recovery> {
     withheld: [],
   };
   for (const [scope, items] of await known(env)) {
-    // Replay first: an open attempt without proof would block the replay of a proven one.
-    const replayed = await replayChain(env, task, items, out);
-    const settled = await settle(env, task, items, out);
-    if (!replayed || !settled) {
+    // Receipts of decided attempts first: `open` refuses an attempt while one is unsettled.
+    const before = await settleScope(env, scope);
+    // Replay next: an open attempt without proof would block the replay of a proven one.
+    const replayed = !before && (await replayChain(env, task, items, out));
+    const settled = replayed && (await settle(env, task, items, out));
+    const after = replayed && (await settleScope(env, scope));
+    if (!replayed || !settled || after) {
       await env.db
         .prepare('UPDATE scope SET active_generation = NULL WHERE id = ?')
         .bind(scope)

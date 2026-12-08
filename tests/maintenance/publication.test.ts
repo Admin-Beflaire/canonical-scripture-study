@@ -131,6 +131,15 @@ test('no other publication of a scope starts until the previous outcome has its 
   const next = {...spec('s1', 2), expected_basis: A};
   const held = await publishScope(env, TASK, next);
   assert.equal(held.state, 'blocked');
+  // The guard is in the insert itself: a caller that skipped the repair still cannot open.
+  const before = db.sqlite
+    .prepare('SELECT COUNT(*) AS n FROM control_attempt')
+    .get();
+  await open(env, intentOf({attempt_id: '2'.repeat(64), attempt: 2}));
+  assert.deepEqual(
+    db.sqlite.prepare('SELECT COUNT(*) AS n FROM control_attempt').get(),
+    before,
+  );
   assert.equal(activeOf(db), 1);
   failing = false;
   assert.equal((await publishScope(env, TASK, next)).state, 'committed');
@@ -302,6 +311,11 @@ test('recovery never turns a missing outcome or a failed replay into a rejection
   assert.deepEqual(
     attempts.map(item => item.state),
     ['intended', 'intended'],
+  );
+  // Neither withheld scope accepts a fresh publication until it is repaired.
+  assert.equal(
+    (await publishScope(back.env, TASK, spec('s2'))).state,
+    'blocked',
   );
 });
 

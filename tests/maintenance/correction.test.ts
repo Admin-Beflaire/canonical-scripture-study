@@ -12,6 +12,7 @@ import {
   selectCandidate,
 } from '../../services/maintenance/control/src/publish-step.ts';
 import type {TaskRow} from '../../services/maintenance/control/src/tasks.ts';
+import {sha256} from '../../services/maintenance/control/src/d1.ts';
 import {localD1} from './d1.ts';
 import {
   controlEnv,
@@ -205,16 +206,32 @@ function tasks(w: Awaited<ReturnType<typeof world>>) {
   return get;
 }
 
-const QUALITY = {
-  artifact_id: `receipt:${'a'.repeat(32)}`,
-  sha256: 'a'.repeat(64),
-  byte_count: 1,
-};
+/** The stored operation record Preparation saves as its quality receipt, bound to the build task. */
+async function quality(
+  w: Awaited<ReturnType<typeof world>>,
+  over: Record<string, unknown> = {},
+) {
+  const text = JSON.stringify({
+    format: 'direct-operation/1',
+    operation: 'quality',
+    task_id: 'build',
+    payload: {candidate_basis: B, generation: 1},
+    ...over,
+  });
+  const sha = await sha256(text);
+  w.files.set(`prepared/receipts/${sha}.json`, text);
+  return {
+    artifact_id: `receipt:${sha.slice(0, 32)}`,
+    sha256: sha,
+    byte_count: text.length,
+  };
+}
 
 test('a checked correction waits for select, is checked again against its pinned basis, and is not applied over a change made in between', async () => {
   for (const intervening of [false, true]) {
     const w = await world();
     const get = tasks(w);
+    const QUALITY = await quality(w);
     await checkAndPublish(w.env, get('build'), QUALITY, B, batch());
     const built = get('build');
     assert.equal(built.state, 'checked');
@@ -223,7 +240,7 @@ test('a checked correction waits for select, is checked again against its pinned
     assert.equal(row(w).basis, A, 'not applied without select');
     if (intervening) {
       // Another change reaches the active generation first.
-      const other = batch({
+      const meanwhile = batch({
         resulting_basis: C,
         changes: [
           batch().changes[0],
@@ -234,10 +251,80 @@ test('a checked correction waits for select, is checked again against its pinned
           },
         ],
       });
-      assert.equal((await correctScope(w.env, TASK, other)).state, 'committed');
+      assert.equal(
+        (await correctScope(w.env, TASK, meanwhile)).state,
+        'committed',
+      );
     }
     await selectCandidate(w.env, get('select'));
     assert.equal(get('select').state, intervening ? 'blocked' : 'completed');
     assert.equal(row(w).basis, intervening ? C : B);
+    if (!intervening) {
+      const intent = [...w.files]
+        .filter(([key]) => key.startsWith('records/intents/s1/'))
+        .map(([, text]) => JSON.parse(text))
+        .find(item => item.kind === 'correct');
+      assert.equal(intent.quality_ref, QUALITY.artifact_id);
+      assert.equal(intent.scope_ref, built.scope_ref);
+    }
   }
+});
+
+test('a quality receipt of another task or candidate is not accepted', async () => {
+  const w = await world();
+  const get = tasks(w);
+  const stranger = await quality(w, {task_id: 'another'});
+  await checkAndPublish(w.env, get('build'), stranger, B, batch());
+  assert.equal(get('build').state, 'blocked');
+  assert.match(get('build').outcome_json, /another task/);
+  const v = await world();
+  const wrong = await quality(v, {
+    payload: {candidate_basis: C, generation: 1},
+  });
+  const getV = tasks(v);
+  await checkAndPublish(v.env, getV('build'), wrong, B, batch());
+  assert.match(getV('build').outcome_json, /another candidate/);
+});
+
+test('a correction that attaches an already registered object renews its retirement and never uses a key whose deletion was started', async () => {
+  const w = await world();
+  w.db.sqlite.exec(`
+    INSERT INTO object(id, scope_id, component_id, object_key, byte_count, sha256, format, input_method_digest, retire_after)
+    VALUES ('o8', 's1', 'rev-1:text', 'objects/o8', 10, '${A}', 'f', '${B}', 5),
+           ('o9', 's1', 'rev-1:text', 'objects/o9', 10, '${A}', 'f', '${B}', 5);`);
+  const attach = (object: string) =>
+    batch({
+      changes: [
+        {
+          table: 'literary_unit',
+          previous: unit(A),
+          replacement: {
+            ...unit(C),
+            coverage_state: 'available',
+            object_id: object,
+            byte_start: 0,
+            byte_length: 5,
+            sha256: A,
+          },
+        },
+        batch().changes[1],
+      ],
+    });
+  w.files.set('objects/o8', '0123456789');
+  w.files.set('objects/o9', '0123456789');
+  w.files.set(
+    'records/deletions/objects/o9.json',
+    JSON.stringify({v: 1, object_id: 'o9', object_key: 'objects/o9'}),
+  );
+  assert.equal(
+    (await correctScope(w.env, TASK, attach('o9'))).state,
+    'blocked',
+  );
+  const done8 = await correctScope(w.env, TASK, attach('o8'));
+  assert.equal(done8.state, 'committed', JSON.stringify(done8));
+  const retire = (id: string) =>
+    w.db.sqlite.prepare('SELECT retire_after FROM object WHERE id = ?').get(id)
+      ?.retire_after;
+  assert.equal(retire('o8'), null, 'the attached object is protected again');
+  assert.equal(retire('o9'), 5);
 });

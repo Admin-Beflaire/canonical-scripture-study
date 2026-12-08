@@ -81,16 +81,22 @@ CREATE TABLE control_attempt (
   expected_basis TEXT CHECK (expected_basis IS NULL OR length(expected_basis) = 64),
   resulting_basis TEXT NOT NULL CHECK (length(resulting_basis) = 64),
   state TEXT NOT NULL CHECK (state IN ('intended','committed','rejected')),
+  -- 1 once the terminal receipt outside D1 is stored and verified for a decided attempt.
+  settled INTEGER NOT NULL DEFAULT 0 CHECK (settled IN (0,1) AND (settled = 0 OR state <> 'intended')),
   UNIQUE(task_id, task_revision, scope_id, kind, attempt)
 ) STRICT;
--- No later publication of a scope until its open attempt has a verified outcome.
+-- No later publication of a scope until its open attempt has a verified outcome; opening the next
+-- attempt also requires every decided attempt of the scope to be settled (see `open`).
 CREATE UNIQUE INDEX control_attempt_open ON control_attempt(scope_id) WHERE state = 'intended';
 CREATE TRIGGER control_attempt_identity BEFORE UPDATE OF attempt_id, scope_id, task_id, task_revision,
   kind, attempt, intent_digest, expected_basis, resulting_basis ON control_attempt
 BEGIN SELECT RAISE(ABORT, 'Attempt identity is immutable'); END;
-CREATE TRIGGER control_attempt_final BEFORE UPDATE ON control_attempt
+CREATE TRIGGER control_attempt_final BEFORE UPDATE OF state ON control_attempt
 WHEN OLD.state <> 'intended'
 BEGIN SELECT RAISE(ABORT, 'A decided attempt never changes'); END;
+CREATE TRIGGER control_attempt_settled BEFORE UPDATE OF settled ON control_attempt
+WHEN NEW.settled < OLD.settled
+BEGIN SELECT RAISE(ABORT, 'A settled attempt stays settled'); END;
 CREATE TRIGGER control_attempt_keep BEFORE DELETE ON control_attempt
 BEGIN SELECT RAISE(ABORT, 'Attempt records are retained'); END;
 

@@ -11,7 +11,7 @@ import {
 } from '../../services/study/src/read/search.ts';
 import {ReadSession} from '../../services/study/src/read/session.ts';
 import type {Batch, Evidence} from '../../services/study/src/results/batch.ts';
-import {directFixture, drain} from './direct-fixture.ts';
+import {directFixture, drain, type MemoryBucket} from './direct-fixture.ts';
 
 const HEB = 'stepbible-tahot:aaaaaaaaaaaa';
 const LXX = 'lxx-revision';
@@ -26,6 +26,38 @@ const texts = (item: Evidence) =>
   ((item.segments ?? item.verses) as {text: string}[]).map(s => s.text);
 const states = (batch: Batch) =>
   batch.limitations.map(item => `${item.state} ${item.scope}`);
+const unitKeys = (batch: Batch) =>
+  of(batch, 'literary_context').map(item => (item.unit as {key: string}).key);
+
+/** Reads that fetch a byte an earlier read of the same object already fetched. */
+const refetched = (reads: MemoryBucket['reads']) =>
+  reads.filter((a, i) =>
+    reads
+      .slice(0, i)
+      .some(
+        b =>
+          a.key === b.key &&
+          a.offset! < b.offset! + b.length! &&
+          b.offset! < a.offset! + a.length!,
+      ),
+  );
+
+/** Where the stored wording of one native verse lies. */
+function stored(
+  db: ReturnType<typeof directFixture>['db'],
+  scope: string,
+  unit: string,
+) {
+  const row = db.sqlite
+    .prepare(
+      `SELECT o.object_key AS key, p.byte_start AS offset, p.byte_length AS length
+       FROM passage p JOIN object o ON o.id = p.object_id
+       WHERE p.scope_id = ? AND p.role = 'word_lines'
+         AND json_extract(p.native_ref_json, '$.segments[0].unit_id') = ?`,
+    )
+    .get(scope, unit);
+  return row as {key: string; offset: number; length: number};
+}
 
 test('a passage brings its literary units from the active basis, reading enclosed bytes once', async () => {
   const {ask, bucket} = directFixture();
@@ -45,14 +77,18 @@ test('a passage brings its literary units from the active basis, reading enclose
       ...texts(item),
     ]),
     [
-      ['birth', 'גָד'],
       ['bridge', 'אָב'],
       ['bridge', 'גָד'],
+      ['birth', 'גָד'],
     ],
   );
   assert.equal(batch.citations.length, 2);
-  const read = bucket.reads.map(r => `${r.key} ${r.offset} ${r.length}`);
-  assert.equal(new Set(read).size, read.length, 'no range is fetched twice');
+  assert.deepEqual(refetched(bucket.reads), []);
+  // A unit nested in the linked account comes too, though it is linked elsewhere.
+  bucket.reads.length = 0;
+  const before = await ask({mode: 'passage', references: ['Exod 1:22']});
+  assert.deepEqual(unitKeys(before), ['bridge', 'bridge', 'birth']);
+  assert.deepEqual(refetched(bucket.reads), []);
 });
 
 test('comparison gives a translation its basis; what no source supplies is stated, never empty', async () => {
@@ -89,7 +125,7 @@ test('comparison gives a translation its basis; what no source supplies is state
     mode: 'word_study',
     search_leads: [{lookup: 'proper_name', key: 'Moses'}],
   });
-  assert.deepEqual(states(named), ['unsupported_capability request']);
+  assert.deepEqual(states(named), ['invalid_request request']);
 });
 
 test('one hit per shared amalgam row, witnesses from its shard, reopened at the cited row', async () => {
@@ -109,7 +145,11 @@ test('one hit per shared amalgam row, witnesses from its shard, reopened at the 
     ['base', 'edition', 'manuscript'],
   );
   assert.equal(found.citations.length, 2);
-  const cited = hits[1].native_reference as Reference;
+  assert.equal(hits[1].reading, 'base');
+  const cited = hits[1].native_reference as Reference & {
+    row: number;
+    verse_digest: string;
+  };
   assert.equal(cited.segments[0].unit_id, '2Sam.11.2');
   const reopened = await ask({
     mode: 'inspect_source',
@@ -118,6 +158,10 @@ test('one hit per shared amalgam row, witnesses from its shard, reopened at the 
   });
   const [verse] = of(reopened, 'source_text');
   assert.deepEqual(texts(verse), [hits[1].verse]);
+  // The same digest and row number: these are the cited bytes and the cited row.
+  const [segment] = verse.segments as {verse_digest: string}[];
+  assert.equal(segment.verse_digest, cited.verse_digest);
+  assert.ok((verse.words as {row: number}[]).some(w => w.row === cited.row));
   const readings = (verse.notes as {readings?: Fields[]}[]).flatMap(
     note => note.readings ?? [],
   );
@@ -193,6 +237,20 @@ test('shared aid rows give each source its entries, homonyms apart; withdrawal i
   const one = await ask({...lead, sources: ['tflsj-0-5624-revision']});
   assert.equal(of(one, 'language_aid').length, 2);
   assert.deepEqual(one.limitations, []);
+  const cited = one.citations[0] as {
+    source_revision_id: string;
+    lookup: string;
+    key: string;
+  };
+  const entry = await ask({
+    mode: 'word_analysis',
+    sources: [cited.source_revision_id],
+    search_leads: [{lookup: cited.lookup, key: cited.key}],
+  });
+  assert.deepEqual(
+    of(entry, 'language_aid').map(item => item.entry_id),
+    [cited.key],
+  );
   const grammar = await ask({
     mode: 'word_analysis',
     search_leads: [{lookup: 'grammar_info', key: 'HVqp3ms'}],
@@ -204,6 +262,111 @@ test('shared aid rows give each source its entries, homonyms apart; withdrawal i
   const withdrawn = await ask(lead);
   assert.deepEqual(withdrawn.evidence, []);
   assert.deepEqual(states(withdrawn), ['missing_index G1']);
+});
+
+test('a name study gives identity entries and occurrences; a BDB index entry leads to its article', async () => {
+  const {ask} = directFixture();
+  const study = await ask({
+    mode: 'word_study',
+    search_leads: [{lookup: 'proper_name', key: 'H1234'}],
+  });
+  const [name] = of(study, 'language_aid');
+  assert.deepEqual([name.lookup, name.work], ['proper_name', 'TIPNR']);
+  assert.ok(of(study, 'search_hit').length);
+  const index = await ask({
+    mode: 'word_analysis',
+    search_leads: [{lookup: 'lexicon', key: 'H1'}],
+  });
+  const [link] = of(index, 'language_aid').flatMap(
+    item => (item.linked_entry_keys ?? []) as string[],
+  );
+  const article = await ask({
+    mode: 'word_analysis',
+    search_leads: [{lookup: 'lexicon_entry', key: link}],
+  });
+  assert.deepEqual(
+    of(article, 'language_aid').map(item => item.work),
+    ['oshb-bdb'],
+  );
+});
+
+test('changed maps, notes, links and formats take effect at once and withhold only what depends on them', async () => {
+  const {ask, db} = directFixture();
+  const passage = {mode: 'passage' as const, references: ['Exod 1:1']};
+  const subject = {
+    mode: 'theme' as const,
+    search_leads: [{lookup: 'package', key: 'names'}],
+  };
+  assert.ok(of(await ask(passage), 'literary_context').length);
+  assert.ok(of(await ask(subject), 'package_entry').length);
+  const changed = `dependency_id='${'b'.repeat(64)}'`;
+  db.sqlite.exec(
+    `UPDATE passage SET mapping_basis='changed basis', coverage_state='partial',
+       gap_reason='synthetic gap', ${changed}
+     WHERE scope_id='tahot' AND reference_key='Exod.1.1' AND role='word_lines';
+     DELETE FROM passage WHERE scope_id='units' AND role='unit_link'
+       AND reference_key='Exod.1.1';
+     UPDATE passage SET object_id=NULL, byte_start=NULL, byte_length=NULL,
+       sha256=NULL, coverage_state='missing', gap_reason='synthetic withdrawal',
+       ${changed}
+     WHERE scope_id='lxx' AND role='notes'`,
+  );
+  const mapped = await ask(passage);
+  const [segment] = of(mapped, 'source_text')[0].segments as Fields[];
+  assert.deepEqual(
+    [segment.mapping_basis, segment.coverage],
+    ['changed basis', 'partial'],
+  );
+  assert.deepEqual(of(mapped, 'literary_context'), []);
+  // The package held the changed row, so its entry is no longer offered.
+  assert.deepEqual(of(await ask(subject), 'package_entry'), []);
+  const noted = await ask({
+    mode: 'inspect_source',
+    sources: [LXX],
+    references: ['2Sam 11:2'],
+  });
+  assert.ok(of(noted, 'source_text').length);
+  assert.ok(states(noted).includes('missing_evidence notes'));
+  db.sqlite.exec(
+    "UPDATE scope_generation SET format='future-format/9' WHERE scope_id='tahot'",
+  );
+  const unread = await ask({...passage, depth: 'focused'});
+  assert.deepEqual(unread.evidence, []);
+  assert.ok(states(unread).includes('incompatible_index tahot'));
+});
+
+test('a failing read keeps what was read and continues at the first unread position', async () => {
+  const {ask, db, bucket} = directFixture();
+  const search = {
+    mode: 'word_study' as const,
+    focus: 'occurrences' as const,
+    search_leads: [{lookup: 'word', key: 'λόγος'}],
+  };
+  bucket.failing = stored(db, 'lxx', '2Sam.11.2');
+  const partly = await ask(search);
+  assert.equal(of(partly, 'search_hit').length, 1);
+  assert.ok(partly.limitations.some(l => l.state === 'temporary_failure'));
+  bucket.failing = null;
+  const rest = await ask({...search, continuation: partly.continuation!});
+  assert.deepEqual(
+    of(rest, 'search_hit').map(
+      hit => (hit.native_reference as Reference).segments[0].unit_id,
+    ),
+    ['2Sam.11.2'],
+  );
+
+  const passage = {
+    mode: 'passage' as const,
+    references: ['Exod 1:1', 'Exod 2:1'],
+    depth: 'focused',
+  };
+  bucket.failing = stored(db, 'tahot', 'Exo.2.1');
+  const first = await ask(passage);
+  assert.deepEqual(of(first, 'source_text').map(texts).length, 1);
+  assert.ok(first.limitations.some(l => l.state === 'temporary_failure'));
+  bucket.failing = null;
+  const next = await ask({...passage, continuation: first.continuation!});
+  assert.deepEqual(of(next, 'source_text').map(texts), [['גָד']]);
 });
 
 test('unchanged wording is reused from memory; a changed basis is read again and retried once', async () => {

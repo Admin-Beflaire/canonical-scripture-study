@@ -7,10 +7,10 @@ import json
 import sqlite3
 import sys
 
-from css_preparation.adapters.language_aid_entries import step_entries
 from css_preparation.adapters.lxx_editions.direct import METHOD, edition_candidate
 from css_preparation.adapters.stepbible.direct_candidate import tagged_candidate
 from css_preparation.adapters.stepbible.direct_shards import METHOD as TAGGED
+from css_preparation.adapters.step_aids import aid_entries_of
 from css_preparation.executor.scope_candidate import stage_candidate, verify_candidate
 from css_preparation.prepare.direct import DirectBuilder, ScopeInput
 from css_preparation.prepare.direct_entries import (
@@ -26,6 +26,7 @@ import stepbible_fixture as step
 import test_active_scope_schema as schema
 from test_character_statement import FILE
 from test_direct_preparation import headed
+import test_oshb_bdb as bdb
 from test_scope_candidate import Storage
 import test_stepbible_lsj as lsj
 import test_stepbible_lexicon as lex
@@ -37,6 +38,10 @@ BRIDGE = [
     step.row("Exo.2.1#01=L", "גָד", "gad", "next", "{H2222}", "HVqp3ms"),
 ]
 LEXICON = "H1234\tH1234G =\tH1234G\tאָבֹג\tabog\tH:N-M\tsynthetic\tRESTRICTED\n"
+NAMES = """$========== PERSON(s)
+Av@Exo.1.22=H1234\tSynthetic person
+– Named\tAv@Exo.1.22\tH1234«H1234=אָב\tAv\tExo.1.22
+"""
 
 
 class Build:
@@ -168,7 +173,7 @@ def aids(build, scope, capability, coordinate, files):
                 components[index],
                 f"{name}-revision",
                 language,
-                step_entries(name, text.encode(), commit=lex.COMMIT),
+                aid_entries_of(name, text.encode(), commit=lex.COMMIT),
             )
             for index, (name, language, text) in enumerate(files)
         ],
@@ -288,6 +293,14 @@ def main(path):
         "aid-morphology/1",
         [("tehmc", "hebrew", morph.HEBREW), ("tegmc", "greek", morph.GREEK)],
     )
+    aids(
+        build,
+        "bdb",
+        "lexicon_entry",
+        "aid-lexicons/1",
+        [("bdb", "hebrew", bdb.BDB), ("bdb-index", "hebrew", bdb.INDEX)],
+    )
+    aids(build, "names", "proper_name", "aid-names/1", [("tipnr", "hebrew", NAMES)])
     statement(build)
     literary(build)
     package(build)

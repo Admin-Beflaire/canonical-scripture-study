@@ -14,8 +14,19 @@ export class MemoryBucket implements R2ReadBucket {
   objects = new Map<string, Uint8Array>();
   reads: {key: string; offset?: number; length?: number}[] = [];
   corrupt = new Set<string>();
+  /** The bytes a provider currently fails to deliver. */
+  failing: {key: string; offset: number; length: number} | null = null;
   async get(key: string, options?: {range: {offset: number; length: number}}) {
     this.reads.push({key, ...options?.range});
+    const down = this.failing;
+    const from = options?.range.offset ?? 0;
+    const to = from + (options?.range.length ?? Infinity);
+    if (
+      down?.key === key &&
+      from < down.offset + down.length &&
+      down.offset < to
+    )
+      throw new Error('synthetic provider failure');
     const data = this.objects.get(key);
     if (!data) return null;
     const {offset, length} = options?.range ?? {offset: 0, length: data.length};

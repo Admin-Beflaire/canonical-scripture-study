@@ -181,3 +181,11 @@ extent order, the direct reference/ordinal, structural and object-reference
 indexes, direct checked unit-to-shard range projections, and the bounded direct position page constraint. The target query
 and encoding declarations are in [Direct index format 1](../indexes/direct/README.md).
 Historical migrations remain unchanged. No production migration or data copy.
+
+`0027_source_row_indexes.sql` removes the unused edition/witness qualifier
+columns and simplifies the exact-key namespace, primary key and seeks. It
+retains all range, dependency, page and component-eligibility guards. This
+migration requires an empty exact-key table and no prepared exact-key namespace
+coverage; it refuses existing index evidence rather than dropping it. Apply to
+the isolated candidate before loading data. The already-applied 0025–0026
+history is unchanged.

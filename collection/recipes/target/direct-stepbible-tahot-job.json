@@ -1,0 +1,135 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-stepbible-tahot-job",
+  "revision": "direct-stepbible-tahot-job/5de0a47f35f0/3/1",
+  "adapter": {
+    "name": "stepbible-direct",
+    "method_version": "stepbible-direct-shards/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "tahot",
+    "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+    "component": "tahot-job-sng",
+    "path": "Translators Amalgamated OT+NT/TAHOT Job-Sng - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt",
+    "sha256": "e0416880bb78f46715bb17ce526b623c3051da0ef83f7bf83beaad350e6272e8",
+    "byte_count": 9540663
+  },
+  "native_extent": {
+    "book": "Job",
+    "coordinate_version": "stepbible-tahot:hebrew-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tahot-job-sng"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tahot-job-sng"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tahot:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "shard",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Job",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "shard"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "reference",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Job",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "reference"
+      },
+      "depends_on": [
+        "shard"
+      ]
+    },
+    {
+      "unit_id": "word",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Job",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "index",
+        "families": [
+          "word"
+        ]
+      },
+      "depends_on": [
+        "shard"
+      ]
+    },
+    {
+      "unit_id": "analysis",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Job",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "index",
+        "families": [
+          "form",
+          "lemma",
+          "grammar"
+        ]
+      },
+      "depends_on": [
+        "shard"
+      ]
+    },
+    {
+      "unit_id": "stage",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Job",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "stage"
+      },
+      "depends_on": [
+        "shard",
+        "reference",
+        "word",
+        "analysis"
+      ]
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "book": "Job",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "quality"
+      },
+      "depends_on": [
+        "stage"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "reader_reference",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-stepbible-lxx-lam",
+  "revision": "direct-stepbible-lxx-lam/628127a0a43b/1/1",
+  "adapter": {
+    "name": "stepbible-direct",
+    "method_version": "stepbible-direct-shards/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-lam:628127a0a43b",
+    "acquisition": "lxx-lam-fetch/1",
+    "component": "lxx-lam",
+    "sha256": "628127a0a43b760c699110598d8c8b20f399500e52c82206926eb56ca57ef73c",
+    "byte_count": 176966,
+    "editions": [
+      "Rahlfs"
+    ],
+    "lexicon_inputs": [
+      {
+        "source_revision": "stepdata-tbesg-5de0a47f/1",
+        "component": "tbesg",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c"
+      }
+    ]
+  },
+  "native_extent": {
+    "book": "Lam",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-lam-fetch/1",
+    "stepdata-tbesg-5de0a47f/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-lam-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-lam:628127a0a43b"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tbesg-5de0a47f/1"
+    }
+  ],
+  "manifest_revision": "lxx-lam-fetch/1",
+  "units": [
+    {
+      "unit_id": "shard",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Lam",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "shard"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "reference",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Lam",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "reference"
+      },
+      "depends_on": [
+        "shard"
+      ]
+    },
+    {
+      "unit_id": "word",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Lam",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "index",
+        "families": [
+          "word"
+        ]
+      },
+      "depends_on": [
+        "shard"
+      ]
+    },
+    {
+      "unit_id": "analysis",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Lam",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "index",
+        "families": [
+          "form",
+          "lemma",
+          "grammar"
+        ]
+      },
+      "depends_on": [
+        "shard"
+      ]
+    },
+    {
+      "unit_id": "stage",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Lam",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "stage"
+      },
+      "depends_on": [
+        "shard",
+        "reference",
+        "word",
+        "analysis"
+      ]
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "book": "Lam",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "quality"
+      },
+      "depends_on": [
+        "stage"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "reader_reference",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

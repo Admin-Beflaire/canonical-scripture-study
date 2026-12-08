@@ -1,10 +1,9 @@
 """Candidate D1 rows (Cloudflare REST API) and private R2 objects (R2's S3-compatible API).
 
-One preparation API token is enough: D1 write on the account, and R2 object read/write on
-the project's bucket only. R2 object access uses the S3-compatible API with credentials
-derived from that token (see `r2.py`), because the REST API rejects bucket-scoped tokens
-for objects. These adapters supply DP-04's storage boundaries. They never write release
-rows or `release_selection`: the statements come from `RecordSet`, which has no release tables.
+The candidate runner uses a D1-only token and a separate R2 token for its
+serving and protected input buckets. R2 object access uses the S3-compatible
+API (see `r2.py`). The legacy single-bucket construction remains available for
+existing offline contract fixtures. These adapters never select evidence.
 """
 
 from __future__ import annotations
@@ -44,6 +43,9 @@ class CloudflareConfig:
         None  # Default: https://<account>.r2.cloudflarestorage.com
     )
 
+    input_bucket: str | None = None
+    r2_token: str | None = None
+
     def __post_init__(self) -> None:
         for value in (self.account_id, self.database_id, self.bucket):
             if not isinstance(value, str) or not re.fullmatch(
@@ -60,6 +62,21 @@ class CloudflareConfig:
             r"[0-9a-f]{32}", self.r2_access_key_id
         ):
             raise ValueError("R2 access key ID must be the preparation token ID")
+        self._check_split_storage()
+
+    def _check_split_storage(self) -> None:
+        if self.input_bucket is None and self.r2_token is None:
+            return  # Legacy fixture configuration only; main requires both.
+        if (
+            not isinstance(self.input_bucket, str)
+            or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", self.input_bucket)
+            or self.input_bucket == self.bucket
+            or not isinstance(self.r2_token, str)
+            or not self.r2_token
+            or any(c.isspace() for c in self.r2_token)
+            or self.r2_token == self.token
+        ):
+            raise ValueError("Separate candidate storage and credentials required")
 
 
 class CloudflareStorage:
@@ -73,8 +90,19 @@ class CloudflareStorage:
             config.account_id,
             config.bucket,
             config.r2_access_key_id,
-            config.token,
+            config.r2_token or config.token,
             config.r2_origin,
+        )
+        self._inputs = (
+            R2Objects(
+                config.account_id,
+                config.input_bucket,
+                config.r2_access_key_id,
+                config.r2_token,
+                config.r2_origin,
+            )
+            if config.input_bucket is not None
+            else self._objects
         )
 
     # D1 -----------------------------------------------------------------
@@ -164,8 +192,23 @@ class CloudflareStorage:
             raise ProviderError("Invalid object key")
         return key
 
+    def _bucket_for(self, key: str) -> R2Objects:
+        """Keep originals and private preparation records outside serving storage."""
+        if key.startswith(
+            (
+                "originals/",
+                "analysis-reports/",
+                "prepared/receipts/",
+                "prepared/checkpoints/",
+                "prepared/language-aid-cache/",
+            )
+        ):
+            return self._inputs
+        return self._objects
+
     def read_blob(self, key: str) -> bytes:
-        data = self._objects.get(self._key(key))
+        key = self._key(key)
+        data = self._bucket_for(key).get(key)
         if data is None:
             raise KeyError("Saved object is missing")
         return data
@@ -174,14 +217,14 @@ class CloudflareStorage:
         """Read an optional, reproducible language-aid partition. Not release data."""
         if not _PARTITION_CACHE.fullmatch(key):
             raise ProviderError("Invalid language-aid cache key")
-        data = self._objects.get(key)
+        data = self._inputs.get(key)
         return data if data is None or len(data) <= 8 * 1024 * 1024 else None
 
     def write_partition_cache(self, key: str, data: bytes) -> None:
         """First writer wins; parallel units may derive the same immutable cache."""
         if not _PARTITION_CACHE.fullmatch(key) or len(data) > 8 * 1024 * 1024:
             return  # The cache is optional; ordinary verified preparation remains valid.
-        self._objects.create(key, data)
+        self._inputs.create(key, data)
 
     def put_blob(self, key: str, data: bytes) -> None:
         """Write once: identical bytes at an existing key are kept; different bytes are refused.
@@ -192,10 +235,12 @@ class CloudflareStorage:
         digest = hashlib.sha256(data).hexdigest()
         if digest not in key.split("/") and f"{digest}.json" not in key.split("/"):
             raise ProviderError("Object key is not addressed by its content digest")
-        if self._objects.create(self._key(key), data):
+        key = self._key(key)
+        bucket = self._bucket_for(key)
+        if bucket.create(key, data):
             return
         # The key already exists (atomic create refused): accept identical bytes only.
-        if self._objects.get(key) != data:
+        if bucket.get(key) != data:
             raise ProviderError("Immutable object already holds different bytes")
 
     # Boundaries for DP-04 -------------------------------------------------
@@ -262,3 +307,19 @@ class CloudflareStorage:
             and row.get("sha256") == digest
             and row.get("byte_count") == size
         )
+
+    def registered_scope(self, reference: dict[str, Any]) -> bool:
+        """Resolve target inputs without querying legacy output/source tables."""
+        kind, identity = reference.get("kind"), reference.get("id")
+        if not isinstance(identity, str) or not _ID.fullmatch(identity):
+            return False
+        if kind == "source_revision":
+            return bool(
+                self.select(
+                    "SELECT id FROM eligible_component WHERE source_revision_id = ? LIMIT 1",
+                    [identity],
+                )
+            )
+        if kind == "artifact" and identity.startswith("receipt:"):
+            return self.registered(reference)
+        return False

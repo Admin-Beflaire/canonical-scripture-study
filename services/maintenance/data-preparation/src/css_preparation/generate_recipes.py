@@ -9,6 +9,7 @@ from typing import Any, Iterator
 
 from .adapters.stepbible.recipes import book_recipe, dumps, fetch_recipe
 from .adapters.stepbible.source import Component
+from .adapters.stepbible.direct_shards import METHOD as DIRECT_METHOD
 from .adapters.usfm import CAPABILITIES as USFM_CAPABILITIES, DECLARATION as USFM
 from .adapters.usfm.source import book_units, preparation_basis
 from .recipe_source import COLLECTION, DIRECTORY, read_json
@@ -195,17 +196,108 @@ def committed_generated(collection: Path = COLLECTION) -> dict[str, dict[str, An
     }
 
 
+DIRECT_BOOK = re.compile(r"stepbible-(?:tahot|tagnt|lxx)-[a-z0-9]+$")
+DIRECT_CAPS = [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact",
+]
+
+
+def _direct_units(extent, correction):
+    def unit(name, operation, dependencies, **extra):
+        quality = operation in ("quality", "correct-check")
+        return {
+            "unit_id": name,
+            "kind": "quality" if quality else "prepare",
+            "native_extent": {**extent, "operation": operation, **extra},
+            "depends_on": dependencies,
+            **({"required_capabilities": DIRECT_CAPS} if quality else {}),
+        }
+
+    if correction:
+        return [
+            unit("correct", "correct", [], max_records=100),
+            unit("quality", "correct-check", ["correct"], max_records=100),
+        ]
+    return [
+        unit("shard", "shard", []),
+        unit("reference", "reference", ["shard"]),
+        unit("word", "index", ["shard"], families=["word"]),
+        unit("analysis", "index", ["shard"], families=["form", "lemma", "grammar"]),
+        unit("stage", "stage", ["shard", "reference", "word", "analysis"]),
+        unit("quality", "quality", ["stage"]),
+    ]
+
+
+def generated_target_recipes(legacy, collection=COLLECTION):
+    """Expand the existing reviewed book pins into target-only recipe files."""
+    aid = read_json(collection / "recipes/language-aids-tbesg.json")["parameters"]
+    lexicon = {key: aid[key] for key in ("source_revision", "component", "commit")}
+    result = {}
+    for name, book in legacy.items():
+        if not DIRECT_BOOK.fullmatch(name):
+            continue
+        parameters = dict(book["parameters"])
+        dependencies = list(book["dependencies"])
+        inputs = list(book["task_inputs"])
+        if parameters["source"] == "lxx":
+            parameters["lexicon_inputs"] = [lexicon]
+            revision = lexicon["source_revision"]
+            dependencies.append(revision)
+            inputs.append({"kind": "source_revision", "id": revision})
+        for correction in (False, True):
+            identity = "direct-" + name + ("-correction" if correction else "")
+            extent = book["native_extent"]
+            result[identity] = {
+                **book,
+                "id": identity,
+                "revision": identity + "/" + book["revision"].split("/", 1)[1] + "/1",
+                "adapter": {
+                    "name": "stepbible-direct",
+                    "method_version": DIRECT_METHOD,
+                },
+                "parameters": parameters,
+                "capabilities": DIRECT_CAPS,
+                "dependencies": dependencies,
+                "task_inputs": inputs,
+                "units": _direct_units(extent, correction),
+            }
+    return result
+
+
+def committed_target_recipes(collection=COLLECTION):
+    return {
+        path.stem: read_json(path)
+        for path in (collection / "recipes/target").glob("direct-stepbible-*.json")
+    }
+
+
 def main() -> None:
     """Update generated files while leaving standalone recipes alone."""
     generated = generated_recipes()
     existing = committed_generated()
-    for name in sorted(existing.keys() - generated.keys()):
-        print(f"Remove retired generated recipe: {name}.json", file=sys.stderr)
-    for name, recipe in generated.items():
-        if existing.get(name) != recipe:
-            (COLLECTION / "recipes" / f"{name}.json").write_text(
-                dumps(recipe), encoding="utf-8"
+    for folder, wanted, present in (
+        ("recipes", generated, existing),
+        (
+            "recipes/target",
+            generated_target_recipes(generated),
+            committed_target_recipes(),
+        ),
+    ):
+        for name in sorted(present.keys() - wanted.keys()):
+            print(
+                f"Remove retired generated recipe: {folder}/{name}.json",
+                file=sys.stderr,
             )
+        for name, recipe in wanted.items():
+            if present.get(name) != recipe:
+                (COLLECTION / folder / f"{name}.json").write_text(
+                    dumps(recipe), encoding="utf-8"
+                )
 
 
 if __name__ == "__main__":

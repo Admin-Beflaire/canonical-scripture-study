@@ -8,8 +8,6 @@ WITH requests AS MATERIALIZED (
     json_extract(j.value, '$.language') AS language,
     json_extract(j.value, '$.key') AS key,
     json_extract(j.value, '$.method_version') AS method_version,
-    json_extract(j.value, '$.qualifier_kind') AS qualifier_kind,
-    json_extract(j.value, '$.qualifier_id') AS qualifier_id,
     json_extract(j.value, '$.capability') AS capability,
     json_extract(j.value, '$.after_ordinal') AS after_ordinal,
     json_extract(j.value, '$.limit') AS page_limit
@@ -20,15 +18,13 @@ WITH requests AS MATERIALIZED (
       WHERE json_extract(j.value, '$.family') = r.family
         AND json_extract(j.value, '$.language') = r.language
         AND json_extract(j.value, '$.method_version') = r.method_version
-        AND json_extract(j.value, '$.qualifier_kind') = r.qualifier_kind
-        AND json_extract(j.value, '$.qualifier_id') = r.qualifier_id
         AND json_type(j.value, '$.component_ids') = 'array'
         AND json_array_length(j.value, '$.component_ids') > 0
         AND NOT EXISTS (
           SELECT 1 FROM json_each(j.value, '$.component_ids') d
           WHERE d.type <> 'text' OR NOT EXISTS (
             SELECT 1 FROM eligible_component c
-            WHERE c.id = d.value AND c.source_id = g.source_id))) AS namespace
+            WHERE c.id = d.value))) AS namespace
   FROM active_scope g JOIN source s ON s.id = g.source_id CROSS JOIN requests r
   WHERE g.scope_id = :scope_id AND g.generation = :generation AND g.basis_digest = :basis
     AND EXISTS (SELECT 1 FROM json_each(s.languages_json) WHERE value = r.language)
@@ -40,7 +36,6 @@ WITH requests AS MATERIALIZED (
   WHERE s.namespace IS NOT NULL AND k.scope_id = s.scope_id AND k.generation = s.generation
     AND k.family = s.family AND k.language = s.language AND k.key = s.key
     AND k.method_version = s.method_version
-    AND k.qualifier_kind = s.qualifier_kind AND k.qualifier_id = s.qualifier_id
 ), counts AS (
   SELECT request_index, SUM(COALESCE(hit_count, 0)) AS position_count,
     COUNT(*) AS matching_rows,
@@ -54,7 +49,7 @@ WITH requests AS MATERIALIZED (
   FROM matched m WHERE ordinal > after_ordinal
 )
 SELECT s.request_index, s.scope_id, s.generation, s.basis_digest,
-  s.family, s.language, s.key, s.method_version, s.qualifier_kind, s.qualifier_id,
+  s.family, s.language, s.key, s.method_version,
   s.namespace, t.key_gap,
   CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.position_count, 0) END AS position_count,
   CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.matching_rows, 0) END AS matching_rows,
@@ -69,8 +64,7 @@ FROM selected s LEFT JOIN counts t ON t.request_index = s.request_index
 LEFT JOIN pages p ON p.request_index = s.request_index AND p.page_row <= s.page_limit
 LEFT JOIN active_exact_key k ON k.scope_id = s.scope_id AND k.generation = s.generation
   AND k.family = s.family AND k.language = s.language AND k.key = s.key
-  AND k.method_version = s.method_version AND k.qualifier_kind = s.qualifier_kind
-  AND k.qualifier_id = s.qualifier_id AND k.ordinal = p.ordinal
+  AND k.method_version = s.method_version AND k.ordinal = p.ordinal
 LEFT JOIN eligible_component c ON c.id = k.component_id
 LEFT JOIN object o ON o.id = k.object_id AND o.state = 'available'
 ORDER BY s.request_index, k.ordinal;

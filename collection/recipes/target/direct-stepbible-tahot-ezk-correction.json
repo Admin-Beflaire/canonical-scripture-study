@@ -1,0 +1,78 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-stepbible-tahot-ezk-correction",
+  "revision": "direct-stepbible-tahot-ezk-correction/5de0a47f35f0/3/1",
+  "adapter": {
+    "name": "stepbible-direct",
+    "method_version": "stepbible-direct-shards/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "tahot",
+    "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+    "component": "tahot-isa-mal",
+    "path": "Translators Amalgamated OT+NT/TAHOT Isa-Mal - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt",
+    "sha256": "d5a609f5a4b9f7757a2615e55877b07f9f6931a8afccef012c0b4bf662caf540",
+    "byte_count": 17977558
+  },
+  "native_extent": {
+    "book": "Ezk",
+    "coordinate_version": "stepbible-tahot:hebrew-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tahot-isa-mal"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tahot:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "correct",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Ezk",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "correct",
+        "max_records": 100
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "book": "Ezk",
+        "coordinate_version": "stepbible-tahot:hebrew-verses/1",
+        "operation": "correct-check",
+        "max_records": 100
+      },
+      "depends_on": [
+        "correct"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "reader_reference",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

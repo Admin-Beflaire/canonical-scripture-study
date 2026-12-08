@@ -1,0 +1,78 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-stepbible-tagnt-3jn-correction",
+  "revision": "direct-stepbible-tagnt-3jn-correction/5de0a47f35f0/3/1",
+  "adapter": {
+    "name": "stepbible-direct",
+    "method_version": "stepbible-direct-shards/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "tagnt",
+    "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+    "component": "tagnt-act-rev",
+    "path": "Translators Amalgamated OT+NT/TAGNT Act-Rev - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt",
+    "sha256": "122040eeeaeba50d6abbf67b39cacaff687211bda69b080e5d53927c830d9968",
+    "byte_count": 15938967
+  },
+  "native_extent": {
+    "book": "3Jn",
+    "coordinate_version": "stepbible-tagnt:nestle-aland-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "stepbible-data:5de0a47f35f0:tagnt-act-rev"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepbible-tagnt:5de0a47f35f0"
+    }
+  ],
+  "manifest_revision": "stepbible-data:5de0a47f35f0",
+  "units": [
+    {
+      "unit_id": "correct",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "3Jn",
+        "coordinate_version": "stepbible-tagnt:nestle-aland-verses/1",
+        "operation": "correct",
+        "max_records": 100
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "book": "3Jn",
+        "coordinate_version": "stepbible-tagnt:nestle-aland-verses/1",
+        "operation": "correct-check",
+        "max_records": 100
+      },
+      "depends_on": [
+        "correct"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "reader_reference",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

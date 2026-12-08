@@ -1,6 +1,6 @@
-# Direct index format 1
+# Direct index format 1 — source-row method 2
 
-Target-only declarations on migrations 0025–0026. The existing R2 index contracts
+Target-only declarations on migrations 0025–0027. The existing R2 index contracts
 remain legacy; none of these access paths reads a posting manifest, directory or
 release summary. Preparation (#175) writes and validates this format; Study
 (#177) executes allowed queries and verifies serving bytes. No loader or live
@@ -19,12 +19,14 @@ capability does not establish absence. Consumers check supported coordinate,
 reader catalogue and serving formats before using a scope.
 
 Each generation's `coverage_json.exact_keys` is an array of distinct records
-identified by `family, language, method_version, qualifier_kind, qualifier_id`.
+identified by `family, language, method_version`.
 Each has a checked `state` (available, known_empty, partial, missing, unresolved),
 a gap reason where applicable, the exact checked extent, normalization rule,
 tokenizer version, analysis/input basis and index encoding (`direct-positions/1`
 for position pages). The nonempty `component_ids` array declares all exact
 admitted input components of the namespace, including components with no hits.
+For lexicon-derived lemma analysis this includes the exact admitted lexicon
+components. Occurrence pages themselves remain owned by the text source.
 Declare this set before writing pages. SQL rejects undeclared page components
 and prevents coverage updates from dropping a component with remaining pages.
 Preparation validates the set against the complete input basis (including
@@ -52,28 +54,38 @@ extended lexical request must either be explicitly resolved to the source's
 full subkeys or return the specific hint to supply the full extended key
 (including its suffix, e.g. H0001a); a bare-key miss alone is not proof of absence.
 Distinct homonyms and analyses remain in the serving evidence.
+Use NFC Unicode lemma keys when the source provides a lemma but no Strong identifier.
+Direct lexical-entry indexes (`lexical-keys/1`) use those same exact keys, including explicitly listed
+comma-separated spellings; separate articles stay separate. Pinned admitted Greek
+lexicon originals may support an assignment only when exact single-lemma matches
+agree on one Strong identifier. Preserve derived assignment provenance as attributed
+verse notes, never as original text tags. Conflicting or insufficient evidence
+leaves the Unicode key; a word without a known lemma remains a word hit, not a
+fabricated lemma. The lemma namespace records the checked analysis basis.
 
 ## Position pages
 
 `direct-positions/1`: fixed-width unsigned big-endian tuples of five 32-bit
 integers (20 bytes each), in lexicographic numeric order:
 
-1. actual word order in the selected base, witness or editorial stream;
+1. actual word/token order in the complete serving source row stream;
 2. ordinal of the containing **serving source native range**, not its reader alias;
 3. zero-based row within that complete native range, counting across ordered pieces;
-4. zero-based attributed reading within the row (zero for an ordinary word line);
-5. zero-based word within that reading (zero for a single-word reading).
+4. zero for the common source-row method (reopen the entire attributed row);
+5. zero-based word/token within the row (zero for a single-word row).
 
 The range ordinal seeks the native scheme's stored passage (including all
-pieces); row/reading/word recover the actual native identity and wording.
+pieces); row/token recover the exact source row and all its attributed readings.
 A witness-only row may have a different serving anchor from the witness's
-native verse: the chosen reading supplies witness-native coordinate/order,
+native verse: the retained row supplies witness-native coordinate/order,
 reading identity, correspondence, coverage, grades, evidence and kaige.
-The base namespace includes base occurrences only, not alternate or witness-only
-readings. Separate witness and editorial namespaces use the same shape with
-distinct qualifier kind/ID; the analysis namespace preserves explicitly
-attributed analysis-specific lookup. Never add different namespaces together
-as a base count.
+All text corpora use one source-row namespace per key family/language, with
+`method_version=source-rows/2`. It denotes source-row hits, not base-text
+counts. No separate edition
+or witness pages are produced. Count shared rows only once per key and token;
+distinct variant word rows remain discoverable. Derive edition/base/witness
+counts and reading details from the attributed rows, never treat source-row
+counts as base-text counts. Notes are not additional word occurrences.
 
 Sort and deduplicate the **entire** namespace/key occurrence list before splitting
 into sequential pages (ordinal starts at zero). Multiple analyses matching the
@@ -104,7 +116,7 @@ an entry or chunk count.
   count and remaining row count even after the last page. Null ordinal is not
   a hit. Only selected pages/entries return payload and attributed range.
   Sum position counts across *disjoint eligible extents of the same namespace*,
-  not across alternative analyses or witness/base namespaces.
+  not across alternative analyses or duplicate attestations.
 - `unit-links.sql` and `unit-members.sql`: seek reference-to-unit links
   and unit-to-ordered structural spans in the independent active scope.
   Structural references, direction, basis and participant roles remain the
@@ -167,3 +179,22 @@ never silently truncate a scope list or key. Verify exact range and header
 digests before use. Actual D1 query plans, limits, cost and size follow #179. In particular,
 measure a long multi-chapter literary unit: row reads should scale with its
 needed shard ranges and structural spans, not the number of covered verses.
+
+### Amalgamated study aids
+
+Use the existing exact-key table, with a scope for the lexicons and one for
+morphology. The initial recipes bind TBESH/TBESG and TEHMC/TEGMC respectively.
+A common R2 row stores a language and canonical group key plus dynamic source
+columns, each containing its actual attributed articles and exact lookup keys.
+One article is stored once, including separate homonyms. Strong base, extended
+Strong, native article ID, Unicode lemma and grammar aliases index that same row;
+a lookup may match more than one canonical group. Study filters articles by the
+requested key, not by the aggregate row's anchor identity. The aggregate native
+reference locates a derived row; cite each article's source revision and ID.
+The existing namespace component set binds all contributing eligible originals;
+withdrawal withholds shared rows and their objects until a checked replacement.
+No per-source empty cells or absence records. Stable language/key hash buckets
+allow unaffected immutable shards to be reused. The anchor is an admitted
+component of the logical scope, not a new source admission; the stable method
+is distinct from the receipt's exact input basis. Replacing/withdrawing the
+anchor requires a checked replacement scope basis under Control (#176).

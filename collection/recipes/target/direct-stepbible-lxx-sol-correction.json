@@ -1,0 +1,93 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-stepbible-lxx-sol-correction",
+  "revision": "direct-stepbible-lxx-sol-correction/c2a94934294c/1/1",
+  "adapter": {
+    "name": "stepbible-direct",
+    "method_version": "stepbible-direct-shards/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-sol:c2a94934294c",
+    "acquisition": "lxx-sol-fetch/1",
+    "component": "lxx-sol",
+    "sha256": "c2a94934294c1595300a088732d619afd6720880982243a4bfbd09f4a3ec308f",
+    "byte_count": 358283,
+    "editions": [
+      "Rahlfs"
+    ],
+    "lexicon_inputs": [
+      {
+        "source_revision": "stepdata-tbesg-5de0a47f/1",
+        "component": "tbesg",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c"
+      }
+    ]
+  },
+  "native_extent": {
+    "book": "Sol",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-sol-fetch/1",
+    "stepdata-tbesg-5de0a47f/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-sol-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-sol:c2a94934294c"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tbesg-5de0a47f/1"
+    }
+  ],
+  "manifest_revision": "lxx-sol-fetch/1",
+  "units": [
+    {
+      "unit_id": "correct",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Sol",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "correct",
+        "max_records": 100
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "book": "Sol",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "correct-check",
+        "max_records": 100
+      },
+      "depends_on": [
+        "correct"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "reader_reference",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

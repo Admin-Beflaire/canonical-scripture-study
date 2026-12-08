@@ -24,8 +24,18 @@ from typing import Any, Mapping
 
 from css_shared.error_record import annotation, error_record
 
-from ..contracts import ContractError, parse_job_input, unit_result
-from ..executor import InputNotRegisteredError, UnitNotRunnableError, execute_unit
+from ..contracts import (
+    DIRECT_CONTRACT_VERSION,
+    ContractError,
+    parse_job_input,
+    unit_result,
+)
+from ..executor import (
+    InputNotRegisteredError,
+    UnitNotRunnableError,
+    check_dispatch,
+    execute_unit,
+)
 from ..executor.unit import StopWorkError, UnitProgress, run_unit
 from ..executor.quality import check_candidate_quality
 from ..prepare.evidence import OutputBasis
@@ -52,6 +62,8 @@ REQUIRED = (
     "CLOUDFLARE_ACCOUNT_ID",
     "D1_DATABASE_ID",
     "R2_BUCKET",
+    "R2_INPUT_BUCKET",
+    "PREPARATION_R2_TOKEN",
     "R2_ACCESS_KEY_ID",
     "PREPARATION_CLOUDFLARE_TOKEN",
 )
@@ -164,6 +176,48 @@ def _analyse_job(
     return execute_unit(job_json, **gate, process=analyse)
 
 
+def _registration(job, storage):
+    if job["contract_version"] == DIRECT_CONTRACT_VERSION:
+        return storage.registered_scope
+    return storage.registered
+
+
+def _direct_job(job_json, run_id, recipe, storage, gate):
+    """Use the same trusted dispatch gate for a target recipe unit."""
+
+    def process(job):
+        if recipe.run_scope is None:
+            raise RecordError("Recipe does not implement a target scope operation")
+
+        def recheck():
+            check_dispatch(job_json, job, run_id, gate["read_control"])
+
+        return recipe.run_scope(job, storage, run_id, recheck)
+
+    return execute_unit(job_json, **gate, process=process)
+
+
+def _legacy_quality(job, job_json, run_id, recipe, storage, gate):
+    if recipe.read_source is None:
+        return unit_result(
+            job,
+            run_id,
+            "failed",
+            diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
+        )
+    read_expected = recipe.read_expected
+    return check_candidate_quality(
+        job_json,
+        **gate,
+        inventory=_inventory(job, storage),
+        read_rows=storage.read_rows,
+        read_blob=storage.read_blob,
+        read_source=lambda revision: recipe.read_source(revision, storage),
+        receipts=storage.receipt_store(),
+        rebuild=(lambda job: read_expected(job, storage)) if read_expected else None,
+    )
+
+
 def run_job(
     job_text: str,
     kind: str,
@@ -187,7 +241,7 @@ def run_job(
         )
 
     def registered(reference: dict[str, Any]) -> bool:
-        return storage.registered(reference) or declared_input(
+        return _registration(job, storage)(reference) or declared_input(
             reference, kind, recipe, recipes
         )
 
@@ -202,29 +256,12 @@ def run_job(
                 "failed",
                 diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
             )
+        if job["contract_version"] == DIRECT_CONTRACT_VERSION:
+            return _direct_job(job_json, run_id, recipe, storage, gate)
         if kind == ANALYSIS:
             return _analyse_job(job_json, run_id, recipe, storage, gate)
         if kind == "quality":
-            if recipe.read_source is None:
-                return unit_result(
-                    job,
-                    run_id,
-                    "failed",
-                    diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
-                )
-            read_expected = recipe.read_expected
-            return check_candidate_quality(
-                job_json,
-                **gate,
-                inventory=_inventory(job, storage),
-                read_rows=storage.read_rows,
-                read_blob=storage.read_blob,
-                read_source=lambda revision: recipe.read_source(revision, storage),
-                receipts=storage.receipt_store(),
-                rebuild=(lambda job: read_expected(job, storage))
-                if read_expected
-                else None,
-            )
+            return _legacy_quality(job, job_json, run_id, recipe, storage, gate)
         module = getattr(recipe, kind)
         if module is None:
             return unit_result(
@@ -371,6 +408,8 @@ def main(argv: list[str], environ: Mapping[str, str]) -> int:
                     environ["R2_BUCKET"],
                     environ["PREPARATION_CLOUDFLARE_TOKEN"],
                     environ["R2_ACCESS_KEY_ID"],
+                    input_bucket=environ["R2_INPUT_BUCKET"],
+                    r2_token=environ["PREPARATION_R2_TOKEN"],
                 )
             )
         except ValueError as error:

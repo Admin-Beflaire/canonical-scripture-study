@@ -137,7 +137,7 @@ class _Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         if path.startswith("/internal/jobs/"):
             return api.control(self, method, path, self._body())
-        match = re.fullmatch(r"/bucket/(.+)", path)
+        match = re.fullmatch(r"/(?:bucket|inputs)/(.+)", path)
         if match:
             return self._s3(method, path, urllib.parse.unquote(match[1]))
         if self.headers.get("Authorization") != f"Bearer {api.token}":
@@ -182,7 +182,7 @@ class _Handler(BaseHTTPRequestHandler):
             extra,
             hashlib.sha256(body).hexdigest(),
             access_key=TOKEN_ID,
-            secret_key=hashlib.sha256(api.token.encode()).hexdigest(),
+            secret_key=hashlib.sha256(api.r2_token.encode()).hexdigest(),
             region="auto",
             service="s3",
             now=now,
@@ -252,6 +252,7 @@ class LoopbackApi(HTTPServer):
     def __init__(self, token="synthetic-token"):
         super().__init__(("127.0.0.1", 0), _Handler)
         self.token = token
+        self.r2_token = token
         # One serving thread uses this connection; requests are handled one at a time.
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
         self.db.row_factory = sqlite3.Row

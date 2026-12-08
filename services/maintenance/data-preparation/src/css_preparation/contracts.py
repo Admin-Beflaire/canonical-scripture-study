@@ -1,4 +1,4 @@
-"""Executor side of the versioned Maintenance job envelopes (`schemas/maintenance/jobs.v1.schema.json`)."""
+"""Executor side of the versioned Maintenance job envelopes in schemas/maintenance."""
 
 from __future__ import annotations
 
@@ -10,7 +10,11 @@ from css_shared.error_record import OwnMessage
 from .validation import SchemaSubset
 
 CONTRACT_VERSION = "maintenance-job/1"
-_JOBS = SchemaSubset("maintenance/jobs.v1.schema.json")
+DIRECT_CONTRACT_VERSION = "maintenance-job/2"
+_JOBS = {
+    CONTRACT_VERSION: SchemaSubset("maintenance/jobs.v1.schema.json"),
+    DIRECT_CONTRACT_VERSION: SchemaSubset("maintenance/jobs.v2.schema.json"),
+}
 
 
 class ContractError(OwnMessage, ValueError):
@@ -21,7 +25,10 @@ def contract_errors(name: str, value: Any) -> list[str]:
     """Return the problems with a `job_input` or `job_result` envelope; empty means valid."""
     if name not in ("job_input", "job_result"):
         raise ValueError(name)
-    return _JOBS.errors(name, value)
+    version = value.get("contract_version") if isinstance(value, dict) else None
+    if not isinstance(version, str) or version not in _JOBS:
+        return ["$.contract_version: unsupported maintenance job contract"]
+    return _JOBS[version].errors(name, value)
 
 
 def parse_job_input(text: str) -> dict[str, Any]:
@@ -36,7 +43,7 @@ def parse_job_input(text: str) -> dict[str, Any]:
 def job_result(job: dict[str, Any], **fields: Any) -> dict[str, Any]:
     """Build a result envelope that repeats the job's identity and basis."""
     result = {
-        "contract_version": CONTRACT_VERSION,
+        "contract_version": job["contract_version"],
         **{
             key: job[key]
             for key in (
@@ -49,6 +56,8 @@ def job_result(job: dict[str, Any], **fields: Any) -> dict[str, Any]:
         },
         **fields,
     }
+    if job["contract_version"] == DIRECT_CONTRACT_VERSION:
+        result.setdefault("checkpoint_ref", None)
     errors = contract_errors("job_result", result)
     if errors:
         raise ContractError("Invalid job result: " + "; ".join(errors[:5]))
@@ -69,6 +78,11 @@ def unit_result(
         quality_receipt_ref=fields.get("quality_receipt_ref"),
         state=state,
         diagnostics=fields.get("diagnostics", []),
+        **(
+            {"checkpoint_ref": fields["checkpoint_ref"]}
+            if "checkpoint_ref" in fields
+            else {}
+        ),
         **(
             {"analysis_report_ref": fields["analysis_report_ref"]}
             if "analysis_report_ref" in fields

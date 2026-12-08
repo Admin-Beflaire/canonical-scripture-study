@@ -291,3 +291,114 @@ def fixture():
 
 if __name__ == "__main__":
     print(json.dumps(fixture()))
+
+
+WITNESS = "ms:synthetic"
+WITNESS_ONLY = "ms:synthetic:only"
+
+
+def direct_book_tsv():
+    """Shared source-shaped fixture with explicit manuscript and editorial streams."""
+    lines = _book_tsv().decode("utf-8").splitlines()
+    metadata = json.loads(lines[1].split("\t", 1)[1])
+    metadata["inputs"][WITNESS] = {
+        "kind": "manuscript",
+        "edition": "Synthetic manuscript",
+        "revision": "syn",
+        "citation": "synthetic facsimile",
+    }
+    # Only the second word of the second native verse corresponds to this
+    # additional reader anchor. Do not treat its entire verse as the span.
+    metadata["reader_map"]["links"].append(
+        {
+            "stream_key": BASE,
+            "reader_ref": "2Sam.11.5",
+            "role": "numbered_text",
+            "status": "partial",
+            "spans": [
+                {
+                    "native_ref": UNITS[1],
+                    "first_word_id": f"{BASE}:102",
+                    "last_word_id": f"{BASE}:102",
+                }
+            ],
+            "evidence": "synthetic checked part-verse boundary",
+        }
+    )
+    for reader_ref in ("2Sam.11.5", "2Sam.11.6"):
+        metadata["reader_map"]["links"].append(
+            {
+                "stream_key": BASE,
+                "reader_ref": reader_ref,
+                "role": "superscription",
+                "status": "exact",
+                "spans": [
+                    {
+                        "native_ref": UNITS[0],
+                        "first_word_id": f"{BASE}:100",
+                        "last_word_id": f"{BASE}:100",
+                    }
+                ],
+                "evidence": "synthetic checked title",
+            }
+        )
+    metadata["coverage"][WITNESS] = [
+        {"state": "checked", "first": "MS.11.1", "last": "MS.11.1"},
+        {"state": "lacuna", "first": "MS.11.2", "last": "MS.11.3"},
+    ]
+    lines[1] = "# metadata\t" + json.dumps(metadata)
+    first = lines[3].split("\t")
+    readings = json.loads(first[3])
+    readings.append(
+        reading(
+            WITNESS,
+            "λόγος",
+            "MS.11.1",
+            2,
+            grade="Gold",
+            kaige=[{"status": "boundary", "basis": "synthetic cited judgment"}],
+            evidence="synthetic facsimile:1",
+        )
+    )
+    first[3] = json.dumps(readings)
+    lines[3] = "\t".join(first)
+    lines.insert(
+        4,
+        "\t".join(
+            (
+                WITNESS_ONLY,
+                first[0],
+                "αρχη",
+                json.dumps(
+                    [
+                        reading(
+                            WITNESS,
+                            "ἀρχή",
+                            "MS.11.1",
+                            1,
+                            grade="Silver",
+                            evidence="synthetic facsimile:2",
+                        )
+                    ]
+                ),
+                "[]",
+                "",
+                "",
+                "",
+                "",
+            )
+        ),
+    )
+    second = lines[5].split("\t")
+    second[4] = json.dumps(
+        [
+            {
+                "stream_key": WITNESS,
+                "native_ref": "MS.11.1",
+                "state": "omission",
+                "evidence": "synthetic checked omission",
+            }
+        ]
+    )
+    lines[5] = "\t".join(second)
+    return ("\n".join(lines) + "\n").encode("utf-8")

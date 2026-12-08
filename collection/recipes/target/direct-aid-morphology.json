@@ -1,0 +1,98 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-aid-morphology",
+  "revision": "direct-aid-morphology/1",
+  "adapter": {
+    "name": "direct-retained",
+    "method_version": "direct-retained/2"
+  },
+  "input_format": "language-aids/original",
+  "parameters": {
+    "kind": "aid",
+    "capability": "grammar_expansion",
+    "sources": [
+      {
+        "source_revision": "stepdata-tehmc-5de0a47f/1",
+        "component": "tehmc",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+        "language": "hebrew"
+      },
+      {
+        "source_revision": "stepdata-tegmc-5de0a47f/1",
+        "component": "tegmc",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+        "language": "greek"
+      }
+    ]
+  },
+  "native_extent": {
+    "component": "morphology",
+    "coordinate_version": "aid-morphology/1"
+  },
+  "capabilities": [
+    "grammar_expansion"
+  ],
+  "dependencies": [
+    "stepdata-tehmc-5de0a47f/1",
+    "stepdata-tegmc-5de0a47f/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tehmc-5de0a47f/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tegmc-5de0a47f/1"
+    }
+  ],
+  "manifest_revision": "stepdata-tehmc-5de0a47f/1",
+  "units": [
+    {
+      "unit_id": "source-tehmc",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "morphology",
+        "coordinate_version": "aid-morphology/1",
+        "source_revision": "stepdata-tehmc-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "source-tegmc",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "morphology",
+        "coordinate_version": "aid-morphology/1",
+        "source_revision": "stepdata-tegmc-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "prepare",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "morphology",
+        "coordinate_version": "aid-morphology/1"
+      },
+      "depends_on": [
+        "source-tehmc",
+        "source-tegmc"
+      ]
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "component": "morphology",
+        "coordinate_version": "aid-morphology/1"
+      },
+      "depends_on": [
+        "prepare"
+      ],
+      "required_capabilities": [
+        "grammar_expansion"
+      ]
+    }
+  ]
+}

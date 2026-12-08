@@ -1,10 +1,16 @@
 """Adding independent structures cannot change a checked text generation."""
 
+import hashlib
 import unittest
+from unittest.mock import patch
 
 from css_preparation.executor.scope_candidate import stage_candidate, verify_candidate
 from css_preparation.prepare.direct import ScopeInput
-from css_preparation.prepare.direct_literary import literary_candidate
+from css_preparation.prepare.direct_literary import (
+    TargetSpan,
+    literary_candidate,
+    project_ranges,
+)
 import test_scope_candidate as candidate_fixture
 import test_active_scope_schema as schema
 
@@ -72,3 +78,36 @@ class DirectLiteraryTest(unittest.TestCase):
         )
         self.assertEqual(len(candidate.rows("unit_text_range")), 1)
         self.assertEqual(storage.select("SELECT * FROM active_literary_unit", []), [])
+
+        span = TargetSpan("nrsva/1", "Ps", "Ps.3.1", "Ps.3.1", "member", "fixture")
+        original = storage.select(
+            "SELECT p.*, o.object_key, o.byte_count, o.sha256 AS object_sha "
+            "FROM passage p JOIN object o ON o.id = p.object_id "
+            "WHERE p.role = 'word_lines'",
+            [],
+        )[0]
+        start = original["byte_start"]
+        data = storage.read_blob(original["object_key"])
+        first = {
+            **original,
+            "reference_ordinal": span.ordinals()[0],
+            "byte_length": 2,
+            "sha256": hashlib.sha256(data[start : start + 2]).hexdigest(),
+            "mapping_basis": "first correspondence",
+        }
+        second = {
+            **first,
+            "byte_start": start + 2,
+            "sha256": hashlib.sha256(data[start + 2 : start + 4]).hexdigest(),
+            "mapping_basis": "second correspondence",
+        }
+        repeated = {**first, "mapping_basis": "separate correspondence"}
+        with patch(
+            "css_preparation.prepare.direct_literary._target_rows",
+            return_value=[first, second, repeated],
+        ):
+            ranges = project_ranges(storage, {"component_id": "text-v1"}, span)
+        self.assertEqual(
+            [row["mapping_basis"] for row in ranges],
+            ["first correspondence", "second correspondence", "separate correspondence"],
+        )

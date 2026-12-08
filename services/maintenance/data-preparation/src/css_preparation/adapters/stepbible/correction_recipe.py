@@ -72,6 +72,7 @@ def correction_payload(bound, job, storage, source, outputs, checked, lemma_basi
         assignments=load_assignments(storage, checked),
         lemma_basis=lemma_basis,
         storage=storage,
+        verify_preimage=job["kind"] == "quality",
     )
     builder = DirectBuilder(source, storage)
     position = next(

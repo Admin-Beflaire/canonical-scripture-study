@@ -12,6 +12,7 @@ import hashlib
 
 from .direct import DirectBuilder
 from .direct_entries import json_line
+from .evidence import canonical_digest
 from .reader_references import reader_orders
 from .records import RecordError
 
@@ -201,6 +202,7 @@ def _can_merge(left, right):
         left["byte_start"] + left["byte_length"] == right["byte_start"]
         and left["component_id"] == right["component_id"]
         and left["mapping_state"] == right["mapping_state"] == "exact"
+        and left["mapping_basis"] == right["mapping_basis"]
         and left["native_ref_json"]["source_revision_id"]
         == right["native_ref_json"]["source_revision_id"]
         and left["native_ref_json"]["coordinate_version"]
@@ -246,11 +248,11 @@ def project_ranges(storage, target, span):
                     "Checked part needs an exact part-byte locator",
                 )
             ]
-        key = (row["object_id"], row["byte_start"], row["byte_length"])
+        current = _verified_range(row, storage, cache)
+        key = canonical_digest(current)
         if key in seen:
             continue
         seen.add(key)
-        current = _verified_range(row, storage, cache)
         if result and _can_merge(result[-1], current):
             result[-1] = _merge(result[-1], current, cache[current["object_id"]])
         else:

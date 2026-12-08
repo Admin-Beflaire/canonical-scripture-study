@@ -91,3 +91,19 @@ class DirectAmalgamTest(unittest.TestCase):
         self.assertGreater(segment["start"], 0)
         self.assertEqual(segment["end"] - segment["start"], len("λόγος"))
         self.assertEqual(partial["object_id"], native[1]["object_id"])
+        for ref, numbered_state in (
+            ("2Sam.11.5", "available"),
+            ("2Sam.11.6", "unresolved"),
+        ):
+            rows = [
+                row
+                for row in candidate.rows("passage")
+                if row["scheme"] == "nrsva/1" and row["reference_key"] == ref
+            ]
+            self.assertEqual(len(rows), 4)
+            self.assertEqual(len({(row["role"], row["piece"]) for row in rows}), 4)
+            numbered = next(row for row in rows if row["role"] == "word_lines")
+            title = next(row for row in rows if row["role"] == "superscription")
+            self.assertEqual(numbered["coverage_state"], numbered_state)
+            self.assertEqual(title["coverage_state"], "available")
+            self.assertNotEqual(numbered["piece"], title["piece"])

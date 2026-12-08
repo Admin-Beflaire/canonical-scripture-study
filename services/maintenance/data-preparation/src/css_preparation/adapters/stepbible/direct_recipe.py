@@ -8,6 +8,7 @@ updates the selected generation.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+import json
 from typing import Mapping, Any
 
 from ...executor.scope_candidate import (
@@ -157,19 +158,32 @@ class DirectBookRecipe:
         if not self.component.source.retained:
             return self
         rows = storage.select(
-            "SELECT s.work_id, s.edition_id, s.representation_id, c.origin, c.attribution_json, c.notices_json "
+            "SELECT s.work_id, s.edition_id, s.representation_id, c.origin, "
+            "c.attribution_json, c.terms_basis, c.notices_json "
             "FROM source_component c JOIN source s ON s.id = c.source_id WHERE c.id = ?",
             [source.component_id],
         )
         if len(rows) != 1 or not rows[0]["notices_json"]:
             raise RecordError("Retained LXX has no registered source attribution")
         row = rows[0]
+        attribution = row["attribution_json"]
+        if not isinstance(attribution, dict) or not attribution:
+            raise RecordError("Retained LXX has no registered source attribution")
+        display = attribution.get("attribution")
+        if not isinstance(display, str) or not display:
+            display = json.dumps(attribution, ensure_ascii=False, sort_keys=True)
+        details = {
+            "registered_attribution": attribution,
+            "licence": attribution.get("licence"),
+            "terms_basis": row["terms_basis"],
+            "notices": row["notices_json"],
+        }
         identity = SourceIdentity(
             SourceLevel(row["work_id"], row["work_id"]),
             SourceLevel(row["edition_id"], row["edition_id"]),
             SourceLevel(row["representation_id"], row["representation_id"]),
-            SourceLevel(source.revision, source.revision, row["attribution_json"]),
-            row["notices_json"][0],
+            SourceLevel(source.revision, source.revision, details),
+            display,
             row["origin"],
         )
         return replace(self, component=replace(self.component, known_identity=identity))

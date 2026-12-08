@@ -146,7 +146,14 @@ def _header(component: Component, chapter: str, documentation: bytes) -> bytes:
         "origin": identity.origin,
         "documentation_sha256": digest(documentation),
         **(
-            {"source_metadata": documentation.decode("utf-8")}
+            {
+                "source_metadata": documentation.decode("utf-8"),
+                **{
+                    key: identity.revision.details[key]
+                    for key in ("registered_attribution", "terms_basis", "notices")
+                    if key in identity.revision.details
+                },
+            }
             if component.source.retained
             else {}
         ),

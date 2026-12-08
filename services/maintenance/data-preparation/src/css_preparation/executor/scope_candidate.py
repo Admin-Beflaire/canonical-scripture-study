@@ -250,24 +250,34 @@ def _insert(table: str, row: dict, candidate: ScopeCandidate, basis: str) -> tup
     )
 
 
-def _saved_rows(table: str, candidate: ScopeCandidate, storage):
+def _projection(table):
     # Hex projection avoids depending on a provider-specific BLOB JSON shape.
-    projection = "*"
     if table == "exact_key":
-        projection = "*, CASE WHEN positions IS NULL THEN NULL ELSE hex(positions) END AS position_hex"
+        return "*, CASE WHEN positions IS NULL THEN NULL ELSE hex(positions) END AS position_hex"
+    return "*"
+
+
+def _decode_saved(table, row):
+    if table == "exact_key":
+        value = row.pop("position_hex")
+        row["positions"] = None if value is None else bytes.fromhex(value)
+    return row
+
+
+def _saved_rows(
+    table: str, candidate: ScopeCandidate, storage, *, filter_sql="", filter_params=()
+):
+    projection = _projection(table)
     order = ", ".join(KEYS[table])
     offset = 0
     while True:
         page = storage.select(
             f"SELECT {projection} FROM {table} WHERE scope_id = ? AND generation = ? "
-            f"ORDER BY {order} LIMIT ? OFFSET ?",
-            [candidate.scope_id, candidate.number, _READ_ROWS, offset],
+            f"{filter_sql} ORDER BY {order} LIMIT ? OFFSET ?",
+            [candidate.scope_id, candidate.number, *filter_params, _READ_ROWS, offset],
         )
         for row in page:
-            if table == "exact_key":
-                value = row.pop("position_hex")
-                row["positions"] = None if value is None else bytes.fromhex(value)
-            yield row
+            yield _decode_saved(table, row)
         if len(page) < _READ_ROWS:
             return
         offset += len(page)

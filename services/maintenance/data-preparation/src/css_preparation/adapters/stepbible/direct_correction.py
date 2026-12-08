@@ -9,7 +9,11 @@ from dataclasses import dataclass, replace
 
 from css_shared.direct_positions import POSITION
 
-from ...executor.direct_correction import CorrectionBatch, correction_batch
+from ...executor.direct_correction import (
+    CorrectionBatch,
+    correction_batch,
+    verify_correction_preimages,
+)
 from ...executor.scope_candidate import ScopeCandidate
 from ...indexes.direct_correction import affected_keys, replace_shard_pages
 from ...indexes.direct_rows import INDEX_FAMILIES, KeyPage
@@ -98,6 +102,7 @@ def prepare_correction(
     assignments=None,
     lemma_basis=None,
     storage=None,
+    verify_preimage=False,
 ):
     """Correct retained word rows in one existing shard, retaining the original header.
 
@@ -186,4 +191,8 @@ def prepare_correction(
     check_position_pages(candidate)
     check_ranges(candidate)
     batch = correction_batch(old, candidate, max_records=max_records)
+    if verify_preimage:
+        verify_correction_preimages(
+            old, batch, storage, {(scheme, ref) for scheme, ref, _, _ in before}
+        )
     return PreparedCorrection(book, updated, candidate, batch)

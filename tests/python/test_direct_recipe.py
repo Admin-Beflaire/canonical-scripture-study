@@ -159,7 +159,7 @@ class DirectRecipeTests(unittest.TestCase):
             input_identity=original_identity(
                 source.original_key, source.sha256, source.byte_count
             ),
-            attribution_json="{}",
+            attribution_json='{"attribution":"Synthetic registered attribution"}',
             terms_basis="synthetic fixture only",
             notices_json='["Synthetic fixture notice"]',
             restrictions_json="[]",
@@ -179,6 +179,7 @@ class DirectRecipeTests(unittest.TestCase):
         *,
         constraints=None,
         registered=False,
+        expected_state="succeeded",
     ):
         planned = next(item for item in self.plan["units"] if item["unit_id"] == unit)
         job = deepcopy(WIRE["job_input"])
@@ -218,8 +219,9 @@ class DirectRecipeTests(unittest.TestCase):
                 )
             },
         )
-        self.assertEqual(result["state"], "succeeded", result["diagnostics"])
-        self.assertEqual(result["checkpoint_ref"], result["output_refs"][0])
+        self.assertEqual(result["state"], expected_state, result["diagnostics"])
+        if expected_state == "succeeded":
+            self.assertEqual(result["checkpoint_ref"], result["output_refs"][0])
         return result
 
     def setup_hebrew(self):
@@ -299,6 +301,19 @@ class DirectRecipeTests(unittest.TestCase):
         )
         self.storage.put_blob(pin["locator"], lexical)
         self.check_recipe()
+        header_row = self.storage.select(
+            "SELECT object_key, header_length FROM object "
+            "WHERE scope_id = 'direct-scope' AND header_length IS NOT NULL",
+            [],
+        )[0]
+        header = json.loads(
+            self.storage.read_blob(header_row["object_key"])[
+                2 : header_row["header_length"]
+            ]
+        )
+        self.assertEqual(header["attribution"], "Synthetic registered attribution")
+        self.assertEqual(header["terms_basis"], "synthetic fixture only")
+        self.assertEqual(header["notices"], ["Synthetic fixture notice"])
         keys = self.storage.select(
             "SELECT key FROM exact_key WHERE family = 'lemma' AND scope_id = 'direct-scope'",
             [],
@@ -419,6 +434,20 @@ class DirectRecipeTests(unittest.TestCase):
             ),
             [{"basis_digest": basis}],
         )
+        # The stored generation digest is unchanged, but an affected row is gone.
+        self.model.db.execute(
+            "DELETE FROM passage WHERE scope_id = 'direct-scope' "
+            "AND scheme = ? AND reference_key = 'Exo.1.1' AND role = 'notes'",
+            (self.source.coordinate_version,),
+        )
+        failed = self.execute(
+            "correct-check",
+            [*refs, proposal],
+            result["batch"]["resulting_basis"],
+            constraints=constraints,
+            expected_state="failed",
+        )
+        self.assertIsNone(failed["quality_receipt_ref"])
 
     def test_all_target_recipes_are_registered(self):
         directory = Path(__file__).resolve().parents[2] / "collection/recipes/target"

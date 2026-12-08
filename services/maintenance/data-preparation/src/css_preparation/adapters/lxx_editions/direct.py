@@ -193,9 +193,21 @@ def _native_records(builder, shards, book):
 
 
 def _mapped(
-    builder, native, *, scheme, ref, ordinal, segments, status, basis, role="word_lines"
+    builder,
+    native,
+    pieces,
+    *,
+    scheme,
+    ref,
+    ordinal,
+    segments,
+    status,
+    basis,
+    role="word_lines",
 ):
-    for piece, (unit, start, end) in enumerate(segments):
+    for unit, start, end in segments:
+        piece = pieces[ref]
+        pieces[ref] += 1
         order, whole, words, notes = native[unit]
         common = {
             "scheme": scheme,
@@ -239,13 +251,17 @@ def _reader_passages(builder, book, native):
     ]
     if len({(link["reader_ref"], link["role"]) for link in links}) != len(links):
         raise RecordError("Duplicate explicit reader mapping")
-    baseline = _baseline(book, anchors, links)
+    baseline = _baseline(
+        book, anchors, [link for link in links if link["role"] == "numbered_text"]
+    )
     present = set()
+    pieces = defaultdict(int)
     for ref, entry in baseline.items():
         span = book.spans[ref][0].segments
         _mapped(
             builder,
             native,
+            pieces,
             scheme=scheme,
             ref=ref,
             ordinal=reader_orders()[ref],
@@ -258,16 +274,27 @@ def _reader_passages(builder, book, native):
         ref, status = link["reader_ref"], link["status"]
         if ref not in anchors or not link["evidence"]:
             raise RecordError("Unchecked reader mapping")
-        present.add(ref)
         role = "superscription" if link["role"] == "superscription" else "word_lines"
+        if role == "word_lines":
+            present.add(ref)
         if status in GAPS:
             if link["spans"] or not link.get("reason"):
                 raise RecordError("Invalid checked reader gap")
-            _gap(builder, scheme, ref, status, link["reason"], role)
+            _gap(
+                builder,
+                pieces,
+                scheme,
+                ref,
+                status,
+                link["reason"],
+                role,
+                basis=link["evidence"],
+            )
         else:
             _mapped(
                 builder,
                 native,
+                pieces,
                 scheme=scheme,
                 ref=ref,
                 ordinal=reader_orders()[ref],
@@ -278,24 +305,35 @@ def _reader_passages(builder, book, native):
             )
     for ref in anchors:
         if ref not in present:
-            _gap(builder, scheme, ref, "unresolved", "No checked reader correspondence")
+            _gap(
+                builder,
+                pieces,
+                scheme,
+                ref,
+                "unresolved",
+                "No checked reader correspondence",
+            )
     return scheme, len(anchors) != len(present) or any(
         link["status"] in GAPS for link in links
     )
 
 
-def _gap(builder, scheme, ref, status, reason, role="word_lines"):
+def _gap(
+    builder, pieces, scheme, ref, status, reason, role="word_lines", *, basis=METHOD
+):
+    piece = pieces[ref]
+    pieces[ref] += 1
     for kind in (role, "notes"):
         builder.add(
             "passage",
             scheme=scheme,
             reference_key=ref,
             role=kind,
-            piece=0,
+            piece=piece,
             reference_ordinal=reader_orders()[ref],
             native_order=reader_orders()[ref],
             mapping_state=status,
-            mapping_basis=METHOD,
+            mapping_basis=basis,
             coverage_state="missing" if status == "missing" else "unresolved",
             gap_reason=reason,
         )

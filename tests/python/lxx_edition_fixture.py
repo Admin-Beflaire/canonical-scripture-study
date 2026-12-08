@@ -325,6 +325,23 @@ def direct_book_tsv():
             "evidence": "synthetic checked part-verse boundary",
         }
     )
+    for reader_ref in ("2Sam.11.5", "2Sam.11.6"):
+        metadata["reader_map"]["links"].append(
+            {
+                "stream_key": BASE,
+                "reader_ref": reader_ref,
+                "role": "superscription",
+                "status": "exact",
+                "spans": [
+                    {
+                        "native_ref": UNITS[0],
+                        "first_word_id": f"{BASE}:100",
+                        "last_word_id": f"{BASE}:100",
+                    }
+                ],
+                "evidence": "synthetic checked title",
+            }
+        )
     metadata["coverage"][WITNESS] = [
         {"state": "checked", "first": "MS.11.1", "last": "MS.11.1"},
         {"state": "lacuna", "first": "MS.11.2", "last": "MS.11.3"},

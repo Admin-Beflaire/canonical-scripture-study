@@ -6,12 +6,21 @@ apply the batch, advance an active basis or issue a publication receipt.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Mapping
 
 from ..prepare.evidence import canonical_digest
 from ..prepare.records import RecordError
-from .scope_candidate import KEYS, ScopeCandidate, _jsonable, _row_key
+from .scope_candidate import (
+    KEYS,
+    ScopeCandidate,
+    _jsonable,
+    _object_row,
+    _row_key,
+    _same,
+    _saved_rows,
+)
 
 
 @dataclass(frozen=True)
@@ -102,6 +111,93 @@ def correction_batch(
     return CorrectionBatch(
         previous.scope_id, previous.basis, replacement.basis, changes, tuple(objects)
     )
+
+
+def _group_fields(table):
+    # Check entire affected reader/native anchors and key page lists, including
+    # unexpected rows, rather than only the primary keys named in the batch.
+    if table == "passage":
+        return ("scheme", "reference_key")
+    if table == "exact_key":
+        return ("family", "language", "key", "method_version")
+    return tuple(key for key in KEYS[table] if key not in ("scope_id", "generation"))
+
+
+def _group_key(table, row):
+    return tuple(row[key] for key in _group_fields(table))
+
+
+def _affected_groups(batch, passage_refs):
+    groups = defaultdict(set)
+    groups["scope_generation"].add(())
+    groups["passage"].update(passage_refs)
+    for change in batch.changes:
+        groups[change.table].add(
+            _group_key(change.table, change.previous or change.replacement)
+        )
+    return groups
+
+
+def _read_groups(previous, storage, table, groups):
+    fields = _group_fields(table)
+    keys = sorted(groups)
+    # At most ten groups per query, staying within the D1 parameter bound.
+    for offset in range(0, len(keys), 10):
+        page = keys[offset : offset + 10]
+        filter_sql = ""
+        params = []
+        if fields:
+            marks = "(" + ", ".join("?" for _ in fields) + ")"
+            values = ", ".join(marks for _ in page)
+            filter_sql = f"AND ({', '.join(fields)}) IN (VALUES {values})"
+            params = [value for key in page for value in key]
+        yield from _saved_rows(
+            table, previous, storage, filter_sql=filter_sql, filter_params=params
+        )
+
+
+def _verify_preimages(previous, storage, table, groups):
+    wanted = {
+        _row_key(table, row): row
+        for row in previous.rows(table)
+        if _group_key(table, row) in groups
+    }
+    objects = set()
+    for row in _read_groups(previous, storage, table, groups):
+        if table == "scope_generation":
+            # Control receipts are not part of the prepared evidence digest.
+            row.pop("quality_receipt", None)
+            row.pop("command_scope_receipt", None)
+        expected = wanted.pop(_row_key(table, row), None)
+        if expected is None or not _same(expected, row):
+            raise RecordError("Saved affected correction record differs")
+        if row.get("object_id") is not None:
+            objects.add(row["object_id"])
+    if wanted:
+        raise RecordError("Saved affected correction record is missing")
+    return objects
+
+
+def verify_correction_preimages(previous, batch, storage, passage_refs):
+    """Check the active preimage and its affected immutable evidence, read-only."""
+    objects = set()
+    for table, groups in _affected_groups(batch, passage_refs).items():
+        objects.update(_verify_preimages(previous, storage, table, groups))
+    for row in previous.objects:
+        if row["id"] not in objects:
+            continue
+        if _object_row(row, storage) is None or (
+            storage.read_blob(row["object_key"]) != previous.blobs[row["id"]]
+        ):
+            raise RecordError("Saved affected correction object is missing or corrupt")
+        objects.remove(row["id"])
+    if objects:
+        raise RecordError("Affected correction evidence has no checked object")
+    if storage.select(
+        "SELECT basis_digest FROM active_scope WHERE scope_id = ? AND generation = ?",
+        [previous.scope_id, previous.number],
+    ) != [{"basis_digest": batch.expected_basis}]:
+        raise RecordError("Active correction basis changed during quality")
 
 
 @dataclass(frozen=True)

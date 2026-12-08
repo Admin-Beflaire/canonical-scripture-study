@@ -40,3 +40,11 @@ same reviewed book variables as the legacy recipes. Regenerate with the existing
 recipe generator; target files are isolated under `recipes/target/`. Each
 recipe binds its original revision and the applicable lexicon declaration.
 Chapter shards preserve consecutive native runs, including reordered LXX chapters.
+
+The retained phase-one LXX map supplies checked Rahlfs verse spans. Other
+edition wording, printed references, alignment placement and source coverage
+remain in the same attributed rows and headers; they do not imply an
+independently checked reader map for that edition. Do not synthesize missing
+word boundaries or a witness-specific mapping. Exact checked part-word spans
+are exercised with the existing explicit word-ID amalgam fixture. The Odes
+and Psalms of Solomon titles retain their own display role at the first verse.

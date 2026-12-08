@@ -80,3 +80,16 @@ class DirectAmalgamTest(unittest.TestCase):
         self.assertEqual(
             shifted[0]["native_ref_json"]["segments"][0]["unit_id"], fixture.UNITS[2]
         )
+        partial = next(
+            row
+            for row in candidate.rows("passage")
+            if row["reference_key"] == "2Sam.11.5" and row["role"] == "word_lines"
+        )
+        self.assertEqual(partial["mapping_state"], "partial")
+        segment = partial["mapped_ref_json"]["segments"][0]
+        self.assertEqual(segment["unit_id"], fixture.UNITS[1])
+        self.assertGreater(segment["start"], 0)
+        self.assertEqual(segment["end"] - segment["start"], len("λόγος"))
+        self.assertEqual(
+            partial["object_id"], native[1]["object_id"]
+        )

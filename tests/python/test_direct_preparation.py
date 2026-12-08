@@ -253,6 +253,61 @@ class DirectPreparationTests(unittest.TestCase):
         )
         self.assertLess(pieces[0].byte_start, pieces[1].byte_start)
 
+        # The retained Odes plan maps title 5.0 and first wording 5.9
+        # to a single reader anchor. The approved extension has no 5.1.
+        heading = [""] * 17
+        for column, title in zip(KEPT["lxx"], HEADINGS["lxx"], strict=True):
+            heading[column] = title
+        meta = {
+            "book": "Odes",
+            "inputs": {"ra:Odes": {"edition": "Rahlfs"}},
+            "reader_map": {
+                "catalogue": {
+                    "version": "nrsva/1",
+                    "sha256": hashlib.sha256(
+                        (SCHEMAS / "reader-references/nrsva-1.json").read_bytes()
+                    ).hexdigest(),
+                },
+                "ranges": [],
+                "links": [
+                    {
+                        "stream_key": "ra:Odes",
+                        "reader_ref": "Odes.5.9",
+                        "role": "numbered_text",
+                        "status": "composite",
+                        "evidence": "synthetic checked title and wording",
+                        "spans": [
+                            {"native_ref": "Odes.5.0"},
+                            {"native_ref": "Odes.5.9"},
+                        ],
+                    }
+                ],
+            },
+        }
+        component, raw, storage = fixture.lxx_component(
+            [
+                "# metadata\t" + json.dumps(meta),
+                "\tSynthetic attribution",
+                "\t".join(heading),
+                fixture.row(
+                    "Ode.5.9(5.0)#01=R", "ᾠδή ()", "", "", "", "Rahlfs"
+                ),
+                fixture.row(
+                    "Ode.5.9#01=R", "λόγος ()", "", "", "", "Rahlfs"
+                ),
+            ]
+        )
+        result = prepare_book(raw, component.with_storage(storage), "Ode")
+        pieces = [
+            row
+            for row in result.locators
+            if row.scheme == "nrsva/1" and row.reference_key == "Odes.5.9"
+        ]
+        self.assertEqual(
+            [(row.reader_role, row.native_identity, row.piece) for row in pieces],
+            [("superscription", "Ode.5.0", 0), ("numbered_text", "Ode.5.9", 1)],
+        )
+
     def test_two_tokens_in_one_row_keep_distinct_positions(self):
         lines = headed("tahot")[:3] + [
             fixture.row(

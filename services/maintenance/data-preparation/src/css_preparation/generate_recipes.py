@@ -256,7 +256,10 @@ def generated_target_recipes(legacy, collection=COLLECTION):
                 **book,
                 "id": identity,
                 "revision": identity + "/" + book["revision"].split("/", 1)[1] + "/1",
-                "adapter": {"name": "stepbible-direct", "method_version": DIRECT_METHOD},
+                "adapter": {
+                    "name": "stepbible-direct",
+                    "method_version": DIRECT_METHOD,
+                },
                 "parameters": parameters,
                 "capabilities": DIRECT_CAPS,
                 "dependencies": dependencies,
@@ -279,10 +282,17 @@ def main() -> None:
     existing = committed_generated()
     for folder, wanted, present in (
         ("recipes", generated, existing),
-        ("recipes/target", generated_target_recipes(generated), committed_target_recipes()),
+        (
+            "recipes/target",
+            generated_target_recipes(generated),
+            committed_target_recipes(),
+        ),
     ):
         for name in sorted(present.keys() - wanted.keys()):
-            print(f"Remove retired generated recipe: {folder}/{name}.json", file=sys.stderr)
+            print(
+                f"Remove retired generated recipe: {folder}/{name}.json",
+                file=sys.stderr,
+            )
         for name, recipe in wanted.items():
             if present.get(name) != recipe:
                 (COLLECTION / folder / f"{name}.json").write_text(

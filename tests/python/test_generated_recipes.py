@@ -70,7 +70,9 @@ class GeneratedRecipesTest(unittest.TestCase):
                 old = _base_file(base, f"{folder}/{name}.json")
                 if old and old["revision"] == value["revision"]:
                     with self.subTest(recipe=name):
-                        self.assertEqual(old, value, "Changed recipe needs a new revision")
+                        self.assertEqual(
+                            old, value, "Changed recipe needs a new revision"
+                        )
 
     def test_reader_join_cannot_force_a_partition_over_the_limit(self):
         units = [f"Ps.1.{number}" for number in range(1, 303)]

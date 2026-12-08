@@ -52,7 +52,13 @@ def _reader_ref(ref, canonical):
 def _reader_role(ref, role, anchors, canonical):
     ref = _reader_ref(ref, canonical)
     if canonical in ("Ps", "PsSol", "Odes") and ref.endswith(".0"):
-        ref, role = ref[:-1] + "1", "superscription"
+        chapter = ref.rsplit(".", 1)[0] + "."
+        # Some odes start at verse 9, 26, etc.; titles belong to the
+        # first checked reader verse, not an invented verse 1.
+        first = [anchor for anchor in anchors if anchor.startswith(chapter)]
+        if not first:
+            raise RecordError("Title has no reader chapter")
+        ref, role = min(first, key=lambda a: int(a.rsplit(".", 1)[1])), "superscription"
     if ref not in anchors or role not in ("numbered_text", "superscription"):
         raise RecordError("Edition reader link lies outside the checked catalogue")
     return ref, role
@@ -181,13 +187,22 @@ def _resolve_link(entry, ref, role, native, book, canonical, pieces):
         target = native.get(key)
         if target is None or target.coverage_state != "available":
             raise RecordError("Checked edition map lacks its base native wording")
+        # The approved catalogue extensions attach native verse-zero titles
+        # to their first numbered verse. Keep those pieces distinct.
+        part_role = role
+        if (
+            canonical in ("PsSol", "Odes")
+            and key.endswith(".0")
+            and key.split(".")[1] == ref.split(".")[1]
+        ):
+            part_role = "superscription"
         result.append(
             replace(
                 target,
                 scheme="nrsva/1",
                 reference_key=ref,
                 reference_ordinal=reader_orders()[ref],
-                reader_role=role,
+                reader_role=part_role,
                 mapping_state=status,
                 mapping_basis=basis,
                 piece=pieces[ref],

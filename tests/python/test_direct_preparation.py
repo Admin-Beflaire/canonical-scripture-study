@@ -289,12 +289,8 @@ class DirectPreparationTests(unittest.TestCase):
                 "# metadata\t" + json.dumps(meta),
                 "\tSynthetic attribution",
                 "\t".join(heading),
-                fixture.row(
-                    "Ode.5.9(5.0)#01=R", "ᾠδή ()", "", "", "", "Rahlfs"
-                ),
-                fixture.row(
-                    "Ode.5.9#01=R", "λόγος ()", "", "", "", "Rahlfs"
-                ),
+                fixture.row("Ode.5.9(5.0)#01=R", "ᾠδή ()", "", "", "", "Rahlfs"),
+                fixture.row("Ode.5.9#01=R", "λόγος ()", "", "", "", "Rahlfs"),
             ]
         )
         result = prepare_book(raw, component.with_storage(storage), "Ode")

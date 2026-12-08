@@ -90,6 +90,4 @@ class DirectAmalgamTest(unittest.TestCase):
         self.assertEqual(segment["unit_id"], fixture.UNITS[1])
         self.assertGreater(segment["start"], 0)
         self.assertEqual(segment["end"] - segment["start"], len("λόγος"))
-        self.assertEqual(
-            partial["object_id"], native[1]["object_id"]
-        )
+        self.assertEqual(partial["object_id"], native[1]["object_id"])

@@ -213,28 +213,35 @@ export class GitHubActions implements WorkflowTransport {
     }
   }
 
-  /** The IDs of the recipes on main. */
+  /** The IDs of the recipes on main: target build recipes and fetch recipes. */
   async listRecipes(): Promise<string[]> {
-    const reply = (await this.call(
-      'GET',
-      `/contents/collection/recipes?ref=${BRANCH}`,
-    )) as Array<{name?: unknown; type?: unknown}> | null;
-    if (!Array.isArray(reply))
-      throw new GitHubError('Recipe list was not a list');
-    return reply
-      .filter(
-        (item): item is {name: string; type: 'file'} =>
-          item.type === 'file' &&
-          typeof item.name === 'string' &&
-          item.name.endsWith('.json'),
-      )
-      .map(item => item.name.slice(0, -'.json'.length));
+    const names = async (directory: string) => {
+      const reply = (await this.call(
+        'GET',
+        `/contents/${directory}?ref=${BRANCH}`,
+      )) as Array<{name?: unknown; type?: unknown}> | null;
+      if (!Array.isArray(reply))
+        throw new GitHubError('Recipe list was not a list');
+      return reply
+        .filter(
+          (item): item is {name: string; type: 'file'} =>
+            item.type === 'file' &&
+            typeof item.name === 'string' &&
+            item.name.endsWith('.json'),
+        )
+        .map(item => item.name.slice(0, -'.json'.length));
+    };
+    const target = await names('collection/recipes/target').catch(error => {
+      if (error instanceof GitHubError && error.status === 404) return [];
+      throw error;
+    });
+    return [...new Set([...target, ...(await names('collection/recipes'))])];
   }
 
   /** A reviewed file from main: a recipe, or the source manifest it names. */
   async readFile(path: string): Promise<string | null> {
     if (
-      !/^collection\/(?:recipes|manifests)\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.json$/.test(
+      !/^collection\/(?:recipes(?:\/target)?|manifests)\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.json$/.test(
         path,
       )
     )

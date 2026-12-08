@@ -1,6 +1,6 @@
 import type {ArtifactRef} from './contracts.ts';
 import {sha256} from './d1.ts';
-import type {ObjectStore} from './release-check.ts';
+import type {ObjectStore} from './store.ts';
 
 const MAX_REPORT_BYTES = 1_000_000;
 const PAGE_BYTES = 32_000;

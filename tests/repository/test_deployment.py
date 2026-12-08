@@ -211,7 +211,7 @@ class DeploymentTests(unittest.TestCase):
             work = Path(tmp)
             for slot, first, last in (
                 ("legacy", "0001", "0024"),
-                ("candidate", "0025", "0027"),
+                ("candidate", "0025", "0028"),
             ):
                 folder = work / slot
                 folder.mkdir()

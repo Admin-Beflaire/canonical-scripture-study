@@ -788,7 +788,7 @@ export function buildFixture({
   wordPageCap = 2048,
   strongLemmas = {},
 }: Partial<FixtureOptions> = {}): Fixture {
-  const db = localD1();
+  const db = localD1('all');
   const bucket = new MemoryBucket();
   const insert = (table: string, row: Record<string, unknown>) => {
     const r = jsonColumns(row);

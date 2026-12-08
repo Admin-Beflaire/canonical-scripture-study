@@ -17,7 +17,8 @@ import {
   type GitHubActions,
   type RecipeFiles,
 } from './github.ts';
-import {formatBytes, tidyReleases} from './cleanup.ts';
+import type {Env} from './attempt.ts';
+import {tidyObjects} from './cleanup.ts';
 import {advance, reconcile} from './progress.ts';
 import {
   ANALYSE_SOURCE,
@@ -31,7 +32,7 @@ import {
   TOOL_DESCRIPTIONS,
 } from './guidance.ts';
 import {CONTROL_SKILLS} from './skills.ts';
-import type {ObjectStore} from './selection.ts';
+import type {ObjectStore} from './store.ts';
 import {
   controlTask,
   listTasks,
@@ -251,25 +252,28 @@ async function progressSafely<T>(
   }
 }
 
-/** What every task tool needs: the database, the authenticated owner and the executors. */
+/** What every task tool needs: the database and buckets, the authenticated owner and the executors.
+ *  `inputs` are the retained originals, `objects` the serving bucket. */
 interface Tools {
+  env: Env;
   db: D1Database;
   owner: () => string;
   github: GitHubActions | null;
+  inputs: ObjectStore;
   objects: ObjectStore | null;
 }
 
 async function requestTaskTool(tools: Tools, request: TaskRequest) {
-  const {db, github, objects} = tools;
+  const {db, github, inputs} = tools;
   const result = await requestTask(db, tools.owner(), request, {
     github,
-    objects,
+    objects: inputs,
   });
   if (result.status === 'needs_information')
     return reply('Required information is missing from this request.', result);
   if (result.status === 'conflict') return reply(result.message, result, true);
   const attempt = await progressSafely('advance', result.task.id, () =>
-    advance(db, github, result.task.id, objects),
+    advance(tools.env, github, result.task.id),
   );
   const progress = attempt.value;
   const task = (await taskReport(db, tools.owner(), result.task.id))!;
@@ -291,27 +295,6 @@ async function requestTaskTool(tools: Tools, request: TaskRequest) {
   );
 }
 
-/** Reconcile interrupted work and continue progression before reporting. A GitHub outage
- *  only postpones this; the saved status is still reported. */
-async function refreshTask(tools: Tools, taskId: string) {
-  const {db, github, objects} = tools;
-  const failures: ProgressFailure[] = [];
-  const reconciliation = await progressSafely('reconcile', taskId, () =>
-    reconcile(db, github, taskId),
-  );
-  const notes = reconciliation.value ?? [];
-  if (reconciliation.failure) failures.push(reconciliation.failure);
-  const attempt = await progressSafely('advance', taskId, () =>
-    advance(db, github, taskId, objects),
-  );
-  if (attempt.failure) failures.push(attempt.failure);
-  else if (attempt.value?.limitation === 'github_unavailable')
-    notes.push(
-      'Dispatch postponed: GitHub was unavailable; it continues on the next check.',
-    );
-  return {notes, failures};
-}
-
 async function getTaskTool(
   tools: Tools,
   {task_id, cursor}: {task_id?: string; cursor?: string},
@@ -328,13 +311,9 @@ async function getTaskTool(
   }
   const existing = await taskReport(db, tools.owner(), task_id);
   if (!existing) return reply('No task with this ID.', {task_id}, true);
-  const completed = existing.state === 'completed';
-  const {notes, failures} = completed
-    ? {notes: [], failures: []}
-    : await refreshTask(tools, task_id);
-  const {analysis_report_ref: reference, ...report} = completed
-    ? existing
-    : ((await taskReport(db, tools.owner(), task_id)) ?? existing);
+  // Reading a task writes nothing: progress continues on a runner result, on resume and on the
+  // scheduled check.
+  const {analysis_report_ref: reference, ...report} = existing;
   const analysis = reference
     ? await analysisPage(tools.objects, reference, cursor)
     : null;
@@ -343,8 +322,6 @@ async function getTaskTool(
     {
       ...report,
       ...(analysis ? {analysis_report: analysis} : {}),
-      ...(notes.length ? {reconciliation: notes} : {}),
-      ...(failures.length ? {progression: {status: 'failed', failures}} : {}),
     },
   );
 }
@@ -369,9 +346,9 @@ async function recipeAnswer(
   github: RecipeFiles,
   args: RecipeArgs & {recipe: string},
 ) {
-  const {db, objects} = tools;
+  const {db, inputs} = tools;
   const found = await describeRecipe(
-    {db, github: readOnce(github), objects},
+    {db, github: readOnce(github), objects: inputs},
     args.recipe,
     args.prepare_only,
     args.analyse,
@@ -400,9 +377,9 @@ async function recipeTool(tools: Tools, args: RecipeArgs) {
 
 async function tidyTool(tools: Tools) {
   tools.owner();
-  const done = await tidyReleases(tools.db, tools.objects);
+  const done = await tidyObjects(tools.env);
   return reply(
-    `Removed the membership of ${done.memberships} row(s) and ${done.outputs} saved output(s) and asked the bucket to delete ${done.objects} stored object(s) (${formatBytes(done.bytes)} as recorded, not measured)${done.objectsLeft ? `, ${done.objectsLeft} object(s) left after a bucket error` : ''}${done.skipped ? `; ${done.skipped} not removed` : ''}${done.more ? '; more may remain, the next scheduled round can continue' : ''}.`,
+    `Marked ${done.marked} unreferenced object(s) for retirement, claimed ${done.claimed} for deletion and retired ${done.retired}${done.pending ? `; ${done.pending} claimed object(s) are not confirmed gone yet and are finished by the next round` : ''}${done.more ? '; more may remain, the next scheduled round can continue' : ''}.`,
     done,
   );
 }
@@ -422,12 +399,12 @@ async function cancelRuns(tools: Tools, outcomeJson: string) {
 
 /** Continue unfinished work after a resume; failures are reported, never thrown. */
 async function resumeProgress(tools: Tools, taskId: string) {
-  const {db, github, objects} = tools;
+  const {db, github} = tools;
   const reconciliation = await progressSafely('reconcile', taskId, () =>
     reconcile(db, github, taskId),
   );
   const progression = await progressSafely('advance', taskId, () =>
-    advance(db, github, taskId, objects),
+    advance(tools.env, github, taskId),
   );
   return [reconciliation.failure, progression.failure].filter(
     (failure): failure is ProgressFailure => !!failure,
@@ -504,11 +481,10 @@ const serveTaskSkills = taskSkills('control', CONTROL_SKILLS);
 /** The single Maintenance MCP server for one authenticated request: the task tools and the skill
  *  for each kind of request. */
 export async function controlServer(
-  db: D1Database,
+  env: Env,
   requester: string | undefined,
   enhancements: boolean,
   github: GitHubActions | null = null,
-  objects: ObjectStore | null = null,
 ) {
   const server = platformServer('control', enhancements, CONTROL_INSTRUCTIONS);
   await serveTaskSkills(server);
@@ -516,7 +492,14 @@ export async function controlServer(
     if (!requester) throw new Error('Task tools need the authenticated owner.');
     return requester;
   };
-  const tools: Tools = {db, owner, github, objects};
+  const tools: Tools = {
+    env,
+    db: env.db,
+    owner,
+    github,
+    inputs: env.records,
+    objects: env.objects,
+  };
   server.registerTool('get_guidance', guidanceTool, async args =>
     getGuidance(args),
   );
@@ -545,9 +528,9 @@ export async function controlServer(
     args => recipeTool(tools, args),
   );
   server.registerTool(
-    'tidy_releases',
+    'tidy_objects',
     {
-      description: TOOL_DESCRIPTIONS.tidy_releases,
+      description: TOOL_DESCRIPTIONS.tidy_objects,
       inputSchema: tidySchema,
     },
     () => tidyTool(tools),

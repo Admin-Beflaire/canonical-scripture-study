@@ -4,9 +4,14 @@ import type {ArtifactRef, InputRef} from './contracts.ts';
 
 /** Task scope, state and owner-instruction resolution (Maintenance Control To-Be §1–2). */
 /** The steps Control offers. A task lists the ones it needs, in this order; nothing is mandatory.
- *  `remove`, `rollback` and `validate_restore` act on the current data and stand alone. */
+ *  `select` publishes the checked staged scope. `remove`, `restore_scope` and `validate_restore` act
+ *  on current data and stand alone. */
 export const CHAIN_STEPS = ['fetch', 'analyse', 'build', 'select'] as const;
-export const ALONE_STEPS = ['remove', 'rollback', 'validate_restore'] as const;
+export const ALONE_STEPS = [
+  'remove',
+  'restore_scope',
+  'validate_restore',
+] as const;
 export const STEPS = [...CHAIN_STEPS, ...ALONE_STEPS] as const;
 export const TASK_STATES = [
   'queued',
@@ -61,18 +66,39 @@ export interface Outcome {
   completed_extent: Record<string, unknown>;
   remaining_extent: Record<string, unknown>;
   limitations: string[];
-  selection: null | {
-    current_release_id: string | null;
-    became_current: boolean;
+  /** The guarded publication of each scope: only `committed` changed what is current. */
+  publication?: {
+    scopes: Array<{scope_id: string; state: string; reason?: string}>;
+    /** Packages that now withhold entries of a changed source (not rewritten by Control). */
+    stale_packages?: Array<{
+      scope_id: string;
+      generation: number;
+      stale_entries: number;
+    }>;
+    /** A page of stale packages was full: more may exist. */
+    stale_packages_more?: boolean;
+    withheld?: string[];
+  };
+  /** The scope this task stages: its generation and the basis expected to be active. */
+  scope_pin?: {
+    scope_id: string;
+    generation: number;
+    expected_scope_basis: string | null;
   };
   cancel_requested_runs?: string[];
   /** Separate results: Preparation's quality check and Control's scope check. */
   checks?: {quality?: 'passed'; scope?: 'passed' | 'failed'};
   scope_report?: {problems?: string[]} & Record<string, unknown>;
-  /** A build's checked candidate, kept for a later release task. */
+  /** A build's checked candidate, kept for a later select task. */
   candidate?: {
-    release_id: string;
-    base_release_id: string | null;
+    scope_id: string;
+    generation: number;
+    candidate_basis: string;
+    quality: ArtifactRef;
+    /** The basis that was active when the build was pinned; select needs it still active. */
+    expected_scope_basis: string | null;
+    /** The stored correction batch, when the build made a correction instead of a generation. */
+    correction?: string;
   };
   removal_report?: Record<string, unknown>;
   restore_report?: Record<string, unknown>;
@@ -90,8 +116,6 @@ export interface TaskRow {
   basis_digest: string;
   revision: number;
   state: TaskState;
-  base_release_id: string | null;
-  candidate_release_id: string | null;
   quality_ref: string | null;
   scope_ref: string | null;
   outcome_json: string;
@@ -111,6 +135,24 @@ export const has = (scope: Pick<Scope, 'steps'>, step: Step) =>
 export const statementOf = (scope: Scope) =>
   scope.decision_refs.find(ref => ref.kind === 'statement') ?? null;
 const text = (value: unknown) => typeof value === 'string' && ID.test(value);
+/** The scopes and retained generations a restore names, or null when the list is not usable. */
+export function restoreTargets(scope: Pick<Scope, 'constraints'>) {
+  const list = scope.constraints.restore;
+  const usable =
+    Array.isArray(list) &&
+    list.length > 0 &&
+    list.length <= 20 &&
+    list.every(
+      item =>
+        item &&
+        text((item as {scope_id?: unknown}).scope_id) &&
+        Number.isInteger((item as {generation?: unknown}).generation) &&
+        (item as {generation: number}).generation >= 1,
+    );
+  return usable
+    ? (list as Array<{scope_id: string; generation: number}>)
+    : null;
+}
 
 /** Which steps a task lists, and in which order. */
 function stepProblems(steps: Step[]): string[] {
@@ -146,6 +188,30 @@ const identifierProblems = (scope: Scope) =>
         `identifier "${value.slice(0, 40)}": letters, digits and . _ : / - only`,
     );
 
+/** What a build names: its recipe, the scope it stages and the outputs it makes. */
+function buildProblems(scope: Scope, builds: boolean): string[] {
+  const missing: string[] = [];
+  if (builds && typeof scope.constraints.recipe !== 'string')
+    missing.push('constraints.recipe: the reviewed build recipe');
+  if (
+    builds &&
+    scope.constraints.scope_id !== undefined &&
+    !text(scope.constraints.scope_id)
+  )
+    missing.push(
+      'constraints.scope_id: the registered scope this build stages',
+    );
+  if (builds && scope.capabilities.length === 0)
+    missing.push(
+      'capabilities: which outputs are needed (for example source_text, word_index)',
+    );
+  if (!builds && scope.capabilities.length)
+    missing.push(
+      'capabilities: a task that builds nothing makes no outputs, so it names none',
+    );
+  return missing;
+}
+
 /** What the fetch and build steps need: sources, a finite extent, a recipe and the outputs wanted. */
 function sourceProblems(scope: Scope): string[] {
   const usesFetchRecipe = has(scope, 'fetch') || has(scope, 'analyse');
@@ -166,16 +232,7 @@ function sourceProblems(scope: Scope): string[] {
     );
   if (usesFetchRecipe && typeof scope.constraints.fetch_recipe !== 'string')
     missing.push('constraints.fetch_recipe: the reviewed fetch recipe');
-  if (builds && typeof scope.constraints.recipe !== 'string')
-    missing.push('constraints.recipe: the reviewed build recipe');
-  if (builds && scope.capabilities.length === 0)
-    missing.push(
-      'capabilities: which outputs are needed (for example source_text, word_index)',
-    );
-  if (!builds && scope.capabilities.length)
-    missing.push(
-      'capabilities: a task that builds nothing makes no outputs, so it names none',
-    );
+  missing.push(...buildProblems(scope, builds));
   return missing;
 }
 
@@ -198,10 +255,16 @@ function actionProblems(scope: Scope): string[] {
     missing.push(
       'inputs: name the source revisions to remove (kind "source_revision")',
     );
-  const wanted = scope.constraints.select_release;
-  if (has(scope, 'validate_restore') && wanted !== undefined && !text(wanted))
+  if (has(scope, 'restore_scope') && !restoreTargets(scope))
     missing.push(
-      'constraints.select_release: the ID of the restored release to select, only if the owner asked to select it',
+      'constraints.restore: the scopes and their retained generations to restore, as [{scope_id, generation}]',
+    );
+  if (
+    has(scope, 'remove') &&
+    !scope.decision_refs.some(ref => ref.kind === 'exclusion' && ref.ref)
+  )
+    missing.push(
+      'decision_refs: the owner exclusion decision (kind "exclusion") that withdraws these source revisions',
     );
   return missing;
 }
@@ -268,7 +331,7 @@ async function existingRequest(
 ): Promise<RequestResult | null> {
   const existing = await db
     .prepare(
-      'SELECT * FROM maintenance_tasks WHERE requester = ? AND request_key = ?',
+      'SELECT * FROM control_task WHERE requester = ? AND request_key = ?',
     )
     .bind(requester, request.request_key)
     .first<TaskRow>();
@@ -294,7 +357,6 @@ function recordStatements(
     request: TaskRequest;
     scope: Scope;
     basis: string;
-    base: string | null;
     outcome: Outcome;
   },
   replaced: Replaced | null,
@@ -303,19 +365,19 @@ function recordStatements(
     ? [
         db
           .prepare(
-            `UPDATE maintenance_tasks SET state = 'superseded', revision = revision + 1
+            `UPDATE control_task SET state = 'superseded', revision = revision + 1
     WHERE id = ? AND revision = ? AND state IN ('queued','running','paused','blocked','checked')
-      AND NOT EXISTS (SELECT 1 FROM maintenance_tasks WHERE id = ?)`,
+      AND NOT EXISTS (SELECT 1 FROM control_task WHERE id = ?)`,
           )
           .bind(replaced.id, replaced.revision, task.id),
       ]
     : [];
   const insert = db
     .prepare(
-      `INSERT INTO maintenance_tasks(id, requester, request_key, instruction, scope_json, basis_digest,
-      revision, state, base_release_id, outcome_json)
-    SELECT ?, ?, ?, ?, ?, ?, 1, 'queued', ?, ? WHERE NOT EXISTS (SELECT 1 FROM maintenance_tasks WHERE id = ?)
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM maintenance_tasks WHERE id = ? AND state = 'superseded' AND revision = ?))`,
+      `INSERT INTO control_task(id, requester, request_key, instruction, scope_json, basis_digest,
+      revision, state, outcome_json)
+    SELECT ?, ?, ?, ?, ?, ?, 1, 'queued', ? WHERE NOT EXISTS (SELECT 1 FROM control_task WHERE id = ?)
+      AND (? IS NULL OR EXISTS (SELECT 1 FROM control_task WHERE id = ? AND state = 'superseded' AND revision = ?))`,
     )
     .bind(
       task.id,
@@ -324,7 +386,6 @@ function recordStatements(
       task.request.instruction.trim(),
       canonicalJson(task.scope),
       task.basis,
-      task.base,
       canonicalJson(task.outcome),
       task.id,
       replaced?.id ?? null,
@@ -338,7 +399,7 @@ function recordStatements(
 function unfinishedTask(db: D1Database, requester: string, id: string) {
   return db
     .prepare(
-      `SELECT id, revision FROM maintenance_tasks WHERE id = ? AND requester = ?
+      `SELECT id, revision FROM control_task WHERE id = ? AND requester = ?
     AND state IN ('queued','running','paused','blocked','checked')`,
     )
     .bind(id, requester)
@@ -361,16 +422,10 @@ export async function requestTask(
   if (gaps.length) return {status: 'needs_information', missing: gaps};
 
   const id = `task-${(await sha256(`${requester}\u0000${request.request_key}`)).slice(0, 24)}`;
-  const selected = await db
-    .prepare(
-      'SELECT current_release_id FROM release_selection WHERE singleton_id = 1',
-    )
-    .first<{current_release_id: string | null}>();
   const outcome: Outcome = {
     completed_extent: {},
     remaining_extent: scope.extent,
     limitations: [],
-    selection: null,
   };
   const replaced = request.supersedes
     ? await unfinishedTask(db, requester, request.supersedes)
@@ -391,7 +446,6 @@ export async function requestTask(
         request,
         scope,
         basis,
-        base: selected?.current_release_id ?? null,
         outcome,
       },
       replaced,
@@ -399,7 +453,7 @@ export async function requestTask(
   );
   const inserted = results[results.length - 1];
   const task = await db
-    .prepare('SELECT * FROM maintenance_tasks WHERE id = ?')
+    .prepare('SELECT * FROM control_task WHERE id = ?')
     .bind(id)
     .first<TaskRow>();
   if (!task)
@@ -462,7 +516,7 @@ export async function controlTask(
     // Unsent units are dropped; dispatched runs are recorded for executor cancellation and can never promote.
     const active = await db
       .prepare(
-        `SELECT run_id FROM maintenance_jobs WHERE task_id = ? AND state IN ('dispatched','running')`,
+        `SELECT run_id FROM control_job WHERE task_id = ? AND state IN ('dispatched','running')`,
       )
       .bind(task.id)
       .all<{run_id: string}>();
@@ -470,8 +524,8 @@ export async function controlTask(
     statements.push(
       db
         .prepare(
-          `UPDATE maintenance_jobs SET state = 'cancelled' WHERE task_id = ? AND state = 'intended'
-      AND EXISTS (SELECT 1 FROM maintenance_tasks WHERE id = ? AND state = 'cancelled' AND revision = ?)`,
+          `UPDATE control_job SET state = 'cancelled' WHERE task_id = ? AND state = 'intended'
+      AND EXISTS (SELECT 1 FROM control_task WHERE id = ? AND state = 'cancelled' AND revision = ?)`,
         )
         .bind(task.id, task.id, expectedRevision + 1),
     );
@@ -484,7 +538,7 @@ export async function controlTask(
         : 'queued';
   const update = db
     .prepare(
-      `UPDATE maintenance_tasks SET state = ?, revision = revision + 1, outcome_json = ?
+      `UPDATE control_task SET state = ?, revision = revision + 1, outcome_json = ?
     WHERE id = ? AND revision = ?`,
     )
     .bind(next, canonicalJson(outcome), task.id, expectedRevision);
@@ -507,7 +561,7 @@ export async function getTaskRow(
   taskId: string,
 ) {
   return db
-    .prepare('SELECT * FROM maintenance_tasks WHERE id = ? AND requester = ?')
+    .prepare('SELECT * FROM control_task WHERE id = ? AND requester = ?')
     .bind(taskId, requester)
     .first<TaskRow>();
 }
@@ -527,7 +581,7 @@ export async function listTasks(
     throw new Error('Invalid cursor');
   const rows = await db
     .prepare(
-      `SELECT rowid AS position, id, instruction, state, revision FROM maintenance_tasks
+      `SELECT rowid AS position, id, instruction, state, revision FROM control_task
     WHERE requester = ? AND rowid < ? ORDER BY rowid DESC LIMIT ?`,
     )
     .bind(requester, before, PAGE_SIZE + 1)
@@ -587,7 +641,7 @@ export async function taskReport(
   if (!task) return null;
   const jobs = await db
     .prepare(
-      `SELECT unit_id, attempt, kind, state, run_id, result_ref, result_json FROM maintenance_jobs
+      `SELECT unit_id, attempt, kind, state, run_id, result_ref, result_json FROM control_job
     WHERE task_id = ? ORDER BY unit_id, attempt LIMIT 51`,
     )
     .bind(task.id)
@@ -643,13 +697,12 @@ export async function taskReport(
         ? {scope_problems: outcome.scope_report.problems.slice(0, 20)}
         : {}),
     },
-    selection: {
-      base_release_id: task.base_release_id,
-      candidate_release_id: task.candidate_release_id,
-      outcome: outcome.selection,
-    },
+    publication: outcome.publication ?? null,
+    ...(outcome.removal_report ? {removal_report: outcome.removal_report} : {}),
     limitations: outcome.limitations,
     analysis_report_ref: outcome.analysis_report_ref,
-    data_current: outcome.selection?.became_current === true,
+    data_current:
+      !!outcome.publication?.scopes.length &&
+      outcome.publication.scopes.every(item => item.state === 'committed'),
   };
 }

@@ -1,13 +1,19 @@
 import test, {mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import type {DatabaseSync} from 'node:sqlite';
 import {localD1} from './d1.ts';
 import {fakeGitHub} from './github.ts';
-import {jobSender} from './builds.ts';
+import {
+  envFor,
+  jobSender,
+  registerScope,
+  saveSource,
+  SYNTHETIC_ADMISSION,
+} from './sources.ts';
 import {GitHubActions} from '../../services/maintenance/control/src/github.ts';
 import {
   advance,
+  continueOpen,
   reconcile,
   MAX_ATTEMPTS,
 } from '../../services/maintenance/control/src/progress.ts';
@@ -65,7 +71,7 @@ const requestArguments: TaskRequest = {
   inputs: [{kind: 'acquisition', id: 'route-1'}],
   extent: {units: ['u1', 'u2']},
   capabilities: ['source_text'],
-  constraints: {recipe: 'synthetic'},
+  constraints: {recipe: 'synthetic', scope_id: 'scope-1'},
   decision_refs: [
     {kind: 'admission', ref: 'owner-decision:1', subject: 'route-1'},
   ],
@@ -73,10 +79,11 @@ const requestArguments: TaskRequest = {
 
 async function setup(
   recipes: Record<string, unknown> = {
-    'collection/recipes/synthetic.json': recipe,
+    'collection/recipes/target/synthetic.json': recipe,
   },
 ) {
   const db = localD1();
+  registerScope(db);
   const gh = fakeGitHub({recipes});
   const github = new GitHubActions(
     {repository: 'owner/app', token: 'synthetic-token'},
@@ -87,7 +94,7 @@ async function setup(
     instruction: 'Prepare the synthetic source',
   });
   assert.ok(created.status === 'created');
-  const send = jobSender(db, github);
+  const send = jobSender(envFor(db), github);
   const post = async (path: string, body: unknown) => {
     const response = await send(path, body);
     return {
@@ -159,35 +166,10 @@ async function finish(
   return {job, run, reply: reply.body};
 }
 
-function savePrepared(
-  db: ReturnType<typeof localD1>,
-  unit: string,
-  outputId: string,
-) {
-  // Minimal prepared rows so Control can name the quality candidate (foreign keys off for brevity).
-  db.sqlite.exec('PRAGMA foreign_keys = OFF');
-  db.sqlite
-    .prepare(
-      `INSERT INTO prepared_outputs VALUES (?, 'evidence', '["rev-1"]', 'm1', '{}', '{}', '{}')`,
-    )
-    .run(outputId);
-  db.sqlite
-    .prepare(
-      `INSERT INTO artifacts VALUES (?, 'rev-1', ?, ?, 10, 'text/utf-8', ?)`,
-    )
-    .run(
-      `artifact-${unit}`,
-      outputId,
-      sha(unit),
-      `prepared/${sha(unit)}/native-body.txt`,
-    );
-  db.sqlite.exec('PRAGMA foreign_keys = ON');
-}
-
 test('units progress through results alone, in dependency order, with exact dependency outputs', async () => {
   const context = await setup();
   const {db, gh, task} = context;
-  const first = await advance(db, context.github, task.id);
+  const first = await advance(envFor(db), context.github, task.id);
   assert.deepEqual(first.dispatched, ['prepare-u1']);
   assert.equal((await taskReport(db, owner, task.id))?.state, 'running');
   assert.equal(gh.runs.size, 1);
@@ -195,7 +177,7 @@ test('units progress through results alone, in dependency order, with exact depe
   const sent = dispatched(gh, 'prepare-u1');
   assert.equal(
     db.sqlite
-      .prepare('SELECT input_basis FROM maintenance_jobs WHERE unit_id = ?')
+      .prepare('SELECT input_basis FROM control_job WHERE unit_id = ?')
       .get('prepare-u1')?.input_basis,
     sha(sent.text),
   );
@@ -214,31 +196,58 @@ test('units progress through results alone, in dependency order, with exact depe
   ]);
   assert.equal(job.recipe_revision, 'synthetic-r1');
   assert.equal(job.manifest_revision, 'manifest-1');
-  savePrepared(db, 'prepare-u1', 'output-u1');
-  savePrepared(db, 'prepare-u2', 'output-u2');
   assert.equal(gh.runs.size, 2, 'quality waits for both prepare units');
-  await finish(context, 'prepare-u2');
-  const quality = dispatched(gh, 'quality').job;
-  assert.deepEqual(quality.constraints.candidate, {
-    added: ['output-u1', 'output-u2'],
-    reused: [],
-    omitted: [],
+  const operation = JSON.stringify({
+    format: 'direct-operation/1',
+    operation: 'stage',
+    payload: {candidate_basis: 'c'.repeat(64)},
   });
+  const saved = {
+    artifact_id: 'artifact-operation',
+    sha256: sha(operation),
+    byte_count: operation.length,
+  };
+  await envFor(db).records.create(
+    `prepared/receipts/${saved.sha256}.json`,
+    operation,
+  );
+  await finish(context, 'prepare-u2', {output_refs: [saved]});
+  const quality = dispatched(gh, 'quality').job;
+  // Control issues the scoped contract for build units: the pinned scope, generation and basis.
+  assert.equal(quality.contract_version, 'maintenance-job/2');
+  assert.deepEqual(
+    [
+      quality.constraints.scope_id,
+      quality.constraints.generation,
+      quality.constraints.expected_scope_basis,
+    ],
+    ['scope-1', 1, null],
+  );
   assert.deepEqual(quality.required_capabilities, ['source_text']);
   assert.equal(quality.dependency_refs.length, 2);
-  await finish(context, 'quality');
+  const receipt = {
+    artifact_id: 'artifact-quality',
+    sha256: sha('quality'),
+    byte_count: 10,
+  };
+  await finish(context, 'quality', {
+    output_refs: [receipt],
+    quality_receipt_ref: receipt,
+  });
   const report = (await taskReport(db, owner, task.id))!;
   assert.deepEqual(report.remaining_extent, {});
-  // Control's own scope check runs next; these minimal rows have no receipt or coverage, so
-  // it fails and the current release stays unchanged (promotion is tested in selection.test.ts).
+  // Control's own scope check runs next; nothing was staged and no receipt exists, so it fails
+  // and current data stays unchanged (publication is tested in publication.test.ts).
   assert.equal(report.state, 'blocked');
   assert.equal(report.checks.scope, 'failed');
-  assert.ok(report.limitations.includes('no quality receipt'));
   assert.equal(report.data_current, false);
   assert.equal(
-    db.sqlite.prepare('SELECT current_release_id FROM release_selection').get()
-      ?.current_release_id,
-    null,
+    db.sqlite
+      .prepare(
+        'SELECT COUNT(*) AS n FROM scope WHERE active_generation IS NOT NULL',
+      )
+      .get()?.n,
+    0,
   );
 });
 
@@ -246,11 +255,12 @@ test('state route: exact bytes and own run only; lost dispatch response is confi
   const context = await setup();
   const {db, gh, task, post} = context;
   gh.state.loseNextDispatchResponse = true;
-  const first = await advance(db, context.github, task.id);
+  const first = await advance(envFor(db), context.github, task.id);
   assert.deepEqual(first.dispatched, []);
-  const job = db.sqlite
-    .prepare('SELECT * FROM maintenance_jobs')
-    .get() as Record<string, unknown>;
+  const job = db.sqlite.prepare('SELECT * FROM control_job').get() as Record<
+    string,
+    unknown
+  >;
   assert.deepEqual([job.state, job.run_id], ['intended', null]);
   const {run, text} = dispatched(gh, 'prepare-u1');
   const ask = (changes: Record<string, unknown> = {}) =>
@@ -282,13 +292,16 @@ test('state route: exact bytes and own run only; lost dispatch response is confi
   const other = (await context.github.dispatch(JSON.parse(text))).run_id;
   assert.equal((await ask({run_id: other})).status, 404);
   // A second advance does not dispatch the same unit again.
-  assert.deepEqual((await advance(db, context.github, task.id)).dispatched, []);
+  assert.deepEqual(
+    (await advance(envFor(db), context.github, task.id)).dispatched,
+    [],
+  );
 });
 
 test('result route verifies the run commit through GitHub and is idempotent', async () => {
   const context = await setup();
   const {db, gh, task, post} = context;
-  await advance(db, context.github, task.id);
+  await advance(envFor(db), context.github, task.id);
   const {run, job} = dispatched(gh, 'prepare-u1');
   const wrong = await post('/internal/jobs/result', {
     result: resultFor(job, String(run.id)),
@@ -344,7 +357,7 @@ test('result route verifies the run commit through GitHub and is idempotent', as
 test('failed units retry up to the limit, then the task is blocked with the reason', async () => {
   const context = await setup();
   const {db, gh, task} = context;
-  await advance(db, context.github, task.id);
+  await advance(envFor(db), context.github, task.id);
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const {job} = await finish(context, 'prepare-u1', {
       state: 'failed',
@@ -368,7 +381,7 @@ test('failed units retry up to the limit, then the task is blocked with the reas
 test('a unit whose input is not registered blocks the task at once and names the input', async () => {
   const context = await setup();
   const {db, gh, task} = context;
-  await advance(db, context.github, task.id);
+  await advance(envFor(db), context.github, task.id);
   const record = JSON.stringify({
     v: 1,
     message:
@@ -399,16 +412,17 @@ test('reconcile: lost dispatch with no claimable run is retried; a run that ende
   const context = await setup();
   const {db, gh, task} = context;
   gh.state.loseNextDispatchResponse = true;
-  await advance(db, context.github, task.id);
+  await advance(envFor(db), context.github, task.id);
   const lost = dispatched(gh, 'prepare-u1').run;
   // The run is still queued and unclaimed: it may still confirm itself, so nothing changes.
   assert.deepEqual(await reconcile(db, context.github, task.id), []);
   lost.status = 'completed';
   lost.conclusion = 'failure';
   assert.equal((await reconcile(db, context.github, task.id)).length, 1);
-  assert.deepEqual((await advance(db, context.github, task.id)).dispatched, [
-    'prepare-u1',
-  ]);
+  assert.deepEqual(
+    (await advance(envFor(db), context.github, task.id)).dispatched,
+    ['prepare-u1'],
+  );
   const second = dispatched(gh, 'prepare-u1');
   assert.equal(second.job.attempt, 2);
   // The second run ends without delivering a result.
@@ -416,16 +430,17 @@ test('reconcile: lost dispatch with no claimable run is retried; a run that ende
   assert.deepEqual(await reconcile(db, context.github, task.id), [
     'unit prepare-u1 attempt 2: run ended without a result',
   ]);
-  assert.deepEqual((await advance(db, context.github, task.id)).dispatched, [
-    'prepare-u1',
-  ]);
+  assert.deepEqual(
+    (await advance(envFor(db), context.github, task.id)).dispatched,
+    ['prepare-u1'],
+  );
   assert.equal(dispatched(gh, 'prepare-u1').job.attempt, 3);
 });
 
 test('pause stops new units, late results cannot advance a cancelled task, resume continues', async () => {
   const context = await setup();
   const {db, gh, task, post} = context;
-  await advance(db, context.github, task.id);
+  await advance(envFor(db), context.github, task.id);
   let report = (await taskReport(db, owner, task.id))!;
   assert.equal(
     (await controlTask(db, owner, task.id, report.revision, 'pause')).status,
@@ -444,9 +459,10 @@ test('pause stops new units, late results cannot advance a cancelled task, resum
     (await controlTask(db, owner, task.id, report.revision, 'resume')).status,
     'ok',
   );
-  assert.deepEqual((await advance(db, context.github, task.id)).dispatched, [
-    'prepare-u2',
-  ]);
+  assert.deepEqual(
+    (await advance(envFor(db), context.github, task.id)).dispatched,
+    ['prepare-u2'],
+  );
   report = (await taskReport(db, owner, task.id))!;
   assert.equal(
     (await controlTask(db, owner, task.id, report.revision, 'cancel')).status,
@@ -459,7 +475,7 @@ test('pause stops new units, late results cannot advance a cancelled task, resum
   });
   assert.equal(lateReply.body.eligible, false);
   assert.equal(
-    (await advance(db, context.github, task.id)).dispatched.length,
+    (await advance(envFor(db), context.github, task.id)).dispatched.length,
     0,
   );
   assert.equal(gh.runs.size, 2);
@@ -469,12 +485,17 @@ test('recipe problems block the task with a plain reason; no recipe means no dis
   for (const [recipes, reason] of [
     [{}, 'not on main'],
     [
-      {'collection/recipes/synthetic.json': {...recipe, units: undefined}},
+      {
+        'collection/recipes/target/synthetic.json': {
+          ...recipe,
+          units: undefined,
+        },
+      },
       'no units',
     ],
     [
       {
-        'collection/recipes/synthetic.json': {
+        'collection/recipes/target/synthetic.json': {
           ...recipe,
           units: [{...recipe.units[1]}],
         },
@@ -482,12 +503,16 @@ test('recipe problems block the task with a plain reason; no recipe means no dis
       'depends on a later unit',
     ],
     [
-      {'collection/recipes/synthetic.json': {...recipe, script: 'run'}},
+      {'collection/recipes/target/synthetic.json': {...recipe, script: 'run'}},
       'invalid',
     ],
   ] as const) {
     const context = await setup(recipes as Record<string, unknown>);
-    const progress = await advance(context.db, context.github, context.task.id);
+    const progress = await advance(
+      envFor(context.db),
+      context.github,
+      context.task.id,
+    );
     assert.equal(progress.state, 'blocked');
     assert.ok(
       progress.limitation?.includes(reason),
@@ -497,16 +522,20 @@ test('recipe problems block the task with a plain reason; no recipe means no dis
   }
   const context = await setup();
   assert.equal(
-    (await advance(context.db, null, context.task.id)).limitation,
+    (await advance(envFor(context.db), null, context.task.id)).limitation,
     'dispatch_not_configured',
   );
   // The recipe pinned at first dispatch must not change under a running task.
-  await advance(context.db, context.github, context.task.id);
-  context.gh.recipes.set('collection/recipes/synthetic.json', {
+  await advance(envFor(context.db), context.github, context.task.id);
+  context.gh.recipes.set('collection/recipes/target/synthetic.json', {
     ...recipe,
     revision: 'synthetic-r2',
   });
-  const changed = await advance(context.db, context.github, context.task.id);
+  const changed = await advance(
+    envFor(context.db),
+    context.github,
+    context.task.id,
+  );
   assert.equal(changed.state, 'blocked');
   assert.ok(changed.limitation?.includes('start a new task'));
 });
@@ -515,7 +544,7 @@ test('recipe problems block the task with a plain reason; no recipe means no dis
 function githubWorld() {
   const db = localD1();
   const gh = fakeGitHub({
-    recipes: {'collection/recipes/synthetic.json': recipe},
+    recipes: {'collection/recipes/target/synthetic.json': recipe},
   });
   const github = new GitHubActions(
     {repository: 'owner/app', token: 't'},
@@ -542,6 +571,19 @@ test('R22-1: a GitHub outage postpones progression but never breaks or blocks th
   for (const mode of ['down', 'offline'] as const) {
     const {db, gh, github} = githubWorld();
     const call = await initializedCaller(db, github);
+    // Finished builds that wait for a select task take no place in the scheduled round.
+    for (let index = 0; index < 5; index++)
+      db.sqlite
+        .prepare(
+          `INSERT INTO control_task(id, requester, request_key, instruction, scope_json, basis_digest,
+        revision, state, outcome_json) VALUES (?, 'owner', ?, 'x', '{}', ?, 1, 'checked', ?)`,
+        )
+        .run(
+          `waiting-${index}`,
+          `waiting-${index}`,
+          'a'.repeat(64),
+          JSON.stringify({candidate: {scope_id: 's'}}),
+        );
     gh.state[mode] = true;
     const created = await call('tools/call', {
       name: 'request_task',
@@ -558,32 +600,28 @@ test('R22-1: a GitHub outage postpones progression but never breaks or blocks th
     assert.equal(report.result.isError, undefined);
     const saved = JSON.parse(report.result.content[0].text.split('\n\n')[1]);
     assert.equal(saved.state, 'queued', 'a temporary outage never blocks');
-    assert.ok(
-      saved.reconciliation.some((note: string) =>
-        note.includes('GitHub was unavailable'),
-      ),
-    );
-    // Once GitHub answers again, the next check continues the work.
+    // Reading a task only reads; once GitHub answers again, the scheduled round continues the work.
     gh.state[mode] = false;
     await call('tools/call', {
       name: 'get_task',
       arguments: {task_id: body.task_id},
     });
+    assert.equal(gh.runs.size, 0, 'reading starts nothing');
+    await continueOpen(envFor(db), github);
     assert.equal(gh.runs.size, 1);
     assert.equal((await taskReport(db, owner, body.task_id))?.state, 'running');
   }
   // Reconcile alone: an outage while looking for unclaimed runs changes nothing.
   const context = await setup();
   context.gh.state.loseNextDispatchResponse = true;
-  await advance(context.db, context.github, context.task.id);
+  await advance(envFor(context.db), context.github, context.task.id);
   context.gh.state.down = true;
   assert.deepEqual(
     await reconcile(context.db, context.github, context.task.id),
     ['GitHub was unavailable; unconfirmed dispatches are checked again later'],
   );
   assert.equal(
-    context.db.sqlite.prepare('SELECT state FROM maintenance_jobs').get()
-      ?.state,
+    context.db.sqlite.prepare('SELECT state FROM control_job').get()?.state,
     'intended',
   );
 });
@@ -594,13 +632,14 @@ test('R22-2: a run that GitHub starts for a cancelled task is cancelled', async 
   context.gh.state.onDispatch = () => {
     context.db.sqlite
       .prepare(
-        `UPDATE maintenance_tasks SET state = 'cancelled', revision = revision + 1 WHERE id = ?`,
+        `UPDATE control_task SET state = 'cancelled', revision = revision + 1 WHERE id = ?`,
       )
       .run(context.task.id);
     context.gh.state.onDispatch = undefined;
   };
   assert.deepEqual(
-    (await advance(context.db, context.github, context.task.id)).dispatched,
+    (await advance(envFor(context.db), context.github, context.task.id))
+      .dispatched,
     [],
   );
   const orphan = [...context.gh.runs.values()][0];
@@ -618,7 +657,7 @@ test('R22-2: a run that GitHub starts for a cancelled task is cancelled', async 
 
 function mcpCaller(db: ReturnType<typeof localD1>, github: GitHubActions) {
   const handler = protocolHandler(
-    () => controlServer(db, owner, false, github),
+    () => controlServer(envFor(db), owner, false, github),
     false,
   );
   let id = 0;
@@ -653,7 +692,7 @@ test('R22-5: a losing first advance never dispatches under a recipe revision oth
     // A concurrent first advance pins revision r2 while this one still holds r1.
     gh.state.onRecipeRead = undefined;
     const row = db.sqlite
-      .prepare('SELECT outcome_json FROM maintenance_tasks WHERE id = ?')
+      .prepare('SELECT outcome_json FROM control_task WHERE id = ?')
       .get(task.id) as {outcome_json: string};
     const outcome = {
       ...JSON.parse(row.outcome_json),
@@ -661,15 +700,15 @@ test('R22-5: a losing first advance never dispatches under a recipe revision oth
     };
     db.sqlite
       .prepare(
-        'UPDATE maintenance_tasks SET revision = revision + 1, outcome_json = ? WHERE id = ?',
+        'UPDATE control_task SET revision = revision + 1, outcome_json = ? WHERE id = ?',
       )
       .run(JSON.stringify(outcome), task.id);
   };
-  const progress = await advance(db, context.github, task.id);
+  const progress = await advance(envFor(db), context.github, task.id);
   assert.deepEqual(progress.dispatched, []);
   assert.equal(gh.runs.size, 0, 'nothing dispatched under r1');
   // The next advance sees the saved pin r2 differ from main's r1 and blocks with the reason.
-  const next = await advance(db, context.github, task.id);
+  const next = await advance(envFor(db), context.github, task.id);
   assert.equal(next.state, 'blocked');
   assert.ok(
     next.limitation?.includes(
@@ -683,7 +722,7 @@ test('R22-6: only the run GitHub titled with this job can claim a lost dispatch'
   const context = await setup();
   const {db, gh, task, post} = context;
   gh.state.loseNextDispatchResponse = true;
-  await advance(db, context.github, task.id);
+  await advance(envFor(db), context.github, task.id);
   const intended = dispatched(gh, 'prepare-u1');
   // Another unbound, unfinished prepare.yml run on main (a different job) tries to claim the intent
   // with the right job digest: GitHub's title for that run names a different job, so it is refused.
@@ -701,7 +740,7 @@ test('R22-6: only the run GitHub titled with this job can claim a lost dispatch'
     });
   assert.equal((await claim(other.run_id)).status, 404);
   assert.equal(
-    db.sqlite.prepare('SELECT run_id FROM maintenance_jobs').get()?.run_id,
+    db.sqlite.prepare('SELECT run_id FROM control_job').get()?.run_id,
     null,
   );
   // The run that really received the job still confirms itself.
@@ -714,7 +753,7 @@ test('R22-7: a lost dispatch is never retried on a partial run listing', async (
   const context = await setup();
   const {db, gh, task} = context;
   gh.state.loseNextDispatchResponse = true;
-  await advance(db, context.github, task.id);
+  await advance(envFor(db), context.github, task.id);
   // 150 newer finished runs push the intended (still queued) run off the newest page.
   for (let i = 0; i < 150; i++) {
     const {run_id} = await context.github.dispatch({
@@ -729,7 +768,7 @@ test('R22-7: a lost dispatch is never retried on a partial run listing', async (
   assert.deepEqual(await reconcile(db, context.github, task.id), []);
   assert.equal(
     db.sqlite
-      .prepare('SELECT state FROM maintenance_jobs WHERE unit_id = ?')
+      .prepare('SELECT state FROM control_job WHERE unit_id = ?')
       .get('prepare-u1')?.state,
     'intended',
   );
@@ -746,7 +785,7 @@ test('R22-7: a lost dispatch is never retried on a partial run listing', async (
   ]);
   assert.equal(
     db.sqlite
-      .prepare('SELECT state FROM maintenance_jobs WHERE unit_id = ?')
+      .prepare('SELECT state FROM control_job WHERE unit_id = ?')
       .get('prepare-u1')?.state,
     'intended',
   );
@@ -774,42 +813,8 @@ const acquireRecipe = {
 };
 
 /** Record the acquired original and its admission, as the executor's receipt would show. */
-function recordAcquiredOriginal(db: DatabaseSync) {
-  for (const [id, kind, parent] of [
-    ['work', 'work', null],
-    ['edition', 'edition', 'work'],
-    ['representation', 'representation', 'edition'],
-    ['revision/1', 'source_revision', 'representation'],
-  ]) {
-    const details =
-      kind === 'source_revision'
-        ? JSON.stringify({
-            sha256: sha('archive'),
-            byte_count: 7,
-            locator: `originals/revision/1/${sha('archive')}/original`,
-          })
-        : '{}';
-    db.prepare('INSERT INTO source_nodes VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-      id,
-      kind,
-      parent,
-      id,
-      'synthetic',
-      'synthetic',
-      details,
-    );
-  }
-  db.prepare('INSERT INTO admissions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-    'admission',
-    'revision/1',
-    'archive',
-    'synthetic',
-    '[]',
-    '[]',
-    '[]',
-    1,
-    'unresolved',
-  );
+function recordAcquiredOriginal(db: ReturnType<typeof localD1>) {
+  saveSource(db, 'revision/1', 'archive', sha('archive'), SYNTHETIC_ADMISSION);
 }
 
 type Context = Awaited<ReturnType<typeof setup>>;
@@ -838,7 +843,7 @@ async function requestAcquire(
   });
   assert.equal(created.status, 'created');
   if (created.status !== 'created') throw new Error('task not created');
-  await advance(ctx.db, ctx.github, created.task.id);
+  await advance(envFor(ctx.db), ctx.github, created.task.id);
   return created.task.id;
 }
 
@@ -853,7 +858,7 @@ async function finishAcquire(ctx: Context) {
     job_input_basis: sha(text),
   });
   assert.equal(state.status, 200);
-  recordAcquiredOriginal(ctx.db.sqlite);
+  recordAcquiredOriginal(ctx.db);
   await ctx.post('/internal/jobs/result', {
     result: resultFor(job, String(run.id), {output_refs: []}),
     commit: ctx.gh.commit,
@@ -863,7 +868,7 @@ async function finishAcquire(ctx: Context) {
 const acquireContext = () =>
   setup({'collection/recipes/acquire-synthetic.json': acquireRecipe});
 
-test('an acquire task completes with the original recorded and never touches a release', async () => {
+test('an acquire task completes with the original recorded and publishes no scope', async () => {
   const ctx = await acquireContext();
   const id = await requestAcquire(ctx, ['fetch']);
   await finishAcquire(ctx);
@@ -871,10 +876,9 @@ test('an acquire task completes with the original recorded and never touches a r
   assert.equal(report.state, 'completed');
   assert.equal(report.data_current, false);
   assert.equal(
-    ctx.db.sqlite
-      .prepare('SELECT current_release_id FROM release_selection')
-      .get()?.current_release_id,
-    null,
+    ctx.db.sqlite.prepare('SELECT COUNT(*) AS n FROM scope_generation').get()
+      ?.n,
+    0,
   );
 });
 
@@ -929,7 +933,7 @@ test('acquire-only validation stops unsuitable recipes and incomplete references
     });
     assert.equal(created.status, 'created');
     if (created.status !== 'created') throw new Error('task not created');
-    const result = await advance(ctx.db, ctx.github, created.task.id);
+    const result = await advance(envFor(ctx.db), ctx.github, created.task.id);
     assert.equal(result.state, 'blocked');
     assert.match(
       result.limitation!,
@@ -961,7 +965,7 @@ async function chainedTask() {
     ],
   };
   const context = await setup({
-    'collection/recipes/synthetic.json': recipe,
+    'collection/recipes/target/synthetic.json': recipe,
     'collection/recipes/fetch-synthetic.json': fetchRecipe,
   });
   const chained = await requestTask(context.db, owner, {
@@ -971,7 +975,11 @@ async function chainedTask() {
     inputs: [{kind: 'acquisition', id: 'route-1'}],
     extent: {units: ['u1', 'u2']},
     capabilities: ['source_text'],
-    constraints: {fetch_recipe: 'fetch-synthetic', recipe: 'synthetic'},
+    constraints: {
+      fetch_recipe: 'fetch-synthetic',
+      recipe: 'synthetic',
+      scope_id: 'scope-1',
+    },
     decision_refs: [
       {kind: 'admission', ref: 'owner-decision:1', subject: 'route-1'},
     ],
@@ -984,7 +992,7 @@ test('one task chains its steps: the fetch runs first, the build never fetches a
   const {context, id} = await chainedTask();
   const {db, gh} = context;
   // The fetch runs first and alone, without the build's capabilities.
-  assert.deepEqual((await advance(db, context.github, id)).dispatched, [
+  assert.deepEqual((await advance(envFor(db), context.github, id)).dispatched, [
     'acquire',
   ]);
   const fetchJob = dispatched(gh, 'acquire').job;
@@ -997,7 +1005,7 @@ test('one task chains its steps: the fetch runs first, the build never fetches a
   assert.deepEqual(job.dependency_refs, []);
   assert.equal((await taskReport(db, owner, id))!.state, 'running');
   assert.equal(
-    (await advance(db, context.github, id)).dispatched.length,
+    (await advance(envFor(db), context.github, id)).dispatched.length,
     0,
     'nothing runs twice',
   );
@@ -1005,9 +1013,9 @@ test('one task chains its steps: the fetch runs first, the build never fetches a
 
 test('each recipe step keeps its own pin: a changed fetch recipe blocks the task before the build starts', async () => {
   const {context, id} = await chainedTask();
-  await advance(context.db, context.github, id);
+  await advance(envFor(context.db), context.github, id);
   const row = context.db.sqlite
-    .prepare('SELECT outcome_json FROM maintenance_tasks WHERE id = ?')
+    .prepare('SELECT outcome_json FROM control_task WHERE id = ?')
     .get(id) as {outcome_json: string};
   const pinned = JSON.parse(row.outcome_json) as Record<string, unknown>;
   assert.equal(pinned.fetch_recipe_revision, 'fetch-synthetic/1');
@@ -1018,13 +1026,13 @@ test('each recipe step keeps its own pin: a changed fetch recipe blocks the task
   );
   context.db.sqlite
     .prepare(
-      'UPDATE maintenance_tasks SET revision = revision + 1, outcome_json = ? WHERE id = ?',
+      'UPDATE control_task SET revision = revision + 1, outcome_json = ? WHERE id = ?',
     )
     .run(
       JSON.stringify({...pinned, fetch_recipe_revision: 'fetch-synthetic/0'}),
       id,
     );
-  const next = await advance(context.db, context.github, id);
+  const next = await advance(envFor(context.db), context.github, id);
   assert.equal(next.state, 'blocked');
   assert.match(
     next.limitation!,
@@ -1040,12 +1048,20 @@ test('a fetch recipe and a build recipe cannot be swapped, and a recipe does onl
       ...recipe.units,
     ],
   };
-  const context = await setup({'collection/recipes/synthetic.json': mixed});
-  const blocked = await advance(context.db, context.github, context.task.id);
+  const context = await setup({
+    'collection/recipes/target/synthetic.json': mixed,
+  });
+  const blocked = await advance(
+    envFor(context.db),
+    context.github,
+    context.task.id,
+  );
   assert.equal(blocked.state, 'blocked');
   assert.match(blocked.limitation!, /mixes fetch and build units/);
   assert.equal(context.gh.runs.size, 0);
-  const swapped = await setup({'collection/recipes/synthetic.json': recipe});
+  const swapped = await setup({
+    'collection/recipes/target/synthetic.json': recipe,
+  });
   const fetch = await requestTask(swapped.db, owner, {
     request_key: 'f1',
     instruction: 'Fetch',
@@ -1058,7 +1074,11 @@ test('a fetch recipe and a build recipe cannot be swapped, and a recipe does onl
     ],
   });
   assert.ok(fetch.status === 'created');
-  const result = await advance(swapped.db, swapped.github, fetch.task.id);
+  const result = await advance(
+    envFor(swapped.db),
+    swapped.github,
+    fetch.task.id,
+  );
   assert.equal(result.state, 'blocked');
   assert.match(result.limitation!, /nothing to fetch/);
   assert.equal(swapped.gh.runs.size, 0);

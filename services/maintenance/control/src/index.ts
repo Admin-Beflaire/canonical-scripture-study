@@ -3,12 +3,14 @@ import {
   protocolHandler,
   type AccessSettings,
 } from '../../../../packages/shared/src/platform.ts';
+import type {Env} from './attempt.ts';
 import type {D1Database} from './d1.ts';
-import {tidyReleases} from './cleanup.ts';
+import {tidyObjects} from './cleanup.ts';
 import {GitHubActions} from './github.ts';
 import {jobRoutes} from './jobs.ts';
 import {controlServer} from './mcp.ts';
-import type {ObjectStore} from './selection.ts';
+import {continueOpen} from './progress.ts';
+import type {ObjectStore, RecordStore} from './store.ts';
 
 type Bucket = {
   list(options: {prefix: string; cursor?: string; limit: number}): Promise<{
@@ -17,21 +19,24 @@ type Bucket = {
     cursor?: string;
   }>;
   get(key: string): Promise<{size: number; text(): Promise<string>} | null>;
+  head(key: string): Promise<{size: number} | null>;
+  put(
+    key: string,
+    value: string,
+    options?: {onlyIf?: {etagDoesNotMatch: string}},
+  ): Promise<unknown | null>;
   delete(keys: string[]): Promise<void>;
 };
 type ControlSettings = AccessSettings & {
   DATA_DB?: D1Database;
   PRIVATE_OBJECTS?: Bucket;
+  INPUT_OBJECTS?: Bucket;
   GITHUB_REPOSITORY?: string;
   PREPARATION_DISPATCH_TOKEN?: string;
 };
 
-/** The private bucket: object sizes for the scope check, and removal for release cleanup. */
-function objects(
-  settings: Pick<ControlSettings, 'PRIVATE_OBJECTS'>,
-): ObjectStore | null {
-  const bucket = settings.PRIVATE_OBJECTS;
-  if (!bucket) return null;
+/** A private bucket as the read side Control uses: listing, exact-size reads and sizes. */
+function store(bucket: Bucket): ObjectStore {
   return {
     async list(prefix, cursor) {
       const page = await bucket.list({
@@ -48,7 +53,34 @@ function objects(
       const object = await bucket.get(key);
       return object?.size === expectedBytes ? object.text() : null;
     },
+    async head(key) {
+      return (await bucket.head(key))?.size ?? null;
+    },
     remove: keys => bucket.delete(keys),
+  };
+}
+
+/** The retained-input bucket also holds Control's immutable private records, created only if the
+ *  key is free. Without it Control cannot decide or recover a publication. */
+function records(bucket: Bucket): RecordStore {
+  return {
+    ...store(bucket),
+    async create(key, text) {
+      return (
+        (await bucket.put(key, text, {onlyIf: {etagDoesNotMatch: '*'}})) !==
+        null
+      );
+    },
+  };
+}
+
+/** What Control needs to change anything: the database and the retained-input bucket. */
+function environment(settings: ControlSettings): Env | null {
+  if (!settings.DATA_DB || !settings.INPUT_OBJECTS) return null;
+  return {
+    db: settings.DATA_DB,
+    records: records(settings.INPUT_OBJECTS),
+    objects: settings.PRIVATE_OBJECTS ? store(settings.PRIVATE_OBJECTS) : null,
   };
 }
 
@@ -72,37 +104,37 @@ function github(settings: ControlSettings): GitHubActions | null {
 const worker = protectedWorker('control', {
   host(request, settings, identity) {
     const config = settings as ControlSettings;
-    if (!config.DATA_DB)
+    const env = environment(config);
+    if (!env)
       return Promise.resolve(new Response('Unavailable', {status: 503}));
-    const db = config.DATA_DB;
     return protocolHandler(
       () =>
         controlServer(
-          db,
+          env,
           identity.email,
           settings.ENHANCEMENTS,
           github(config),
-          objects(config),
         ),
       settings.ENHANCEMENTS,
     ).fetch(request);
   },
   job(request, settings) {
     const config = settings as ControlSettings;
-    if (!config.DATA_DB)
+    const env = environment(config);
+    if (!env)
       return Promise.resolve(new Response('Unavailable', {status: 503}));
-    return jobRoutes(config.DATA_DB, github(config), objects(config))(request);
+    return jobRoutes(env, github(config))(request);
   },
 });
 
-/** The provider invokes this independently of the authenticated HTTP routes. */
+/** The provider invokes this independently of the authenticated HTTP routes: one bounded round of
+ *  object cleanup and of continuing open tasks. */
 export default {
   ...worker,
-  async scheduled(
-    _event: unknown,
-    settings: Pick<ControlSettings, 'DATA_DB' | 'PRIVATE_OBJECTS'>,
-  ): Promise<void> {
-    if (!settings.DATA_DB || !settings.PRIVATE_OBJECTS) return;
-    await tidyReleases(settings.DATA_DB, objects(settings), 'scheduled');
+  async scheduled(_event: unknown, settings: ControlSettings): Promise<void> {
+    const env = environment(settings);
+    if (!env) return;
+    await tidyObjects(env);
+    await continueOpen(env, github(settings));
   },
 };

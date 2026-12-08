@@ -4,11 +4,12 @@ import {protocolHandler} from '../../packages/shared/src/platform.ts';
 import {controlServer} from '../../services/maintenance/control/src/mcp.ts';
 import {CONTROL_INSTRUCTIONS} from '../../services/maintenance/control/src/guidance.ts';
 import {localD1} from './d1.ts';
+import {controlEnv, saveSource, SYNTHETIC_ADMISSION} from './sources.ts';
 import {call, callTool, delivered} from '../shared/mcp-call.ts';
 import {prepareGenesis} from './requests.ts';
 
 const owner = 'owner@example.invalid';
-const control = () => controlServer(localD1(), owner, false);
+const control = () => controlServer(controlEnv().env, owner, false);
 test('Control sends its usage guidance on initialize and lists exactly the six tools on the baseline protocol', async () => {
   const {instructions, tools} = await delivered(control);
   assert.equal(instructions, CONTROL_INSTRUCTIONS);
@@ -19,7 +20,7 @@ test('Control sends its usage guidance on initialize and lists exactly the six t
     'get_recipe',
     'get_task',
     'request_task',
-    'tidy_releases',
+    'tidy_objects',
   ]);
   for (const t of tools)
     assert.ok(
@@ -29,8 +30,11 @@ test('Control sends its usage guidance on initialize and lists exactly the six t
 });
 
 test('request, inspect, list and control a task through the protocol', async () => {
-  const db = localD1();
-  const handler = protocolHandler(() => controlServer(db, owner, false), false);
+  const {env} = controlEnv();
+  const handler = protocolHandler(
+    () => controlServer(env, owner, false),
+    false,
+  );
   const missing = await callTool(handler, 'request_task', {
     request_key: 'p1',
     instruction: 'Prepare Genesis',
@@ -72,18 +76,18 @@ test('request, inspect, list and control a task through the protocol', async () 
 });
 
 test("another person or a service identity cannot read or create the owner's tasks", async () => {
-  const db = localD1();
+  const {env} = controlEnv();
   const ownerHandler = protocolHandler(
-    () => controlServer(db, owner, false),
+    () => controlServer(env, owner, false),
     false,
   );
   const created = await callTool(ownerHandler, 'request_task', {
     request_key: 'r1',
     instruction: 'Roll back',
-    steps: ['rollback'],
+    steps: ['validate_restore'],
   });
   const other = protocolHandler(
-    () => controlServer(db, 'other@example.invalid', false),
+    () => controlServer(env, 'other@example.invalid', false),
     false,
   );
   assert.equal(
@@ -92,7 +96,7 @@ test("another person or a service identity cannot read or create the owner's tas
     true,
   );
   const service = protocolHandler(
-    () => controlServer(db, undefined, false),
+    () => controlServer(env, undefined, false),
     false,
   );
   const refused = await call(service, 'tools/call', {
@@ -103,38 +107,30 @@ test("another person or a service identity cannot read or create the owner's tas
   for (const h of [ownerHandler, other, service]) await h.close();
 });
 
-test("tidy_releases cleans up on the owner's call, reports when more remains, and refuses others", async () => {
-  const db = localD1();
-  const objects = {
-    async list() {
-      return {objects: []};
-    },
-    async remove() {},
-  };
+test("tidy_objects cleans up on the owner's call, reports what it did, and refuses others", async () => {
+  const {env} = controlEnv();
   const handler = protocolHandler(
-    () => controlServer(db, owner, false, null, objects),
+    () => controlServer(env, owner, false),
     false,
   );
-  const done = await callTool(handler, 'tidy_releases', {});
+  const done = await callTool(handler, 'tidy_objects', {});
   assert.deepEqual(done.data, {
-    memberships: 0,
-    outputs: 0,
-    skipped: 0,
-    objects: 0,
-    bytes: 0,
-    objectsLeft: 0,
+    marked: 0,
+    claimed: 0,
+    retired: 0,
+    pending: 0,
     more: false,
   });
   assert.match(
     done.text,
-    /Removed the membership of 0 row\(s\) and 0 saved output\(s\) and asked the bucket to delete 0 stored object\(s\) \(0 B as recorded, not measured\)\./,
+    /Marked 0 unreferenced object\(s\) for retirement, claimed 0/,
   );
   const service = protocolHandler(
-    () => controlServer(db, undefined, false),
+    () => controlServer(env, undefined, false),
     false,
   );
   const refused = await call(service, 'tools/call', {
-    name: 'tidy_releases',
+    name: 'tidy_objects',
     arguments: {},
   });
   assert.ok(refused.error || refused.result.isError);
@@ -143,7 +139,12 @@ test("tidy_releases cleans up on the owner's call, reports when more remains, an
 
 function trackedControl() {
   const db = localD1();
-  const handler = protocolHandler(() => controlServer(db, owner, false), false);
+  saveSource(db, 'text:1', 'text', 'f'.repeat(64), SYNTHETIC_ADMISSION);
+  const {env} = controlEnv(db);
+  const handler = protocolHandler(
+    () => controlServer(env, owner, false),
+    false,
+  );
   const reads: string[] = [];
   const prepare = db.prepare;
   db.prepare = sql => {
@@ -157,13 +158,14 @@ test('completed task detail reads only saved task and jobs', async () => {
   const {handler, reads} = trackedControl();
   const created = await callTool(handler, 'request_task', {
     request_key: 'done',
-    instruction: 'Roll back',
-    steps: ['rollback'],
+    instruction: 'Withdraw text',
+    steps: ['remove'],
+    inputs: [{kind: 'source_revision', id: 'text:1'}],
+    decision_refs: [
+      {kind: 'exclusion', subject: 'text:1', ref: 'owner-decision:1'},
+    ],
   });
-  assert.equal(created.data.state, 'completed');
-  assert.ok(
-    !reads.some(sql => sql.includes('SELECT r.id FROM releases r WHERE')),
-  );
+  assert.equal(created.data.state, 'completed', created.text);
   reads.length = 0;
   const report = await callTool(handler, 'get_task', {
     task_id: created.data.task_id,
@@ -189,8 +191,42 @@ test('superseding and cancelling work do not run cleanup in the request', async 
     action: 'cancel',
   });
   assert.equal(cancelled.data.state, 'cancelled');
-  assert.ok(
-    !reads.some(sql => sql.includes('SELECT r.id FROM releases r WHERE')),
+  assert.equal(
+    reads.some(
+      sql => /\bobject\b/i.test(sql) && /^(UPDATE|DELETE)/i.test(sql.trim()),
+    ),
+    false,
+  );
+  await handler.close();
+});
+
+test('status-only and no-op requests write nothing', async () => {
+  const {handler, reads} = trackedControl();
+  const request = {...prepareGenesis, request_key: 'noop'};
+  const created = await callTool(handler, 'request_task', request);
+  assert.equal(created.data.status, 'created');
+  const id = created.data.task_id;
+  const paused = await callTool(handler, 'control_task', {
+    task_id: id,
+    expected_revision: created.data.revision,
+    action: 'pause',
+  });
+  assert.equal(paused.data.state, 'paused');
+  const writes = () =>
+    reads.filter(sql => /^\s*(INSERT|UPDATE|DELETE)/i.test(sql)).length;
+  reads.length = 0;
+  await callTool(handler, 'get_task', {});
+  await callTool(handler, 'get_task', {task_id: id});
+  await callTool(handler, 'request_task', request);
+  await callTool(handler, 'control_task', {
+    task_id: id,
+    expected_revision: paused.data.revision,
+    action: 'pause',
+  });
+  assert.equal(
+    writes(),
+    0,
+    reads.filter(sql => /^\s*(INSERT|UPDATE|DELETE)/i.test(sql)).join('\n'),
   );
   await handler.close();
 });

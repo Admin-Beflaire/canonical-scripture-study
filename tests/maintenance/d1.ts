@@ -5,13 +5,18 @@ import type {
   D1Statement,
 } from '../../services/maintenance/control/src/d1.ts';
 
-/** Local D1 stand-in over SQLite with all migrations applied. Not proof of deployed D1 behaviour. */
-export function localD1(): D1Database & {sqlite: DatabaseSync} {
+/** Local D1 stand-in over SQLite with the target migrations (0025 onward) applied: Control only runs
+ *  on that schema family; Study fixtures ask for all. Not proof of deployed D1 behaviour. */
+export function localD1(
+  migrations: 'target' | 'all' = 'target',
+): D1Database & {sqlite: DatabaseSync} {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
   const dir = new URL('../../schemas/migrations/', import.meta.url);
   for (const name of readdirSync(dir)
-    .filter(file => file.endsWith('.sql'))
+    .filter(
+      file => file.endsWith('.sql') && (migrations === 'all' || file >= '0025'),
+    )
     .sort())
     sqlite.exec(readFileSync(new URL(name, dir), 'utf8'));
   const statement = (

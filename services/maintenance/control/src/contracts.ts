@@ -1,4 +1,5 @@
 import jobsSchema from '../../../../schemas/maintenance/jobs.v1.schema.json' with {type: 'json'};
+import jobsV2Schema from '../../../../schemas/maintenance/jobs.v2.schema.json' with {type: 'json'};
 import recipeSchema from '../../../../schemas/maintenance/recipe.v1.schema.json' with {type: 'json'};
 
 /** Versioned job envelopes shared with the Python executor. Workers cannot compile
@@ -22,11 +23,15 @@ const SUPPORTED = new Set([
   'minItems',
   'maxItems',
   '$ref',
+  'allOf',
+  'anyOf',
   'description',
 ]);
 type Defs = Record<string, Schema>;
 const defs = (jobsSchema as {$defs: Defs}).$defs;
 const recipeDefs = (recipeSchema as {$defs: Defs}).$defs;
+const defsV2 = (jobsV2Schema as {$defs: Defs}).$defs;
+const V1_REFERENCE = 'urn:css:maintenance-jobs:1#';
 
 function typeOf(value: unknown) {
   if (value === null) return 'null';
@@ -104,11 +109,21 @@ function hasType(schema: Schema, actual: string): string[] | null {
   return fits ? null : allowed;
 }
 
-/** The definition a `$ref` points to; an unknown or malformed reference is a programming error. */
-function resolveRef(ref: string, from: Defs): Schema {
+/** The definition a `$ref` points to and the definitions its own references resolve against. A
+ *  reference into version 1 (used by the version 2 envelopes) is a JSON pointer into that schema;
+ *  an unknown or malformed reference is a programming error. */
+function resolveRef(ref: string, from: Defs): {schema: Schema; from: Defs} {
+  if (ref.startsWith(V1_REFERENCE)) {
+    let node: unknown = jobsSchema;
+    for (const part of ref.slice(V1_REFERENCE.length).split('/').slice(1))
+      node = (node as Record<string, unknown> | undefined)?.[part];
+    if (!node || typeof node !== 'object')
+      throw new Error(`Unknown schema reference ${ref}`);
+    return {schema: node as Schema, from: defs};
+  }
   const name = /^#\/\$defs\/([a-z_]+)$/.exec(ref)?.[1];
   if (!name || !from[name]) throw new Error(`Unknown schema reference ${ref}`);
-  return from[name];
+  return {schema: from[name], from};
 }
 
 /** Checks of the keywords that apply to any value: const, enum, strings and minimum. */
@@ -142,9 +157,21 @@ function check(
     if (!SUPPORTED.has(key))
       throw new Error(`Unsupported schema keyword ${key}`);
   if (typeof schema.$ref === 'string') {
-    check(resolveRef(schema.$ref, from), value, path, errors, from);
+    const target = resolveRef(schema.$ref, from);
+    check(target.schema, value, path, errors, target.from);
     return;
   }
+  for (const part of (schema.allOf ?? []) as Schema[])
+    check(part, value, path, errors, from);
+  if (
+    Array.isArray(schema.anyOf) &&
+    !schema.anyOf.some(part => {
+      const found: string[] = [];
+      check(part as Schema, value, path, found, from);
+      return !found.length;
+    })
+  )
+    errors.push(`${path}: matches none of the allowed forms`);
   const actual = typeOf(value);
   const wrongType = hasType(schema, actual);
   if (wrongType) {
@@ -170,7 +197,7 @@ export type InputRef = {
   byte_count?: number;
 };
 export interface JobInput {
-  contract_version: 'maintenance-job/1';
+  contract_version: 'maintenance-job/1' | 'maintenance-job/2';
   task_id: string;
   task_revision: number;
   unit_id: string;
@@ -183,10 +210,12 @@ export interface JobInput {
   native_extent: Record<string, unknown>;
   required_capabilities: string[];
   dependency_refs: ArtifactRef[];
+  /** Version 2 adds `scope_id` and `expected_scope_basis` (and `candidate_basis` for a quality unit). */
   constraints: Record<string, unknown>;
+  checkpoint_ref?: ArtifactRef | null;
 }
 export interface JobResult {
-  contract_version: 'maintenance-job/1';
+  contract_version: 'maintenance-job/1' | 'maintenance-job/2';
   task_id: string;
   task_revision: number;
   unit_id: string;
@@ -201,8 +230,12 @@ export interface JobResult {
   analysis_report_ref?: ArtifactRef;
   state: 'succeeded' | 'failed' | 'cancelled';
   diagnostics: {code: string; message: string}[];
+  checkpoint_ref?: ArtifactRef | null;
 }
+/** Fetch and analysis units keep the original envelope; scope preparation and quality use the
+ *  scoped one. */
 export const CONTRACT_VERSION = 'maintenance-job/1';
+export const SCOPE_CONTRACT_VERSION = 'maintenance-job/2';
 
 /** Returns the list of problems; empty means valid. */
 export function contractErrors(
@@ -210,7 +243,10 @@ export function contractErrors(
   value: unknown,
 ): string[] {
   const errors: string[] = [];
-  check(defs[name], value, '$', errors);
+  const scoped =
+    (value as {contract_version?: unknown} | null)?.contract_version ===
+    SCOPE_CONTRACT_VERSION;
+  check((scoped ? defsV2 : defs)[name], value, '$', errors);
   return errors;
 }
 /** Problems with a preparation recipe (schemas/maintenance/recipe.v1.schema.json). */

@@ -11,7 +11,7 @@ import {clearSearchCache} from '../../services/study/src/read/search.ts';
 
 async function staged({selectFixture = false} = {}) {
   const fixture = await buildFitFixture();
-  const db = localD1();
+  const db = localD1('all');
   for (const sql of fixture.insertSql) db.sqlite.exec(sql);
   // A different, real-looking release stays current throughout.
   db.sqlite.exec(

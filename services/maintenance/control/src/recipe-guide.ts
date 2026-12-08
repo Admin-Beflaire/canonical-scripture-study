@@ -29,11 +29,7 @@ import {
   sameInput,
   type RecipeInput,
 } from './recipe-inputs.ts';
-import {
-  activeExclusions,
-  relatedIds,
-  type ObjectStore,
-} from './release-check.ts';
+import type {ObjectStore} from './store.ts';
 import type {Step} from './tasks.ts';
 
 /** What a recipe needs, as requests ready to send and the decisions to ask first, so nobody has
@@ -226,7 +222,7 @@ async function admissionDecisions(
   return decisions;
 }
 
-/** The active exclusions that cover a source of the build, as the release check finds them. */
+/** The active exclusions that cover the source revisions, their sources or their components. */
 async function exclusionDecisions(
   db: D1Database,
   recipe: Recipe,
@@ -234,11 +230,18 @@ async function exclusionDecisions(
   const revisions = recipeInputs(recipe)
     .filter(input => input.kind === 'source_revision')
     .map(input => input.id);
-  const related = await relatedIds(db, revisions);
-  const active = await activeExclusions(db);
-  const covered = [...related.values()].flatMap(ids => [...ids]);
-  return [...new Set(covered.filter(id => active.includes(id)))].map(id => ({
-    kind: 'exclusion',
+  if (!revisions.length) return [];
+  const rows = await db
+    .prepare(
+      `SELECT DISTINCT x.source_or_component_id AS id FROM control_exclusion x
+    JOIN source_component c ON x.source_or_component_id IN (c.id, c.source_id, c.source_revision_id)
+    WHERE x.active = 1 AND c.source_revision_id IN (${revisions.map(() => '?').join(',')})
+    ORDER BY 1 LIMIT ?`,
+    )
+    .bind(...revisions, PAGE)
+    .all<{id: string}>();
+  return rows.results.map(({id}) => ({
+    kind: 'exclusion' as const,
     subject: id,
     question: exclusionQuestion(id),
   }));

@@ -178,11 +178,17 @@ class FakeGitHubServer {
     path: string,
   ): Promise<Response | undefined> {
     if (method !== 'GET') return undefined;
-    if (path === '/contents/collection/recipes?ref=main')
+    const directory =
+      /^\/contents\/(collection\/recipes(?:\/target)?)\?ref=main$/.exec(path);
+    if (directory)
       return json(
         200,
         [...this.recipes.keys()]
-          .filter(key => key.startsWith('collection/recipes/'))
+          .filter(
+            key =>
+              key.startsWith(`${directory[1]}/`) &&
+              !key.slice(directory[1].length + 1).includes('/'),
+          )
           .map(key => ({name: key.split('/').pop(), type: 'file'})),
       );
     const match =

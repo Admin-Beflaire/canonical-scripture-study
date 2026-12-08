@@ -189,3 +189,11 @@ migration requires an empty exact-key table and no prepared exact-key namespace
 coverage; it refuses existing index evidence rather than dropping it. Apply to
 the isolated candidate before loading data. The already-applied 0025–0026
 history is unchanged.
+
+`0028_control_state.sql` adds the Maintenance Control private state of the
+isolated target: tasks, jobs, current exclusions (the durable withdrawal
+records outside D1 stay authoritative), the attempt of each guarded
+publication with a unique open attempt per scope, and the `control_guard`
+view whose insert aborts the whole D1 batch when a condition is false. Data
+tables are only referenced; Study never reads these tables. Apply after 0027
+to the isolated candidate; no existing task or release record is copied.

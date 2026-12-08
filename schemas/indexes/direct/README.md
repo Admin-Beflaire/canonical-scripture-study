@@ -1,15 +1,15 @@
 # Direct index format 1 — source-row method 2
 
-Target-only declarations on migrations 0025–0027. The existing R2 index contracts
+Target declarations on migrations 0025–0028. The existing R2 index contracts
 remain legacy; none of these access paths reads a posting manifest, directory or
 release summary. Preparation (#175) writes and validates this format; Study
-(#177) executes allowed queries and verifies serving bytes. No loader or live
-reader is switched here.
+(#177) executes the statements in `queries.ts`, the one source of this SQL, and
+verifies serving bytes. Deployment follows separately (#178).
 
 ## Source and index basis
 
-Use `routes.sql` with a validated scheme/book (or null book for all extents),
-language, optional source and requested capability. It returns active eligible
+Use `ROUTES` with a JSON array of validated books (or null for all extents),
+language, optional source, requested capability and `supported_only`. It returns active eligible
 scopes, including their route/extent coverage and whether the requested
 capability is supported. Source order is stable by source key, then the checked
 numeric `extent_order` in source-native order, then scope ID. Preparation assigns
@@ -103,30 +103,31 @@ an entry or chunk count.
 
 ## Access paths and continuation
 
-- `reference.sql`: exact keys in a JSON array, or null keys with an inclusive
+- `REFERENCE`: exact keys in a JSON array, or null keys with an inclusive
   scheme ordinal interval. The primary key and reference-order index serve
   the two seeks. Returns full native ranges, superscriptions, notes and
   explicit gaps in native order with exact registered object/header metadata.
   Use the same projection with `dependencies_only=1` for warm validation;
   cold reads set it to zero. Batch only the missed references for full reads.
-- `exact-key.sql`: one selected scope and JSON array of normalized requests
-  (namespace fields above, key, capability, after_ordinal, limit). Count all
+- `EXACT_KEY`: a JSON array of normalized requests, each with its selected
+  scope, generation and basis, the namespace fields above, key, capability,
+  after_ordinal and limit. Count all
   matching active pages before paging. Each result includes namespace coverage,
   explicit key gap (if any), incomplete row count, position count, matching row
   count and remaining row count even after the last page. Null ordinal is not
   a hit. Only selected pages/entries return payload and attributed range.
   Sum position counts across *disjoint eligible extents of the same namespace*,
   not across alternative analyses or duplicate attestations.
-- `unit-links.sql` and `unit-members.sql`: seek reference-to-unit links
+- `UNIT_LINKS` and `UNIT_MEMBERS`: seek reference-to-unit links
   and unit-to-ordered structural spans in the independent active scope.
   Structural references, direction, basis and participant roles remain the
   authoritative assertions; no text or word index rewrite.
-  `unit-overlap.sql` seeks intersecting structural spans by their checked
+  `UNIT_OVERLAP` seeks intersecting structural spans by their checked
   target-book/ordinal interval, including smaller nested or overlapping units,
   without traversing links for each covered verse. Preserve their independent
   assertion identity, direction, roles, span order, levels and uncertainty;
   sharing source text does not merge their metadata.
-- `unit-ranges.sql`: the normal literary-unit text read. Directly returns the
+- `UNIT_RANGES`: the normal literary-unit text read. Directly returns the
   checked ordered multi-value list of target-source shard ranges, each with
   object key, byte offset, length and digest. A contiguous unit spanning two
   chapter shards normally has two ranges per source, not one row per verse.

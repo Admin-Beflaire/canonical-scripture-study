@@ -1,39 +1,42 @@
+import {isIdentifier, compareUtf8} from '../read/bytes.ts';
+import {header, parseJson, verses} from '../read/formats.ts';
 import {
-  compareUtf8,
-  isIdentifier,
-  isSafeCount,
-  utf8Length,
-} from '../read/bytes.ts';
-import type {ReaderMappingInput} from '../read/queries.ts';
-import type {ReadSession} from '../read/session.ts';
-import {ReadError, limitation, type Limitation} from '../read/states.ts';
-import {ENVELOPE_RESERVE, type Batch} from '../results/batch.ts';
+  referenceRows,
+  rangeKey,
+  unitRanges,
+  FIRST_RANGE,
+  FIRST_ROW,
+  type RangeKey,
+  type RowKey,
+} from '../read/passages.ts';
+import {locator, prefetch, readText} from '../read/ranges.ts';
+import type {ReadSession, Row} from '../read/session.ts';
 import {
-  resumeContinuation,
+  ReadError,
+  limitation,
+  type Limitation,
+  withholding,
+} from '../read/states.ts';
+import {BatchBuilder, type Batch, type Part} from '../results/batch.ts';
+import {
+  continueAt,
+  resumedPosition,
   type PositionCheck,
 } from '../results/continuation.ts';
 import {parseReference} from '../scope/references.ts';
+import {verseItem} from './passage-items.ts';
 import {
-  nativeBookCodes,
-  readerAlias,
-  readerBook,
-  readerNumberingNotes,
-  readerVerses,
-} from '../../../../packages/shared/src/reader-catalogue.ts';
-import {bookCodes, leftOut, readFrom} from './passage-books.ts';
-import {isObject} from './passage-rows.ts';
-import type {MappingKey} from './passage-lookup.ts';
-import {literaryBatch, type LiteraryCursor} from './passage-literary.ts';
-import {nativePassageBatch} from './passage-native.ts';
-import {mappingBatch, type MappingContext} from './passage-reader.ts';
-import type {PassageWorkload} from './passage-scope.ts';
+  nativePlan,
+  readerPlan,
+  type PassageWorkload,
+  type Plan,
+  type UnitRead,
+} from './passage-plan.ts';
 
-export {missingRanges} from './passage-native.ts';
-export type {PassageWorkload} from './passage-scope.ts';
-
+export type {PassageWorkload} from './passage-plan.ts';
 export const MAX_REFERENCES = 4;
-
-type Reference = ReaderMappingInput['references'][number];
+/** Ranges read ahead for one page of index rows. */
+const AHEAD = 60;
 
 export function normalizePassageWorkload(w: PassageWorkload): PassageWorkload {
   if (
@@ -70,360 +73,305 @@ export function normalizePassageWorkload(w: PassageWorkload): PassageWorkload {
   };
 }
 
-export const PASSAGE_CHECKS: Readonly<Record<string, PositionCheck>> =
-  Object.freeze({
-    passage(pos: unknown, key: unknown, workload: unknown) {
-      const w = workload as PassageWorkload;
-      if (key !== null || !pos || typeof pos !== 'object' || Array.isArray(pos))
-        return false;
-      const p = pos as Record<string, unknown>;
-      if (JSON.stringify(Object.keys(p).sort()) !== '["order","ref","source"]')
-        return false;
-      return (
-        Number.isSafeInteger(p.ref) &&
-        (p.ref as number) >= 0 &&
-        (p.ref as number) < w.references.length &&
-        (p.source === '' || isIdentifier(p.source)) &&
-        (p.order === -1 || isSafeCount(p.order))
-      );
-    },
-  });
+/** Where delivery stopped: the stage (verses or units), which read, the key to seek and the
+ *  parts of that row already delivered. */
+type Cursor = {
+  s: 0 | 1;
+  i: number;
+  t: string;
+  a: (number | string)[];
+  k: number;
+};
 
-/** Consecutive pieces of one literary unit share one host response while the result allows. */
-async function withNextPieces(
-  session: ReadSession,
-  w: PassageWorkload,
-  batch: Batch,
-  guidanceVersion: string,
-): Promise<Batch> {
-  while (
-    batch.continuation &&
-    isObject(batch.remaining) &&
-    batch.remaining.literary_unit === 'continues' &&
-    session.budget.canReturn(2048)
-  ) {
-    let next: Batch;
-    try {
-      next = await readerPassageBatch(session, w, batch.continuation, {
-        guidanceVersion,
-        notes: [],
-        rules: null,
-        reserve: false,
-      });
-    } catch (error) {
-      if (error instanceof ReadError && error.state === 'budget') break;
-      throw error;
-    }
-    const merged = mergedPieces(batch, next);
-    if (
-      !merged ||
-      utf8Length(JSON.stringify(merged)) > session.budget.limits.resultBytes
-    )
-      break;
-    Object.assign(batch, merged);
+const count = (v: unknown) =>
+  Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) < 1e6;
+
+const CHECK: PositionCheck = (pos, key) => {
+  if (key !== null || !pos || typeof pos !== 'object') return false;
+  const p = pos as Cursor;
+  return (
+    Object.keys(p).sort().join(',') === 'a,i,k,s,t' &&
+    (p.s === 0 || p.s === 1) &&
+    count(p.i) &&
+    count(p.k) &&
+    isIdentifier(p.t) &&
+    Array.isArray(p.a) &&
+    p.a.length === (p.s ? 6 : 5) &&
+    p.a.every(v => Number.isSafeInteger(v) || typeof v === 'string')
+  );
+};
+
+/** Consecutive rows of one verse; a full page may end inside a verse, which waits. */
+function grouped(rows: Row[], more: boolean) {
+  const groups: {seek: RowKey; rows: Row[]}[] = [];
+  for (const row of rows) {
+    const seek: RowKey = [
+      Number(row.native_order),
+      Number(row.reference_ordinal),
+      String(row.reference_key),
+      '',
+      -1,
+    ];
+    const last = groups.at(-1);
+    if (last && JSON.stringify(last.seek) === JSON.stringify(seek))
+      last.rows.push(row);
+    else groups.push({seek, rows: [row]});
   }
-  return batch;
+  if (more && groups.length > 1) groups.pop();
+  return groups;
 }
 
-/** Two batches of the same literary unit as one, or null when `next` is not its next piece. */
-function mergedPieces(batch: Batch, next: Batch) {
-  const currentScope = isObject(batch.context_scope)
-    ? batch.context_scope.literary_unit
-    : null;
-  const nextScope = isObject(next.context_scope)
-    ? next.context_scope.literary_unit
-    : null;
-  if (
-    !isObject(currentScope) ||
-    !isObject(nextScope) ||
-    currentScope.span_id !== nextScope.span_id ||
-    currentScope.source_revision_id !== nextScope.source_revision_id ||
-    !next.evidence.length
-  )
-    return null;
+interface Delivery {
+  session: ReadSession;
+  w: PassageWorkload;
+  plan: Plan;
+  builder: BatchBuilder;
+  /** The position being delivered, which a spent allowance continues from. */
+  at: Cursor;
+}
+
+/** One read's verses from the cursor; true when the batch is full. */
+async function deliverRead(delivery: Delivery): Promise<boolean> {
+  const {session, w, plan, builder, at} = delivery;
+  const read = plan.reads[at.i];
+  for (;;) {
+    const after = at.a as RowKey;
+    const {rows, more} = await referenceRows(session, read.scope, {
+      ...read.query,
+      after,
+    });
+    await prefetch(
+      session,
+      rows.slice(0, AHEAD).flatMap(row => locator(row) ?? []),
+    );
+    const groups = grouped(rows, more);
+    for (const group of groups) {
+      at.a = group.seek;
+      const item = await withholding(
+        note => builder.limit(note),
+        `${read.scope.sourceKey} ${group.seek[2]}`,
+        () => verseItem(session, w, builder, read, group.rows),
+      );
+      const left = item && builder.add(item.head, item.parts, at.k);
+      if (left !== null) {
+        at.k = left;
+        return true;
+      }
+      at.k = 0;
+    }
+    if (!more || !groups.length) return false;
+    const last = groups.at(-1)!.rows.at(-1)!;
+    at.a = [
+      Number(last.native_order),
+      Number(last.reference_ordinal),
+      String(last.reference_key),
+      String(last.role),
+      Number(last.piece),
+    ];
+  }
+}
+
+/** The verses of one unit range, each with its own citation. */
+async function rangeParts(session: ReadSession, row: Row): Promise<Part[]> {
+  const range = locator(row);
+  if (!range) return [];
+  const head = await header(session, range);
+  const native = parseJson(String(row.native_ref_json)) as {
+    segments: {unit_id: string}[];
+  };
+  return verses(
+    row.object_format,
+    await readText(session, range),
+    head,
+    String(row.unit_key),
+  ).map(verse => {
+    const segments = native.segments.filter(s => s.unit_id === verse.unit);
+    return {
+      field: 'verses',
+      value: {native_unit: verse.unit, text: verse.text},
+      citation: segments.length ? {...native, segments} : native,
+    };
+  });
+}
+
+function unitHead(unit: UnitRead, row: Row) {
+  const assertion = unit.assertions.get(String(row.unit_key))!;
   return {
-    ...batch,
-    evidence: [...batch.evidence, ...next.evidence],
-    limitations: [...batch.limitations, ...next.limitations],
-    remaining: next.remaining,
-    continuation: next.continuation,
-    context_scope: {
-      literary_unit: {...currentScope, last_part: nextScope.part},
+    kind: 'literary_context',
+    unit: {
+      key: row.unit_key,
+      kind: assertion.kind,
+      level: assertion.level,
+      direction: assertion.direction,
+      basis: parseJson(String(assertion.basis_json)),
+      uncertainty: assertion.uncertainty,
+      source: unit.scope.sourceKey,
+      source_revision_id: unit.scope.revision,
     },
+    participant_role: row.participant_role,
+    reader_span: `${row.target_start}-${row.target_end}`,
+    source_revision_id: row.source_revision_id,
+    source: row.source_key,
+    ...(row.object_id ? {} : {gap: row.coverage_state, reason: row.gap_reason}),
   };
 }
 
-/** One bounded batch of passage evidence: the requested verses, and (with context) the rest of
- *  their chapters, in each source's native order. Continues across batches without narrowing. */
+/** One unit scope's checked ranges from the cursor; true when the batch is full. */
+async function deliverUnit(delivery: Delivery): Promise<boolean> {
+  const {session, plan, builder, at} = delivery;
+  const unit = plan.units[at.i];
+  for (;;) {
+    const {rows, more} = await unitRanges(
+      session,
+      unit.scope,
+      unit.keys,
+      at.a as RangeKey,
+    );
+    const wanted = (row: Row) => plan.targets.has(String(row.target_scope_id));
+    await prefetch(
+      session,
+      rows
+        .filter(wanted)
+        .slice(0, AHEAD)
+        .flatMap(row => locator(row) ?? []),
+    );
+    for (const row of rows) {
+      if (wanted(row)) {
+        if (!row.object_id)
+          builder.limit(
+            limitation(
+              'missing_evidence',
+              `${row.source_key} ${row.unit_key}`,
+              String(row.gap_reason),
+            ),
+          );
+        const parts = await withholding(
+          note => builder.limit(note),
+          `${row.source_key} ${row.unit_key}`,
+          () => rangeParts(session, row),
+        );
+        const left = parts && builder.add(unitHead(unit, row), parts, at.k);
+        if (left !== null) {
+          at.k = left;
+          return true;
+        }
+      }
+      at.a = rangeKey(row);
+      at.k = 0;
+    }
+    if (!more) return false;
+  }
+}
+
+const startOf = (plan: Plan, s: 0 | 1, i: number): Cursor => ({
+  s,
+  i,
+  t: (s ? plan.units : plan.reads)[i].scope.id,
+  a: [...(s ? FIRST_RANGE : FIRST_ROW)],
+  k: 0,
+});
+
+/** One read or unit from `at`; the position to continue from when the batch is full or the
+ *  allowance is spent after something was delivered. */
+async function attempt(delivery: Delivery): Promise<Cursor | null> {
+  const {at, builder} = delivery;
+  try {
+    const full = await (at.s ? deliverUnit : deliverRead)(delivery);
+    return full ? at : null;
+  } catch (error) {
+    const spent = error instanceof ReadError && error.state === 'budget';
+    if (!spent || !builder.evidence.length) throw error;
+    return at;
+  }
+}
+
+/** The reads or units of one stage, from the resumed position. */
+async function deliverStage(
+  delivery: Omit<Delivery, 'at'>,
+  s: 0 | 1,
+  resume: Cursor | null,
+): Promise<Cursor | null> {
+  const list = s ? delivery.plan.units : delivery.plan.reads;
+  if (resume && list[resume.i]?.scope.id !== resume.t)
+    throw new ReadError(
+      'invalid_request',
+      'The data changed since this continuation; ask again',
+    );
+  const first = resume?.i ?? 0;
+  for (let i = first; i < list.length; i++) {
+    const at =
+      resume && i === first ? {...resume} : startOf(delivery.plan, s, i);
+    const next = await attempt({...delivery, at});
+    if (next) return next;
+  }
+  return null;
+}
+
+/** Delivers verses, then literary context. Returns the position to continue from, or null
+ *  when everything was delivered. */
+async function deliver(
+  delivery: Omit<Delivery, 'at'>,
+  from: Cursor | null,
+): Promise<Cursor | null> {
+  if (!from || from.s === 0) {
+    const next = await deliverStage(delivery, 0, from);
+    if (next) return next;
+  }
+  return deliverStage(delivery, 1, from?.s === 1 ? from : null);
+}
+
+/** One bounded batch of passage evidence: the requested verses and, with context, their
+ *  enclosing literary units or chapter. Continues across batches without narrowing. */
 export async function passageBatch(
   session: ReadSession,
   workload: PassageWorkload,
   continuation: string | null,
-  guidanceVersion: string,
+  guidance: string,
   notes: Limitation[] = [],
-  rules: readonly string[] | null = null,
 ): Promise<Batch> {
   const w = normalizePassageWorkload(workload);
-  if (w.mode === 'inspect_source')
-    return nativePassageBatch(session, w, continuation, PASSAGE_CHECKS, {
-      notes,
-      guidanceVersion,
-      rules,
-    });
-  const batch = await readerPassageBatch(session, w, continuation, {
-    guidanceVersion,
-    notes,
-    rules,
-    reserve: true,
-  });
-  return withNextPieces(session, w, batch, guidanceVersion);
-}
-
-/** One reader verse with its catalogue book and the same-number native unit names. */
-function readerReference(
-  book: NonNullable<ReturnType<typeof readerBook>>,
-  readerRef: string,
-): Reference {
-  const aliases = nativeBookCodes(book);
-  const [, chapter, verse] = readerRef.split('.');
-  return {
-    ref: readerRef,
-    book: book.book_id,
-    chapter: Number(chapter),
-    verse: Number(verse),
-    native_units: aliases.map(alias => `${alias}.${chapter}.${verse}`),
-  };
-}
-
-/** A requested reference's book and the codes a source's book list may hold it under. */
-interface AskedBook {
-  book: string;
-  codes: string[];
-}
-
-/** The reader verses of one reference (its chapters with context), noting renumbered verses;
- *  the asked ones are added to `requested`, its book to `asked`. */
-function referenceVerses(
-  w: PassageWorkload,
-  ref: ReturnType<typeof parseReference>,
-  requested: Set<string>,
-  numberingNotes: string[],
-  asked: AskedBook[],
-): Reference[] {
-  const book = readerBook(ref.book);
-  if (!book)
-    throw new ReadError(
-      'invalid_request',
-      `Unknown reader catalogue book ${ref.book}`,
-    );
-  asked.push({
-    book: book.book_id,
-    codes: bookCodes(readerReference(book, `${book.book_id}.1.1`)),
-  });
-  let verses: string[];
-  try {
-    const fromAlias = readerAlias(book, ref.from),
-      toAlias = readerAlias(book, ref.to);
-    for (const alias of [fromAlias, toAlias])
-      if (alias && !numberingNotes.includes(alias.note))
-        numberingNotes.push(alias.note);
-    const resolved = (point: typeof ref.from, alias: typeof fromAlias) => {
-      if (!alias) return point;
-      const [, chapter, verse] = alias.to.split('.');
-      return {chapter: Number(chapter), verse: Number(verse)};
-    };
-    const from = resolved(ref.from, fromAlias),
-      to = resolved(ref.to, toAlias);
-    for (const verse of readerVerses(book, from, to)) requested.add(verse);
-    verses = w.context
-      ? readerVerses(
-          book,
-          {chapter: ref.from.chapter, verse: null},
-          {chapter: ref.to.chapter, verse: null},
-        )
-      : readerVerses(book, from, to);
-  } catch {
-    throw new ReadError(
-      'invalid_request',
-      `Reference ${ref.text} is outside the NRSVA catalogue`,
-    );
-  }
-  return verses.map(readerRef => readerReference(book, readerRef));
-}
-
-/** The requested references as reader verses in the NRSVA catalogue. */
-function readerReferences(w: PassageWorkload) {
-  const refs = w.references.map(parseReference);
-  const requested = new Set<string>();
-  const numberingNotes: string[] = [];
-  const asked: AskedBook[] = [];
-  const references = refs.flatMap(ref =>
-    referenceVerses(w, ref, requested, numberingNotes, asked),
+  const resumed = await resumedPosition<Cursor>(
+    continuation,
+    w,
+    'passage',
+    CHECK,
   );
-  for (const note of readerNumberingNotes(requested))
-    if (!numberingNotes.includes(note)) numberingNotes.push(note);
-  if (references.length > 540)
-    throw new ReadError(
-      'exceeds_limits',
-      'The requested references are too long',
-    );
-  return {refs, references, requested, numberingNotes, asked};
-}
-
-/** Continuation checks of a reader passage: a mapping key, or a literary-unit cursor. */
-function readerChecks(
-  w: PassageWorkload,
-  count: number,
-): Readonly<Record<string, PositionCheck>> {
-  const optionalId = (v: unknown) => v === '' || isIdentifier(v);
-  const step = (v: unknown, max: number) =>
-    Number.isSafeInteger(v) && (v as number) >= -1 && (v as number) <= max;
-  return {
-    reader(pos, key) {
-      return (
-        key === null &&
-        Array.isArray(pos) &&
-        pos.length === 6 &&
-        step(pos[0], count - 1) &&
-        optionalId(pos[1]) &&
-        step(pos[2], 1) &&
-        step(pos[3], Number.MAX_SAFE_INTEGER) &&
-        optionalId(pos[4]) &&
-        optionalId(pos[5])
-      );
-    },
-    literary(pos, key) {
-      return (
-        key === null &&
-        w.context &&
-        Array.isArray(pos) &&
-        pos.length === 4 &&
-        optionalId(pos[0]) &&
-        optionalId(pos[1]) &&
-        step(pos[2], 100000) &&
-        isSafeCount(pos[3])
-      );
-    },
-  };
-}
-
-/** A named source whose book list lacks a reference's book is not read for it (P14): one
- *  limitation per reference and source, given with the first batch. Without named sources, a
- *  reference no selected source holds is reported once the same way. */
-function booksNotHeld(
-  session: ReadSession,
-  w: PassageWorkload,
-  asked: AskedBook[],
-): Limitation[] {
-  const {books} = session.release;
-  return asked.flatMap(({book, codes}, i) => {
-    const text = w.references[i];
-    if (!w.sources)
-      return books && readFrom(books, codes, null)?.length === 0
-        ? [
-            limitation(
-              'missing_evidence',
-              text,
-              `No selected source holds ${book} in the current release`,
-            ),
-          ]
-        : [];
-    return leftOut(books, codes, w.sources).map(source =>
+  const builder = new BatchBuilder(session, notes);
+  const plan = await (w.mode === 'inspect_source' ? nativePlan : readerPlan)(
+    session,
+    w,
+    builder,
+  );
+  const next = await deliver({session, w, plan, builder}, resumed);
+  const sources = [...new Set(plan.reads.map(read => read.scope.revision))];
+  for (const {scope} of plan.reads)
+    if (!builder.coverage.some(c => c.source_revision_id === scope.revision))
+      builder.coverage.push({
+        source_revision_id: scope.revision,
+        capability: 'source_context',
+        state: scope.coverage,
+        limitation: scope.gap,
+      });
+  if (!resumed && !next && !builder.evidence.length && plan.reads.length)
+    builder.limit(
       limitation(
         'missing_evidence',
-        text,
-        `${source} does not hold ${book}; it is not read for this reference`,
+        w.references.join('; '),
+        'The sources that hold these books have no verse at these references',
       ),
     );
+  return builder.finish(w, {
+    delivered: {
+      references: w.references,
+      sources: sources.sort(),
+      ...(plan.numberingNotes.length
+        ? {numbering_notes: plan.numberingNotes}
+        : {}),
+    },
+    context: plan.units.length
+      ? {literary_units: plan.units.flatMap(unit => unit.keys)}
+      : null,
+    continuation: await continueAt(w, 'passage', next),
+    guidance,
   });
-}
-
-/** The asked verses whose literary units are looked up, each skipping the sources left out for
- *  it; null when no source is read for any of them (P14). */
-function literaryReferences(
-  session: ReadSession,
-  w: PassageWorkload,
-  references: Reference[],
-  requested: Set<string>,
-): Reference[] | null {
-  const {books} = session.release;
-  const asked = references.filter(ref => requested.has(ref.ref));
-  if (
-    books &&
-    asked.every(ref => readFrom(books, bookCodes(ref), w.sources)?.length === 0)
-  )
-    return null;
-  return asked.map(ref => {
-    const skip = leftOut(books, bookCodes(ref), w.sources);
-    return skip.length ? {...ref, skip} : ref;
-  });
-}
-
-/** Unmapped same-number native text is returned only as an explicitly unverified candidate. */
-async function readerPassageBatch(
-  session: ReadSession,
-  w: PassageWorkload,
-  continuation: string | null,
-  end: {
-    guidanceVersion: string;
-    notes: Limitation[];
-    rules: readonly string[] | null;
-    reserve: boolean;
-  },
-): Promise<Batch> {
-  if (session.release.schema_versions.reader_scheme_version !== 'nrsva/1')
-    throw new ReadError(
-      'unresolved_mapping',
-      'The current release does not contain the NRSVA reader catalogue; use source-qualified inspection',
-    );
-  const {refs, references, requested, numberingNotes, asked} =
-    readerReferences(w);
-  const state = continuation
-    ? await resumeContinuation(
-        continuation,
-        w,
-        readerChecks(w, references.length),
-      )
-    : null;
-  if (end.reserve) session.budget.spendResult(ENVELOPE_RESERVE);
-  if (!state) end.notes.push(...booksNotHeld(session, w, asked));
-  const ctx: MappingContext = {
-    w,
-    references,
-    refs,
-    requested,
-    numberingNotes,
-    notes: end.notes,
-    guidanceVersion: end.guidanceVersion,
-    rules: end.rules,
-  };
-  const literary =
-    w.context && (!state || state.op === 'literary')
-      ? literaryReferences(session, w, references, requested)
-      : null;
-  if (literary) {
-    const cursor: LiteraryCursor =
-      state?.op === 'literary'
-        ? (state.pos as LiteraryCursor)
-        : ['', '', -1, 0];
-    const batch = await literaryBatch(
-      session,
-      {...ctx, references: literary},
-      cursor,
-    );
-    if (batch) return batch;
-    if (!state)
-      end.notes.push(
-        limitation(
-          'missing_evidence',
-          'literary_unit',
-          'No selected literary-unit boundary matched the requested text; the mapped chapter supplies context',
-        ),
-      );
-  }
-  const start: MappingKey =
-    state?.op === 'reader'
-      ? (state.pos as MappingKey)
-      : [-1, '', -1, -1, '', ''];
-  return mappingBatch(session, ctx, start);
 }

@@ -1,42 +1,26 @@
 import type {StudyReadEnvironment} from './bindings.ts';
 import {ReadError} from './states.ts';
 
-/** Per-request read allowance. The whole request counts: the current-release read,
- *  context queries and search pages all draw from the same allowance. */
+/** Per-request read allowance: every query, context read and search page of one request
+ *  draws from the same allowance. */
 export interface BudgetLimits {
-  d1Calls: number; // D1 queries, including the current-release read
-  r2Reads: number; // R2 object or range reads
-  pageBytes: number; // largest single R2 read (encoded index page or body range)
+  d1Calls: number; // D1 queries before the closing basis check
+  r2Reads: number; // R2 range reads
+  pageBytes: number; // largest single R2 range read
   r2Bytes: number; // all R2 bytes read in this request
   resultBytes: number; // encoded evidence returned in one batch
-  rowsPerQuery: number; // LIMIT on any one D1 query
+  rowsPerQuery: number; // LIMIT on a paged D1 query
 }
 
-/** The one allowance schedule for each request kind. Values initially retain existing
- *  measured limits; platform caps apply to every kind in limitsFor. */
-export type ReadWorkload = 'passage' | 'word' | 'aid';
-
-const BASE_LIMITS: Readonly<BudgetLimits> = Object.freeze({
-  d1Calls: 6,
-  r2Reads: 4,
-  pageBytes: 16384,
-  r2Bytes: 65536,
+/** One allowance for every request kind; platform caps apply in limitsFor. */
+const STARTING: Readonly<BudgetLimits> = Object.freeze({
+  d1Calls: 20,
+  r2Reads: 18,
+  pageBytes: 65536,
+  r2Bytes: 262144,
   resultBytes: 16384,
-  rowsPerQuery: 50,
+  rowsPerQuery: 200,
 });
-
-const WORKLOAD_LIMITS: Readonly<Record<ReadWorkload, Readonly<BudgetLimits>>> =
-  Object.freeze({
-    passage: BASE_LIMITS,
-    aid: Object.freeze({...BASE_LIMITS, r2Reads: 6, r2Bytes: 98304}),
-    word: Object.freeze({
-      ...BASE_LIMITS,
-      d1Calls: 8,
-      // Six search reads plus two reads for the prioritized linked evidence.
-      r2Reads: 8,
-      r2Bytes: 98304,
-    }),
-  });
 
 function configured(value: string | number | undefined): number | undefined {
   if (value === undefined || value === '') return undefined;
@@ -46,11 +30,7 @@ function configured(value: string | number | undefined): number | undefined {
 
 /** Platform owns the configured caps; Study never exceeds them nor its own starting budget.
  *  A malformed configured value fails closed. */
-export function limitsFor(
-  env: Partial<StudyReadEnvironment>,
-  kind: ReadWorkload = 'passage',
-): BudgetLimits {
-  const starting = WORKLOAD_LIMITS[kind];
+export function limitsFor(env: Partial<StudyReadEnvironment>): BudgetLimits {
   const raw = [
     env.MAX_PAGE_BYTES,
     env.REQUEST_BYTES,
@@ -65,22 +45,20 @@ export function limitsFor(
   )
     throw new ReadError('temporary_failure', 'Invalid configured read limits');
   const [page, request, d1, subrequests] = raw.map(configured);
-  const d1Calls = Math.min(
-    starting.d1Calls,
-    d1 ?? Infinity,
-    subrequests ?? Infinity,
-  );
+  // One call of every configured cap is kept for the closing basis check.
+  const calls = Math.min(d1 ?? Infinity, subrequests ?? Infinity) - 1;
+  const d1Calls = Math.min(STARTING.d1Calls, calls);
   const r2Reads = Math.min(
-    starting.r2Reads,
-    Math.max(0, (subrequests ?? Infinity) - d1Calls),
+    STARTING.r2Reads,
+    Math.max(0, (subrequests ?? Infinity) - d1Calls - 1),
   );
-  const r2Bytes = Math.min(starting.r2Bytes, request ?? Infinity);
+  const r2Bytes = Math.min(STARTING.r2Bytes, request ?? Infinity);
   return {
-    ...starting,
+    ...STARTING,
     d1Calls,
     r2Reads,
     r2Bytes,
-    pageBytes: Math.min(starting.pageBytes, page ?? Infinity, r2Bytes),
+    pageBytes: Math.min(STARTING.pageBytes, page ?? Infinity, r2Bytes),
   };
 }
 
@@ -105,7 +83,6 @@ export class RequestBudget {
     r2Bytes: 0,
     resultBytes: 0,
   };
-  private reservedR2Reads = 0;
   readonly limits: BudgetLimits;
   constructor(limits: BudgetLimits) {
     this.limits = limits;
@@ -114,27 +91,15 @@ export class RequestBudget {
   canQuery(calls = 1) {
     return this.used.d1Calls + calls <= this.limits.d1Calls;
   }
-  /** A `page` read (index page or body range) is capped by `pageBytes`; a whole small
-   *  object such as an index manifest only by the request's remaining R2 bytes. */
-  canRead(bytes: number, kind: 'page' | 'object' = 'page') {
+  canRead(bytes: number) {
     return (
       Number.isSafeInteger(bytes) &&
       bytes >= 0 &&
-      (kind === 'object' || bytes <= this.limits.pageBytes) &&
-      this.used.r2Reads + this.reservedR2Reads + 1 <= this.limits.r2Reads &&
+      bytes <= this.limits.pageBytes &&
+      this.used.r2Reads + 1 <= this.limits.r2Reads &&
       this.used.r2Bytes + bytes <= this.limits.r2Bytes
     );
   }
-  /** Leaves room for the next operator in the same request. */
-  async reserveR2Reads<T>(reads: number, run: () => Promise<T>): Promise<T> {
-    this.reservedR2Reads += reads;
-    try {
-      return await run();
-    } finally {
-      this.reservedR2Reads -= reads;
-    }
-  }
-
   canReturn(bytes: number) {
     return this.used.resultBytes + bytes <= this.limits.resultBytes;
   }
@@ -151,8 +116,8 @@ export class RequestBudget {
   recordCache(hit: boolean) {
     this.used[hit ? 'd1CacheHits' : 'd1CacheMisses'] += 1;
   }
-  spendRead(bytes: number, kind: 'page' | 'object' = 'page') {
-    if (!this.canRead(bytes, kind))
+  spendRead(bytes: number) {
+    if (!this.canRead(bytes))
       throw new ReadError('budget', 'R2 read allowance used');
     this.used.r2Reads += 1;
     this.used.r2Bytes += bytes;
@@ -161,6 +126,14 @@ export class RequestBudget {
     if (!this.canReturn(bytes))
       throw new ReadError('budget', 'Result allowance used');
     this.used.resultBytes += bytes;
+  }
+  /** A retried request delivers one batch; its reads stay counted. */
+  restart() {
+    this.used.resultBytes = 0;
+  }
+  /** The closing basis check is always made. */
+  spendCheck() {
+    this.used.d1Calls += 1;
   }
   usage(): BudgetUsage {
     return {...this.used};

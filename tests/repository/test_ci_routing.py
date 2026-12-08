@@ -92,13 +92,13 @@ class RoutingTests(unittest.TestCase):
         study = profiles.typescript_tests(
             ["services/study/src/read/search.ts", "README.md"]
         )
-        self.assertIn("tests/study/search.test.ts", study)
+        self.assertIn("tests/study/direct.test.ts", study)
         self.assertIn("tests/study/read-only.test.ts", study)
         self.assertNotIn("tests/maintenance/tasks.test.ts", study)
         control = profiles.typescript_tests(
             ["services/maintenance/control/src/tasks.ts"]
         )
-        self.assertNotIn("tests/study/search.test.ts", control)
+        self.assertNotIn("tests/study/direct.test.ts", control)
         every = profiles.typescript_tests(None)
         # A change that no test imports cannot be narrowed.
         self.assertEqual(profiles.typescript_tests(["schemas/new.json"]), every)

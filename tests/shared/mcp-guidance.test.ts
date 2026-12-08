@@ -5,7 +5,7 @@ import * as rules from '../../services/maintenance/control/src/guidance.ts';
 import {protocolHandler} from '../../packages/shared/src/platform.ts';
 import {studyServer} from '../../services/study/src/mcp.ts';
 import {controlEnv} from '../maintenance/sources.ts';
-import {buildPassageFixture} from '../study/passage-fixture.ts';
+import {directFixture} from '../study/direct-fixture.ts';
 import {callTool, delivered, fieldDescriptions} from './mcp-call.ts';
 import {readSkills} from './mcp-skills.ts';
 const NEEDED = 2048;
@@ -13,7 +13,7 @@ const MOST = 4096;
 
 const control = () =>
   controlServer(controlEnv().env, 'owner@example.invalid', false);
-const study = () => studyServer(buildPassageFixture().env, false);
+const study = () => studyServer(directFixture().env, false);
 
 const within = (text: string, limit: number, rules: string[]) => {
   for (const rule of rules)

@@ -12,7 +12,7 @@ import {
   study,
   type StudyRequest,
 } from './coordinator.ts';
-import {EVIDENCE_FOCUS} from './operators/language.ts';
+import {EVIDENCE_FOCUS} from './operators/words.ts';
 import {
   CONTINUATION,
   COVERAGE,
@@ -88,6 +88,7 @@ export const STUDY_SCHEMA = {
               'lexicon_entry',
               'grammar_info',
               'proper_name',
+              'package',
               'phrase',
               'proximity',
               'fuzzy',
@@ -106,12 +107,12 @@ export const STUDY_SCHEMA = {
       maxItems: 20,
       items: text(200),
       description:
-        'Limit to these source revision IDs (as returned in evidence). Default: every selected source; for references, the selected sources that hold the requested books.',
+        'Limit to these source revision IDs (as returned in evidence). Default: the active sources the mode needs; for references, those that hold the requested books.',
     },
     depth: {
       enum: [...DEPTHS],
       description:
-        'Breadth of evidence, not answer length. focused leaves out the surrounding chapter. Default standard.',
+        'Breadth of evidence, not answer length. focused leaves out the surrounding literary unit or chapter. Default standard.',
     },
     language: {
       ...text(35),
@@ -142,7 +143,7 @@ const reply = (data: unknown) => {
     typeof data === 'object' &&
     Array.isArray((data as {evidence?: unknown}).evidence) &&
     (data as {evidence: unknown[]}).evidence.length === 0 &&
-    (data as {release_id?: unknown}).release_id === undefined;
+    (data as {scope_bases?: unknown}).scope_bases === undefined;
   return {
     content: [{type: 'text' as const, text: JSON.stringify(data)}],
     ...(isError ? {isError: true} : {}),
@@ -164,7 +165,7 @@ export async function studyServer(
     {
       title: 'Study Scripture evidence',
       description: [
-        'Returns attributed original-language evidence for a study: passages by reference, or exact word occurrences with attributed lexicon, grammar and proper-name evidence. Read-only.',
+        'Returns attributed original-language evidence for a study: passages by reference, or exact word occurrences with attributed lexicon and grammar evidence. Read-only.',
         'Every study goes through a skill: before the first call, read the skill for your mode to its end (as a skill, or with get_guidance and its name) and pass the skill_code it ends with.',
         CONTINUATION,
         COVERAGE,

@@ -101,12 +101,15 @@ class PlanRecordTests(unittest.TestCase):
         plan = (
             '  # github_repository.project["private-key"] will be imported\n'
             '  # (imported from "private-id")\n'
-            'Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.\n'
+            "Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.\n"
         )
         _, lines = run_tool(
             "terraform", "--tool", "platform", "--stage", "plan", text=plan
         )
-        self.assertEqual(parsed(lines[0])["counts"]["import"], 1)
+        self.assertEqual(
+            parsed(lines[0])["counts"],
+            {"import": 1, "add": 0, "change": 0, "destroy": 0, "resources": 1},
+        )
         self.assertEqual(parsed(lines[1])["ids"]["action"], "import")
         self.assertNotIn("private-key", "\n".join(lines))
         self.assertNotIn("private-id", "\n".join(lines))
@@ -181,8 +184,27 @@ class FailureRecordTests(unittest.TestCase):
             record["message"], "The provider refused the credentials or the permission."
         )
         self.assertEqual(record["ids"]["resource"], "github_repository.project")
+        self.assertEqual(record["provider_code"], 403)
         self.assertNotIn("private-value", lines[0])
         self.assertNotIn("private-key", lines[0])
+        event["diagnostic"] = {
+            "severity": "error",
+            "summary": "Invalid value for variable",
+            "detail": "private-value",
+            "snippet": {"context": 'variable "repositories"'},
+        }
+        _, lines = run_tool(
+            "terraform",
+            "--tool",
+            "platform",
+            "--stage",
+            "plan",
+            "--exit",
+            "1",
+            text=json.dumps(event),
+        )
+        self.assertEqual(parsed(lines[0])["ids"]["variable"], "repositories")
+        self.assertNotIn("private-value", lines[0])
 
     def test_a_short_value_in_the_tool_summary_is_never_printed(self):
         for text in (

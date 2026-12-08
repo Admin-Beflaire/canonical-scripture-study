@@ -46,7 +46,9 @@ _SQLITE_KINDS = (
     ("foreign key mismatch", "A SQL foreign key definition is incompatible."),
     ("syntax error", "D1 rejected SQL syntax."),
 )
-_PLAN_TOTALS = re.compile(r"Plan: (\d+) to add, (\d+) to change, (\d+) to destroy")
+_PLAN_TOTALS = re.compile(
+    r"Plan: (?:\d+ to import, )?(\d+) to add, (\d+) to change, (\d+) to destroy"
+)
 _PLAN_IMPORTS = re.compile(r"Plan: (\d+) to import,")
 _PLAN_HEADER = re.compile(r" {2}# (\S+) (.*)\Z")
 _ATTRIBUTE = re.compile(r"(?:[~+-]|-/\+|\+/-) +([a-z][a-z0-9_]*) *(?:=|\{)")
@@ -135,6 +137,26 @@ def _address(token: str) -> str | None:
     return match[1] if match else None
 
 
+def _http_status(summary: str) -> int | None:
+    match = re.search(
+        r"\b(?:HTTP(?: status)?|status(?: code)?)\s*[:=]?\s*([45]\d\d)\b",
+        summary,
+        re.IGNORECASE,
+    )
+    return int(match[1]) if match else None
+
+
+def _input_variable(diagnostic: dict) -> str | None:
+    snippet = diagnostic.get("snippet")
+    if not isinstance(snippet, dict):
+        return None
+    context = snippet.get("context")
+    if not isinstance(context, str):
+        return None
+    match = re.fullmatch(r'variable "(owner|repositories)"', context.strip())
+    return match[1] if match else None
+
+
 def _terraform_failures(text: str) -> list[dict]:
     """Each `Error:` summary with the resource address printed under it."""
     found: list[dict] = []
@@ -148,7 +170,10 @@ def _terraform_failures(text: str) -> list[dict]:
                 continue
             if isinstance(event, dict) and event.get("type") == "diagnostic":
                 diagnostic = event.get("diagnostic")
-                if isinstance(diagnostic, dict) and diagnostic.get("severity") == "error":
+                if (
+                    isinstance(diagnostic, dict)
+                    and diagnostic.get("severity") == "error"
+                ):
                     summary = " ".join(
                         str(diagnostic.get(key) or "") for key in ("summary", "detail")
                     )
@@ -156,6 +181,8 @@ def _terraform_failures(text: str) -> list[dict]:
                         {
                             "summary": summary,
                             "address": _address(str(diagnostic.get("address") or "")),
+                            "provider_code": _http_status(summary),
+                            "variable": _input_variable(diagnostic),
                         }
                     )
                     lines_left = 0
@@ -265,12 +292,15 @@ def failure_records(
         fields = {
             **(ids or {}),
             **({"resource": failure["address"]} if failure["address"] else {}),
+            **({"variable": failure["variable"]} if failure.get("variable") else {}),
         }
         if parser == "wrangler" and stage == "migrations":
             if migration := failure.get("migration"):
                 fields["migration"] = migration
             if failure.get("provider_code") == 7500:
                 summary = failure.get("sqlite_message") or summary
+        if parser == "terraform" and failure.get("variable"):
+            summary = "Protected Terraform input does not match the declared contract."
         records.append(
             error_record(
                 ToolSummaryError(summary) if summary else None,

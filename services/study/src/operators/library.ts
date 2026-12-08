@@ -1,7 +1,4 @@
-import {
-  PACKAGE_ENTRIES,
-  STATEMENT,
-} from '../../../../schemas/indexes/direct/queries.ts';
+import {PACKAGE_ENTRIES, STATEMENT} from '../read/queries.ts';
 import {isIdentifier} from '../read/bytes.ts';
 import {parseJson} from '../read/formats.ts';
 import {locator, readText} from '../read/ranges.ts';

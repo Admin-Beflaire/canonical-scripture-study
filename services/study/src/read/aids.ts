@@ -1,7 +1,4 @@
-import {
-  COMPONENTS,
-  EXACT_KEY,
-} from '../../../../schemas/indexes/direct/queries.ts';
+import {COMPONENTS, EXACT_KEY} from './queries.ts';
 import {parseJson} from './formats.ts';
 import {locator, prefetch, readAidText} from './ranges.ts';
 import {activeScopes, bound} from './scopes.ts';

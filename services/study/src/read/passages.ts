@@ -1,8 +1,4 @@
-import {
-  REFERENCE,
-  UNIT_LINKS,
-  UNIT_RANGES,
-} from '../../../../schemas/indexes/direct/queries.ts';
+import {REFERENCE, UNIT_LINKS, UNIT_RANGES} from './queries.ts';
 import {bound, type Scope} from './scopes.ts';
 import type {ReadSession, Row} from './session.ts';
 

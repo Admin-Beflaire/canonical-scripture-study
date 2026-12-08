@@ -52,7 +52,10 @@ def select_suites(paths):
         ):
             selected.update(PROFILES)
             continue
-        if path.startswith(("collection/", "schemas/", "tests/conformance/")):
+        # The Python schema tests run Study's serving SQL against the migrations.
+        if path == "services/study/src/read/queries.ts" or path.startswith(
+            ("collection/", "schemas/", "tests/conformance/")
+        ):
             selected.update(("typescript", "python"))
         elif path.startswith(
             (

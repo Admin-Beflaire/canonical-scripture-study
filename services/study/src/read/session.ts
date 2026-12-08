@@ -1,5 +1,5 @@
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
-import {BASIS} from '../../../../schemas/indexes/direct/queries.ts';
+import {BASIS} from './queries.ts';
 import type {
   D1ReadDatabase,
   R2ReadBucket,

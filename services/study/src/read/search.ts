@@ -1,8 +1,5 @@
 import {decodePositions} from '../../../../packages/shared/src/direct-positions.ts';
-import {
-  EXACT_KEY,
-  NATIVE_VERSES,
-} from '../../../../schemas/indexes/direct/queries.ts';
+import {EXACT_KEY, NATIVE_VERSES} from './queries.ts';
 import {
   header,
   streams,

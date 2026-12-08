@@ -37,7 +37,11 @@ class RoutingTests(unittest.TestCase):
                 )
 
     def test_shared_contract_changes_run_both_languages(self):
-        for path in ("schemas/new.json", "tests/conformance/reference.json"):
+        for path in (
+            "schemas/new.json",
+            "tests/conformance/reference.json",
+            "services/study/src/read/queries.ts",
+        ):
             self.assertEqual(
                 profiles.select_profiles([path]), ["python", "standards", "typescript"]
             )

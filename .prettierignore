@@ -10,3 +10,4 @@ services/study/src/index.ts
 services/study/src/scope/books.ts
 services/study/src/scope/references.ts
 tools/build.mjs
+tools/check-boundaries.mjs

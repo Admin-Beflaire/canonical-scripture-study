@@ -69,7 +69,7 @@ def dependency(value, revision=REVISION):
 
 def direct_statement(name):
     """One fixed statement, exactly as Study's query module declares it."""
-    module = (ROOT / "schemas/indexes/direct/queries.ts").read_text(encoding="utf-8")
+    module = (ROOT / "services/study/src/read/queries.ts").read_text(encoding="utf-8")
     constant = name.upper().replace("-", "_")
     return module.split(f"export const {constant} = `\n", 1)[1].split("\n`;", 1)[0]
 

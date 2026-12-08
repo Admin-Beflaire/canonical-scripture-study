@@ -3,8 +3,8 @@
 Target declarations on migrations 0025–0028. The existing R2 index contracts
 remain legacy; none of these access paths reads a posting manifest, directory or
 release summary. Preparation (#175) writes and validates this format; Study
-(#177) executes the statements in `queries.ts`, the one source of this SQL, and
-verifies serving bytes. Deployment follows separately (#178).
+(#177) executes the statements in `services/study/src/read/queries.ts`, the one
+source of this SQL, and verifies serving bytes. Deployment follows separately (#178).
 
 ## Source and index basis
 

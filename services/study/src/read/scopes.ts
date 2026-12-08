@@ -1,7 +1,4 @@
-import {
-  ROUTES,
-  SOURCE_ROUTES,
-} from '../../../../schemas/indexes/direct/queries.ts';
+import {ROUTES, SOURCE_ROUTES} from './queries.ts';
 import {parseJson} from './formats.ts';
 import type {ReadSession, Row} from './session.ts';
 

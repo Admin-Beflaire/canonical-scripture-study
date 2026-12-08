@@ -21,11 +21,11 @@ import {
   READS_CURRENT,
   RECIPE_FIRST,
   REMOVE,
-  REPLACE_CHECK,
-  REPLACE_ORDER,
-  REPLACE_PART,
-  REPLACE_STOP,
-  REPLACE_WHEN,
+  NEW_VERSION,
+  PUBLISH,
+  CORRECT,
+  DEPENDENTS,
+  SKILL_ROUTE,
   REPORT,
   ROLLBACK,
   SEND_IN_ORDER,
@@ -49,6 +49,7 @@ const ALWAYS = section('Always', [
   ADMISSION_RULE,
   ASK_LISTED,
   REPORT,
+  SKILL_ROUTE,
 ]);
 
 function skill(
@@ -87,14 +88,13 @@ export const CONTROL_SKILLS: readonly TaskSkill[] = Object.freeze([
       STATEMENT_NEEDS,
       NO_RECIPE,
     ]),
-    section('Making a prepared build current', [CANDIDATE]),
-    section('Replacing a whole source revision', [
-      REPLACE_WHEN,
-      REPLACE_CHECK,
-      REPLACE_ORDER,
-      REPLACE_STOP,
-      REPLACE_PART,
+    section('Making a prepared build current', [
+      CANDIDATE,
+      PUBLISH,
+      CORRECT,
+      DEPENDENTS,
     ]),
+    section('A newer version of a source', [NEW_VERSION]),
   ),
   skill(
     'remove-source',
@@ -103,12 +103,12 @@ export const CONTROL_SKILLS: readonly TaskSkill[] = Object.freeze([
   ),
   skill(
     'restore-data',
-    'Rolling back current data or validating a restore with Maintenance Control: read before such a request.',
+    'Restoring a scope generation or validating a restore with Maintenance Control: read before such a request.',
     section('Restoring', [ROLLBACK, VALIDATE]),
   ),
   skill(
     'follow-tasks',
-    'Following, pausing, cancelling, resuming or changing a Maintenance task, and cleaning up old releases: read before such a request.',
+    'Following, pausing, cancelling, resuming or changing a Maintenance task, and cleaning up stored objects: read before such a request.',
     section('Tasks', [FOLLOW, CONTROL_RULE, SUPERSEDE, TIDY]),
   ),
 ]);

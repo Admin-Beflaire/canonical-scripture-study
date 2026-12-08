@@ -1,9 +1,9 @@
 import type {D1Database} from './d1.ts';
+import type {Env} from './attempt.ts';
 import {acceptReceipt} from './dispatch.ts';
 import {runTitle, type GitHubActions} from './github.ts';
 import {advance} from './progress.ts';
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
-import type {ObjectStore} from './selection.ts';
 
 /** Control's internal job routes for the preparation runner (tests/conformance/internal-jobs.v1.json).
  *  Platform has already verified the Access Service Auth identity for /internal/jobs/*.
@@ -53,18 +53,14 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
   }
 }
 
-export function jobRoutes(
-  db: D1Database,
-  github: GitHubActions | null,
-  objects: ObjectStore | null = null,
-) {
+export function jobRoutes(env: Env, github: GitHubActions | null) {
+  const {db} = env;
   return async (request: Request): Promise<Response> => {
     const path = new URL(request.url).pathname;
     const input = await body(request);
     if (!input) return json(400, {error: 'invalid_request'});
     if (path === '/internal/jobs/state') return state(db, github, input);
-    if (path === '/internal/jobs/result')
-      return result(db, github, input, objects);
+    if (path === '/internal/jobs/result') return result(env, github, input);
     return json(404, {error: 'not_found'});
   };
 }
@@ -93,7 +89,7 @@ async function state(
   const read = () =>
     db
       .prepare(
-        'SELECT * FROM maintenance_jobs WHERE task_id = ? AND unit_id = ? AND attempt = ?',
+        'SELECT * FROM control_job WHERE task_id = ? AND unit_id = ? AND attempt = ?',
       )
       .bind(task_id, unit_id, attempt)
       .first<JobRow>();
@@ -116,17 +112,17 @@ async function state(
     await db.batch([
       db
         .prepare(
-          `UPDATE maintenance_jobs SET run_id = ?, state = 'dispatched'
+          `UPDATE control_job SET run_id = ?, state = 'dispatched'
         WHERE task_id = ? AND unit_id = ? AND attempt = ? AND state = 'intended' AND run_id IS NULL
-          AND NOT EXISTS (SELECT 1 FROM maintenance_jobs WHERE run_id = ?)
-          AND (SELECT state FROM maintenance_tasks WHERE id = ?) IN ('queued','running')`,
+          AND NOT EXISTS (SELECT 1 FROM control_job WHERE run_id = ?)
+          AND (SELECT state FROM control_task WHERE id = ?) IN ('queued','running')`,
         )
         .bind(run_id, task_id, unit_id, attempt, run_id, task_id),
       db
         .prepare(
-          `UPDATE maintenance_tasks SET state = 'running', revision = revision + 1
+          `UPDATE control_task SET state = 'running', revision = revision + 1
         WHERE id = ? AND revision = ? AND state = 'queued'
-          AND EXISTS (SELECT 1 FROM maintenance_jobs WHERE task_id = ? AND unit_id = ? AND attempt = ? AND run_id = ?)`,
+          AND EXISTS (SELECT 1 FROM control_job WHERE task_id = ? AND unit_id = ? AND attempt = ? AND run_id = ?)`,
         )
         .bind(task_id, job.task_revision, task_id, unit_id, attempt, run_id),
     ]);
@@ -135,7 +131,7 @@ async function state(
   if (!job || job.run_id !== run_id) return json(404, {error: 'no_dispatch'});
   const task = await db
     .prepare(
-      'SELECT id, revision, state, basis_digest FROM maintenance_tasks WHERE id = ?',
+      'SELECT id, revision, state, basis_digest FROM control_task WHERE id = ?',
     )
     .bind(task_id)
     .first<TaskRow>();
@@ -155,11 +151,11 @@ async function state(
 }
 
 async function result(
-  db: D1Database,
+  env: Env,
   github: GitHubActions | null,
   input: Record<string, unknown>,
-  objects: ObjectStore | null,
 ): Promise<Response> {
+  const {db} = env;
   const {result: value, commit} = input;
   if (
     Object.keys(input).length !== 2 ||
@@ -191,7 +187,7 @@ async function result(
     const taskId = (value as {task_id: string}).task_id;
     // get_task or resume retries progression; the failure is logged so it can be read.
     try {
-      await advance(db, github, taskId, objects);
+      await advance(env, github, taskId);
     } catch (error) {
       reportError(error, {
         tool: 'control',

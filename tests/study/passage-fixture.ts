@@ -225,7 +225,7 @@ function addVariantNote(insert: InsertFixtureRow) {
 /** Two sources. HEB: book Gen, chapter 1 with 40 verses and chapter 2 with 5, split over two
  *  evidence outputs (chapter 1 / chapter 2) as Preparation splits a book into units. GRK: Mat 1:1-3. */
 export function buildPassageFixture(mapped = true): PassageFixture {
-  const db = localD1();
+  const db = localD1('all');
   const bucket = new MemoryBucket();
   const insert = fixtureWriter(db);
   addSources(insert);

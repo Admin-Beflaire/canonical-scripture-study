@@ -69,12 +69,19 @@ for (const name of [UNPINNED, PINNED])
     assert.equal(later.status, 'created', JSON.stringify(later));
   });
 
-for (const name of [UNPINNED, PINNED])
-  test(`${name}: a missing original whose admitted bytes are fixed is not asked`, async () => {
-    const w = world(name);
-    w.stored.clear();
-    assert.equal(await w.doubt(), null);
-  });
+test(`${PINNED}: a missing original whose admitted bytes are fixed is not asked`, async () => {
+  const w = world(PINNED);
+  w.stored.clear();
+  assert.equal(await w.doubt(), null);
+});
+
+// The registered component binds its bytes by identity only: without a pinned digest or a kept
+// copy nothing shows which bytes were admitted.
+test(`${UNPINNED}: without a pinned digest a missing original cannot be shown to be the admitted one`, async () => {
+  const w = world(UNPINNED);
+  w.stored.clear();
+  assert.match((await w.doubt())!, /do not show which bytes/);
+});
 
 test('every committed fetch recipe states an original that an admitted fetch matches', async () => {
   const names = recipeNames().filter(name =>
@@ -89,7 +96,7 @@ test('every committed fetch recipe states an original that an admitted fetch mat
 const manifestOf = (w: World) => manifestFile(w.files, UNPINNED);
 const pin = (w: World) => recipeFile(w.files, PINNED).parameters;
 const column = (w: World, name: string, value: string | number) =>
-  w.db.sqlite.prepare(`UPDATE admissions SET ${name} = ?`).run(value);
+  w.db.sqlite.prepare(`UPDATE source_component SET ${name} = ?`).run(value);
 
 /** One change after an admitted fetch, and the reason the owner is then asked. */
 const ASKED: [string, string, (w: World) => void, RegExp][] = [
@@ -112,12 +119,6 @@ const ASKED: [string, string, (w: World) => void, RegExp][] = [
     /another digest/,
   ],
   [
-    'a stored copy of another size',
-    UNPINNED,
-    w => w.stored.set(w.source.key, 8),
-    /recorded size/,
-  ],
-  [
     'eligibility',
     UNPINNED,
     w => column(w, 'both_hosts_eligible', 0),
@@ -128,12 +129,6 @@ const ASKED: [string, string, (w: World) => void, RegExp][] = [
     UNPINNED,
     w => (manifestOf(w).admission_record.terms_basis = 'new terms'),
     /other terms_basis/,
-  ],
-  [
-    'permitted uses',
-    UNPINNED,
-    w => column(w, 'permitted_uses_json', '["acquire"]'),
-    /other permitted_uses/,
   ],
   [
     'restrictions',
@@ -147,29 +142,6 @@ const ASKED: [string, string, (w: World) => void, RegExp][] = [
     UNPINNED,
     w => column(w, 'public_redistribution', 'not_allowed'),
     /other public_redistribution/,
-  ],
-  [
-    'another address',
-    UNPINNED,
-    w => (manifestOf(w).url += '?v=2'),
-    /route differs/,
-  ],
-  [
-    'nothing recorded for the original',
-    UNPINNED,
-    w => w.db.sqlite.exec(`UPDATE source_nodes SET details_json = '{}'`),
-    /route differs/,
-  ],
-  [
-    'a missing original of which no size was recorded',
-    UNPINNED,
-    w => {
-      w.stored.clear();
-      w.db.sqlite.exec(
-        `UPDATE source_nodes SET details_json = json_remove(details_json, '$.byte_count')`,
-      );
-    },
-    /records do not show which bytes/,
   ],
   [
     'a missing original that no digest pins',

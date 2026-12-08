@@ -4,14 +4,15 @@ import {controlServer} from '../../services/maintenance/control/src/mcp.ts';
 import * as rules from '../../services/maintenance/control/src/guidance.ts';
 import {protocolHandler} from '../../packages/shared/src/platform.ts';
 import {studyServer} from '../../services/study/src/mcp.ts';
-import {localD1} from '../maintenance/d1.ts';
+import {controlEnv} from '../maintenance/sources.ts';
 import {buildPassageFixture} from '../study/passage-fixture.ts';
 import {callTool, delivered, fieldDescriptions} from './mcp-call.ts';
 import {readSkills} from './mcp-skills.ts';
 const NEEDED = 2048;
 const MOST = 4096;
 
-const control = () => controlServer(localD1(), 'owner@example.invalid', false);
+const control = () =>
+  controlServer(controlEnv().env, 'owner@example.invalid', false);
 const study = () => studyServer(buildPassageFixture().env, false);
 
 const within = (text: string, limit: number, rules: string[]) => {
@@ -75,12 +76,12 @@ test('Control: tool descriptions carry their skill guidance and scope of authori
     get_task: ['follow-tasks', 'add-source'],
     get_recipe: ['add-source', 'remove-source'],
     control_task: ['follow-tasks'],
-    tidy_releases: ['follow-tasks'],
+    tidy_objects: ['follow-tasks'],
   };
   for (const [name, skills] of Object.entries(skillsByTool)) {
     const tool = tools.find(tool => tool.name === name);
     assert.ok(tool, name);
-    if (['request_task', 'control_task', 'tidy_releases'].includes(name))
+    if (['request_task', 'control_task', 'tidy_objects'].includes(name))
       assert.ok(tool.description.startsWith(rules.OWNER_INSTRUCTION), name);
     within(tool.description, 512, [
       'resources/read',
@@ -131,8 +132,10 @@ test('Control: each kind of request has its way in exactly one skill', async () 
     [rules.STATEMENT_NEEDS, 'add-source'],
     [rules.PREPARE, 'add-source'],
     [rules.CANDIDATE, 'add-source'],
-    [rules.REPLACE_ORDER, 'add-source'],
-    [rules.REPLACE_PART, 'add-source'],
+    [rules.PUBLISH, 'add-source'],
+    [rules.CORRECT, 'add-source'],
+    [rules.DEPENDENTS, 'add-source'],
+    [rules.NEW_VERSION, 'add-source'],
     [rules.REMOVE, 'remove-source'],
     [rules.EXCLUDE, 'remove-source'],
     [rules.ROLLBACK, 'restore-data'],

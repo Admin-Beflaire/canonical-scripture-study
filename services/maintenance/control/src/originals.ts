@@ -1,5 +1,5 @@
 import type {Recipe} from './contracts.ts';
-import {canonicalJson, type D1Database} from './d1.ts';
+import {canonicalJson, sha256, type D1Database} from './d1.ts';
 import type {RecipeFiles} from './github.ts';
 import {loadRecipe} from './recipe-load.ts';
 import {
@@ -8,7 +8,7 @@ import {
   sameInput,
   type RecipeInput,
 } from './recipe-inputs.ts';
-import type {ObjectStore} from './release-check.ts';
+import type {ObjectStore} from './store.ts';
 
 /** The original a fetch recipe keeps: what the reviewed recipe or its manifest states about it,
  *  and what the saved records and storage show (Maintenance Technical §4). Control reads names,
@@ -18,7 +18,6 @@ const CANDIDATES = 6;
 /** The admission record's content, as a recipe or manifest states it and as it is saved. */
 const FIELDS = [
   'terms_basis',
-  'permitted_uses',
   'restrictions',
   'notices',
   'both_hosts_eligible',
@@ -74,7 +73,7 @@ function pinnedComponent(recipe: Recipe): Original | null {
   return {
     revision,
     component,
-    file: `${component}.txt`,
+    file: 'original',
     route: {commit, path},
     digest: digestOf(sha256),
     size: sizeOf(byte_count),
@@ -162,48 +161,53 @@ export async function findFetchRecipe(
 
 interface SavedAdmission {
   terms_basis: string;
-  permitted_uses_json: string;
   restrictions_json: string;
   notices_json: string;
   both_hosts_eligible: number;
   public_redistribution: string;
+  input_identity: string;
 }
-/** What the source revision records about the bytes and route it was fetched with. */
+/** What the registered component records about the bytes it was admitted with. */
 interface Recorded {
   digest: string | null;
   size: number | null;
-  url?: unknown;
-  commit?: unknown;
 }
 
 function savedAdmission(db: D1Database, original: Original) {
   return db
     .prepare(
-      `SELECT terms_basis, permitted_uses_json, restrictions_json, notices_json, both_hosts_eligible,
-    public_redistribution FROM admissions WHERE source_revision_id = ? AND component = ?`,
+      `SELECT terms_basis, restrictions_json, notices_json, both_hosts_eligible,
+    public_redistribution, input_identity FROM source_component
+    WHERE source_revision_id = ? AND component = ?`,
     )
     .bind(original.revision, original.component)
     .first<SavedAdmission>();
 }
 
-async function recordedDetails(
-  db: D1Database,
-  revision: string,
+/** The registered component binds its bytes only by identity: the bytes are recorded when that
+ *  identity is the one of the pinned bytes or of exactly one stored copy. */
+async function recordedBytes(
+  saved: SavedAdmission | null,
+  original: Original,
+  copies: Map<string, number> | null,
 ): Promise<Recorded> {
-  const row = await db
-    .prepare(
-      `SELECT details_json FROM source_nodes WHERE id = ? AND kind = 'source_revision'`,
-    )
-    .bind(revision)
-    .first<{details_json: string}>();
-  const value = parsed(row?.details_json ?? null);
-  const details = isObject(value) ? value : {};
-  return {
-    digest: digestOf(details.sha256),
-    size: sizeOf(details.byte_count),
-    url: details.url,
-    commit: details.commit,
-  };
+  const none = {digest: null, size: null};
+  if (!saved) return none;
+  const candidates: Array<[string, number]> =
+    original.digest && original.size
+      ? [[original.digest, original.size]]
+      : [...(copies ?? [])];
+  for (const [digest, size] of candidates) {
+    const identity = await sha256(
+      canonicalJson({
+        locator: `originals/${original.revision}/${digest}/${original.file}`,
+        sha256: digest,
+        byte_count: size,
+      }),
+    );
+    if (identity === saved.input_identity) return {digest, size};
+  }
+  return none;
 }
 
 /** Size by digest of the stored copies of this file; one bounded listing, null if it cannot tell. */
@@ -228,7 +232,6 @@ async function storedCopies(
 function changedFields(saved: SavedAdmission, stated: AdmissionRecord) {
   const record: AdmissionRecord = {
     terms_basis: saved.terms_basis,
-    permitted_uses: parsed(saved.permitted_uses_json),
     restrictions: parsed(saved.restrictions_json),
     notices: parsed(saved.notices_json),
     both_hosts_eligible: saved.both_hosts_eligible === 1,
@@ -240,19 +243,14 @@ function changedFields(saved: SavedAdmission, stated: AdmissionRecord) {
   );
 }
 
-/** A fixed upstream revision and path is the same when the saved record names both; an address
- *  when the source revision records it. */
-function sameRoute(
-  original: Original,
-  saved: SavedAdmission,
-  recorded: Recorded,
-) {
+/** A fixed upstream revision and path is the same when the saved record names both. An address is
+ *  not recorded by the component; its bytes are then bound by the pinned identity alone. */
+function sameRoute(original: Original, saved: SavedAdmission) {
   const {route} = original;
-  if ('url' in route) return recorded.url === route.url;
+  if ('url' in route) return true;
   return (
     saved.terms_basis.includes(route.commit) &&
-    saved.terms_basis.includes(route.path) &&
-    (recorded.commit === undefined || recorded.commit === route.commit)
+    saved.terms_basis.includes(route.path)
   );
 }
 
@@ -294,7 +292,7 @@ function recordDoubt(saved: SavedAdmission | null, evidence: Evidence) {
   const changed = changedFields(saved, evidence.original.admission);
   if (changed.length)
     return `the recipe states other ${changed.join(', ')} than the saved admission`;
-  if (!sameRoute(evidence.original, saved, evidence.recorded))
+  if (!sameRoute(evidence.original, saved))
     return 'the route differs from the recorded one';
   return bytesDoubt(evidence);
 }
@@ -315,8 +313,8 @@ export async function originalState(
   original: Original,
 ): Promise<OriginalState> {
   const saved = await savedAdmission(db, original);
-  const recorded = await recordedDetails(db, original.revision);
   const copies = await storedCopies(objects, original);
+  const recorded = await recordedBytes(saved, original, copies);
   const expected = original.digest ?? recorded.digest;
   const size = original.digest ? original.size : recorded.size;
   const found = expected ? copies?.get(expected) : undefined;

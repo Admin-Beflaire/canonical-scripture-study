@@ -2,7 +2,7 @@ import type {InputRef} from './contracts.ts';
 import type {D1Database} from './d1.ts';
 import {GitHubError, type RecipeFiles} from './github.ts';
 import {findFetchRecipe, originalState, readOriginal} from './originals.ts';
-import type {ObjectStore} from './release-check.ts';
+import type {ObjectStore} from './store.ts';
 import type {Scope} from './tasks.ts';
 
 /** Admission is asked once (Maintenance Technical §4). `request_task` and `get_recipe` use this
@@ -20,7 +20,7 @@ async function revisionDoubt(db: D1Database, id: string) {
   const row = await db
     .prepare(
       `SELECT COUNT(*) AS total, SUM(both_hosts_eligible = 1) AS eligible
-    FROM admissions WHERE source_revision_id = ?`,
+    FROM source_component WHERE source_revision_id = ?`,
     )
     .bind(id)
     .first<{total: number; eligible: number | null}>();

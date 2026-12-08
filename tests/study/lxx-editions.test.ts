@@ -27,7 +27,7 @@ function selectedFixture() {
       },
     }),
   ) as ProducedEditionFixture;
-  const db = localD1();
+  const db = localD1('all');
   const bucket = new MemoryBucket();
   let editionQueries = 0;
   const prepare = db.prepare;

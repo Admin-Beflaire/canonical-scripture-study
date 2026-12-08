@@ -11,12 +11,23 @@ import {dispatchUnit, type DispatchResult, type UnitPlan} from './dispatch.ts';
 import {GitHubError, runTitle, type GitHubActions} from './github.ts';
 import {loadRecipe} from './recipe-load.ts';
 import {originalState, readOriginal} from './originals.ts';
+import type {Env} from './attempt.ts';
+import type {CorrectionBatch} from './correction.ts';
+import type {ObjectStore} from './store.ts';
 import {
-  checkAndSelect,
-  releaseCandidate,
-  selectDirect,
-  type ObjectStore,
-} from './selection.ts';
+  checkAndPublish,
+  directStep,
+  liftExclusions,
+  selectCandidate,
+} from './publish-step.ts';
+import {operationOf, type ScopePin} from './scope-check.ts';
+import {
+  addLimitation,
+  readTask as task,
+  setOutcome,
+  stop,
+  type Progress,
+} from './task-store.ts';
 import {
   ALONE_STEPS,
   has,
@@ -28,7 +39,7 @@ import {
 /** Task progression without an open chat (Maintenance Control To-Be §2–3, MC-02).
  *  The recipe's units are Data Preparation's partition; Control only reads them, dispatches
  *  ready units and reconciles interrupted ones. When every unit has succeeded, the scope check
- *  and conditional selection follow (selection.ts, MC-03). */
+ *  and guarded publication follow (publish-step.ts, MC-03). */
 export const MAX_ATTEMPTS = 3;
 const ACTIVE = new Set(['intended', 'dispatched', 'running']);
 const RETRYABLE = new Set(['failed', 'cancelled']);
@@ -42,59 +53,18 @@ interface JobView {
   result_json: string | null;
   input_basis?: string;
 }
-export type Progress = {
-  dispatched: string[];
-  state: string;
-  limitation?: string;
-};
-
-async function task(db: D1Database, id: string) {
-  return db
-    .prepare('SELECT * FROM maintenance_tasks WHERE id = ?')
-    .bind(id)
-    .first<TaskRow>();
-}
-
-/** Every task change advances its revision (a database rule), so unchanged outcomes are not
- *  rewritten. Notes are written only when no unit is running, except a block, which stops work. */
-async function setOutcome(
-  db: D1Database,
-  row: TaskRow,
-  change: (outcome: Outcome) => void,
-  state?: 'blocked',
-) {
-  const outcome = JSON.parse(row.outcome_json) as Outcome;
-  change(outcome);
-  const text = canonicalJson(outcome);
-  if (!state && text === canonicalJson(JSON.parse(row.outcome_json))) return;
-  const sql = state
-    ? `UPDATE maintenance_tasks SET state = 'blocked', revision = revision + 1, outcome_json = ? WHERE id = ? AND revision = ? AND state IN ('queued','running','checked')`
-    : `UPDATE maintenance_tasks SET revision = revision + 1, outcome_json = ? WHERE id = ? AND revision = ?`;
-  await db.prepare(sql).bind(text, row.id, row.revision).run();
-}
-
-function addLimitation(outcome: Outcome, text: string) {
-  if (!outcome.limitations.includes(text)) outcome.limitations.push(text);
-}
-
-/** Move a task on. Release cleanup runs independently on its schedule. */
+/** Move a task on. Object cleanup runs independently on its schedule. */
 export async function advance(
-  db: D1Database,
+  env: Env,
   github: GitHubActions | null,
   taskId: string,
-  objects: ObjectStore | null = null,
 ): Promise<Progress> {
-  const row = await task(db, taskId);
+  const row = await task(env.db, taskId);
   if (!row) return stop('unknown');
   if (!['queued', 'running', 'checked'].includes(row.state))
     return stop(row.state);
-  return advanceTask(db, github, row, objects);
+  return advanceTask(env, github, row);
 }
-
-const stop = (state: string, limitation?: string, dispatched: string[] = []) =>
-  ({dispatched, state, ...(limitation ? {limitation} : {})}) as Progress;
-const resultOf = (done: {state: string; limitation?: string}): Progress =>
-  stop(done.state, done.limitation);
 
 /** Block the task with a reason; the current data stays unchanged. */
 async function blockWith(
@@ -114,11 +84,11 @@ async function blockWith(
 
 /** One task, one request: the steps it lists run in order, each only if the task names it. */
 async function advanceTask(
-  db: D1Database,
+  env: Env,
   github: GitHubActions | null,
   row: TaskRow,
-  objects: ObjectStore | null,
 ): Promise<Progress> {
+  const {db} = env;
   const taskId = row.id;
   const scope = JSON.parse(row.scope_json) as Scope;
   if (!Array.isArray(scope.steps))
@@ -128,12 +98,12 @@ async function advanceTask(
       'This task was requested before tasks listed their steps; request it again.',
     );
   if (ALONE_STEPS.some(step => has(scope, step))) {
-    // Removal, rollback and restore validation prepare nothing: they go straight to the checks and gate.
-    return resultOf(await selectDirect(db, objects, row));
+    // Removal, scope restore and restore validation prepare nothing: they go straight to the guarded step.
+    return directStep(env, row);
   }
   if (!has(scope, 'fetch') && !has(scope, 'analyse') && !has(scope, 'build'))
     // Make a finished build's checked candidate current; no work is dispatched.
-    return selectStep(db, objects, row);
+    return selectCandidate(env, row);
   if (!github) {
     await setOutcome(db, row, outcome =>
       addLimitation(
@@ -143,10 +113,11 @@ async function advanceTask(
     );
     return stop(row.state, 'dispatch_not_configured');
   }
-  return runRecipes({db, github, taskId, scope, objects});
+  return runRecipes({env, db, github, taskId, scope, objects: env.records});
 }
 
 interface Run {
+  env: Env;
   db: D1Database;
   github: GitHubActions;
   taskId: string;
@@ -159,15 +130,6 @@ const PIN: Record<Which, 'fetch_recipe_revision' | 'recipe_revision'> = {
   build: 'recipe_revision',
 };
 
-/** The select step: make a finished build's checked candidate current. */
-async function selectStep(
-  db: D1Database,
-  objects: ObjectStore | null,
-  row: TaskRow,
-): Promise<Progress> {
-  return resultOf(await releaseCandidate(db, objects, row));
-}
-
 /** The steps the task lists, in order: fetch, analyse, build, select. Each runs only when listed;
  *  a step that has more steps after it hands on to the next one instead of completing the task. */
 async function runRecipes(run: Run): Promise<Progress> {
@@ -175,7 +137,7 @@ async function runRecipes(run: Run): Promise<Progress> {
   if (fetched) return fetched;
   if (has(run.scope, 'analyse')) return analyseStep(run);
   if (has(run.scope, 'build')) return buildStep(run);
-  return selectStep(run.db, run.objects, (await task(run.db, run.taskId))!);
+  return selectCandidate(run.env, (await task(run.db, run.taskId))!);
 }
 
 /** The reviewed recipe for one step, pinned to the revision this task started with. */
@@ -231,7 +193,7 @@ async function succeededUnits(db: D1Database, taskId: string) {
   const rows = (
     await db
       .prepare(
-        `SELECT unit_id, result_json FROM maintenance_jobs WHERE task_id = ? AND state = 'succeeded' AND result_json IS NOT NULL ORDER BY unit_id, attempt`,
+        `SELECT unit_id, result_json FROM control_job WHERE task_id = ? AND state = 'succeeded' AND result_json IS NOT NULL ORDER BY unit_id, attempt`,
       )
       .bind(taskId)
       .all<{unit_id: string; result_json: string}>()
@@ -275,7 +237,7 @@ async function startUnit(
   succeeded: Map<string, JobResult>,
 ): Promise<{dispatched?: string; halt?: boolean; problem?: string}> {
   const {db, github, taskId} = run;
-  const plan = await unitPlan(db, recipe, unit, succeeded);
+  const plan = await unitPlan(run, recipe, unit, succeeded);
   if ('problem' in plan) return {problem: plan.problem};
   const row = (await task(db, taskId))!;
   if (
@@ -310,7 +272,7 @@ async function runUnits(
   const jobs = (
     await db
       .prepare(
-        'SELECT unit_id, attempt, kind, state, run_id, result_json FROM maintenance_jobs WHERE task_id = ? ORDER BY unit_id, attempt',
+        'SELECT unit_id, attempt, kind, state, run_id, result_json FROM control_job WHERE task_id = ? ORDER BY unit_id, attempt',
       )
       .bind(taskId)
       .all<JobView>()
@@ -446,7 +408,7 @@ async function completeOriginalTask(
   if (report) outcome.analysis_report_ref = report;
   await db
     .prepare(
-      `UPDATE maintenance_tasks SET state = 'completed', revision = revision + 1, outcome_json = ?
+      `UPDATE control_task SET state = 'completed', revision = revision + 1, outcome_json = ?
     WHERE id = ? AND revision = ? AND state IN ('queued','running','checked')`,
     )
     .bind(canonicalJson(outcome), taskId, row.revision)
@@ -473,32 +435,19 @@ function acquireOnlyRevision(scope: Scope, recipe: Recipe): string | null {
   return permitted ? (revision as string) : null;
 }
 
-/** The source revision is saved with its original's digest and size and is admitted for both hosts. */
+/** The source revision's component is registered and admitted for both hosts. */
 export async function originalRecorded(
   db: D1Database,
   revision: string,
 ): Promise<boolean> {
   const saved = await db
     .prepare(
-      `SELECT s.details_json FROM source_nodes s JOIN admissions a
-    ON a.source_revision_id = s.id WHERE s.id = ? AND s.kind = 'source_revision' AND a.both_hosts_eligible = 1`,
+      `SELECT 1 AS found FROM source_component WHERE source_revision_id = ?
+    AND both_hosts_eligible = 1 AND retention_allowed = 1 AND length(input_identity) = 64`,
     )
     .bind(revision)
-    .first<{details_json: string}>();
-  try {
-    const details =
-      saved && (JSON.parse(saved.details_json) as Record<string, unknown>);
-    return (
-      !!details &&
-      typeof details.sha256 === 'string' &&
-      /^[0-9a-f]{64}$/.test(details.sha256) &&
-      typeof details.byte_count === 'number' &&
-      details.byte_count > 0 &&
-      details.locator === `originals/${revision}/${details.sha256}/original`
-    );
-  } catch {
-    return false;
-  }
+    .first();
+  return saved !== null;
 }
 
 /** An acquire-only recipe must have left its original and admission recorded for both hosts;
@@ -513,16 +462,97 @@ async function acquisitionRecorded(
   return revision !== null && (await originalRecorded(db, revision));
 }
 
-/** Build step: run the recipe's units, then Control's own checks and, if the task lists it, the selection. */
+/** The one registered scope a recipe for a single source revision, component and extent stages. */
+async function registeredScope(db: D1Database, recipe: Recipe) {
+  const {source_revision: revision, component} = recipe.parameters ?? {};
+  const extent = recipe.native_extent?.book ?? recipe.native_extent?.component;
+  if (
+    typeof revision !== 'string' ||
+    typeof component !== 'string' ||
+    typeof extent !== 'string'
+  )
+    return null;
+  const found = await db
+    .prepare(
+      `SELECT s.id FROM scope s JOIN source_component c ON c.source_id = s.source_id
+    WHERE c.source_revision_id = ? AND c.component = ? AND s.native_scope = ? LIMIT 2`,
+    )
+    .bind(revision, component, extent)
+    .all<{id: string}>();
+  return found.results.length === 1 ? found.results[0].id : null;
+}
+
+/** The scope a build stages is pinned once, so every unit and every retry names the same
+ *  generation and the basis that was active when the task started. */
+async function ensurePin(run: Run, recipe: Recipe): Promise<ScopePin | string> {
+  const {db, taskId, scope} = run;
+  const row = (await task(db, taskId))!;
+  const existing = (JSON.parse(row.outcome_json) as Outcome).scope_pin;
+  if (existing) return existing;
+  const scopeId =
+    typeof scope.constraints.scope_id === 'string'
+      ? scope.constraints.scope_id
+      : await registeredScope(db, recipe);
+  if (!scopeId)
+    return 'no single registered scope follows from the recipe; name constraints.scope_id';
+  const active = await db
+    .prepare(
+      `SELECT s.active_generation AS generation, g.basis_digest AS basis,
+      (SELECT COALESCE(MAX(n.generation), 0) FROM scope_generation n WHERE n.scope_id = s.id) AS newest
+    FROM scope s LEFT JOIN scope_generation g
+      ON g.scope_id = s.id AND g.generation = s.active_generation WHERE s.id = ?`,
+    )
+    .bind(scopeId)
+    .first<{generation: number | null; basis: string | null; newest: number}>();
+  const correcting = (recipe.units ?? []).some(unit =>
+    String(unit.native_extent.operation ?? '').startsWith('correct'),
+  );
+  if (correcting && !active?.generation)
+    return `scope ${scopeId} has no active generation to correct`;
+  const pin: ScopePin = {
+    scope_id: scopeId,
+    generation: correcting ? active!.generation! : (active?.newest ?? 0) + 1,
+    expected_scope_basis: active?.basis ?? null,
+  };
+  await setOutcome(db, row, outcome => {
+    outcome.scope_pin ??= pin;
+  });
+  return (JSON.parse((await task(db, taskId))!.outcome_json) as Outcome)
+    .scope_pin!;
+}
+
+/** The operation records the succeeded units saved: the candidate basis and any correction. */
+async function evidenceOf(
+  objects: ObjectStore | null,
+  succeeded: Map<string, JobResult>,
+) {
+  let basis: string | null = null;
+  let batch: CorrectionBatch | null = null;
+  for (const result of succeeded.values())
+    for (const ref of result.output_refs) {
+      const record = await operationOf(objects, ref);
+      const found = record?.payload.batch as CorrectionBatch | undefined;
+      if (found) batch = found;
+      const named = record?.payload.candidate_basis;
+      if (typeof named === 'string') basis = named;
+    }
+  return {basis: batch ? batch.resulting_basis : basis, batch};
+}
+
+/** Build step: run the recipe's units, then Control's own checks and, if the task lists it, the publication. */
 async function buildStep(run: Run): Promise<Progress> {
-  const {db, taskId, scope, objects} = run;
+  const {db, env, taskId, scope} = run;
   const pinned = await pinnedRecipe(run, 'build');
   if ('done' in pinned) return pinned.done;
   const {recipe} = pinned;
+  const unlifted = await liftExclusions(env, (await task(db, taskId))!);
+  if (unlifted) return blockWith(db, taskId, unlifted);
+  const pin = await ensurePin(run, recipe);
+  if (typeof pin === 'string') return blockWith(db, taskId, pin);
   const ran = await runUnits(run, recipe, 'build');
   if ('done' in ran) return ran.done;
   let row = (await task(db, taskId))!;
-  // A finished build waits, checked, for a later task that makes it current; it is not checked again.
+  // A finished build waits, checked, for a later task that publishes it; it is not checked again.
   if (
     row.state === 'checked' &&
     !has(scope, 'select') &&
@@ -539,17 +569,13 @@ async function buildStep(run: Run): Promise<Progress> {
     !['queued', 'running', 'checked'].includes(row.state)
   )
     return stop(row.state);
-  // Quality passed for every unit: Control's own scope check, then the conditional selection.
-  return resultOf(
-    await checkAndSelect(
-      db,
-      objects,
-      row,
-      recipe,
-      ran.succeeded,
-      has(scope, 'select'),
-    ),
-  );
+  const quality = [...recipe.units!]
+    .reverse()
+    .map(unit => ran.succeeded.get(unit.unit_id))
+    .find(result => result?.quality_receipt_ref)?.quality_receipt_ref;
+  const {basis, batch} = await evidenceOf(env.objects, ran.succeeded);
+  // Quality passed for every unit: Control's own scope check, then the conditional publication.
+  return checkAndPublish(env, row, quality ?? null, basis, batch);
 }
 
 /** The task must ask for what the recipe makes: its extent exactly, and only its capabilities. */
@@ -614,13 +640,6 @@ function buildFit(scope: Scope, recipe: Recipe): string | undefined {
     canonicalJson(scope.extent) !== canonicalJson(recipe.native_extent)
   )
     return `the task extent must be the recipe's extent ${canonicalJson(recipe.native_extent)}`;
-  // The scope check compares outputs with these unit lists; other extent shapes are refused up front.
-  for (const unit of recipe.units ?? [])
-    if (!(
-      Array.isArray(unit.native_extent.unit_ids) &&
-      unit.native_extent.unit_ids.length
-    ))
-      return `recipe unit ${unit.unit_id} must list its native unit_ids`;
   const offered = new Set(recipe.capabilities ?? []);
   const extra = scope.capabilities.filter(
     capability => !offered.has(capability),
@@ -630,9 +649,10 @@ function buildFit(scope: Scope, recipe: Recipe): string | undefined {
     : undefined;
 }
 
-/** The job plan for one unit: exact dependency outputs, and the candidate for a quality unit. */
+/** The job plan for one unit: exact dependency outputs, the pinned scope and, for a quality unit,
+ *  the candidate basis its dependencies saved. */
 async function unitPlan(
-  db: D1Database,
+  run: Run,
   recipe: Recipe,
   unit: RecipeUnit,
   succeeded: Map<string, JobResult>,
@@ -659,33 +679,22 @@ async function unitPlan(
         ? {required_capabilities: unit.required_capabilities}
         : {}),
   };
+  if (unit.kind !== 'prepare' && unit.kind !== 'quality') return plan;
+  const pin = (
+    JSON.parse((await task(run.db, run.taskId))!.outcome_json) as Outcome
+  ).scope_pin;
+  if (!pin) return {problem: `unit ${unit.unit_id} has no pinned scope`};
+  plan.constraints = {...pin};
   if (unit.kind === 'quality') {
-    // The candidate is every prepared output of this task's succeeded prepare units.
-    const prepared = recipe
-      .units!.filter(
-        item => item.kind === 'prepare' && succeeded.has(item.unit_id),
-      )
-      .flatMap(item =>
-        succeeded.get(item.unit_id)!.output_refs.map(ref => ref.artifact_id),
-      );
-    const ids = new Set<string>();
-    for (let start = 0; start < prepared.length; start += 50) {
-      const chunk = prepared.slice(start, start + 50);
-      const rows = await db
-        .prepare(
-          `SELECT DISTINCT output_id FROM artifacts WHERE id IN (${chunk.map(() => '?').join(',')})`,
-        )
-        .bind(...chunk)
-        .all<{output_id: string}>();
-      for (const row of rows.results) ids.add(row.output_id);
-    }
-    if (ids.size === 0)
+    const {basis} = await evidenceOf(
+      run.env.objects,
+      new Map(unit.depends_on.map(id => [id, succeeded.get(id)!])),
+    );
+    if (!basis)
       return {
-        problem: `quality unit ${unit.unit_id} has no saved prepared outputs to check`,
+        problem: `quality unit ${unit.unit_id} has no saved candidate to check`,
       };
-    plan.constraints = {
-      candidate: {added: [...ids].sort(), reused: [], omitted: []},
-    };
+    plan.constraints.candidate_basis = basis;
   }
   return plan;
 }
@@ -728,7 +737,7 @@ async function lostDispatches(
   for (const job of unconfirmed) {
     const changed = await db
       .prepare(
-        `UPDATE maintenance_jobs SET state = 'cancelled'
+        `UPDATE control_job SET state = 'cancelled'
     WHERE task_id = ? AND unit_id = ? AND attempt = ? AND state = 'intended' AND run_id IS NULL`,
       )
       .bind(taskId, job.unit_id, job.attempt)
@@ -762,7 +771,7 @@ async function settleRun(
       : null;
   const changed = await db
     .prepare(
-      `UPDATE maintenance_jobs SET state = ?
+      `UPDATE control_job SET state = ?
     WHERE task_id = ? AND unit_id = ? AND attempt = ? AND run_id = ? AND state IN ('dispatched','running')`,
     )
     .bind(
@@ -794,7 +803,7 @@ export async function reconcile(
   const jobs = (
     await db
       .prepare(
-        `SELECT unit_id, attempt, kind, state, run_id, result_json, input_basis FROM maintenance_jobs
+        `SELECT unit_id, attempt, kind, state, run_id, result_json, input_basis FROM control_job
     WHERE task_id = ? AND state IN ('intended','dispatched','running')`,
       )
       .bind(taskId)
@@ -809,4 +818,33 @@ export async function reconcile(
     if (note) notes.push(note);
   }
   return notes;
+}
+
+const OPEN_PER_ROUND = 5;
+
+/** The scheduled check: reconcile and continue a few open tasks, so work does not depend on
+ *  someone asking for its status. Failures are reported; the next round tries again. */
+export async function continueOpen(
+  env: Env,
+  github: GitHubActions | null,
+): Promise<void> {
+  const open = await env.db
+    .prepare(
+      `SELECT id FROM control_task WHERE state IN ('queued','running','checked')
+    ORDER BY rowid LIMIT ?`,
+    )
+    .bind(OPEN_PER_ROUND)
+    .all<{id: string}>();
+  for (const {id} of open.results)
+    try {
+      await reconcile(env.db, github, id);
+      await advance(env, github, id);
+    } catch (error) {
+      reportError(error, {
+        tool: 'control',
+        stage: 'scheduled_progress',
+        code: 'progression_failed',
+        ids: {task: id},
+      });
+    }
 }

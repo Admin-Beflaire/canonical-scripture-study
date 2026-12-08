@@ -4,6 +4,7 @@ import {
   assertJobInput,
   contractErrors,
   CONTRACT_VERSION,
+  SCOPE_CONTRACT_VERSION,
   type ArtifactRef,
   type JobInput,
   type JobResult,
@@ -26,8 +27,10 @@ export interface UnitPlan {
   native_extent: Record<string, unknown>;
   required_capabilities?: string[];
   dependency_refs?: ArtifactRef[];
-  /** Unit-specific constraints, for example the quality unit's candidate output IDs. */
+  /** Unit-specific constraints: the scope pin, and the quality unit's candidate basis. */
   constraints?: Record<string, unknown>;
+  /** A saved partial result of this unit to continue from (scoped units only). */
+  checkpoint_ref?: ArtifactRef | null;
 }
 interface JobRow {
   task_id: string;
@@ -56,8 +59,11 @@ export function jobInput(
   attempt: number,
 ): JobInput {
   const scope = JSON.parse(task.scope_json) as Scope;
+  // Scope preparation and its quality check run on the scoped envelope; fetching and analysing an
+  // original keep the original one.
+  const scoped = unit.kind === 'prepare' || unit.kind === 'quality';
   const input: JobInput = {
-    contract_version: CONTRACT_VERSION,
+    contract_version: scoped ? SCOPE_CONTRACT_VERSION : CONTRACT_VERSION,
     task_id: task.id,
     task_revision: task.revision,
     unit_id: unit.unit_id,
@@ -71,6 +77,7 @@ export function jobInput(
     required_capabilities: unit.required_capabilities ?? scope.capabilities,
     dependency_refs: unit.dependency_refs ?? [],
     constraints: {...scope.constraints, ...(unit.constraints ?? {})},
+    ...(scoped ? {checkpoint_ref: unit.checkpoint_ref ?? null} : {}),
   };
   assertJobInput(input);
   if (input.kind === 'quality' && input.required_capabilities.length === 0)
@@ -88,7 +95,7 @@ async function latestJob(
 ): Promise<JobRow | undefined> {
   const jobs = await db
     .prepare(
-      'SELECT * FROM maintenance_jobs WHERE task_id = ? AND unit_id = ? ORDER BY attempt DESC',
+      'SELECT * FROM control_job WHERE task_id = ? AND unit_id = ? ORDER BY attempt DESC',
     )
     .bind(taskId, unitId)
     .all<JobRow>();
@@ -105,8 +112,8 @@ async function saveIntent(
 ): Promise<boolean> {
   const intent = await db
     .prepare(
-      `INSERT INTO maintenance_jobs(task_id, task_revision, unit_id, attempt, kind, input_basis, state)
-    SELECT ?, ?, ?, ?, ?, ?, 'intended' WHERE EXISTS (SELECT 1 FROM maintenance_tasks WHERE id = ? AND revision = ?
+      `INSERT INTO control_job(task_id, task_revision, unit_id, attempt, kind, input_basis, state)
+    SELECT ?, ?, ?, ?, ?, ?, 'intended' WHERE EXISTS (SELECT 1 FROM control_task WHERE id = ? AND revision = ?
       AND state IN ('queued','running')) ON CONFLICT DO NOTHING`,
     )
     .bind(
@@ -134,13 +141,13 @@ async function confirmDispatch(
   const [confirmed] = await db.batch([
     db
       .prepare(
-        `UPDATE maintenance_jobs SET run_id = ?, state = 'dispatched' WHERE task_id = ? AND unit_id = ? AND attempt = ? AND state = 'intended'
-      AND (SELECT state FROM maintenance_tasks WHERE id = ?) NOT IN ('cancelled','superseded')`,
+        `UPDATE control_job SET run_id = ?, state = 'dispatched' WHERE task_id = ? AND unit_id = ? AND attempt = ? AND state = 'intended'
+      AND (SELECT state FROM control_task WHERE id = ?) NOT IN ('cancelled','superseded')`,
       )
       .bind(runId, task.id, unit.unit_id, attempt, task.id),
     db
       .prepare(
-        `UPDATE maintenance_tasks SET state = 'running', revision = revision + 1 WHERE id = ? AND revision = ? AND state = 'queued'`,
+        `UPDATE control_task SET state = 'running', revision = revision + 1 WHERE id = ? AND revision = ? AND state = 'queued'`,
       )
       .bind(task.id, task.revision),
   ]);
@@ -150,7 +157,7 @@ async function confirmDispatch(
   // on its way: that is the same, successful dispatch.
   const bound = await db
     .prepare(
-      'SELECT run_id FROM maintenance_jobs WHERE task_id = ? AND unit_id = ? AND attempt = ?',
+      'SELECT run_id FROM control_job WHERE task_id = ? AND unit_id = ? AND attempt = ?',
     )
     .bind(task.id, unit.unit_id, attempt)
     .first<{run_id: string | null}>();
@@ -177,7 +184,7 @@ export async function dispatchUnit(
   unit: UnitPlan,
 ): Promise<DispatchResult> {
   const task = await db
-    .prepare('SELECT * FROM maintenance_tasks WHERE id = ?')
+    .prepare('SELECT * FROM control_task WHERE id = ?')
     .bind(taskId)
     .first<TaskRow>();
   if (
@@ -265,8 +272,8 @@ async function recordResult(
 ): Promise<string | null> {
   const update = await db
     .prepare(
-      `UPDATE maintenance_jobs SET
-      state = CASE WHEN (SELECT state FROM maintenance_tasks WHERE id = ?) IN ('cancelled','superseded') THEN 'cancelled' ELSE ? END,
+      `UPDATE control_job SET
+      state = CASE WHEN (SELECT state FROM control_task WHERE id = ?) IN ('cancelled','superseded') THEN 'cancelled' ELSE ? END,
       result_ref = ?, result_json = ?
     WHERE task_id = ? AND unit_id = ? AND attempt = ? AND state = ?`,
     )
@@ -284,7 +291,7 @@ async function recordResult(
   if (!update.meta.changes) return null;
   const row = await db
     .prepare(
-      'SELECT state FROM maintenance_jobs WHERE task_id = ? AND unit_id = ? AND attempt = ?',
+      'SELECT state FROM control_job WHERE task_id = ? AND unit_id = ? AND attempt = ?',
     )
     .bind(job.task_id, job.unit_id, job.attempt)
     .first<{state: string}>();
@@ -311,12 +318,12 @@ export async function acceptReceipt(
     };
   const job = await db
     .prepare(
-      'SELECT * FROM maintenance_jobs WHERE task_id = ? AND unit_id = ? AND attempt = ?',
+      'SELECT * FROM control_job WHERE task_id = ? AND unit_id = ? AND attempt = ?',
     )
     .bind(result.task_id, result.unit_id, result.attempt)
     .first<JobRow>();
   const task = await db
-    .prepare('SELECT * FROM maintenance_tasks WHERE id = ?')
+    .prepare('SELECT * FROM control_task WHERE id = ?')
     .bind(result.task_id)
     .first<TaskRow>();
   if (!job || !task)

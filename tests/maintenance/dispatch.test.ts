@@ -24,6 +24,11 @@ const unit: UnitPlan = {
   manifest_revision: 'manifest-1',
   recipe_revision: 'recipe-1',
   native_extent: {books: ['GEN']},
+  constraints: {
+    scope_id: 'scope-1',
+    generation: 1,
+    expected_scope_basis: null,
+  },
 };
 
 async function setup() {
@@ -48,7 +53,8 @@ function transport(
 }
 function result(task: TaskRow, overrides: Record<string, unknown> = {}) {
   return {
-    contract_version: 'maintenance-job/1',
+    contract_version: 'maintenance-job/2',
+    checkpoint_ref: null,
     task_id: task.id,
     task_revision: 1,
     unit_id: 'gen-1',
@@ -82,7 +88,7 @@ test('quality jobs cannot dispatch without a required capability', async () => {
   );
   assert.equal(sent.sent.length, 0);
   assert.equal(
-    db.sqlite.prepare('SELECT COUNT(*) AS n FROM maintenance_jobs').get()?.n,
+    db.sqlite.prepare('SELECT COUNT(*) AS n FROM control_job').get()?.n,
     0,
   );
   assert.equal((await taskReport(db, owner, task.id))?.state, 'queued');
@@ -257,7 +263,7 @@ test('a cancel that lands while a success receipt is being recorded makes it ine
     prepare(sql: string) {
       if (sql.includes('SET\n      state = CASE'))
         db.sqlite.exec(
-          `UPDATE maintenance_tasks SET state = 'cancelled', revision = revision + 1 WHERE id = '${task.id}'`,
+          `UPDATE control_task SET state = 'cancelled', revision = revision + 1 WHERE id = '${task.id}'`,
         );
       return db.prepare(sql);
     },

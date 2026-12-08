@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {localD1} from './d1.ts';
+import {saveSource} from './sources.ts';
 import {
   controlTask,
   listTasks,
@@ -17,16 +18,15 @@ const admitted = (
   db: ReturnType<typeof localD1>,
   id = 'src-rev-1',
   eligible = 1,
-) => {
-  db.sqlite
-    .exec(`INSERT INTO source_nodes VALUES ('w-${id}','work',NULL,'Work','Attribution','synthetic','{}'),
-    ('e-${id}','edition','w-${id}','Edition','Attribution','synthetic','{}'),
-    ('r-${id}','representation','e-${id}','Representation','Attribution','synthetic','{}'),
-    ('${id}','source_revision','r-${id}','Revision','Attribution','synthetic','{}')`);
-  db.sqlite.exec(
-    `INSERT INTO admissions VALUES ('adm-${id}','${id}','text','synthetic terms','["study"]','[]','[]',${eligible},'not_allowed')`,
-  );
-};
+) =>
+  saveSource(db, id, 'text', 'a'.repeat(64), {
+    terms_basis: 'synthetic terms',
+    permitted_uses: ['study'],
+    restrictions: [],
+    notices: [],
+    both_hosts_eligible: eligible === 1,
+    public_redistribution: 'not_allowed',
+  });
 const prepare = (extra: Partial<TaskRequest> = {}): TaskRequest => ({
   request_key: 'prep-1',
   instruction: 'Prepare Genesis text',
@@ -34,7 +34,7 @@ const prepare = (extra: Partial<TaskRequest> = {}): TaskRequest => ({
   inputs: [{kind: 'source_revision', id: 'src-rev-1'}],
   extent: {books: ['GEN']},
   capabilities: ['source_text'],
-  constraints: {recipe: 'r1'},
+  constraints: {recipe: 'r1', scope_id: 'scope-1'},
   ...extra,
 });
 
@@ -45,7 +45,7 @@ function insertJobs(
   jobs: [unit: string, run: string | null, state: string][],
 ) {
   const statement = db.sqlite.prepare(
-    `INSERT INTO maintenance_jobs (task_id, task_revision, unit_id, attempt, kind, input_basis, run_id, state)
+    `INSERT INTO control_job (task_id, task_revision, unit_id, attempt, kind, input_basis, run_id, state)
      VALUES (?, 1, ?, 1, 'prepare', ?, ?, ?)`,
   );
   for (const [unit, run, state] of jobs)
@@ -72,7 +72,7 @@ const STEP_SETS: Step[][] = [
   ['build', 'select'],
   ['fetch', 'build', 'select'],
   ['remove'],
-  ['rollback'],
+  ['restore_scope'],
   ['validate_restore'],
 ];
 const request = (steps: Step[], change: Partial<TaskRequest> = {}) => {
@@ -90,9 +90,21 @@ const request = (steps: Step[], change: Partial<TaskRequest> = {}) => {
     capabilities: builds ? ['source_text'] : [],
     constraints: {
       ...(steps.includes('fetch') ? {fetch_recipe: 'f1'} : {}),
-      ...(builds ? {recipe: 'r1'} : {}),
+      ...(builds ? {recipe: 'r1', scope_id: 'scope-1'} : {}),
       ...(steps.includes('select') && !builds ? {candidate: 'task-1'} : {}),
+      ...(steps.includes('restore_scope')
+        ? {restore: [{scope_id: 'scope-1', generation: 1}]}
+        : {}),
     },
+    decision_refs: steps.includes('remove')
+      ? [
+          {
+            kind: 'exclusion' as const,
+            ref: 'owner-decision:2',
+            subject: 'src-rev-1',
+          },
+        ]
+      : [],
     ...change,
   } satisfies TaskRequest;
 };
@@ -118,7 +130,7 @@ test('every step list normalizes, and missing information is named instead of gu
     ['select', 'build'],
     ['build', 'build'],
     ['remove', 'build'],
-    ['rollback', 'validate_restore'],
+    ['restore_scope', 'validate_restore'],
   ])
     assert.ok(
       normalizeScope(request(steps as Step[])).missing[0].startsWith('steps:'),
@@ -188,7 +200,7 @@ test('admission is required explicitly; an eligible admission or owner decision 
   admitted(db);
   assert.equal((await requestTask(db, owner, prepare())).status, 'created');
   assert.equal(
-    db.sqlite.prepare('SELECT COUNT(*) AS n FROM maintenance_tasks').get()!.n,
+    db.sqlite.prepare('SELECT COUNT(*) AS n FROM control_task').get()!.n,
     2,
   );
 });
@@ -268,7 +280,7 @@ test('superseding is all or nothing under interleaving', async () => {
     ...db,
     batch: async (statements: Parameters<typeof db.batch>[0]) => {
       db.sqlite.exec(
-        `UPDATE maintenance_tasks SET state = 'paused', revision = 2 WHERE id = '${old.task.id}'`,
+        `UPDATE control_task SET state = 'paused', revision = 2 WHERE id = '${old.task.id}'`,
       );
       return db.batch(statements);
     },
@@ -278,7 +290,7 @@ test('superseding is all or nothing under interleaving', async () => {
     'conflict',
   );
   assert.equal(
-    db.sqlite.prepare('SELECT COUNT(*) AS n FROM maintenance_tasks').get()!.n,
+    db.sqlite.prepare('SELECT COUNT(*) AS n FROM control_task').get()!.n,
     1,
   );
   assert.equal((await taskReport(db, owner, old.task.id))?.state, 'paused');
@@ -288,7 +300,7 @@ test('superseding is all or nothing under interleaving', async () => {
   const raced = {
     ...db,
     prepare(sql: string) {
-      if (sql.startsWith('SELECT * FROM maintenance_tasks WHERE requester'))
+      if (sql.startsWith('SELECT * FROM control_task WHERE requester'))
         return {
           ...db.prepare(sql),
           bind: () => ({first: async () => null}),
@@ -317,7 +329,7 @@ test('a cancel that loses the revision race changes no jobs', async () => {
     ...db,
     batch: async (statements: Parameters<typeof db.batch>[0]) => {
       db.sqlite.exec(
-        `UPDATE maintenance_tasks SET state = 'paused', revision = 2 WHERE id = '${id}'`,
+        `UPDATE control_task SET state = 'paused', revision = 2 WHERE id = '${id}'`,
       );
       return db.batch(statements);
     },
@@ -327,7 +339,7 @@ test('a cancel that loses the revision race changes no jobs', async () => {
     'conflict',
   );
   assert.equal(
-    db.sqlite.prepare('SELECT state FROM maintenance_jobs').get()!.state,
+    db.sqlite.prepare('SELECT state FROM control_job').get()!.state,
     'intended',
   );
 });
@@ -385,8 +397,8 @@ test('open and recent tasks are listed newest first in bounded pages', async () 
   for (let i = 0; i < PAGE_SIZE + 3; i++)
     await requestTask(db, owner, {
       request_key: `r-${i}`,
-      instruction: `Rollback ${i} `.repeat(20),
-      steps: ['rollback'],
+      instruction: `Validate ${i} `.repeat(20),
+      steps: ['validate_restore'],
     });
   const first = await listTasks(db, owner);
   assert.equal(first.tasks.length, PAGE_SIZE);
@@ -430,7 +442,7 @@ test('task report shows the error record as stored and only a code for results f
   });
   db.sqlite
     .prepare(
-      `INSERT INTO maintenance_jobs (task_id, task_revision, unit_id, attempt, kind, input_basis, run_id, state, result_json)
+      `INSERT INTO control_job (task_id, task_revision, unit_id, attempt, kind, input_basis, run_id, state, result_json)
     VALUES (?,1,'u1',1,'prepare',?,'run-1','failed',?)`,
     )
     .run(created.task.id, 'a'.repeat(64), result);

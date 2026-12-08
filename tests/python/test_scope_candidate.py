@@ -5,7 +5,10 @@ from dataclasses import replace
 from hashlib import sha256
 import sqlite3
 import unittest
+from unittest.mock import patch
 
+from css_preparation.adapters.stepbible.direct_checkpoints import save_shards
+from css_preparation.adapters.stepbible.direct_shards import ChapterShard, ShardedBook
 from css_preparation.executor.scope_candidate import (
     ScopeCandidate,
     stage_candidate,
@@ -13,6 +16,7 @@ from css_preparation.executor.scope_candidate import (
     verify_saved_objects,
     verify_saved_records,
 )
+from css_preparation.prepare.direct import DirectBuilder, ScopeInput
 from css_preparation.prepare.records import RecordError, decoded
 from css_preparation.validate.direct import check_position_pages, check_ranges
 from css_shared import position_pages
@@ -174,6 +178,69 @@ class ScopeCandidateTests(unittest.TestCase):
         with self.assertRaises(RecordError):
             stage_candidate(self.candidate, self.storage, lambda: None)
         self.assertEqual(self.storage.select("SELECT * FROM active_passage", []), [])
+
+        source = ScopeInput(
+            "text",
+            1,
+            "text-v1",
+            schema.REVISION,
+            BASIS["coordinate_version"],
+            BASIS["format"],
+            "a" * 64,
+            None,
+        )
+        original = self.candidate.objects[0]
+        data = self.candidate.blobs[original["id"]]
+        header = original["header_length"]
+        shard = ChapterShard(
+            "Ps.3",
+            original["object_key"],
+            data,
+            original["sha256"],
+            header,
+            original["header_digest"],
+        )
+        book = ShardedBook(schema.REVISION, "Ps", b"", (shard,), (), {})
+        builder = DirectBuilder(source, self.storage)
+        base = builder.object(data, header_length=header)
+        row = builder.objects[base]
+        self.db.execute(
+            f"INSERT INTO object ({', '.join(row)}) VALUES ({', '.join('?' for _ in row)})",
+            tuple(row.values()),
+        )
+        key = row["object_key"]
+        self.storage.put_blob(key, data)
+        with patch.object(self.storage, "put_blob", wraps=self.storage.put_blob) as put:
+            save_shards(book, source, self.storage, lambda: None)
+            put.assert_not_called()
+
+            # Simulate deletion after the registration read, before R2 readback.
+            def deleted(_key):
+                self.db.execute(
+                    "UPDATE object SET state = 'deleting' WHERE id = ?", (base,)
+                )
+                del self.storage.blobs[key]
+                raise KeyError(key)
+
+            with patch.object(self.storage, "read_blob", side_effect=deleted):
+                with self.assertRaises(RecordError):
+                    save_shards(book, source, self.storage, lambda: None)
+            put.assert_not_called()
+        builder = DirectBuilder(source, self.storage)
+        fallback = builder.object(data, header_length=header)
+        self.assertNotEqual(base, fallback)
+        row = builder.objects[fallback]
+        self.db.execute(
+            f"INSERT INTO object ({', '.join(row)}) VALUES ({', '.join('?' for _ in row)})",
+            tuple(row.values()),
+        )
+        self.db.execute(
+            "UPDATE object SET state = 'deleting' WHERE id = ?", (fallback,)
+        )
+        with patch.object(self.storage, "put_blob", wraps=self.storage.put_blob) as put:
+            with self.assertRaises(RecordError):
+                save_shards(book, source, self.storage, lambda: None)
+            put.assert_not_called()
 
     def test_changed_rows_are_not_reused(self):
         stage_candidate(self.candidate, self.storage, lambda: None)

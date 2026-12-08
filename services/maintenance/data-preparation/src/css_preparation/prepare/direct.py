@@ -93,6 +93,19 @@ class DirectBuilder:
         self.records[table].append(row)
         return row
 
+    def _object_identity(self, base):
+        if self.storage is None:
+            return base
+        for identity in (base, canonical_digest([base, self.source.generation])):
+            rows = self.storage.select(
+                "SELECT state FROM object WHERE id = ?", [identity]
+            )
+            if not rows or rows == [{"state": "available"}]:
+                return identity
+        raise RecordError(
+            "Immutable object identities exhausted; prepare a new staged generation"
+        )
+
     def object(
         self, data: bytes, *, format: str | None = None, header_length=None
     ) -> str:
@@ -106,15 +119,9 @@ class DirectBuilder:
                 sha,
             ]
         )
-        identity = base
-        if self.storage is not None:
-            rows = self.storage.select(
-                "SELECT state FROM object WHERE id = ?", [identity]
-            )
-            if rows and rows != [{"state": "available"}]:
-                # A retired or deleting key must never be recreated. The new
-                # generation supplies a fresh, reproducible identity for retry.
-                identity = canonical_digest([base, self.source.generation])
+        # A deleting/retired key must never be recreated. The deterministic
+        # generation fallback is usable only if it too is not retired.
+        identity = self._object_identity(base)
         key = f"direct/{identity}/{sha}/body"
         row = {
             "id": identity,

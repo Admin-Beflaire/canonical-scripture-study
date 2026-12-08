@@ -306,6 +306,21 @@ def _object_row(row: dict, storage) -> dict | None:
     return found[0]
 
 
+def save_object_bytes(row, data, storage, recheck) -> bool:
+    """Verify registered bytes without writing; create only unregistered objects."""
+    recheck()
+    new = _object_row(row, storage) is None
+    if new:
+        storage.put_blob(row["object_key"], data)
+    try:
+        saved = storage.read_blob(row["object_key"])
+    except KeyError as error:
+        raise RecordError("Saved object is missing; never recreate its key") from error
+    if saved != data:
+        raise RecordError("Saved object differs from candidate")
+    return new
+
+
 def _write_batches(statements, storage, recheck) -> None:
     batch = []
     size = 0
@@ -327,14 +342,9 @@ def _write_batches(statements, storage, recheck) -> None:
 def _stage_objects(candidate: ScopeCandidate, storage, recheck, basis: str) -> None:
     statements = []
     for row in candidate.objects:
-        saved = _object_row(row, storage)
         data = candidate.blobs[row["id"]]
-        if saved is None:
-            recheck()
-            storage.put_blob(row["object_key"], data)
+        if save_object_bytes(row, data, storage, recheck):
             statements.append(_insert("object", row, candidate, basis))
-        if storage.read_blob(row["object_key"]) != data:
-            raise RecordError("Saved object differs from candidate")
     _write_batches(statements, storage, recheck)
 
 

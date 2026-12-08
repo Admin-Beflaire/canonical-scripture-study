@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, replace
 
+from ...executor.scope_candidate import save_object_bytes
 from ...prepare.direct import DirectBuilder
 from ...prepare.records import RecordError
 from .direct_format import SummaryNote
@@ -61,10 +62,7 @@ def save_shards(sharded, source, storage, recheck):
     for shard in sharded.shards:
         identity = builder.object(shard.body, header_length=shard.header_length)
         row = builder.objects[identity]
-        recheck()
-        storage.put_blob(row["object_key"], shard.body)
-        if storage.read_blob(row["object_key"]) != shard.body:
-            raise RecordError("Saved shard differs from source bytes")
+        save_object_bytes(row, shard.body, storage, recheck)
         descriptor = asdict(replace(shard, r2_key=row["object_key"]))
         del descriptor["body"]
         records.append(descriptor)

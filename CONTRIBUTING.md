@@ -2,13 +2,15 @@
 
 Use Node.js 24 and Python 3.12 (the checked patch version is recorded in
 `.python-version`). Install the locked Node dependencies with `npm ci`.
-Python tests use only the standard library. The code standard checks use Ruff,
+Python tests use only the standard library. Python code standard checks use Ruff,
 installed with `python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt`.
 
 The pull request checks on GitHub are the test, so no local test run is needed.
-`npm run check` runs everything, when that is wanted.
+`npm run check` runs the full application check set, including build and
+platform dry-run checks; the GitHub workflow also runs Terraform configuration
+and mocked infrastructure checks when the selected profile requires them.
 
-The Study and Maintenance Control Worker scaffolds build independently:
+The Study and Maintenance Control Workers and Shared code build independently:
 
 ```sh
 npm run build:study
@@ -16,15 +18,24 @@ npm run build:control
 npm run build:shared
 ```
 
-Build outputs are written to `dist/`. Both Worker scaffolds return HTTP 501; they are not functioning MCP servers and are not ready for deployment.
+Build outputs are written to `dist/<target>/index.js`. Both Workers implement
+authenticated MCP servers at `/mcp`. Study exposes `study` for read-only
+evidence retrieval and `get_guidance`. Maintenance Control exposes guidance,
+recipes, task requests and status, task control and release cleanup. It also
+handles internal preparation jobs. Python preparation owns acquisition,
+preparation and indexing. Running a build or passing fixture checks does not
+establish hosted availability, real source coverage or deployment readiness.
+Provisioning, deployment, acquisition and data promotion use separate authorized
+workflows; public pull-request checks remain unprivileged.
 
-Study owns evidence retrieval. Maintenance Control owns tasks and release selection.
-Python preparation owns acquisition and indexing. TypeScript Shared lives in
+Study owns evidence retrieval. Maintenance Control owns tasks and release selection. TypeScript Shared lives in
 `packages/shared/`; Python common helpers live in `packages/shared-python/`.
 Shared helpers import neither application, and Study must not import or call
 Maintenance. `schemas/` holds declarations and one D1 migration sequence.
 
-Tests use synthetic fixtures. Do not commit credentials, generated indexes or source materials without public redistribution permission and required notices.
+Tests use synthetic fixtures. Never commit credentials or generated indexes.
+Commit source materials only where public redistribution is permitted and the
+required notices are included.
 
 `npm run check:boundaries` checks TypeScript and Python dependency directions and
 rejects runtime files outside their known homes, executable Data declarations and
@@ -33,9 +44,11 @@ TypeScript checks tests/tools with Node.js types and checks both Workers and
 Shared separately with Workers types.
 
 `npm run check:python` imports the Python preparation and Shared modules.
-`npm test` runs both suites against `tests/conformance/native-reference.v1.json`,
-including native-reference, scalar-extraction and versification cases.
-The quoted TypeScript test pattern discovers nested test folders. Fixtures do not
+`npm test` runs the TypeScript, Python and code-standard checker test suites.
+TypeScript and Python consume shared conformance fixtures in `tests/conformance/`,
+including native-reference and evidence-record contracts. TypeScript tests also
+cover Study, Control and platform behaviour. The quoted TypeScript test pattern
+discovers nested test folders. Fixtures do not
 establish real source coverage or hosted behaviour.
 
 The Python runner selects `python3` on Unix or `python` on Windows. Set
@@ -44,8 +57,9 @@ The Python runner selects `python3` on Unix or `python` on Windows. Set
 
 ## Errors and logs
 
-Every workflow, script and Worker reports a failure as one **error record**, built where the error is caught:
-`css_shared.error_record` (Python) or `error-record.ts` in `packages/shared` (TypeScript). Both give the same JSON text.
+Report caught failures using the shared **error record**:
+`css_shared.error_record` (Python) or `error-record.ts` in `packages/shared`
+(TypeScript). Both use the same bounded JSON record format.
 
 - The record has the tool, stage, outcome, error class, our own error code, the code location (file, line, function),
   identifiers (unit, task, output, field), counts, HTTP status, provider error code and exit code.
@@ -57,8 +71,11 @@ Every workflow, script and Worker reports a failure as one **error record**, bui
 - Terraform and Wrangler output stays in a private file on the runner. `python3 -m css_shared.tool_log` turns it into
   records: a fixed message for the kind of failure (the tool's own wording is only matched, never printed), the resource
   address, and for a plan each resource's action and the names (never the values) of the attributes that change.
+  A command can produce multiple records, one per recognised failure or plan resource.
 - Workflows print the record as a `::error` annotation (`annotation(record)`); Workers write it as a log line
-  (`reportError`). Nothing else is printed, stored or deleted afterwards.
+  (`reportError`). Plan summaries can use notice annotations. Do not print raw
+  provider command output, source text or secrets. Preserve only authorized
+  recovery artifacts through the separate recovery procedures.
 
 
 ## Code standards

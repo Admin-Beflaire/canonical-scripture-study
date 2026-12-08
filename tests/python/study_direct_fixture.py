@@ -40,6 +40,8 @@ import test_stepbible_morphology as morph
 BRIDGE = [
     step.row("Exo.1.22#01=L", "אָב", "av", "end", "{H1234}", "HNcmsa"),
     step.row("Exo.2.1#01=L", "גָד", "gad", "next", "{H2222}", "HVqp3ms"),
+    # A verse outside every unit, as the quoted end of a recorded quotation.
+    step.row("Exo.3.1#01=L", "דָן", "dan", "later", "{H3333}", "HNcmsa"),
 ]
 LEXICON = "H1234\tH1234G =\tH1234G\tאָבֹג\tabog\tH:N-M\tsynthetic\tRESTRICTED\n"
 NAMES = """$========== PERSON(s)
@@ -227,6 +229,28 @@ def unit(key, first, last, links):
     }
 
 
+def quotation():
+    """2 Samuel quotes Exodus, and a book no active text holds."""
+    ends = [("2Sam", "2Sam.11.2", "quoting"), ("Exod", "Exod.3.1", "quoted")]
+    ends.append(("Isa", "Isa.1.1", "quoted"))
+    return {
+        **unit("quotes", "Exod.3.1", "Exod.3.1", ["2Sam.11.2"]),
+        "kind": "quotation",
+        "direction": "directed",
+        "spans": [
+            {
+                "scheme": "nrsva/1",
+                "book": book,
+                "first": verse,
+                "last": verse,
+                "role": role,
+                "basis": "synthetic quotation",
+            }
+            for book, verse, role in ends
+        ],
+    }
+
+
 def literary(build):
     source = build.source(
         "units",
@@ -243,6 +267,7 @@ def literary(build):
                 unit("opening", "Exod.1.1", "Exod.1.2", ["Exod.1.1", "Exod.1.2"]),
                 unit("bridge", "Exod.1.22", "Exod.2.1", ["Exod.1.22", "Exod.2.1"]),
                 unit("birth", "Exod.2.1", "Exod.2.1", ["Exod.2.1"]),
+                quotation(),
             ],
             build.storage,
         )

@@ -5,8 +5,10 @@ import {
   limitsFor,
   RequestBudget,
 } from '../../services/study/src/read/budget.ts';
+import {wordBatch} from '../../services/study/src/operators/words.ts';
 import {
   exactKeySearch,
+  type SearchAdapter,
   type SearchCursor,
 } from '../../services/study/src/read/search.ts';
 import {ReadSession} from '../../services/study/src/read/session.ts';
@@ -91,6 +93,31 @@ test('a passage brings its literary units from the active basis, reading enclose
   assert.deepEqual(refetched(bucket.reads), []);
 });
 
+test('a recorded quotation brings every end an active source holds and states the others', async () => {
+  const {ask} = directFixture();
+  const batches = await drain(ask, {
+    mode: 'passage',
+    references: ['2 Sam 11:2'],
+  });
+  const ends = batches.flatMap(batch => of(batch, 'relationship'));
+  assert.deepEqual(
+    ends.map(item => [item.participant_role, item.reader_span]),
+    [
+      ['quoting', '2Sam.11.2-2Sam.11.2'],
+      ['quoted', 'Exod.3.1-Exod.3.1'],
+    ],
+  );
+  assert.deepEqual(texts(ends[1]), ['דָן']);
+  assert.equal((ends[1].ends as unknown[]).length, 3);
+  assert.ok(
+    states(batches[0]).includes(
+      'missing_evidence units quotes Isa.1.1-Isa.1.1',
+    ),
+  );
+  // A connection is no literary context: the chapter still supplies it.
+  assert.ok(states(batches[0]).includes('missing_evidence literary_unit'));
+});
+
 test('comparison gives a translation its basis; what no source supplies is stated, never empty', async () => {
   const {ask} = directFixture();
   const compared = await ask({
@@ -126,6 +153,22 @@ test('comparison gives a translation its basis; what no source supplies is state
     search_leads: [{lookup: 'proper_name', key: 'Moses'}],
   });
   assert.deepEqual(states(named), ['invalid_request request']);
+});
+
+test('a recorded gap ends the search as partial, not as no match', async () => {
+  const {ask, db} = directFixture();
+  db.sqlite.exec(
+    `UPDATE exact_key SET kind='gap', positions=NULL, hit_count=NULL,
+       coverage_state='missing', gap_reason='synthetic gap',
+       dependency_id='${'b'.repeat(64)}'
+     WHERE scope_id='lxx' AND family='word' AND key='φωνη'`,
+  );
+  const gap = await ask({
+    mode: 'word_study',
+    search_leads: [{lookup: 'word', key: 'φωνή'}],
+  });
+  assert.equal(gap.continuation, null);
+  assert.deepEqual(states(gap), ['missing_index lxx']);
 });
 
 test('one hit per shared amalgam row, witnesses from its shard, reopened at the cited row', async () => {
@@ -168,6 +211,19 @@ test('one hit per shared amalgam row, witnesses from its shard, reopened at the 
   // The operative kaige base reading is kept, and marked as no independent support.
   assert.ok(readings.some(r => r.independent_support_with_mt === false));
   assert.ok(readings.some(r => r.evidence_class === 'edition'));
+  // Only the base reading carries this analysis, so no other stream supports the lemma.
+  const analysed = await ask({
+    mode: 'word_study',
+    focus: 'occurrences',
+    search_leads: [{lookup: 'lemma', key: 'G3056'}],
+  });
+  const [lemma] = of(analysed, 'search_hit');
+  assert.deepEqual(
+    Object.values(lemma.witnesses as Record<string, Fields>).map(
+      w => w.evidence_class,
+    ),
+    ['base'],
+  );
 });
 
 test('passage and search continue inside a verse and a key without loss or repetition', async () => {
@@ -367,6 +423,72 @@ test('a failing read keeps what was read and continues at the first unread posit
   bucket.failing = null;
   const next = await ask({...passage, continuation: first.continuation!});
   assert.deepEqual(of(next, 'source_text').map(texts), [['גָד']]);
+});
+
+test('pending language aids resume at the first unread row, before any new search', async () => {
+  const {env, db, bucket} = directFixture();
+  const row = (key: string) =>
+    db.sqlite
+      .prepare(
+        `SELECT o.object_key AS key, k.byte_start AS offset, k.byte_length AS length
+         FROM exact_key k JOIN object o ON o.id = k.object_id
+         WHERE k.scope_id = 'lexicons' AND k.key = ?`,
+      )
+      .get(key) as {key: string; offset: number; length: number};
+  let searches = 0;
+  const adapter: SearchAdapter = {
+    async search() {
+      searches++;
+      const hit = {
+        source_revision_id: HEB,
+        source: 'tahot',
+        attribution: {},
+        coordinate_version: '',
+        native_reference: {},
+        reading: 'base' as const,
+        row: 0,
+        token: 0,
+        form: 'x',
+        details: {dStrongs: 'H1234 H2148'},
+        verse: 'x',
+        resume: {scope: 'tahot', language: 'hebrew', ordinal: 0, offset: 0},
+      };
+      return {hits: [hit], searched: [], limitations: [], next: null};
+    },
+  };
+  const run = (continuation: string | null) =>
+    wordBatch(
+      new ReadSession(env, new RequestBudget(limitsFor(env))),
+      {
+        mode: 'word_study',
+        depth: 'standard',
+        language: 'en',
+        lookup: 'lemma',
+        key: 'H1234',
+        sources: null,
+      },
+      continuation,
+      'guidance',
+      [],
+      adapter,
+    );
+  const aids = (batch: Batch) => [
+    ...new Set(
+      of(batch, 'language_aid').map(item => `${item.lookup} ${item.key}`),
+    ),
+  ];
+  bucket.failing = row('H2148');
+  const first = await run(null);
+  assert.deepEqual(aids(first), ['lexicon H1234']);
+  bucket.failing = null;
+  bucket.reads.length = 0;
+  const rest = await run(first.continuation);
+  assert.deepEqual(aids(rest), ['lexicon H2148', 'proper_name H1234']);
+  assert.equal(searches, 1);
+  const done = row('H1234');
+  assert.ok(
+    !bucket.reads.some(r => r.key === done.key && r.offset === done.offset),
+  );
 });
 
 test('unchanged wording is reused from memory; a changed basis is read again and retried once', async () => {

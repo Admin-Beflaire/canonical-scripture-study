@@ -73,13 +73,14 @@ export const STUDY_SCHEMA = {
       type: 'array',
       minItems: 1,
       maxItems: 1,
-      description: `One search per call. ${WORD_LOOKUPS} ${DISCOVERY} ${NOT_OFFERED}`,
+      description: `One search per call. ${WORD_LOOKUPS} ${NOT_OFFERED}`,
       items: {
         type: 'object',
         additionalProperties: false,
         required: ['lookup', 'key'],
         properties: {
           lookup: {
+            description: DISCOVERY,
             enum: [
               'word',
               'form',

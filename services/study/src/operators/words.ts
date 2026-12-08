@@ -333,8 +333,11 @@ async function page(
     cursor.h = addHits(builder, result, count);
     if (!entriesFirst(w)) await addAids(session, w, builder, cursor);
   }
-  // Only a searched extent without matches is "no match"; a withheld hit is not.
-  if (result.searched.length && result.searched.every(entry => !entry.matches))
+  // Only a completely searched extent without matches is "no match"; a gap is not.
+  const empty = result.searched.every(
+    entry => !entry.matches && entry.state === 'searched',
+  );
+  if (result.searched.length && empty)
     builder.limit(
       limitation(
         'no_match',

@@ -270,12 +270,18 @@ function positions(
     const mine = rows.filter(row => Number(row.request_index) === index);
     const remaining = Number(mine[0]?.remaining_rows ?? 0);
     if (!remaining) continue;
-    const page = mine.find(row => row.kind === 'positions');
-    if (!page) return {found, next: cursorOf(index, 0, 0)};
-    const decoded = decodePositions(
-      new Uint8Array(page.positions as ArrayBuffer),
-      Number(page.hit_count),
-    );
+    // A scope this call did not page starts the next one.
+    if (index >= from + PAGED_SCOPES)
+      return {found, next: cursorOf(index, 0, 0)};
+    const page = mine[0];
+    // A recorded gap holds no hits; it is passed, and reported as a partial index.
+    const decoded =
+      page.kind === 'positions'
+        ? decodePositions(
+            new Uint8Array(page.positions as ArrayBuffer),
+            Number(page.hit_count),
+          )
+        : [];
     const ordinal = Number(page.ordinal);
     let offset =
       index === from && request.after?.ordinal === ordinal
@@ -297,15 +303,37 @@ interface Reading {
   form: string;
   native_ref: string;
   native_order: number;
+  analysis?: Record<string, unknown>;
 }
 
-/** The witness readings of a row that carry the searched form; other lookups keep all. */
-function matching(word: Word, request: SearchRequest) {
+/** Whether one reading is indexed under the searched key: the base reading has the row's
+ *  analysis, another reading only its own, and only a word search needs none. */
+function carries(
+  reading: Reading,
+  analysis: Record<string, unknown>,
+  request: SearchRequest,
+) {
+  const {lookup} = request;
+  if (lookup !== 'word' && !analysis.tag_origin) return false;
+  const stored = {
+    word: reading.form,
+    form: reading.form,
+    lemma: String(analysis.strongs || analysis.lemma || ''),
+    grammar: String(analysis.morphology || ''),
+  }[lookup];
+  return normalizeKey(lookup, stored) === keyed(request).key;
+}
+
+/** The witness readings of a row that carry the searched key. */
+function matching(head: Header, word: Word, request: SearchRequest) {
   const readings = word.details.readings as Reading[] | undefined;
-  if (!readings || (request.lookup !== 'word' && request.lookup !== 'form'))
-    return readings;
-  const {key} = keyed(request);
-  return readings.filter(r => normalizeKey(request.lookup, r.form) === key);
+  return readings?.filter(reading => {
+    const analysis =
+      reading.stream_key === head.base_stream
+        ? word.details
+        : (reading.analysis ?? {});
+    return carries(reading, analysis, request);
+  });
 }
 
 const cursorAt = ({at, ordinal, offset}: Position): SearchCursor => ({
@@ -356,7 +384,7 @@ function cited(opened: Opened, reading: SearchHit['reading']) {
 function hitOf(request: SearchRequest, opened: Opened): SearchHit {
   const {position, head, word, verse} = opened;
   const {scope} = position.at;
-  const readings = matching(word, request);
+  const readings = matching(head, word, request);
   const reading = standing(head, word, readings);
   return {
     source_revision_id: scope.revision,
@@ -404,7 +432,7 @@ function bearing(request: SearchRequest, opened: Opened, note: Note): Note[] {
       ? [note]
       : [];
   if (note.kind === 'witness_coverage')
-    return matching(opened.word, request)?.some(
+    return matching(opened.head, opened.word, request)?.some(
       r => r.stream_key === note.stream_key && note.evidence_class !== 'base',
     )
       ? [note]

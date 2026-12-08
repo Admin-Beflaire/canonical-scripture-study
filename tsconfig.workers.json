@@ -10,7 +10,6 @@
   "include": [
     "services/study/**/*.ts",
     "services/maintenance/control/**/*.ts",
-    "packages/**/*.ts",
-    "tools/cloudflare/study-fit.ts"
+    "packages/**/*.ts"
   ]
 }

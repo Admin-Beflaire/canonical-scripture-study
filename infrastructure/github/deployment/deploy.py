@@ -181,9 +181,6 @@ def candidate_selection(query, supported):
     return rows
 
 
-FIT_RELEASE = "fit-release"
-
-
 def selection(query, supported):
     exists = query(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='release_selection'"
@@ -264,9 +261,8 @@ def deployment_inputs(root, role):
     )
     slot = migration_family(os.environ.get("INSTANCE_SLOT"))
     migrate_only = os.environ.get("MIGRATION_ONLY") == "true"
-    study_fit = os.environ.get("STUDY_FIT") == "true"
     if migrate_only and (
-        slot != "candidate" or os.environ.get("APPROVAL") != "MIGRATE" or study_fit
+        slot != "candidate" or os.environ.get("APPROVAL") != "MIGRATE"
     ):
         raise DeploymentError("Candidate migration-only approval required")
     if slot == "candidate" and not migrate_only:
@@ -274,26 +270,19 @@ def deployment_inputs(root, role):
         if "scope_evidence" not in supported:
             raise DeploymentError("Selected Worker has no active-scope compatibility")
     elif slot == "legacy":
-        supported = {k: v for k, v in supported.items() if k != "candidate"}
-        if "evidence_records" not in supported:
+        # A Worker that reads only active scopes must never replace the legacy one.
+        readable = role in supported.get("legacy_roles", [role])
+        supported = {
+            k: v for k, v in supported.items() if k not in ("candidate", "legacy_roles")
+        }
+        if "evidence_records" not in supported or not readable:
             raise DeploymentError("Selected code is not legacy-compatible")
-    if study_fit:
-        if (
-            slot != "legacy"
-            or role != "study"
-            or os.environ.get("APPROVAL") != "DEPLOY-FIT"
-        ):
-            raise DeploymentError("Fixture deployment approval required")
-        config["observability"]["logs"].update(
-            {"invocation_logs": True, "head_sampling_rate": 1}
-        )
     return (
         config_path,
         config,
         supported,
         slot,
         migrate_only,
-        study_fit,
         token,
         check_id,
         check_secret,
@@ -342,7 +331,6 @@ def deploy(root, trusted, work, role):
         supported,
         slot,
         migrate_only,
-        study_fit,
         token,
         check_id,
         check_secret,
@@ -362,13 +350,6 @@ def deploy(root, trusted, work, role):
         query, trusted, work, slot, migrate_only, supported
     )
     with (work / "deployment.log").open("a") as log:
-        if study_fit and (
-            current == FIT_RELEASE
-            or not query(
-                f"SELECT 1 AS staged FROM release_outputs WHERE release_id='{FIT_RELEASE}' LIMIT 1"
-            )
-        ):
-            raise DeploymentError("Staged synthetic fixture required")
         config["d1_databases"][0]["migrations_dir"] = str(migration_dir)
         config_path.write_text(json.dumps(config))
         provider_env = {"CLOUDFLARE_API_TOKEN": token, "CLOUDFLARE_ACCOUNT_ID": account}
@@ -435,7 +416,6 @@ def deploy(root, trusted, work, role):
             "run": os.environ["ATTEMPT_ID"],
             "target": role,
             "instance": slot,
-            "study_fit": study_fit,
             "selected_data": current,
             "http_checks": "passed",
             "host_observations": "not_performed",

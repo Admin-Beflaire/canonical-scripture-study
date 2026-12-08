@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+from functools import cache
 
 from .direct import DirectBuilder
 from .direct_entries import json_line
@@ -111,8 +112,6 @@ def _span(builder, unit_key, ref, piece, span):
 
 def _links(builder, unit_key, ref, links):
     orders = reader_orders()
-    if len(set(links)) != len(links):
-        raise RecordError("Repeated literary reference link")
     for piece, key in enumerate(links):
         if key not in orders:
             raise RecordError("Literary link is outside the checked catalogue")
@@ -280,6 +279,36 @@ def _project(builder, assertion, span, storage):
             )
 
 
+@cache
+def _reader_keys():
+    return tuple(reader_orders())
+
+
+_CONNECTIONS = {"quotation", "allusion", "parallel", "cross_reference"}
+
+
+def _connection_links(assertion, spans):
+    """Index all covered endpoints; retain the original assertion and ordered spans."""
+    links = assertion["links"]
+    if len(set(links)) != len(links):
+        raise RecordError("Repeated literary reference link")
+    if assertion["kind"] not in _CONNECTIONS:
+        return links
+    intervals = [span.ordinals() for span in spans]
+    return list(
+        dict.fromkeys(
+            [
+                *links,
+                *(
+                    key
+                    for first, last in intervals
+                    for key in _reader_keys()[first : last + 1]
+                ),
+            ]
+        )
+    )
+
+
 def literary_candidate(source, assertions, storage):
     builder = DirectBuilder(source, storage)
     seen = set()
@@ -289,9 +318,9 @@ def literary_candidate(source, assertions, storage):
             raise RecordError("Duplicate literary assertion")
         seen.add(key)
         ref = _assertion(builder, assertion)
-        _links(builder, key, ref, assertion["links"])
-        for piece, item in enumerate(assertion["spans"]):
-            span = TargetSpan(**item)
+        spans = [TargetSpan(**item) for item in assertion["spans"]]
+        _links(builder, key, ref, _connection_links(assertion, spans))
+        for piece, span in enumerate(spans):
             row = _span(builder, key, ref, piece, span)
             _project(builder, row, span, storage)
     if not seen:

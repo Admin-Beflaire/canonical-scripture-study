@@ -551,12 +551,12 @@ class DirectRecipeTests(unittest.TestCase):
                 for language, key, count in checks:
                     hits = self.model.direct_query(
                         "exact-key",
-                        scope_id=kind,
-                        generation=1,
-                        basis=basis,
                         requests=json.dumps(
                             [
                                 {
+                                    "scope_id": kind,
+                                    "generation": 1,
+                                    "basis": basis,
                                     "family": family,
                                     "language": language,
                                     "key": key,

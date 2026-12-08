@@ -1,688 +1,381 @@
-import {isIdentifier, isSafeCount} from './bytes.ts';
-import {ReadError} from './states.ts';
-import {MAX_NATIVE_BOOK_CODES} from '../../../../packages/shared/src/reader-catalogue.ts';
+/** The fixed, parameterized statements of the direct serving model: the one source of this
+ *  SQL for Study and for the schema tests. Named parameters are `:name`. See README.md. */
 
-/** The only D1 statements Study runs. Every statement is a fixed SELECT whose first
- *  parameter is the current release ID and which reaches evidence rows only through
- *  `release_outputs` membership, or through the release's own stored index summary. Hosts never supply SQL, table names or object keys.
- *  The final parameter is always the row limit (one more than returned, to detect more). */
-interface Declaration<I> {
-  sql: string;
-  params(input: I): unknown[];
-}
-
-const MAX_LIST = 20;
-/** Candidate verse units for one passage read: three chapters of candidates. */
-export const MAX_UNITS = 540;
-const MAX_NATIVE_UNITS = MAX_UNITS * (MAX_NATIVE_BOOK_CODES + 1);
-const list = (value: unknown, max = MAX_LIST): string[] => {
-  if (
-    !Array.isArray(value) ||
-    value.length < 1 ||
-    value.length > max ||
-    !value.every(v => isIdentifier(v)) ||
-    new Set(value).size !== value.length
-  )
-    throw new ReadError(
-      'invalid_request',
-      'Expected a short list of distinct identifiers',
-    );
-  return value as string[];
-};
-const id = (value: unknown): string => {
-  if (!isIdentifier(value))
-    throw new ReadError('invalid_request', 'Expected an identifier');
-  return value;
-};
-const optionalAfter = (value: unknown, size: number): unknown[] | undefined => {
-  if (value === undefined || value === null) return undefined;
-  if (
-    !Array.isArray(value) ||
-    value.length !== size ||
-    !value.every(
-      v => v === '' || v === -1 || isIdentifier(v, 1024) || isSafeCount(v),
-    )
-  )
-    throw new ReadError('invalid_request', 'Invalid query position');
-  return value;
-};
-const key = (value: unknown): string => {
-  if (
-    typeof value !== 'string' ||
-    value.length < 1 ||
-    value.length > 300 ||
-    /[\uD800-\uDFFF]/u.test(value)
-  )
-    throw new ReadError('invalid_request', 'Invalid search key');
-  return value;
-};
-export interface LookupRowsInput {
-  /** Reader orders of the page's verses, each with the sources read for it (null: every
-   *  selected source). */
-  orders: {order: number; sources: string[] | null}[];
-}
-export interface SpansInput {
-  ids: string[];
-}
-export interface AnnotationsInput {
-  span_ids: string[];
-  after?: [string, string] | null;
-}
-export interface StatementInput {
-  [key: string]: never;
-}
-interface LinkedAidInput {
-  keys: [string, string][];
-}
-export interface LanguageAidInput {
-  key: string;
-  after?: [string, number] | null;
-}
-export interface ReleaseSourcesInput {
-  capability?: string | null;
-  after?: [string, string] | null;
-}
-export interface UnitPresenceInput {
-  units: string[];
-  sources?: string[] | null;
-}
-export interface UnitSpansInput {
-  units: string[];
-  sources?: string[] | null;
-  after?: [string, number] | null;
-}
-export interface IndexFilesInput {
-  source_revision_ids: string[];
-  capability: string;
-  key: string;
-  after?: [string, number, string] | null;
-}
-export interface IndexSourcesInput {
-  source_revision_ids: string[];
-  capability: string;
-  key: string;
-}
-export interface ReaderMappingInput {
-  references: {
-    ref: string;
-    book: string;
-    chapter: number;
-    verse: number;
-    native_units: string[];
-    /** Sources a prepared passage lookup already answers for this verse. */
-    skip?: string[];
-  }[];
-  scheme: string;
-  sources: string[] | null;
-  after?: [number, string, number, number, string, string] | null;
-}
-export interface LiteraryContextInput extends Omit<
-  ReaderMappingInput,
-  'after'
-> {
-  after?: [string, string] | null;
-  include_current?: boolean;
-}
-
-const spanQuery = (
-  editionEvidence = false,
-) => `SELECT n.id, n.output_id, n.source_revision_id, n.parent_id, n.kind, n.label, n.native_order,
-  n.coordinate_version, n.segments_json, n.basis_json, n.content_id, n.body_ranges_json, n.reading_kind,
-  p.exact_text, s.name AS source_name, s.attribution AS source_attribution,
-  ${
-    editionEvidence
-      ? `(SELECT a.details_json FROM annotations a
-    WHERE a.span_id = COALESCE(n.parent_id, n.id) AND a.output_id = n.output_id
-      AND a.kind = 'textual_variants') AS edition_details_json,`
-      : ''
-  }
-  (SELECT json_group_array(json_object('id', a.id, 'sha256', a.sha256, 'byte_count', a.byte_count,
-      'format', a.format, 'registered_locator', a.registered_locator))
-    FROM artifacts a CROSS JOIN release_outputs ra ON ra.output_id = a.output_id AND ra.release_id = ?1
-    WHERE a.id IN (SELECT json_extract(b.value, '$.artifact_id') FROM json_each(n.body_ranges_json) AS b)) AS body_artifacts_json
-FROM json_each(?2) requested
-CROSS JOIN native_spans n ON n.id = requested.value
-CROSS JOIN release_outputs ro ON ro.output_id = n.output_id AND ro.release_id = ?1
-CROSS JOIN source_nodes s ON s.id = n.source_revision_id
-LEFT JOIN text_payloads p ON p.content_id = n.content_id
-ORDER BY n.source_revision_id, n.native_order, n.id
-LIMIT ?3`;
-
-const ANNOTATIONS = `SELECT a.id, a.span_id, a.source_revision_id, a.kind, a.provider, a.basis_json, a.details_json
-FROM annotations a
-JOIN release_outputs ro ON ro.output_id = a.output_id AND ro.release_id = ?1
-WHERE a.span_id IN (SELECT value FROM json_each(?2)) AND (a.span_id, a.id) > (?3, ?4)
-ORDER BY a.span_id, a.id
-LIMIT ?5`;
-
-/** Exact source entries only: the host never supplies a SQL field or an object path. One small row
- *  per entry says where its line is in the output's entries file; the line holds the wording. */
-const languageAidQuery = (
-  kind: 'lexicon_entry' | 'grammar_expansion' | 'proper_name',
-  field: 'lookup_key' | 'entry_key',
-) => `
-SELECT k.output_id, e.entry, e.kind, e.entry_key, e.byte_offset, e.byte_length, e.sha256 AS line_sha256,
-  a.id AS artifact_id, a.sha256, a.byte_count, a.format, a.registered_locator, a.source_revision_id,
-  s.name AS source_name, s.attribution AS source_attribution,
-  json_extract(o.native_extent_json, '$.coordinate_version') AS coordinate_version
-FROM aid_output_keys k
-CROSS JOIN aid_entry_rows e INDEXED BY aid_entries_${field === 'entry_key' ? 'entry_key' : 'lookup'} ON e.output_key = k.key
-CROSS JOIN release_outputs ro ON ro.output_id = k.output_id AND ro.release_id = ?1
-CROSS JOIN prepared_outputs o ON o.id = k.output_id
-CROSS JOIN coverage c ON c.output_id = k.output_id AND c.capability = e.kind
-CROSS JOIN artifacts a ON a.id = c.index_artifact_id
-CROSS JOIN source_nodes s ON s.id = a.source_revision_id
-WHERE e.kind = '${kind}' AND e.${field} = ?2 AND (k.output_id, e.entry) > (?3, ?4)
-ORDER BY k.output_id, e.entry LIMIT ?5`;
-
-/** A mapping may point to an extracted slice while source-authored notes are attached to the
- * original native verse. Return notes on either selected span, scoped to that source. */
-const MAPPED_ANNOTATIONS = `WITH selected AS (
-  SELECT n.id, n.source_revision_id, n.segments_json FROM json_each(?2) requested
-  CROSS JOIN native_spans n ON n.id = requested.value
-  CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = n.output_id
-), note_targets AS (
-  SELECT id AS mapped_span_id, source_revision_id, id AS native_span_id FROM selected
-  UNION
-  SELECT m.id, m.source_revision_id, n.id FROM selected m
-  CROSS JOIN json_each(m.segments_json) seg
-  CROSS JOIN native_spans n INDEXED BY native_spans_verse_unit
-    ON json_extract(n.segments_json, '$[0].unit_id') = json_extract(seg.value, '$.unit_id')
-    AND n.kind = 'verse' AND n.source_revision_id = m.source_revision_id
-  CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = n.output_id
-  CROSS JOIN coverage c ON c.output_id = n.output_id AND c.source_revision_id = n.source_revision_id AND c.capability = 'source_context'
-  WHERE n.id = n.output_id || '#' || json_extract(seg.value, '$.unit_id')
-    AND EXISTS (SELECT 1 FROM json_each(c.native_extent_json, '$.unit_ids') u WHERE u.value = json_extract(seg.value, '$.unit_id'))
+export const ROUTES = `
+-- Resolve applicable active scopes before seeking their records.
+-- A NULL book selects all eligible extents (e.g. a lexicon or corpus search).
+WITH routed AS (
+  SELECT g.*, MIN(r.book_alias) AS route_alias, r.coverage_state AS route_state,
+    r.gap_reason AS route_gap, r.dependency_id AS route_dependency
+  FROM json_each(:books) b CROSS JOIN active_book_route r JOIN active_scope g
+    ON g.scope_id = r.scope_id AND g.generation = r.generation
+  WHERE r.scheme = :scheme AND r.book_alias = b.value
+  GROUP BY g.scope_id
+  UNION ALL
+  SELECT g.*, NULL, NULL, NULL, NULL FROM active_scope g WHERE :books IS NULL
 )
-SELECT DISTINCT t.mapped_span_id, a.id, a.span_id, a.source_revision_id, a.kind, a.provider, a.basis_json, a.details_json
-FROM note_targets t CROSS JOIN annotations a
-  ON a.span_id = t.native_span_id AND a.source_revision_id = t.source_revision_id
-CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = a.output_id
-WHERE (t.mapped_span_id, a.id) > (?3, ?4)
-ORDER BY t.mapped_span_id, a.id LIMIT ?5`;
+-- Namespace coverage is returned only by the eligibility-aware exact-key seek.
+SELECT g.scope_id, g.source_id, g.native_scope, g.generation, g.component_id,
+  g.source_revision_id, g.reader_scheme_version, g.coordinate_version, g.format,
+  g.basis_digest, g.capabilities_json, json_remove(g.coverage_json, '$.exact_keys') AS coverage_json,
+  g.coverage_state, g.gap_reason, g.route_alias, g.route_state, g.route_gap, g.route_dependency,
+  s.work_id, s.edition_id, s.textual_basis, s.source_key, s.native_scheme, s.kind, s.attribution_json, s.languages_json,
+  v.extent_order,
+  EXISTS (SELECT 1 FROM json_each(g.capabilities_json)
+    WHERE value = :capability) AS capability_supported
+FROM routed g JOIN source s ON s.id = g.source_id
+JOIN scope_generation v ON v.scope_id = g.scope_id AND v.generation = g.generation
+WHERE (:source_id IS NULL OR g.source_id = :source_id)
+  AND (:kind IS NULL OR s.kind = :kind)
+  AND (:language IS NULL
+    OR EXISTS (SELECT 1 FROM json_each(s.languages_json) WHERE value = :language))
+  AND (NOT :supported_only OR EXISTS (
+    SELECT 1 FROM json_each(g.capabilities_json) WHERE value = :capability))
+  AND (s.source_key, v.extent_order, g.scope_id)
+    > (:after_source, :after_extent, :after_scope)
+ORDER BY s.source_key, v.extent_order, g.scope_id
+LIMIT :limit
+`;
 
-/** Only an approved statement selected by this release; the approval reference stays private. */
-const STATEMENT = `SELECT cs.id, cs.name, cs.version, cs.wording, cs.scripture_basis_json
-FROM release_outputs ro
-JOIN character_statements cs ON cs.output_id = ro.output_id
-WHERE ro.release_id = ?1 AND cs.status = 'approved'
-ORDER BY cs.id
-LIMIT ?2`;
-
-/** Only compatible native-order extents may be skipped by exact-key routing. */
-const ROUTABLE_EXTENT = `typeof(json_extract(c.native_extent_json, '$.order_range[0]')) = 'integer'
-  AND typeof(json_extract(c.native_extent_json, '$.order_range[1]')) = 'integer'
-  AND json_extract(c.native_extent_json, '$.order_range[0]') >= 0
-  AND json_extract(c.native_extent_json, '$.order_range[1]') >= json_extract(c.native_extent_json, '$.order_range[0]')
-  AND json_extract(c.native_extent_json, '$.order_range[1]') <= 9007199254740991`;
-
-/** Search adapter only: index outputs for a capability in native order (their `order_range`
- *  start), with every artifact of each output. The unit list is not returned. An output without
- *  an order range sorts first and is reported as an incompatible index. */
-const INDEX_FILES = `WITH idx AS (
-  SELECT c.output_id, c.source_revision_id, c.capability, c.state, c.method_version, c.limitation, c.index_artifact_id,
-    json_extract(c.native_extent_json, '$.order_range[0]') AS order_first,
-    json_extract(c.native_extent_json, '$.order_range[1]') AS order_last,
-    (${ROUTABLE_EXTENT}) AS routable_extent
-  FROM coverage c
-  CROSS JOIN release_outputs ro ON ro.output_id = c.output_id AND ro.release_id = ?1
-  WHERE c.source_revision_id IN (SELECT value FROM json_each(?2)) AND c.capability = ?3),
-routed_sources AS (
-  SELECT DISTINCT i.source_revision_id
-  FROM idx i CROSS JOIN index_routes r ON r.output_id = i.output_id)
-SELECT idx.*, a.id AS artifact_id, a.sha256, a.byte_count, a.format, a.registered_locator,
-  rs.source_revision_id IS NOT NULL AS source_has_routing
-FROM idx LEFT JOIN artifacts a ON a.output_id = idx.output_id
-LEFT JOIN index_routes routed ON routed.output_id = idx.output_id
-LEFT JOIN routed_sources rs ON rs.source_revision_id = idx.source_revision_id
-WHERE (idx.source_revision_id, COALESCE(idx.order_first, -1), idx.output_id) >= (?5, ?6, ?7)
-  AND (routed.output_id IS NULL OR idx.state != 'available' OR NOT idx.routable_extent
-    OR EXISTS (SELECT 1 FROM index_route_keys rk
-      WHERE rk.search_key = ?4 AND rk.output_key = routed.output_key))
-ORDER BY idx.source_revision_id, COALESCE(idx.order_first, -1), idx.output_id, a.id
-LIMIT ?8`;
-
-/** Report the selected index coverage independently of the keys routed to R2 files.
- *  One bounded summary per source, including outputs skipped by the exact-key route. */
-const INDEX_SOURCES = `SELECT c.source_revision_id,
-  json_group_array(json_object(
-    'state', c.state,
-    'first', json_extract(c.native_extent_json, '$.order_range[0]'),
-    'last', json_extract(c.native_extent_json, '$.order_range[1]'),
-    'first_unit', json_extract(c.native_extent_json, '$.unit_ids[0]'),
-    'last_unit', json_extract(c.native_extent_json, '$.unit_ids[#-1]'),
-    'units', json_array_length(c.native_extent_json, '$.unit_ids'),
-    'rule', json_extract(p.parameters_json, '$.normalization_rule')
-  )) FILTER (WHERE c.state = 'available' AND routed.output_key IS NOT NULL
-      AND (${ROUTABLE_EXTENT})
-      AND NOT EXISTS (SELECT 1 FROM index_route_keys rk
-        WHERE rk.search_key = ?4 AND rk.output_key = routed.output_key)
-  ) AS extents
-FROM coverage c JOIN release_outputs ro ON ro.output_id = c.output_id AND ro.release_id = ?1
-JOIN prepared_outputs p ON p.id = c.output_id
-LEFT JOIN index_routes routed ON routed.output_id = c.output_id
-WHERE c.source_revision_id IN (SELECT value FROM json_each(?2)) AND c.capability = ?3
-GROUP BY c.source_revision_id ORDER BY c.source_revision_id LIMIT ?5`;
-
-/** The same two answers from the release's stored index summary: one row per source and
- *  capability, then only the outputs that hold the key (plus the unrouted ones) with their
- *  artifacts. A key lookup reads only the matching route rows. Used when the release stores
- *  its summary; an older release keeps the full scan above. */
-const SUMMARY_OUTPUTS = `summary AS (
-  SELECT s.source_revision_id, s.capability, s.has_routing, j.value AS o
-  FROM release_index_summary s CROSS JOIN json_each(s.outputs_json) j
-  WHERE s.release_id = ?1 AND s.source_revision_id IN (SELECT value FROM json_each(?2)) AND s.capability = ?3)`;
-
-const INDEX_FILES_SUMMARY = `WITH ${SUMMARY_OUTPUTS},
-idx AS (
-  SELECT json_extract(o, '$.id') AS output_id, source_revision_id, capability,
-    json_extract(o, '$.state') AS state, json_extract(o, '$.method') AS method_version,
-    json_extract(o, '$.limitation') AS limitation, json_extract(o, '$.index_artifact') AS index_artifact_id,
-    json_extract(o, '$.first') AS order_first, json_extract(o, '$.last') AS order_last,
-    json_extract(o, '$.routable') AS routable_extent, json_extract(o, '$.key') AS output_key,
-    has_routing AS source_has_routing
-  FROM summary),
-chosen AS (
-  SELECT * FROM idx
-  WHERE (source_revision_id, COALESCE(order_first, -1), output_id) >= (?5, ?6, ?7)
-    AND (output_key IS NULL OR state != 'available' OR NOT routable_extent
-      OR EXISTS (SELECT 1 FROM index_route_keys rk WHERE rk.search_key = ?4 AND rk.output_key = idx.output_key))
-  ORDER BY source_revision_id, COALESCE(order_first, -1), output_id LIMIT ?8)
-SELECT chosen.output_id, chosen.source_revision_id, chosen.capability, chosen.state, chosen.method_version,
-  chosen.limitation, chosen.index_artifact_id, chosen.order_first, chosen.order_last, chosen.routable_extent,
-  a.id AS artifact_id, a.sha256, a.byte_count, a.format, a.registered_locator, chosen.source_has_routing
-FROM chosen LEFT JOIN artifacts a ON a.output_id = chosen.output_id
-ORDER BY chosen.source_revision_id, COALESCE(chosen.order_first, -1), chosen.output_id, a.id
-LIMIT ?8`;
-
-const INDEX_SOURCES_SUMMARY = `WITH ${SUMMARY_OUTPUTS}
-SELECT source_revision_id,
-  json_group_array(json_object(
-    'state', json_extract(o, '$.state'),
-    'first', json_extract(o, '$.first'),
-    'last', json_extract(o, '$.last'),
-    'first_unit', json_extract(o, '$.first_unit'),
-    'last_unit', json_extract(o, '$.last_unit'),
-    'units', json_extract(o, '$.units'),
-    'rule', json_extract(o, '$.rule')
-  )) FILTER (WHERE json_extract(o, '$.state') = 'available' AND json_extract(o, '$.key') IS NOT NULL
-      AND json_extract(o, '$.routable') = 1
-      AND NOT EXISTS (SELECT 1 FROM index_route_keys rk
-        WHERE rk.search_key = ?4 AND rk.output_key = json_extract(o, '$.key'))
-  ) AS extents
-FROM summary GROUP BY source_revision_id ORDER BY source_revision_id LIMIT ?5`;
-
-/** The sources selected now, one row per source and capability, with their attribution. */
-const RELEASE_SOURCES = `SELECT c.source_revision_id, c.capability, COUNT(*) AS outputs,
-  SUM(c.state = 'available') AS available, s.name AS revision_name, w.name AS work_name, s.attribution
-FROM coverage c
-JOIN release_outputs ro ON ro.output_id = c.output_id AND ro.release_id = ?1
-JOIN source_nodes s ON s.id = c.source_revision_id
-LEFT JOIN source_nodes r ON r.id = s.parent_id
-LEFT JOIN source_nodes e ON e.id = r.parent_id
-LEFT JOIN source_nodes w ON w.id = e.parent_id
-WHERE (?2 IS NULL OR c.capability = ?2) AND (c.source_revision_id, c.capability) > (?3, ?4)
-GROUP BY c.source_revision_id, c.capability
-ORDER BY c.source_revision_id, c.capability
-LIMIT ?5`;
-
-/** The same list read from the stored release summary, for the search capabilities: one row
- *  per source and capability of the index outputs, with the number of outputs and whether one
- *  of them is available (1 or 0). Used when the release stores its summary; an older release,
- *  or a capability that is not an index capability, keeps the scan above. */
-const RELEASE_SOURCES_SUMMARY = `SELECT s.source_revision_id, s.capability,
-  json_array_length(s.outputs_json) AS outputs,
-  EXISTS (SELECT 1 FROM json_each(s.outputs_json) j
-    WHERE json_extract(j.value, '$.state') = 'available') AS available
-FROM release_index_summary s
-WHERE s.release_id = ?1 AND (?2 IS NULL OR s.capability = ?2)
-  AND (s.source_revision_id, s.capability) > (?3, ?4)
-ORDER BY s.source_revision_id, s.capability
-LIMIT ?5`;
-
-/** Drive both passage lookups from the requested units and use the verse-unit index.
- *  The fixed join order keeps the planner from starting with every output in the release.
- *  Check coverage membership only for matching verse spans. */
-const MATCHED_VERSES = `FROM json_each(?2) AS u
-CROSS JOIN native_spans n INDEXED BY native_spans_verse_unit
-  ON json_extract(n.segments_json, '$[0].unit_id') = u.value AND n.kind = 'verse'
-CROSS JOIN release_outputs ro ON ro.output_id = n.output_id AND ro.release_id = ?1
-CROSS JOIN coverage c ON c.output_id = n.output_id AND c.source_revision_id = n.source_revision_id
-  AND c.capability = 'source_context'`;
-
-const COVERED_UNIT = `n.id = c.output_id || '#' || u.value
-  AND (?3 IS NULL OR c.source_revision_id IN (SELECT value FROM json_each(?3)))
-  AND EXISTS (SELECT 1 FROM json_each(c.native_extent_json, '$.unit_ids') AS covered WHERE covered.value = u.value)`;
-
-/** Verse spans ordered by source and its linear order, resumable after an order.
- *  Look up body artifacts by ID before checking release membership. */
-const UNIT_SPANS = `SELECT n.id, n.output_id, n.source_revision_id, n.parent_id, n.kind, n.label, n.native_order,
-  n.coordinate_version, n.segments_json, n.basis_json, n.content_id, n.body_ranges_json, n.reading_kind,
-  p.exact_text, s.name AS source_name, s.attribution AS source_attribution, g.start_order, u.value AS unit_id,
-  (SELECT json_group_array(json_object('id', a.id, 'sha256', a.sha256, 'byte_count', a.byte_count,
-      'format', a.format, 'registered_locator', a.registered_locator))
-    FROM artifacts a CROSS JOIN release_outputs ra ON ra.output_id = a.output_id AND ra.release_id = ?1
-    WHERE a.id IN (SELECT json_extract(b.value, '$.artifact_id') FROM json_each(n.body_ranges_json) AS b)) AS body_artifacts_json
-${MATCHED_VERSES}
-CROSS JOIN span_segments g ON g.span_id = n.id AND g.segment_ordinal = 0
-CROSS JOIN source_nodes s ON s.id = n.source_revision_id
-LEFT JOIN text_payloads p ON p.content_id = n.content_id
-WHERE ${COVERED_UNIT}
-  AND (n.source_revision_id, g.start_order) > (?4, ?5)
-ORDER BY n.source_revision_id, g.start_order
-LIMIT ?6`;
-
-/** Which candidate units each selected source has as verses: one row per source. */
-const UNIT_PRESENCE = `SELECT n.source_revision_id, group_concat(u.value, ',') AS units
-${MATCHED_VERSES}
-WHERE ${COVERED_UNIT}
-GROUP BY n.source_revision_id
-ORDER BY n.source_revision_id
-LIMIT ?4`;
-
-/** One page of explicit links and checked identity ranges. Both the mapping and its target
- * must be selected in the same release. The native candidate names are catalogue aliases;
- * identity is allowed only where a checked source-specific range explicitly permits it.
- * A reference's `skip` lists the sources its prepared passage lookup already answers (P13).
- * Identity is found from a native verse first, so a source without the verse never scans its
- * identity ranges. */
-const READER_MAPPINGS = `WITH requested AS (
-  SELECT CAST(j.key AS INTEGER) AS position, json_extract(j.value, '$.ref') AS reader_ref,
-    json_extract(j.value, '$.book') AS book, json_extract(j.value, '$.chapter') AS chapter,
-    json_extract(j.value, '$.verse') AS verse, json_extract(j.value, '$.native_units') AS native_units,
-    json_extract(j.value, '$.skip') AS skip
-  FROM json_each(?2) j WHERE CAST(j.key AS INTEGER) >= ?5
-), scope_sources AS MATERIALIZED (
-  SELECT s.id AS source_revision_id FROM source_nodes s
-  WHERE s.kind = 'source_revision' AND (?4 IS NULL OR s.id IN (SELECT value FROM json_each(?4)))
-    AND EXISTS (SELECT 1 FROM coverage c INDEXED BY coverage_source
-      CROSS JOIN release_outputs ro ON ro.output_id = c.output_id AND ro.release_id = ?1
-      WHERE c.source_revision_id = s.id AND c.capability = 'source_context')
-), pairs AS MATERIALIZED (
-  SELECT q.*, s.source_revision_id FROM requested q CROSS JOIN scope_sources s
-  WHERE s.source_revision_id NOT IN (SELECT value FROM json_each(COALESCE(q.skip, '[]')))
-), mappings AS (
-  SELECT q.position, q.reader_ref, l.source_revision_id, l.role, l.ordinal, l.id AS mapping_id,
-    l.status, l.basis_json, l.gap_reason,
-    CASE WHEN l.span_id IS NULL THEN (
-      -- A gap whose reader verse a second text prints: the native verse (no base wording) that
-      -- holds that wording, so its notes come with the gap.
-      SELECT n.id FROM json_each(json_extract(l.basis_json, '$.native_units')) nu
-      CROSS JOIN native_spans n INDEXED BY native_spans_verse_unit
-        ON json_extract(n.segments_json, '$[0].unit_id') = nu.value AND n.kind = 'verse'
-          AND n.source_revision_id = l.source_revision_id AND n.reading_kind = 'gap'
-      CROSS JOIN release_outputs nr ON nr.output_id = n.output_id AND nr.release_id = ?1
-      WHERE EXISTS (SELECT 1 FROM annotations a WHERE a.span_id = n.id) ORDER BY nu.key LIMIT 1)
-    WHEN EXISTS (SELECT 1 FROM native_spans n JOIN release_outputs nr
-      ON nr.output_id = n.output_id AND nr.release_id = ?1
-      WHERE n.id = l.span_id AND n.source_revision_id = l.source_revision_id)
-      THEN l.span_id ELSE NULL END AS span_id,
-    CASE WHEN l.role = 'superscription' THEN 0 ELSE 1 END AS role_order
-  FROM pairs q
-  CROSS JOIN reader_reference_links l INDEXED BY sqlite_autoindex_reader_reference_links_2
-    ON l.source_revision_id = q.source_revision_id AND l.reader_ref = q.reader_ref AND l.reader_scheme_version = ?3
-  CROSS JOIN release_outputs ro ON ro.output_id = l.output_id AND ro.release_id = ?1
+export const REFERENCE = `
+-- Bind one routed scope and either exact reference keys or an ordinal interval.
+-- Use native order (not reader order) within the requested scope.
+WITH routed AS MATERIALIZED (
+  SELECT g.scope_id, g.generation, g.basis_digest, r.scheme
+  FROM active_book_route r JOIN active_scope g
+    ON g.scope_id = r.scope_id AND g.generation = r.generation
+  WHERE r.scheme = :scheme AND r.book_alias = :book
+    AND g.scope_id = :scope_id AND g.generation = :generation AND g.basis_digest = :basis
+), hits AS (
+  SELECT p.*, g.basis_digest FROM routed g CROSS JOIN active_passage p
+  WHERE p.scope_id = g.scope_id AND p.generation = g.generation AND p.scheme = g.scheme
+    AND :references IS NOT NULL AND p.reference_key IN (SELECT value FROM json_each(:references))
+    AND p.role IN ('word_lines', 'superscription', 'notes', 'body')
   UNION ALL
-  SELECT q.position, q.reader_ref, b.source_revision_id, 'numbered_text', 0, b.id,
-    'exact', b.basis_json, NULL, n.id, 1
-  FROM pairs q CROSS JOIN json_each(q.native_units) nu
-  CROSS JOIN native_spans n INDEXED BY native_spans_verse_unit
-    ON json_extract(n.segments_json, '$[0].unit_id') = nu.value AND n.kind = 'verse' AND n.source_revision_id = q.source_revision_id
-  CROSS JOIN release_outputs nr ON nr.output_id = n.output_id AND nr.release_id = ?1
-  CROSS JOIN reader_reference_bases b INDEXED BY reader_reference_bases_lookup
-    ON b.source_revision_id = q.source_revision_id AND b.reader_scheme_version = ?3
-  CROSS JOIN release_outputs ro ON ro.output_id = b.output_id AND ro.release_id = ?1
-  JOIN json_each(b.checked_extent_json, '$.ranges') rg
-    ON json_extract(rg.value, '$.book_id') = q.book AND json_extract(rg.value, '$.chapter') = q.chapter
-    AND q.verse BETWEEN json_extract(rg.value, '$.first_verse') AND json_extract(rg.value, '$.last_verse')
-  WHERE NOT EXISTS (SELECT 1 FROM reader_reference_links l JOIN release_outputs lr ON lr.output_id = l.output_id AND lr.release_id = ?1
-      WHERE l.source_revision_id = b.source_revision_id AND l.reader_scheme_version = ?3 AND l.reader_ref = q.reader_ref AND l.role = 'numbered_text')
-), all_mappings AS (
-  SELECT * FROM mappings
-  UNION ALL
-  SELECT q.position, q.reader_ref, q.source_revision_id, 'numbered_text', 0, '',
-    'uncovered', '{}', 'No checked mapping with selected native evidence is available', NULL, 1
-  FROM pairs q
-  WHERE NOT EXISTS (SELECT 1 FROM mappings m WHERE m.position = q.position AND m.source_revision_id = q.source_revision_id AND m.role = 'numbered_text')
-    AND NOT EXISTS (SELECT 1 FROM json_each(q.native_units) nu
-      CROSS JOIN native_spans n INDEXED BY native_spans_verse_unit
-        ON json_extract(n.segments_json, '$[0].unit_id') = nu.value AND n.kind = 'verse' AND n.source_revision_id = q.source_revision_id
-      CROSS JOIN release_outputs ro ON ro.output_id = n.output_id AND ro.release_id = ?1
-      WHERE NOT EXISTS (SELECT 1 FROM reader_reference_links used INDEXED BY reader_reference_links_span
-        JOIN release_outputs ur ON ur.output_id = used.output_id AND ur.release_id = ?1
-        WHERE used.span_id = n.id AND used.source_revision_id = q.source_revision_id AND used.reader_scheme_version = ?3
-          AND used.reader_ref IN (SELECT json_extract(value, '$.ref') FROM json_each(?2))))
-  UNION ALL
-  SELECT q.position, q.reader_ref, q.source_revision_id, 'numbered_text', 0, 'native-candidate',
-    'native_candidate', '{}', NULL, n.id, 1
-  FROM pairs q
-  JOIN json_each(q.native_units) nu
-  CROSS JOIN native_spans n INDEXED BY native_spans_verse_unit
-    ON json_extract(n.segments_json, '$[0].unit_id') = nu.value AND n.kind = 'verse' AND n.source_revision_id = q.source_revision_id
-  CROSS JOIN release_outputs ro ON ro.output_id = n.output_id AND ro.release_id = ?1
-  WHERE NOT EXISTS (SELECT 1 FROM mappings m WHERE m.position = q.position AND m.source_revision_id = q.source_revision_id AND m.role = 'numbered_text')
-    AND NOT EXISTS (SELECT 1 FROM reader_reference_links used INDEXED BY reader_reference_links_span
-      JOIN release_outputs ur ON ur.output_id = used.output_id AND ur.release_id = ?1
-      WHERE used.span_id = n.id AND used.source_revision_id = q.source_revision_id AND used.reader_scheme_version = ?3
-        AND used.reader_ref IN (SELECT json_extract(value, '$.ref') FROM json_each(?2)))
+  SELECT p.*, g.basis_digest FROM routed g CROSS JOIN active_passage p
+  WHERE p.scope_id = g.scope_id AND p.generation = g.generation AND p.scheme = g.scheme
+    AND :references IS NULL AND p.reference_ordinal BETWEEN :first_ordinal AND :last_ordinal
+    AND p.role IN ('word_lines', 'superscription', 'notes', 'body')
+), page AS MATERIALIZED (
+  SELECT * FROM hits p
+  WHERE (p.native_order, p.reference_ordinal, p.reference_key, p.role, p.piece)
+    > (:after_native, :after_reference, :after_key, :after_role, :after_piece)
+  ORDER BY p.native_order, p.reference_ordinal, p.reference_key, p.role, p.piece
+  LIMIT :limit
 )
-SELECT * FROM all_mappings WHERE (position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '')) > (?5, ?6, ?7, ?8, ?9, ?10)
-ORDER BY position, source_revision_id, role_order, ordinal, mapping_id, COALESCE(span_id, '') LIMIT ?11`;
+SELECT p.scope_id, p.generation, p.component_id, p.scheme, p.reference_key, p.role,
+  p.piece, p.reference_ordinal, p.native_order, p.coverage_state, p.gap_reason,
+  p.mapping_state, p.dependency_id, p.basis_digest,
+  CASE WHEN NOT :dependencies_only THEN p.native_ref_json END AS native_ref_json,
+  CASE WHEN NOT :dependencies_only THEN p.mapped_ref_json END AS mapped_ref_json,
+  CASE WHEN NOT :dependencies_only THEN p.mapping_basis END AS mapping_basis,
+  CASE WHEN NOT :dependencies_only THEN p.object_id END AS object_id,
+  CASE WHEN NOT :dependencies_only THEN p.byte_start END AS byte_start,
+  CASE WHEN NOT :dependencies_only THEN p.byte_length END AS byte_length,
+  CASE WHEN NOT :dependencies_only THEN p.sha256 END AS sha256,
+  c.source_revision_id, c.attribution_json,
+  o.object_key, o.format AS object_format, o.input_method_digest,
+  o.byte_count, o.header_length, o.header_digest
+FROM page p
+LEFT JOIN eligible_component c ON NOT :dependencies_only AND c.id = p.component_id
+LEFT JOIN object o ON NOT :dependencies_only AND o.id = p.object_id AND o.state = 'available'
+ORDER BY p.native_order, p.reference_ordinal, p.reference_key, p.role, p.piece
+`;
 
-/** The selected prepared passage lookup rows (P13) of the page's reader orders, found by the
- *  reader-order index and kept only when their output is in the release and their source is
- *  read for that verse (P14), each with the notes its row names (the whole verse's notes in its
- *  notes output, by notes_output_id and span_id). Cached per release like every other read
- *  (decision 0053). */
-const LOOKUP_ROWS = `SELECT l.output_id, l.source_revision_id, l.reader_order, l.role, l.ordinal, l.reader_ref,
-  l.span_id, l.mapped_span_id, l.status, l.gap_reason, l.basis_json, l.notes_state,
-  CASE WHEN l.notes_state = 'present' THEN (
-    SELECT json_group_array(json_object('id', a.id, 'span_id', a.span_id, 'kind', a.kind,
-      'provider', a.provider, 'details_json', a.details_json))
-    FROM annotations a WHERE a.output_id = l.notes_output_id AND a.span_id = l.span_id) END AS notes_json
-FROM json_each(?2) o
-CROSS JOIN passage_lookup l INDEXED BY passage_lookup_order ON l.reader_order = json_extract(o.value, '$[0]')
-CROSS JOIN release_outputs ro ON ro.release_id = ?1 AND ro.output_id = l.output_id
-WHERE json_extract(o.value, '$[1]') IS NULL
-  OR l.source_revision_id IN (SELECT value FROM json_each(o.value, '$[1]'))
-ORDER BY l.reader_order, l.output_id, l.role, l.ordinal LIMIT ?3`;
+export const EXACT_KEY = `
+-- An array of independently paged exact namespaces and keys, each bound to its own
+-- active scope and basis, so one statement covers many books.
+-- Namespace coverage depends on every declared input component, even with
+-- no hits for this key. Withhold the namespace and all counts if any is ineligible.
+-- Counts read matching eligible page metadata; only selected pages return their BLOB.
+WITH requests AS MATERIALIZED (
+  SELECT CAST(j.key AS INTEGER) AS request_index,
+    json_extract(j.value, '$.scope_id') AS scope_id,
+    json_extract(j.value, '$.generation') AS generation,
+    json_extract(j.value, '$.basis') AS basis,
+    json_extract(j.value, '$.family') AS family,
+    json_extract(j.value, '$.language') AS language,
+    json_extract(j.value, '$.key') AS key,
+    json_extract(j.value, '$.method_version') AS method_version,
+    json_extract(j.value, '$.capability') AS capability,
+    json_extract(j.value, '$.after_ordinal') AS after_ordinal,
+    json_extract(j.value, '$.limit') AS page_limit
+  FROM json_each(:requests) j
+), selected AS MATERIALIZED (
+  SELECT r.*, g.basis_digest,
+    (SELECT j.value FROM json_each(g.coverage_json, '$.exact_keys') j
+      WHERE json_extract(j.value, '$.family') = r.family
+        AND json_extract(j.value, '$.language') = r.language
+        AND json_extract(j.value, '$.method_version') = r.method_version
+        AND json_type(j.value, '$.component_ids') = 'array'
+        AND json_array_length(j.value, '$.component_ids') > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM json_each(j.value, '$.component_ids') d
+          WHERE d.type <> 'text' OR NOT EXISTS (
+            SELECT 1 FROM eligible_component c
+            WHERE c.id = d.value))) AS namespace
+  FROM requests r CROSS JOIN active_scope g JOIN source s ON s.id = g.source_id
+  WHERE g.scope_id = r.scope_id AND g.generation = r.generation AND g.basis_digest = r.basis
+    AND EXISTS (SELECT 1 FROM json_each(s.languages_json) WHERE value = r.language)
+    AND EXISTS (SELECT 1 FROM json_each(g.capabilities_json) WHERE value = r.capability)
+), matched AS MATERIALIZED (
+  SELECT s.request_index, s.after_ordinal, s.page_limit, k.ordinal,
+    k.hit_count, k.kind, k.coverage_state
+  FROM selected s CROSS JOIN active_exact_key k
+  WHERE s.namespace IS NOT NULL AND k.scope_id = s.scope_id AND k.generation = s.generation
+    AND k.family = s.family AND k.language = s.language AND k.key = s.key
+    AND k.method_version = s.method_version
+), counts AS (
+  SELECT request_index, SUM(COALESCE(hit_count, 0)) AS position_count,
+    COUNT(*) AS matching_rows,
+    SUM(CASE WHEN ordinal > after_ordinal THEN 1 ELSE 0 END) AS remaining_rows,
+    MAX(CASE WHEN kind = 'gap' THEN coverage_state END) AS key_gap,
+    SUM(CASE WHEN coverage_state <> 'available' AND coverage_state <> 'known_empty'
+      THEN 1 ELSE 0 END) AS incomplete_rows
+  FROM matched GROUP BY request_index
+), pages AS (
+  SELECT m.*, ROW_NUMBER() OVER (PARTITION BY request_index ORDER BY ordinal) AS page_row
+  FROM matched m WHERE ordinal > after_ordinal
+)
+SELECT s.request_index, s.scope_id, s.generation, s.basis_digest,
+  s.family, s.language, s.key, s.method_version,
+  s.namespace, t.key_gap,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.position_count, 0) END AS position_count,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.matching_rows, 0) END AS matching_rows,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.remaining_rows, 0) END AS remaining_rows,
+  CASE WHEN s.namespace IS NOT NULL THEN COALESCE(t.incomplete_rows, 0) END AS incomplete_rows,
+  k.ordinal, k.kind, k.coverage_state, k.gap_reason, k.hit_count, k.positions,
+  k.native_ref_json, k.object_id, k.byte_start, k.byte_length, k.sha256, k.dependency_id,
+  c.source_revision_id, c.attribution_json,
+  o.object_key, o.format AS object_format, o.input_method_digest,
+  o.byte_count, o.header_length, o.header_digest
+FROM selected s LEFT JOIN counts t ON t.request_index = s.request_index
+LEFT JOIN pages p ON p.request_index = s.request_index AND p.page_row <= s.page_limit
+LEFT JOIN active_exact_key k ON k.scope_id = s.scope_id AND k.generation = s.generation
+  AND k.family = s.family AND k.language = s.language AND k.key = s.key
+  AND k.method_version = s.method_version AND k.ordinal = p.ordinal
+LEFT JOIN eligible_component c ON c.id = k.component_id
+LEFT JOIN object o ON o.id = k.object_id AND o.state = 'available'
+ORDER BY s.request_index, k.ordinal
+`;
 
-/** Resolve overlapping units from the same checked targets; seek units independently of
- * reader-mapping pages so a unit spanning several pages is returned only once. */
-const LITERARY_CONTEXTS =
-  READER_MAPPINGS.slice(
-    0,
-    READER_MAPPINGS.indexOf('\nSELECT * FROM all_mappings WHERE'),
-  ) +
-  `
-SELECT DISTINCT unit.source_revision_id, unit.id AS span_id
-FROM all_mappings mapped
-CROSS JOIN span_segments anchor INDEXED BY sqlite_autoindex_span_segments_1
-  ON anchor.span_id = mapped.span_id AND anchor.source_revision_id = mapped.source_revision_id
-CROSS JOIN span_segments overlap INDEXED BY span_segments_source_kind_order
-  ON overlap.source_revision_id = anchor.source_revision_id AND overlap.kind = 'literary_unit'
-  AND overlap.start_order <= anchor.end_order AND overlap.end_order >= anchor.start_order
-CROSS JOIN native_spans unit ON unit.id = overlap.span_id AND unit.source_revision_id = overlap.source_revision_id
-CROSS JOIN release_outputs ro ON ro.output_id = unit.output_id AND ro.release_id = ?1
-WHERE mapped.status != 'native_candidate' AND ((unit.source_revision_id, unit.id) > (?11, ?12)
-   OR (?13 = 1 AND unit.source_revision_id = ?11 AND unit.id = ?12))
-ORDER BY unit.source_revision_id, unit.id LIMIT ?14`;
+export const UNIT_LINKS = `
+-- Reference -> independently published assertion. No text generation dependency.
+SELECT p.*, u.kind, u.direction, u.level, u.basis_json, u.uncertainty,
+  u.coverage_state AS unit_coverage, u.dependency_id AS unit_dependency,
+  g.basis_digest, s.source_key
+FROM active_book_route r JOIN active_scope g
+  ON g.scope_id = r.scope_id AND g.generation = r.generation
+JOIN source s ON s.id = g.source_id
+JOIN active_passage p
+  ON p.scope_id = g.scope_id AND p.generation = g.generation AND p.scheme = r.scheme
+JOIN active_literary_unit u
+  ON u.scope_id = p.scope_id AND u.generation = p.generation AND u.unit_key = p.unit_key
+WHERE r.scheme = :scheme AND r.book_alias = :book
+  AND g.scope_id = :scope_id AND g.generation = :generation AND g.basis_digest = :basis
+  AND p.reference_key IN (SELECT value FROM json_each(:references))
+  AND p.role = 'unit_link'
+  AND (s.source_key, g.scope_id, p.reference_key, p.unit_key, p.piece)
+    > (:after_source, :after_scope, :after_key, :after_unit, :after_piece)
+ORDER BY s.source_key, g.scope_id, p.reference_key, p.unit_key, p.piece
+LIMIT :limit
+`;
 
-function readerParams(i: ReaderMappingInput): unknown[] {
-  if (
-    !Array.isArray(i.references) ||
-    !i.references.length ||
-    i.references.length > MAX_UNITS ||
-    i.references.some(
-      r =>
-        !isIdentifier(r.ref) ||
-        !isIdentifier(r.book) ||
-        !isSafeCount(r.chapter) ||
-        !isSafeCount(r.verse) ||
-        (r.skip !== undefined &&
-          (!Array.isArray(r.skip) || r.skip.some(v => !isIdentifier(v)))) ||
-        !Array.isArray(r.native_units) ||
-        !r.native_units.length ||
-        r.native_units.length > 20 ||
-        !r.native_units.every(x => isIdentifier(x)),
-    )
-  )
-    throw new ReadError('invalid_request', 'Invalid reader references');
-  return [
-    JSON.stringify(i.references),
-    id(i.scheme),
-    i.sources == null ? null : JSON.stringify(list(i.sources)),
-    ...(optionalAfter(i.after, 6) ?? [-1, '', -1, -1, '', '']),
-  ];
-}
+export const UNIT_MEMBERS = `
+-- Assertions -> their ordered member spans (structure metadata, not text expansion).
+-- Use UNIT_RANGES for the corresponding direct serving locators.
+SELECT p.*, u.kind, u.direction, u.level, u.basis_json, u.uncertainty,
+  u.native_ref_json AS assertion_reference, u.dependency_id AS unit_dependency,
+  u.object_id AS evidence_object, u.byte_start AS evidence_start,
+  u.byte_length AS evidence_length, u.sha256 AS evidence_digest,
+  g.basis_digest, c.source_revision_id, c.attribution_json,
+  o.object_key, o.format AS object_format, o.input_method_digest,
+  o.byte_count, o.header_length, o.header_digest
+FROM active_literary_unit u JOIN active_scope g
+  ON g.scope_id = u.scope_id AND g.generation = u.generation
+JOIN active_passage p
+  ON p.scope_id = u.scope_id AND p.generation = u.generation AND p.unit_key = u.unit_key
+JOIN eligible_component c ON c.id = u.component_id
+LEFT JOIN object o ON o.id = u.object_id AND o.state = 'available'
+WHERE u.scope_id = :scope_id AND u.generation = :generation AND g.basis_digest = :basis
+  AND u.unit_key IN (SELECT value FROM json_each(:unit_keys))
+  AND p.role = 'unit_span' AND p.unit_key <> ''
+  AND (p.unit_key, p.piece) > (:after_unit, :after_piece)
+ORDER BY p.unit_key, p.piece
+LIMIT :limit
+`;
 
-const aidParams = (i: LanguageAidInput) => [
-  id(i.key),
-  ...(optionalAfter(i.after, 2) ?? ['', -1]),
-];
+export const UNIT_OVERLAP = `
+-- Discover all overlapping spans, including nested units, by structural
+-- ordinals alone. One bounded result row per assertion span, not per verse.
+SELECT p.*, u.kind, u.direction, u.level, u.basis_json, u.uncertainty,
+  u.native_ref_json AS assertion_reference, u.dependency_id AS unit_dependency,
+  g.basis_digest, c.source_revision_id, c.attribution_json
+FROM active_scope g
+CROSS JOIN passage p INDEXED BY unit_span_overlap
+JOIN active_literary_unit u
+  ON u.scope_id = p.scope_id AND u.generation = p.generation AND u.unit_key = p.unit_key
+  AND u.component_id = p.component_id
+JOIN eligible_component c ON c.id = u.component_id
+WHERE g.scope_id = :scope_id AND g.generation = :generation AND g.basis_digest = :basis
+  AND p.scope_id = g.scope_id AND p.generation = g.generation AND p.role = 'unit_span'
+  AND p.target_scheme = :scheme AND p.target_book = :book
+  AND p.target_start_ordinal <= :last_ordinal AND p.target_end_ordinal >= :first_ordinal
+  AND (:target_source_id IS NULL OR p.target_source_id IS NULL
+    OR p.target_source_id = :target_source_id)
+  AND (p.target_start_ordinal, p.target_end_ordinal, p.unit_key, p.piece)
+    > (:after_start, :after_end, :after_unit, :after_piece)
+ORDER BY p.target_start_ordinal, p.target_end_ordinal, p.unit_key, p.piece
+LIMIT :limit
+`;
 
-/** The scan and the stored summary answer the same question, so they take the same parameters. */
-const indexFilesParams = (i: IndexFilesInput) => [
-  JSON.stringify(list(i.source_revision_ids)),
-  id(i.capability),
-  key(i.key),
-  ...(optionalAfter(i.after, 3) ?? ['', -1, '']),
-];
-const indexSourcesParams = (i: IndexSourcesInput) => [
-  JSON.stringify(list(i.source_revision_ids)),
-  id(i.capability),
-  key(i.key),
-];
+export const UNIT_RANGES = `
+-- Direct unit -> checked text ranges. The only passage seek is the
+-- independently stored unit_span; never expand the target verse index.
+WITH requests AS MATERIALIZED (
+  SELECT CAST(j.key AS INTEGER) AS request_index, j.value AS unit_key
+  FROM json_each(:unit_keys) j
+), targets AS MATERIALIZED (
+  SELECT q.request_index, u.scope_id, u.generation, u.unit_key, g.basis_digest AS unit_basis,
+    p.piece AS span_piece, p.dependency_id AS span_dependency_id,
+    p.target_scheme, p.target_book, p.target_start, p.target_end,
+    p.participant_role, p.mapping_state AS span_mapping_state,
+    t.scope_id AS target_scope_id, t.generation AS target_generation,
+    t.basis_digest AS target_basis_digest, t.source_id AS target_source_id,
+    s.source_key, v.extent_order, b.coverage_state AS route_coverage,
+    EXISTS (SELECT 1 FROM json_each(t.capabilities_json) WHERE value = :capability)
+      AS capability_supported
+  FROM requests q CROSS JOIN active_literary_unit u
+  JOIN active_scope g ON g.scope_id = u.scope_id AND g.generation = u.generation
+  CROSS JOIN passage p INDEXED BY scope_unit_span
+  CROSS JOIN book_route b
+  JOIN active_scope t ON t.scope_id = b.scope_id AND t.generation = b.generation
+  JOIN source s ON s.id = t.source_id
+  JOIN scope_generation v ON v.scope_id = t.scope_id AND v.generation = t.generation
+  WHERE u.scope_id = :scope_id AND u.generation = :generation AND g.basis_digest = :basis
+    AND u.unit_key = q.unit_key
+    AND p.scope_id = u.scope_id AND p.generation = u.generation AND p.unit_key = u.unit_key
+    AND p.role = 'unit_span' AND p.component_id = u.component_id
+    AND b.scheme = p.target_scheme AND b.book_alias = p.target_book
+    AND (p.target_source_id IS NULL OR p.target_source_id = t.source_id)
+    AND (:target_source_id IS NULL OR t.source_id = :target_source_id)
+    AND s.kind IN ('bible', 'translation')
+    AND (:language IS NULL
+      OR EXISTS (SELECT 1 FROM json_each(s.languages_json) WHERE value = :language))
+), matched AS MATERIALIZED (
+  SELECT t.scope_id, t.generation, t.unit_key, t.span_piece, t.span_dependency_id,
+    t.target_scope_id, t.target_generation, t.target_basis_digest, r.range_piece,
+    r.range_count, r.native_ref_json, r.mapping_state, r.mapping_basis,
+    r.coverage_state, r.gap_reason, r.component_id, r.object_id, r.byte_start,
+    r.byte_length, r.sha256, r.dependency_id,
+    COUNT(*) OVER basis AS actual_count,
+    MIN(r.range_count) OVER basis AS min_count,
+    MAX(r.range_count) OVER basis AS max_count
+  FROM targets t CROSS JOIN unit_text_range r
+  WHERE r.scope_id = t.scope_id AND r.generation = t.generation
+    AND r.unit_key = t.unit_key AND r.span_piece = t.span_piece
+    AND r.span_dependency_id = t.span_dependency_id
+    AND r.target_scope_id = t.target_scope_id AND r.target_generation = t.target_generation
+    AND r.target_basis_digest = t.target_basis_digest AND t.capability_supported = 1
+    AND EXISTS (SELECT 1 FROM eligible_component c WHERE c.id = r.component_id
+      AND c.source_id = t.target_source_id)
+    AND (r.object_id IS NULL OR EXISTS (
+      SELECT 1 FROM object o WHERE o.id = r.object_id AND o.state = 'available'))
+  WINDOW basis AS (PARTITION BY t.scope_id, t.generation, t.unit_key, t.span_piece,
+    t.span_dependency_id, t.target_scope_id, t.target_generation, t.target_basis_digest)
+)
+SELECT t.*, COALESCE(r.range_piece, -1) AS range_piece, r.range_count,
+  r.native_ref_json, r.mapping_state, r.mapping_basis,
+  COALESCE(r.coverage_state, 'unresolved') AS coverage_state,
+  CASE WHEN r.range_piece IS NULL THEN 'Direct unit range is unavailable'
+    ELSE r.gap_reason END AS gap_reason,
+  r.component_id, r.object_id, r.byte_start, r.byte_length, r.sha256, r.dependency_id,
+  c.source_revision_id, c.attribution_json,
+  o.object_key, o.format AS object_format, o.input_method_digest,
+  o.byte_count, o.header_length, o.header_digest
+FROM targets t
+LEFT JOIN matched r ON r.scope_id = t.scope_id AND r.generation = t.generation
+  AND r.unit_key = t.unit_key AND r.span_piece = t.span_piece
+  AND r.span_dependency_id = t.span_dependency_id
+  AND r.target_scope_id = t.target_scope_id AND r.target_generation = t.target_generation
+  AND r.target_basis_digest = t.target_basis_digest
+  AND r.min_count = r.max_count AND r.actual_count = r.range_count
+LEFT JOIN eligible_component c ON c.id = r.component_id
+LEFT JOIN object o ON o.id = r.object_id AND o.state = 'available'
+WHERE (t.request_index, t.source_key, t.span_piece, t.extent_order, t.target_scope_id, COALESCE(r.range_piece, -1))
+    > (:after_request, :after_source, :after_span, :after_extent, :after_scope, :after_range)
+ORDER BY t.request_index, t.source_key, t.span_piece, t.extent_order, t.target_scope_id, range_piece
+LIMIT :limit
+`;
 
-const releaseSourcesParams = (i: ReleaseSourcesInput) => [
-  i.capability == null ? null : id(i.capability),
-  ...(optionalAfter(i.after, 2) ?? ['', '']),
-];
+export const SOURCE_ROUTES = `
+-- One named source revision in its own numbering (inspection and citation reopening).
+SELECT g.scope_id, g.source_id, g.native_scope, g.generation, g.component_id,
+  g.source_revision_id, g.reader_scheme_version, g.coordinate_version, g.format,
+  g.basis_digest, g.capabilities_json, g.coverage_state, g.gap_reason,
+  r.book_alias AS route_alias, r.coverage_state AS route_state, r.gap_reason AS route_gap,
+  s.work_id, s.edition_id, s.textual_basis, s.source_key, s.kind, s.attribution_json, s.languages_json,
+  1 AS capability_supported
+FROM active_scope g CROSS JOIN json_each(:books) b CROSS JOIN book_route r
+JOIN source s ON s.id = g.source_id
+WHERE g.source_revision_id = :revision AND r.scheme = g.coordinate_version
+  AND r.book_alias = b.value AND r.scope_id = g.scope_id AND r.generation = g.generation
+ORDER BY g.scope_id, r.book_alias
+`;
 
-export const QUERIES = {
-  linked_aid_presence: {
-    sql: `SELECT COALESCE(json_group_array(json(wanted.value)), '[]') AS keys
-FROM json_each(?2) wanted WHERE EXISTS (
-  SELECT 1 FROM aid_entry_rows e INDEXED BY aid_entries_lookup
-  CROSS JOIN aid_output_keys k ON k.key = e.output_key
-  CROSS JOIN release_outputs ro ON ro.output_id = k.output_id AND ro.release_id = ?1
-  WHERE e.kind = json_extract(wanted.value, '$[0]')
-    AND e.lookup_key = json_extract(wanted.value, '$[1]')
-) LIMIT ?3`,
-    params: (i: LinkedAidInput) => [
-      JSON.stringify(i.keys.map(([kind, key]) => [id(kind), id(key)])),
-    ],
-  },
-  proper_name: {
-    sql: languageAidQuery('proper_name', 'lookup_key'),
-    params: aidParams,
-  },
-  lexicon_strong: {
-    sql: languageAidQuery('lexicon_entry', 'lookup_key'),
-    params: aidParams,
-  },
-  lexicon_entry: {
-    sql: languageAidQuery('lexicon_entry', 'entry_key'),
-    params: aidParams,
-  },
-  grammar_expansion: {
-    sql: languageAidQuery('grammar_expansion', 'lookup_key'),
-    params: aidParams,
-  },
-  spans: {
-    sql: spanQuery(),
-    params: (i: SpansInput) => [JSON.stringify(list(i.ids))],
-  },
-  // An encoded 16 KiB edition postings page holds fewer than 50 source
-  // postings (even the shortest includes over 327 bytes of fixed fields).
-  edition_spans: {
-    sql: spanQuery(true),
-    params: (i: SpansInput) => [JSON.stringify(list(i.ids, 50))],
-  },
-  annotations: {
-    sql: ANNOTATIONS,
-    params: (i: AnnotationsInput) => [
-      JSON.stringify(list(i.span_ids)),
-      ...(optionalAfter(i.after, 2) ?? ['', '']),
-    ],
-  },
-  mapped_annotations: {
-    sql: MAPPED_ANNOTATIONS,
-    params: (i: AnnotationsInput) => [
-      JSON.stringify(list(i.span_ids)),
-      ...(optionalAfter(i.after, 2) ?? ['', '']),
-    ],
-  },
-  statement: {
-    sql: STATEMENT,
-    params: (input: StatementInput) => {
-      void input;
-      return [];
-    },
-  },
-  release_sources: {sql: RELEASE_SOURCES, params: releaseSourcesParams},
-  release_sources_summary: {
-    sql: RELEASE_SOURCES_SUMMARY,
-    params: releaseSourcesParams,
-  },
-  unit_presence: {
-    sql: UNIT_PRESENCE,
-    params: (i: UnitPresenceInput) => [
-      JSON.stringify(list(i.units, MAX_NATIVE_UNITS)),
-      i.sources == null ? null : JSON.stringify(list(i.sources)),
-    ],
-  },
-  unit_spans: {
-    sql: UNIT_SPANS,
-    params: (i: UnitSpansInput) => [
-      JSON.stringify(list(i.units, MAX_NATIVE_UNITS)),
-      i.sources == null ? null : JSON.stringify(list(i.sources)),
-      ...(optionalAfter(i.after, 2) ?? ['', -1]),
-    ],
-  },
-  reader_mappings: {sql: READER_MAPPINGS, params: readerParams},
-  lookup_rows: {
-    sql: LOOKUP_ROWS,
-    params: (i: LookupRowsInput) => {
-      if (
-        !Array.isArray(i.orders) ||
-        !i.orders.length ||
-        i.orders.length > 100 ||
-        !i.orders.every(o => isSafeCount(o?.order))
-      )
-        throw new ReadError('invalid_request', 'Invalid lookup reader orders');
-      return [
-        JSON.stringify(
-          i.orders.map(o => [
-            o.order,
-            o.sources == null ? null : list(o.sources),
-          ]),
-        ),
-      ];
-    },
-  },
-  literary_contexts: {
-    sql: LITERARY_CONTEXTS,
-    params: (i: LiteraryContextInput) => [
-      ...readerParams({...i, after: null}),
-      ...(optionalAfter(i.after, 2) ?? ['', '']),
-      i.include_current ? 1 : 0,
-    ],
-  },
-  index_files: {sql: INDEX_FILES, params: indexFilesParams},
-  index_files_summary: {sql: INDEX_FILES_SUMMARY, params: indexFilesParams},
-  index_sources: {sql: INDEX_SOURCES, params: indexSourcesParams},
-  index_sources_summary: {
-    sql: INDEX_SOURCES_SUMMARY,
-    params: indexSourcesParams,
-  },
-} satisfies Record<string, Declaration<never>>;
+export const NATIVE_VERSES = `
+-- Resolve search positions: verse rows by native ordinal, batched over scopes.
+SELECT p.scope_id, p.reference_ordinal, p.reference_key, p.role, p.piece, p.native_ref_json,
+  p.coverage_state, p.gap_reason, p.object_id, p.byte_start, p.byte_length, p.sha256,
+  c.source_revision_id,
+  o.object_key, o.format AS object_format, o.byte_count, o.header_length, o.header_digest
+FROM json_each(:verses) q CROSS JOIN active_scope g CROSS JOIN active_passage p
+LEFT JOIN eligible_component c ON c.id = p.component_id
+LEFT JOIN object o ON o.id = p.object_id AND o.state = 'available'
+WHERE g.scope_id = json_extract(q.value, '$[0]') AND g.basis_digest = json_extract(q.value, '$[1]')
+  AND p.scope_id = g.scope_id AND p.generation = g.generation
+  AND p.scheme = g.coordinate_version AND p.role IN ('word_lines', 'notes')
+  AND p.reference_ordinal = json_extract(q.value, '$[2]')
+ORDER BY p.scope_id, p.reference_ordinal, p.role, p.piece
+`;
 
-export type QueryName = keyof typeof QUERIES;
-export type QueryInput<N extends QueryName> = Parameters<
-  (typeof QUERIES)[N]['params']
->[0];
+export const COMPONENTS = `
+-- Attribution of the eligible components behind a shared source-attributed row.
+SELECT id, source_revision_id, attribution_json FROM eligible_component
+WHERE id IN (SELECT value FROM json_each(:ids))
+`;
 
-export function isQueryName(name: unknown): name is QueryName {
-  return typeof name === 'string' && Object.hasOwn(QUERIES, name);
-}
+export const STATEMENT = `
+-- The selected approved statement; its approval reference stays private.
+SELECT t.scope_id, t.generation, g.basis_digest, t.name, t.version, t.scriptural_basis_json,
+  t.object_id, t.byte_start, t.byte_length, t.sha256,
+  o.object_key, o.format AS object_format, o.byte_count, o.header_length, o.header_digest
+FROM active_scope_statement t
+JOIN active_scope g ON g.scope_id = t.scope_id AND g.generation = t.generation
+JOIN object o ON o.id = t.object_id AND o.state = 'available'
+ORDER BY t.scope_id LIMIT 2
+`;
+
+export const PACKAGE_ENTRIES = `
+-- Current entries of the packages on one subject; stale held entries are omitted by the view.
+SELECT p.scope_id, p.generation, g.basis_digest, p.subject, e.ordinal, e.kind,
+  e.target_scope_id, t.generation AS target_generation, t.basis_digest AS target_basis,
+  e.native_ref_json, e.external_locator, e.attribution,
+  (SELECT COUNT(*) FROM package_entry a
+    WHERE a.scope_id = p.scope_id AND a.generation = p.generation) AS listed,
+  (SELECT COUNT(*) FROM active_package_entry a
+    WHERE a.scope_id = p.scope_id AND a.generation = p.generation) AS current
+FROM active_scope_package p
+JOIN active_scope g ON g.scope_id = p.scope_id AND g.generation = p.generation
+LEFT JOIN active_package_entry e ON e.scope_id = p.scope_id AND e.generation = p.generation
+LEFT JOIN active_scope t ON t.scope_id = e.target_scope_id
+WHERE lower(p.subject) = lower(:subject)
+  AND (p.scope_id, COALESCE(e.ordinal, -1)) > (:after_scope, :after_ordinal)
+ORDER BY p.scope_id, e.ordinal LIMIT :limit
+`;
+
+export const BASIS = `
+-- The current basis of every scope one request used.
+SELECT scope_id, generation, basis_digest FROM active_scope
+WHERE scope_id IN (SELECT value FROM json_each(:scopes))
+`;

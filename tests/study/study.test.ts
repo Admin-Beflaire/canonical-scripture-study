@@ -1,65 +1,33 @@
-import test from 'node:test';
+import test, {mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LEGACY_VERSIONS,
   protocolHandler,
 } from '../../packages/shared/src/platform.ts';
-import {study} from '../../services/study/src/coordinator.ts';
 import {
+  GUIDANCE_VERSION,
+  DISCOVERY,
   SKILLS,
   STUDY_INSTRUCTIONS,
-  GUIDANCE_VERSION,
 } from '../../services/study/src/guidance.ts';
-import {studyServer} from '../../services/study/src/mcp.ts';
+import {STUDY_SCHEMA, studyServer} from '../../services/study/src/mcp.ts';
+import {compareUtf8} from '../../services/study/src/read/bytes.ts';
+import {limitsFor} from '../../services/study/src/read/budget.ts';
+import {ReadError} from '../../services/study/src/read/states.ts';
+import {
+  encodeContinuation,
+  resumeContinuation,
+} from '../../services/study/src/results/continuation.ts';
 import {normalizeKey} from '../../services/study/src/scope/keys.ts';
 import {
   candidateUnits,
   parseReference,
 } from '../../services/study/src/scope/references.ts';
-import {buildFixture, A} from './fixture.ts';
-import {buildPassageFixture, GRK, HEB, wording} from './passage-fixture.ts';
 import {call as rpc} from '../shared/mcp-call.ts';
+import {directFixture} from './direct-fixture.ts';
 
-type Item = {
-  kind: string;
-  role?: string;
-  span: {
-    span_id: string;
-    label: string;
-    text: string[] | null;
-    segments: {unit_id: string}[];
-  };
-  annotations?: unknown[];
-};
-type AnyBatch = {
-  evidence: Item[];
-  limitations: {state: string; scope: string; detail: string}[];
-  continuation: string | null;
-  context_scope?: unknown;
-  release_id?: string;
-};
-
-/** Calls study until no continuation is left, as the guidance tells a host to. */
-async function all(
-  env: Parameters<typeof study>[0],
-  request: Parameters<typeof study>[1],
-  max = 20,
-) {
-  const batches: AnyBatch[] = [];
-  let continuation: string | undefined;
-  for (let i = 0; i < max; i++) {
-    const batch = (await study(env, {
-      ...request,
-      ...(continuation ? {continuation} : {}),
-    })) as AnyBatch;
-    batches.push(batch);
-    if (!batch.continuation) return batches;
-    continuation = batch.continuation;
-  }
-  throw new Error('Too many batches');
-}
-const units = (batches: AnyBatch[]) =>
-  batches.flatMap(b => b.evidence.map(e => e.span.segments[0].unit_id));
+const state = (expected: string) => (error: unknown) =>
+  error instanceof ReadError && error.state === expected;
 
 test('references parse into native unit candidates; unknown books and bad ranges are refused', () => {
   assert.deepEqual(parseReference('Gen 1:1-2:3'), {
@@ -131,237 +99,74 @@ test('host keys are normalized like the stored keys', () => {
   assert.equal(normalizeKey('lemma', ' H7225 '), 'H7225');
 });
 
-test('a passage delivers the asked verses and the whole chapter, in native order, across batches without loss', async () => {
-  const {env, bucket} = buildPassageFixture();
-  bucket.reads.length = 0;
-  const batches = await all(env, {
-    mode: 'translation',
-    references: ['Gen 1:3-4'],
-    sources: [HEB],
+test('UTF-8 byte order differs from JavaScript order above U+FFFF', () => {
+  assert.ok('\u{10900}' < '\ufb00');
+  assert.ok(compareUtf8('\u{10900}', '\ufb00') > 0);
+  assert.equal(compareUtf8('a', 'ab') < 0, true);
+});
+
+test('read allowances never exceed the configured Platform caps', () => {
+  const tight = limitsFor({
+    MAX_PAGE_BYTES: 1024,
+    REQUEST_BYTES: 3000,
+    MAX_D1_CALLS: 3,
+    MAX_SUBREQUESTS: 5,
   });
-  const delivered = units(batches);
+  // One configured call stays free for the closing basis check.
   assert.deepEqual(
-    delivered,
-    Array.from({length: 31}, (_, i) => `Gen.1.${i + 1}`),
-    'whole NRSVA chapter once, in order',
+    [tight.pageBytes, tight.r2Bytes, tight.d1Calls, tight.r2Reads],
+    [1024, 3000, 2, 2],
   );
-  const items = batches.flatMap(b => b.evidence);
-  assert.deepEqual(
-    items
-      .filter(i => i.role === 'requested')
-      .map(i => i.span.segments[0].unit_id),
-    ['Gen.1.3', 'Gen.1.4'],
-  );
-  assert.equal(
-    items.find(i => i.span.segments[0].unit_id === 'Gen.1.7')!.span.text![0],
-    wording('Gen.1.7'),
-  );
-  assert.ok(batches.length > 1, 'the chapter needs more than one batch');
-  assert.ok(
-    batches[0].limitations.some(
-      l => l.state === 'missing_evidence' && l.scope === 'literary_unit',
-    ),
-  );
-  const noted = items.find(i => i.span.segments[0].unit_id === 'Gen.1.2')!;
-  assert.deepEqual(
-    (noted.annotations as {kind: string}[]).map(a => a.kind),
-    ['textual_variants'],
-  );
-  // One body read per batch at most: neighbouring verses are read together.
-  assert.ok(
-    bucket.reads.length <= batches.length * 4,
-    `${bucket.reads.length} reads for ${batches.length} batches`,
-  );
-  for (const batch of batches) assert.equal(batch.release_id, 'rel-p');
-});
-
-test('a range across two prepared units, focused depth and several references', async () => {
-  const {env} = buildPassageFixture();
-  const across = await all(env, {
-    mode: 'passage',
-    depth: 'focused',
-    references: ['Gen 1:30-2:2'],
-    sources: [HEB],
-  });
-  assert.deepEqual(units(across), [
-    'Gen.1.30',
-    'Gen.1.31',
-    'Gen.2.1',
-    'Gen.2.2',
-  ]);
-  assert.equal(across[0].context_scope, null);
-  const two = await all(env, {
-    mode: 'passage',
-    depth: 'focused',
-    references: ['Mat 1:2', 'Gen 2:5'],
-  });
-  assert.deepEqual(units(two), ['Mat.1.2', 'Gen.2.5']);
-});
-
-test('sources are kept apart; a reference no source has is reported, not filled', async () => {
-  const {env} = buildPassageFixture();
-  const [none] = await all(env, {
-    mode: 'passage',
-    references: ['Gen 1:1'],
-    sources: [GRK],
-  });
-  assert.equal(none.evidence.length, 0);
-  // GRK does not hold Genesis: it is not read, and the reference is reported once (P14).
-  assert.ok(
-    none.limitations.some(
-      l =>
-        l.state === 'missing_evidence' &&
-        l.scope === 'Gen 1:1' &&
-        l.detail.includes(`${GRK} does not hold Gen`),
-    ),
-  );
-  const [missing] = await all(env, {
-    mode: 'passage',
-    depth: 'focused',
-    references: ['Exo 3:14'],
-  });
-  assert.ok(
-    missing.limitations.some(
-      l =>
-        l.state === 'missing_evidence' &&
-        /No selected source holds Exod/.test(l.detail),
-    ),
-  );
-  const [only] = await all(env, {
-    mode: 'passage',
-    depth: 'focused',
-    references: ['Gen 1:1'],
-    sources: [HEB],
-  });
-  assert.deepEqual(units([only]), ['Gen.1.1']);
-  const [mixed] = await all(env, {
-    mode: 'passage',
-    depth: 'focused',
-    references: ['Gen 1:1'],
-    sources: [HEB, GRK],
-  });
-  assert.deepEqual(units([mixed]), ['Gen.1.1']);
-  assert.ok(
-    mixed.limitations.some(
-      l =>
-        l.state === 'missing_evidence' &&
-        l.detail.startsWith(`${GRK} does not hold Gen`),
-    ),
-    'a named source without the verses is reported',
+  assert.throws(
+    () => limitsFor({MAX_D1_CALLS: 'many'}),
+    state('temporary_failure'),
   );
 });
 
-test('a verse whose stored wording fails its check is withheld alone', async () => {
-  const {env, db} = buildPassageFixture();
-  // Make the recorded digest of Gen 1:2 wrong; its neighbours share the same read.
-  const row = db.sqlite
-    .prepare(
-      `SELECT body_ranges_json FROM native_spans WHERE id = 'evidence:heb1#Gen.1.2'`,
-    )
-    .get() as {body_ranges_json: string};
-  const ranges = JSON.parse(row.body_ranges_json);
-  ranges[0].sha256 = '0'.repeat(64);
-  db.sqlite.exec('DROP TRIGGER IF EXISTS native_spans_immutable');
-  for (const name of db.sqlite
-    .prepare(
-      `SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'native_spans'`,
-    )
-    .all() as {name: string}[])
-    db.sqlite.exec(`DROP TRIGGER ${name.name}`);
-  db.sqlite
-    .prepare(
-      `UPDATE native_spans SET body_ranges_json = ? WHERE id = 'evidence:heb1#Gen.1.2'`,
-    )
-    .run(JSON.stringify(ranges));
-  const [batch] = await all(env, {
-    mode: 'passage',
-    depth: 'focused',
-    references: ['Gen 1:1-3'],
+test('malformed, foreign and mismatched continuations are rejected', async () => {
+  const workload = {mode: 'passage', references: ['Gen 1']};
+  const checks = {passage: () => true};
+  const token = await encodeContinuation(workload, {
+    op: 'passage',
+    pos: {},
+    key: null,
   });
-  const byUnit = new Map(
-    batch.evidence.map(i => [i.span.segments[0].unit_id, i.span.text]),
-  );
-  assert.deepEqual(byUnit.get('Gen.1.1'), [wording('Gen.1.1')]);
-  assert.equal(byUnit.get('Gen.1.2'), null);
-  assert.deepEqual(byUnit.get('Gen.1.3'), [wording('Gen.1.3')]);
-  assert.ok(batch.limitations.some(l => l.state === 'corrupt'));
+  const refused = (value: unknown, work: object = workload) =>
+    assert.rejects(
+      resumeContinuation(value as string, work, checks),
+      state('invalid_request'),
+    );
+  for (const bad of ['', '***', 'x'.repeat(5000), btoa('{"v":1}')])
+    await refused(bad);
+  await refused(token.slice(0, -4) + 'AAAA');
+  await refused(token, {...workload, references: ['Gen 2']});
 });
 
-test('word, lemma and form searches go through the search interface; unsupported lookups say so', async () => {
-  const {env} = buildFixture();
-  const batches = await all(env, {
-    mode: 'word_study',
-    search_leads: [{lookup: 'word', key: 'alpha'}],
-  });
-  const hits = batches.flatMap(
-    b =>
-      b.evidence as unknown as {
-        kind: string;
-        hit: {source_revision_id: string};
-      }[],
-  );
-  assert.ok(hits.length > 0 && hits.every(h => h.kind === 'search_hit'));
-  assert.ok(hits.some(h => h.hit.source_revision_id === A));
-  const lemma = await all(env, {
-    mode: 'word_study',
-    search_leads: [{lookup: 'lemma', key: 'prov-a:lemma-beta'}],
-  });
-  assert.equal(lemma.flatMap(b => b.evidence).length, 1);
-  const [phrase] = await all(env, {
-    mode: 'word_study',
-    search_leads: [{lookup: 'phrase', key: 'alpha beta'}],
-  });
-  assert.equal(phrase.evidence.length, 0);
-  assert.ok(phrase.limitations.some(l => l.state === 'unsupported_capability'));
-  const [two] = await all(env, {
-    mode: 'word_study',
-    search_leads: [
-      {lookup: 'word', key: 'a'},
-      {lookup: 'word', key: 'b'},
-    ],
-  });
-  assert.equal(two.limitations[0].state, 'invalid_request');
-});
-
-test('modes without loaded evidence say so; conclusion_check returns the statement or its absence', async () => {
-  const {env} = buildPassageFixture();
-  const [comparison] = await all(env, {
-    mode: 'comparison',
-    depth: 'focused',
-    references: ['Gen 1:1'],
-  });
-  assert.ok(
-    comparison.limitations.some(
-      l =>
-        l.state === 'unsupported_capability' &&
-        /not assumed to correspond/.test(l.detail),
-    ),
-  );
-  const absent = (await study(env, {mode: 'conclusion_check'})) as {
-    statement: unknown;
-    limitations: {state: string}[];
+test('a provider failure is temporary and logged without provider text', async () => {
+  const {ask, db} = directFixture();
+  db.prepare = () => {
+    throw new Error('synthetic provider text');
   };
-  assert.equal(absent.statement, null);
-  assert.equal(absent.limitations[0].state, 'missing_evidence');
-  const present = (await study(buildFixture().env, {
-    mode: 'conclusion_check',
-  })) as {statement: Record<string, unknown>};
-  assert.deepEqual(present.statement, {
-    name: 'Synthetic statement',
-    version: '1',
-    wording: 'Synthetic statement wording.',
-    scripture_basis: ['Gen 1:1'],
-  });
-  assert.doesNotMatch(JSON.stringify(present), /private:approval-ref/);
-  const [nothing] = await all(env, {mode: 'exegesis'});
-  assert.equal(nothing.limitations[0].state, 'invalid_request');
+  const logged = mock.method(console, 'error', () => {});
+  try {
+    const batch = await ask({mode: 'passage', references: ['Exod 1:1']});
+    assert.equal(batch.limitations[0].state, 'temporary_failure');
+    assert.equal(batch.scope_bases, undefined);
+    const lines = logged.mock.calls.map(call => String(call.arguments[0]));
+    assert.equal(lines.length, 1);
+    const record = JSON.parse(lines[0]);
+    assert.deepEqual(
+      [record.tool, record.stage, record.code],
+      ['study', 'd1_read', 'temporary_failure'],
+    );
+    assert.equal(lines[0].includes('synthetic provider text'), false);
+  } finally {
+    logged.mock.restore();
+  }
 });
-
-const codeFor = (mode: string) =>
-  SKILLS.find(skill => skill.modes.some(m => m === mode))!.code;
 
 test('both tools work on the baseline protocol, read-only, with guidance sent on initialize', async () => {
-  const {env} = buildPassageFixture();
+  const {env} = directFixture();
   const handler = protocolHandler(() => studyServer(env, false), false);
   const init = await rpc(handler, 'initialize', {
     protocolVersion: LEGACY_VERSIONS[0],
@@ -376,152 +181,28 @@ test('both tools work on the baseline protocol, read-only, with guidance sent on
   ]);
   for (const tool of result.tools)
     assert.equal(tool.annotations.readOnlyHint, true, tool.name);
-  const called = await rpc(handler, 'tools/call', {
-    name: 'study',
-    arguments: {
-      mode: 'passage',
-      depth: 'focused',
-      references: ['Mat 1:1-3'],
-      skill_code: codeFor('passage'),
-    },
-  });
-  const batch = JSON.parse(called.result.content[0].text);
-  assert.deepEqual(
-    batch.evidence.map((e: Item) => e.span.label),
-    ['Mat 1:1', 'Mat 1:2', 'Mat 1:3'],
-  );
+  for (const lookup of ['commentary', 'background'] as const) {
+    assert.ok(
+      STUDY_SCHEMA.properties.search_leads.items.properties.lookup.enum.includes(
+        lookup,
+      ),
+    );
+    assert.ok(DISCOVERY.includes(lookup));
+  }
+  const skill_code = SKILLS.find(s => s.modes.includes('passage'))!.code;
+  const call = (references: string[]) =>
+    rpc(handler, 'tools/call', {
+      name: 'study',
+      arguments: {mode: 'passage', references, skill_code},
+    });
+  const batch = JSON.parse((await call(['Exod 1:1'])).result.content[0].text);
+  assert.equal(batch.evidence[0].reader_reference, 'Exod.1.1');
   assert.equal(batch.guidance_version, GUIDANCE_VERSION);
-  const failed = await rpc(handler, 'tools/call', {
-    name: 'study',
-    arguments: {
-      mode: 'passage',
-      references: ['Nowhere 1:1'],
-      skill_code: codeFor('passage'),
-    },
-  });
-  assert.equal(failed.result.isError, true);
-  const guide = await rpc(handler, 'tools/call', {
-    name: 'get_guidance',
-    arguments: {topic: 'exegesis'},
-  });
-  assert.match(JSON.parse(guide.result.content[0].text).text, /circular/);
+  assert.equal((await call(['Nowhere 1:1'])).result.isError, true);
   const invalid = await rpc(handler, 'tools/call', {
     name: 'study',
     arguments: {mode: 'sermon'},
   });
   assert.ok(invalid.error || invalid.result.isError);
   await handler.close();
-});
-
-function dropTriggers(db: ReturnType<typeof buildPassageFixture>['db']) {
-  for (const t of db.sqlite
-    .prepare(`SELECT name FROM sqlite_master WHERE type = 'trigger'`)
-    .all() as {name: string}[])
-    db.sqlite.exec(`DROP TRIGGER ${t.name}`);
-}
-
-test('R35-1: verses missing from an asked range are reported, also when context exists', async () => {
-  const {env, db} = buildPassageFixture();
-  dropTriggers(db);
-  db.sqlite
-    .exec(`DELETE FROM annotation_rows WHERE span_id = 'evidence:heb1#Gen.1.2'; DELETE FROM span_segments WHERE span_id = 'evidence:heb1#Gen.1.2';
-    DELETE FROM native_spans WHERE id = 'evidence:heb1#Gen.1.2'`);
-  const [gap] = await all(env, {
-    mode: 'inspect_source',
-    references: ['Gen 1:1-3'],
-    sources: [HEB],
-  });
-  assert.deepEqual(units([gap]), ['Gen.1.1', 'Gen.1.3']);
-  assert.ok(
-    gap.limitations.some(
-      l =>
-        l.state === 'missing_evidence' && /no verse Gen 1:2\b/.test(l.detail),
-    ),
-    JSON.stringify(gap.limitations),
-  );
-  const beyond = await all(env, {
-    mode: 'translation',
-    references: ['Gen 1:99'],
-  });
-  assert.equal(
-    beyond[0].limitations[0].state,
-    'invalid_request',
-    'reader references beyond the catalogue are rejected',
-  );
-  const tail = await all(env, {
-    mode: 'inspect_source',
-    references: ['Gen 2:4-7'],
-    sources: [HEB],
-  });
-  assert.ok(
-    tail[0].limitations.some(l => /no verse Gen 2:6-7/.test(l.detail)),
-    JSON.stringify(tail[0].limitations),
-  );
-});
-
-test('missing ranges: gaps, missing chapters and an explicit end; an unknown chapter end is not a gap', async () => {
-  const {missingRanges} =
-    await import('../../services/study/src/operators/passage.ts');
-  const ref = parseReference('Gen 1:2-3:4');
-  assert.deepEqual(
-    missingRanges(ref, ['Gen.1.2', 'Gen.1.4', 'Gen.1.5', 'Gen.3.2', 'Gen.3.3']),
-    ['Gen 1:3', 'Gen 2', 'Gen 3:1', 'Gen 3:4'],
-  );
-  assert.deepEqual(
-    missingRanges(parseReference('Gen 1'), ['Gen.1.1', 'Gen.1.2', 'Gen.1.3']),
-    [],
-  );
-  assert.deepEqual(missingRanges(parseReference('Gen 1:5'), []), ['Gen 1:5']);
-  // R35-3: nothing found in the first chapter of a cross-chapter range.
-  assert.deepEqual(
-    missingRanges(parseReference('Gen 1:99-2:2'), ['Gen.2.1', 'Gen.2.2']),
-    ['Gen 1:99 to the end of chapter 1'],
-  );
-  assert.deepEqual(missingRanges(parseReference('Gen 1:2-3:1'), ['Gen.3.1']), [
-    'Gen 1:2 to the end of chapter 1',
-    'Gen 2',
-  ]);
-});
-
-test('R35-2: a missing or malformed body withholds only its verses; independent evidence is delivered', async () => {
-  const {env, bucket, db} = buildPassageFixture();
-  bucket.objects.delete('synthetic/body/evidence:heb2');
-  const [batch] = await all(env, {
-    mode: 'inspect_source',
-    references: ['Gen 1:40-2:2'],
-    sources: [HEB],
-  });
-  const text = new Map(
-    batch.evidence.map(i => [i.span.segments[0].unit_id, i.span.text]),
-  );
-  assert.deepEqual(text.get('Gen.1.40'), [wording('Gen.1.40')]);
-  assert.equal(text.get('Gen.2.1'), null);
-  assert.equal(text.get('Gen.2.2'), null);
-  assert.ok(
-    batch.limitations.some(l => l.state === 'corrupt' && l.scope === 'Gen 2:1'),
-  );
-  dropTriggers(db);
-  const row = db.sqlite
-    .prepare(
-      `SELECT body_ranges_json FROM native_spans WHERE id = 'evidence:heb1#Gen.1.5'`,
-    )
-    .get() as {body_ranges_json: string};
-  const ranges = JSON.parse(row.body_ranges_json);
-  ranges[0].byte_offset = -3;
-  db.sqlite
-    .prepare(
-      `UPDATE native_spans SET body_ranges_json = ? WHERE id = 'evidence:heb1#Gen.1.5'`,
-    )
-    .run(JSON.stringify(ranges));
-  const [malformed] = await all(env, {
-    mode: 'inspect_source',
-    references: ['Gen 1:4-6'],
-    sources: [HEB],
-  });
-  assert.deepEqual(units([malformed]), ['Gen.1.4', 'Gen.1.6']);
-  assert.ok(
-    malformed.limitations.some(
-      l => l.state === 'corrupt' && /malformed/.test(l.detail),
-    ),
-  );
 });

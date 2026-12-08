@@ -1,15 +1,15 @@
 # Direct index format 1 — source-row method 2
 
-Target-only declarations on migrations 0025–0027. The existing R2 index contracts
+Target declarations on migrations 0025–0028. The existing R2 index contracts
 remain legacy; none of these access paths reads a posting manifest, directory or
 release summary. Preparation (#175) writes and validates this format; Study
-(#177) executes allowed queries and verifies serving bytes. No loader or live
-reader is switched here.
+(#177) executes the statements in `services/study/src/read/queries.ts`, the one
+source of this SQL, and verifies serving bytes. Deployment follows separately (#178).
 
 ## Source and index basis
 
-Use `routes.sql` with a validated scheme/book (or null book for all extents),
-language, optional source and requested capability. It returns active eligible
+Use `ROUTES` with a JSON array of validated books (or null for all extents),
+language, optional source, requested capability and `supported_only`. It returns active eligible
 scopes, including their route/extent coverage and whether the requested
 capability is supported. Source order is stable by source key, then the checked
 numeric `extent_order` in source-native order, then scope ID. Preparation assigns
@@ -103,30 +103,35 @@ an entry or chunk count.
 
 ## Access paths and continuation
 
-- `reference.sql`: exact keys in a JSON array, or null keys with an inclusive
+- `REFERENCE`: exact keys in a JSON array, or null keys with an inclusive
   scheme ordinal interval. The primary key and reference-order index serve
   the two seeks. Returns full native ranges, superscriptions, notes and
   explicit gaps in native order with exact registered object/header metadata.
   Use the same projection with `dependencies_only=1` for warm validation;
   cold reads set it to zero. Batch only the missed references for full reads.
-- `exact-key.sql`: one selected scope and JSON array of normalized requests
-  (namespace fields above, key, capability, after_ordinal, limit). Count all
+- `EXACT_KEY`: a JSON array of normalized requests, each with its selected
+  scope, generation and basis, the namespace fields above, key, capability,
+  after_ordinal and limit. Count all
   matching active pages before paging. Each result includes namespace coverage,
   explicit key gap (if any), incomplete row count, position count, matching row
   count and remaining row count even after the last page. Null ordinal is not
   a hit. Only selected pages/entries return payload and attributed range.
   Sum position counts across *disjoint eligible extents of the same namespace*,
   not across alternative analyses or duplicate attestations.
-- `unit-links.sql` and `unit-members.sql`: seek reference-to-unit links
+- `UNIT_LINKS` and `UNIT_MEMBERS`: seek reference-to-unit links
   and unit-to-ordered structural spans in the independent active scope.
   Structural references, direction, basis and participant roles remain the
-  authoritative assertions; no text or word index rewrite.
-  `unit-overlap.sql` seeks intersecting structural spans by their checked
+  authoritative assertions; no text or word index rewrite. Assertions of kind
+  `quotation`, `allusion`, `parallel` or `cross_reference` connect passages:
+  Study reads every end of one linked to or found inside the requested account,
+  and never treats it as the enclosing literary context. Link every covered
+  reference of each end, so the connection is found from either side.
+  `UNIT_OVERLAP` seeks intersecting structural spans by their checked
   target-book/ordinal interval, including smaller nested or overlapping units,
   without traversing links for each covered verse. Preserve their independent
   assertion identity, direction, roles, span order, levels and uncertainty;
   sharing source text does not merge their metadata.
-- `unit-ranges.sql`: the normal literary-unit text read. Directly returns the
+- `UNIT_RANGES`: the normal literary-unit text read. Directly returns the
   checked ordered multi-value list of target-source shard ranges, each with
   object key, byte offset, length and digest. A contiguous unit spanning two
   chapter shards normally has two ranges per source, not one row per verse.
@@ -167,7 +172,7 @@ Bind parameters only; callers use validated bounded request lists, positive
 page limits and a byte budget. Start numeric cursors at -1 and text cursors
 at the empty string; continue strictly after the last returned ordered tuple
 (reference: native order, reference ordinal, key, role, piece; scope routes: source key, extent order, scope ID; key: page ordinal;
-unit links: source, scope, reference, unit, piece; member: piece; unit overlaps: start ordinal, end ordinal, unit key, piece; unit ranges: request index, source key, span piece, target extent order, target scope, range piece).
+unit links: source, scope, reference, unit, piece; member: unit key, piece; unit overlaps: start ordinal, end ordinal, unit key, piece; unit ranges: request index, source key, span piece, target extent order, target scope, range piece).
 For an interrupted key page also retain the tuple offset. Preserve query,
 scope/generation, basis and all relevant active dependencies in continuation.
 Discover applicable scopes before each coherent read and verify they and the
@@ -184,6 +189,10 @@ needed shard ranges and structural spans, not the number of covered verses.
 
 Use the existing exact-key table, with a scope for the lexicons and one for
 morphology. The initial recipes bind TBESH/TBESG and TEHMC/TEGMC respectively.
+Further admitted aids join these shared rows later as inputs of the same scope,
+not as scopes of their own. Study also reads family `proper_name` (method
+`proper-name-keys/1`, keyed by the complete disambiguated Strong tag) where a
+scope offers it; no recipe prepares it yet.
 A common R2 row stores a language and canonical group key plus dynamic source
 columns, each containing its actual attributed articles and exact lookup keys.
 One article is stored once, including separate homonyms. Strong base, extended
@@ -198,3 +207,16 @@ allow unaffected immutable shards to be reused. The anchor is an admitted
 component of the logical scope, not a new source admission; the stable method
 is distinct from the receipt's exact input basis. Replacing/withdrawing the
 anchor requires a checked replacement scope basis under Control (#176).
+
+### Source-entry discovery
+
+Commentary and background use the same exact-key entry branch, not a new index.
+Each independent source extent declares family/capability `commentary` or
+`background`, method `source-entry-keys/1`, with its source language and checked
+extent. For plain source entries the initial method uses the existing as-written
+word rule (including case); each exact word and native entry ID (with the `entry:` prefix) points to the
+same verified `plain-text/1` native range. One entry appears at most once per
+key, in source-native order. The adapter supplies full attributed native context,
+not an extracted inference. Entry IDs permit direct reopening of the cited range;
+the returned digest distinguishes changed wording. A reader-reference route,
+where supplied, remains independent. No new source is admitted by this format.

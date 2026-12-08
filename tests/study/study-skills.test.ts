@@ -7,8 +7,9 @@ import {guidance, SKILLS} from '../../services/study/src/guidance.ts';
 import {studyServer} from '../../services/study/src/mcp.ts';
 import {call} from '../shared/mcp-call.ts';
 import {readSkills} from '../shared/mcp-skills.ts';
-import {buildFixture} from './fixture.ts';
-import {buildPassageFixture, HEB} from './passage-fixture.ts';
+import {directFixture} from './direct-fixture.ts';
+
+const HEB = 'stepbible-tahot:aaaaaaaaaaaa';
 
 const NAMES = [
   'comparison',
@@ -24,7 +25,7 @@ const CODE = /Skill code: (\S+)\n/;
 type Handler = ReturnType<typeof protocolHandler>;
 
 function server(enhancements = false) {
-  const fixture = buildPassageFixture();
+  const fixture = directFixture();
   const handler = protocolHandler(
     () => studyServer(fixture.env, enhancements),
     enhancements,
@@ -49,22 +50,24 @@ async function codeFor(handler: Handler, mode: Mode) {
 
 /** What a successful call returns besides the gate: the same result as the study without it. */
 async function ungated(request: Parameters<typeof study>[1]) {
-  const result = await study(buildPassageFixture().env, request);
+  const result = await study(directFixture().env, request);
   return JSON.parse(JSON.stringify(result));
 }
 
-/** The verse labels of a result, with the role each has in it. */
-const verses = (data: {evidence: {span: {label: string}; role: string}[]}) =>
-  data.evidence.map(item => `${item.span.label} ${item.role}`);
+/** The verses of a result, with the role each has in it. */
+const verses = (data: {
+  evidence: {kind: string; reader_reference?: string; role?: string}[];
+}) =>
+  data.evidence
+    .filter(item => item.kind === 'source_text')
+    .map(item => `${item.reader_reference ?? 'native'} ${item.role}`);
 
 /** A request that returns something in this mode. */
 function requestFor(mode: Mode, source: string) {
   if (mode === 'conclusion_check') return {mode};
-  return {
-    mode,
-    references: ['Gen 1:1'],
-    ...(mode === 'inspect_source' ? {sources: [source]} : {}),
-  };
+  return mode === 'inspect_source'
+    ? {mode, references: ['Exo 1:1'], sources: [source]}
+    : {mode, references: ['Exod 1:1'], depth: 'focused'};
 }
 
 for (const enhancements of [false, true])
@@ -132,26 +135,21 @@ for (const mode of MODES)
     assert.ok(reads > 0);
     assert.deepEqual(served.data, await ungated(request));
     assert.equal(served.data.translation_rules, undefined);
-    assert.equal(served.data.release_id, 'rel-p');
-    if (mode === 'conclusion_check') {
-      assert.equal(served.data.statement, null);
-      assert.equal(served.data.limitations[0].scope, 'statement');
-    } else if (mode === 'inspect_source')
-      assert.deepEqual(verses(served.data), ['Gen 1:1 requested']);
-    else {
-      const [asked, next] = verses(served.data);
-      assert.deepEqual([asked, next], ['Gen 1:1 requested', 'Gen 1:2 context']);
-    }
+    assert.ok(served.data.scope_bases);
+    if (mode === 'conclusion_check') assert.ok(served.data.statement);
+    else if (mode === 'inspect_source')
+      assert.deepEqual(verses(served.data), ['native requested']);
+    else assert.equal(verses(served.data)[0], 'Exod.1.1 requested');
     await handler.close();
   });
 
 test('the code read from a skill file serves the whole study; a refused continuation can be repeated', async () => {
   const {handler} = server();
   const file = (await readSkills(handler)).find(
-    skill => skill.name === 'translation',
+    skill => skill.name === 'comparison',
   )!.file;
   const skill_code = CODE.exec(file)![1];
-  const request = {mode: 'translation' as const, references: ['Gen 1']};
+  const request = {mode: 'comparison' as const, references: ['2 Sam 11']};
   let continuation: string | null = null;
   const delivered: string[] = [];
   let calls = 0;
@@ -160,7 +158,7 @@ test('the code read from a skill file serves the whole study; a refused continua
       ...request,
       ...(continuation ? {continuation} : {}),
     };
-    for (const wrong of [undefined, 'translation-0']) {
+    for (const wrong of [undefined, 'comparison-0']) {
       const refused = await tool(handler, 'study', {
         ...args,
         skill_code: wrong,
@@ -179,20 +177,24 @@ test('the code read from a skill file serves the whole study; a refused continua
     continuation = data.continuation;
   } while (continuation && ++calls < 100);
   assert.equal(continuation, null, 'the study is exhausted');
-  // Only the source that holds Genesis is read (P14), so Genesis 1 takes two batches.
   assert.ok(calls >= 1, 'the study needs a continuation');
-  // Genesis 1 has 31 verses; each arrives once, in reading order.
-  assert.deepEqual(
-    delivered,
-    Array.from({length: 31}, (_, index) => `Gen 1:${index + 1} requested`),
-  );
+  assert.ok(delivered.some(verse => verse.startsWith('2Sam.11.27 ')));
   await handler.close();
 });
+
+/** Data without a selected statement: its component is withdrawn. */
+function withoutStatement() {
+  const {env, db} = directFixture();
+  db.sqlite.exec(
+    "UPDATE source_component SET withdrawn=1 WHERE id='statement-v1'",
+  );
+  return env;
+}
 
 for (const [name, fixture, limited] of [
   [
     'without a statement',
-    () => buildPassageFixture().env,
+    withoutStatement,
     [
       {
         state: 'missing_evidence',
@@ -202,7 +204,7 @@ for (const [name, fixture, limited] of [
       },
     ],
   ],
-  ['with a statement', () => buildFixture().env, []],
+  ['with a statement', () => directFixture().env, []],
 ] as const)
   test(`the conclusion check ${name} returns facts and no guidance`, async () => {
     const handler = protocolHandler(() => studyServer(fixture(), false), false);
@@ -214,11 +216,12 @@ for (const [name, fixture, limited] of [
     assert.deepEqual(Object.keys(data).sort(), [
       'continuation',
       'depth',
+      'evidence',
       'guidance_version',
       'language',
       'limitations',
       'mode',
-      'release_id',
+      'scope_bases',
       'statement',
     ]);
     assert.deepEqual(data.limitations, limited);

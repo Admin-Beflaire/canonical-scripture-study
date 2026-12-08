@@ -67,6 +67,13 @@ def dependency(value, revision=REVISION):
     )
 
 
+def direct_statement(name):
+    """One fixed statement, exactly as Study's query module declares it."""
+    module = (ROOT / "services/study/src/read/queries.ts").read_text(encoding="utf-8")
+    constant = name.upper().replace("-", "_")
+    return module.split(f"export const {constant} = `\n", 1)[1].split("\n`;", 1)[0]
+
+
 class ActiveScopeSchemaTests(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
@@ -98,10 +105,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
     def direct_query(self, name, **params):
         self.db.row_factory = sqlite3.Row
         try:
-            statement = (ROOT / "schemas/indexes/direct" / f"{name}.sql").read_text(
-                encoding="utf-8"
-            )
-            return [dict(row) for row in self.db.execute(statement, params)]
+            return [
+                dict(row) for row in self.db.execute(direct_statement(name), params)
+            ]
         finally:
             self.db.row_factory = None
 
@@ -133,6 +139,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         visibility="study",
         native_scope=None,
         languages=("grc",),
+        textual_basis=None,
         **component_fields,
     ):
         self.insert(
@@ -146,6 +153,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             languages_json=encoded(list(languages)),
             native_scheme="synthetic-native/1",
             attribution_json="{}",
+            textual_basis=textual_basis,
         )
         self.insert(
             "scope",
@@ -635,6 +643,9 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         return encoded(
             [
                 {
+                    "scope_id": "text",
+                    "generation": 1,
+                    "basis": digest(["text", 1]),
                     "family": family,
                     "language": "grc",
                     "key": key,
@@ -690,7 +701,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             ("absent", "lemma"),
             ("absent", "form"),
         )
-        rows = self.scope_query("exact-key", requests=self.direct_requests(*requests))
+        rows = self.direct_query("exact-key", requests=self.direct_requests(*requests))
         self.assertEqual([r["position_count"] for r in rows], [3, 2, 0, None])
         self.assertEqual(
             decode_positions(rows[0]["positions"], 2), tuple(sorted(base)[:2])
@@ -698,13 +709,13 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.assertEqual(decode_positions(rows[1]["positions"], 2), tuple(grammar))
         self.assertIsNotNone(rows[2]["namespace"])
         self.assertIsNone(rows[3]["namespace"])
-        continuation = self.scope_query(
+        continuation = self.direct_query(
             "exact-key", requests=self.direct_requests(requests[0], after=0)
         )[0]
         self.assertEqual(continuation["position_count"], 3)
         self.assertEqual(continuation["remaining_rows"], 1)
         self.assertEqual(decode_positions(continuation["positions"], 1), (base[0],))
-        exhausted = self.scope_query(
+        exhausted = self.direct_query(
             "exact-key", requests=self.direct_requests(requests[0], after=1)
         )[0]
         self.assertEqual(exhausted["position_count"], 3)
@@ -714,7 +725,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.db.execute(
             "UPDATE source_component SET withdrawn = 1 WHERE id = 'lexicon-v1'"
         )
-        withheld = self.scope_query(
+        withheld = self.direct_query(
             "exact-key", requests=self.direct_requests(*requests)
         )
         self.assertEqual([r["position_count"] for r in withheld], [None, 2, None, None])
@@ -730,7 +741,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             self.declare_exact_namespaces(
                 ("lemma", ["text-v1"]), ("grammar", ["text-v1"])
             )
-        withheld = self.scope_query(
+        withheld = self.direct_query(
             "exact-key", requests=self.direct_requests(*requests)
         )
         self.assertEqual([r["position_count"] for r in withheld], [None, 2, None, None])
@@ -778,9 +789,11 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         self.publish("text", 1)
         route_params = {
             "scheme": "nrsva/1",
-            "book": "Ps",
+            "books": encoded(["Ps"]),
             "language": "grc",
             "capability": "reference",
+            "supported_only": 0,
+            "kind": None,
             "source_id": None,
             "after_source": "",
             "after_extent": -1,
@@ -831,7 +844,8 @@ class ActiveScopeSchemaTests(unittest.TestCase):
         members = self.scope_query(
             "unit-members",
             scope="structure",
-            unit_key="unit",
+            unit_keys=encoded(["unit"]),
+            after_unit="",
             after_piece=-1,
             limit=10,
         )

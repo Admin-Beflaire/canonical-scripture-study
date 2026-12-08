@@ -387,71 +387,7 @@ class DeploymentTests(unittest.TestCase):
             self.assertEqual(receipt["host_observations"], "not_performed")
             self.assertNotIn("secret", (root / "receipt.json").read_text())
 
-    def test_study_fit_requires_approval_and_selected_fixture_before_deploy(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root, config = self.fixture(tmp)
-            config["observability"] = {
-                "logs": {"enabled": True, "invocation_logs": False}
-            }
-            (root / "dist/config/study.json").write_text(json.dumps(config))
-            env = {
-                "CLOUDFLARE_API_TOKEN": "fixture",
-                "INSTANCE_SLOT": "legacy",
-                "DEPLOYMENT_ACCESS_CLIENT_ID": "a" * 32 + ".access",
-                "DEPLOYMENT_ACCESS_CLIENT_SECRET": "fixture",
-                "STUDY_FIT": "true",
-                "APPROVAL": "DEPLOY",
-            }
-            with (
-                patch.dict(os.environ, env),
-                patch.object(d, "api") as api,
-                patch.object(d, "run") as run,
-            ):
-                with self.assertRaisesRegex(d.DeploymentError, "approval required"):
-                    d.deploy(root, root, root, "study")
-                api.assert_not_called()
-                run.assert_not_called()
-            env["APPROVAL"] = "DEPLOY-FIT"
-            unstaged = [{"success": True, "results": []}]
-            with (
-                patch.dict(os.environ, env),
-                patch.object(d, "selection", return_value="other") as selection,
-                patch.object(d, "api", return_value=unstaged),
-                patch.object(d, "run") as run,
-            ):
-                with self.assertRaisesRegex(
-                    d.DeploymentError, "Staged synthetic fixture required"
-                ):
-                    d.deploy(root, root, root, "study")
-                self.assertNotIn("index_manifest", selection.call_args.args[1])
-                run.assert_not_called()
-            shutil.rmtree(root / "migrations")
-            with (
-                patch.dict(os.environ, env),
-                patch.object(d, "selection", return_value=d.FIT_RELEASE),
-                patch.object(
-                    d,
-                    "api",
-                    side_effect=lambda _path, _token, payload: [
-                        {
-                            "success": True,
-                            "results": [{"staged": 1}]
-                            if "staged" in payload["sql"]
-                            else [],
-                        }
-                    ],
-                ),
-                patch.object(d, "run") as run,
-            ):
-                with self.assertRaisesRegex(
-                    d.DeploymentError, "Staged synthetic fixture required"
-                ):
-                    d.deploy(
-                        root, root, root, "study"
-                    )  # the fixture must never be the selected release
-                run.assert_not_called()
-
-    def test_fit_and_ordinary_deploys_accept_current_releases_with_and_without_the_index_version(
+    def test_legacy_checks_accept_current_releases_with_and_without_the_index_version(
         self,
     ):
         # The live current release records only evidence_records and native_reference; releases built

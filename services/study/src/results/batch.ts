@@ -1,96 +1,167 @@
-import { canonicalJson, utf8Length } from '../read/bytes.ts';
-import type { RequestBudget } from '../read/budget.ts';
-import type { NativeSegment, SpanEvidence } from '../read/evidence.ts';
-import type { SearchedScope, SearchHit } from '../read/search.ts';
-import { ReadError, limitation, type Limitation } from '../read/states.ts';
+import {utf8Length} from '../read/bytes.ts';
+import type {SearchedScope} from '../read/search.ts';
+import type {ReadSession} from '../read/session.ts';
+import {limitation, type Limitation} from '../read/states.ts';
 
 /** One attributed piece of evidence. Equal wording from different sources stays separate. */
-export type EvidenceItem =
-  | { kind: 'source_text'; span: SpanEvidence; role?: 'requested' | 'context'; annotations?: PassageAnnotation[];
-      reader_reference?: string; display_role?: 'numbered_text' | 'superscription'; mapping_status?: string; mapping_basis?: unknown;
-      literary_part?: number }
-  | { kind: 'search_hit'; hit: SearchHit }
-  | { kind: 'language_aid'; span: SpanEvidence; provider: string; details: Record<string, unknown> };
-
-/** A recorded note on a verse (for example textual variants), attributed to its provider. */
-export interface PassageAnnotation { kind: string; provider: string; details: Record<string, unknown>; native_span_id?: string }
-
-export interface Citation { source_revision_id: string; span_id: string; coordinate_version: string; segments: NativeSegment[]; quote?: string }
-
-export interface CoverageNote { source_revision_id: string; capability: string; state: string; limitation: string | null }
+export type Evidence = {kind: string} & Record<string, unknown>;
 
 /** The Study batch envelope (Study To-Be §5). Batch completion is not retrieval exhaustion,
  *  and neither is delivery of the study; `remaining` and `continuation` say what is left. */
 export interface Batch {
-  release_id: string; mode: string; depth: string; delivered_scope: unknown; context_scope: unknown;
-  evidence: EvidenceItem[]; citations: Citation[]; searched_scope: SearchedScope[]; coverage: CoverageNote[];
-  limitations: Limitation[]; remaining: unknown; continuation: string | null; guidance_version: string;
-  /** Key translation rules, in the first batch of a translating study (counted in the result size). */
-  translation_rules?: readonly string[];
+  scope_bases: Record<string, string>;
+  mode: string;
+  depth: string;
+  delivered_scope: unknown;
+  context_scope: unknown;
+  evidence: Evidence[];
+  citations: unknown[];
+  searched_scope: SearchedScope[];
+  coverage: {
+    source_revision_id: string;
+    capability: string;
+    extent?: string;
+    language?: string;
+    state: string;
+    limitation: string | null;
+  }[];
+  limitations: Limitation[];
+  remaining: unknown;
+  continuation: string | null;
+  guidance_version: string;
 }
 
-export interface BatchInput extends Omit<Batch, 'evidence' | 'citations' | 'limitations'> {
-  evidence: EvidenceItem[]; citations: Citation[]; limitations: Limitation[];
-  /** Evidence already charged to the result allowance (e.g. search hits). */
-  charged?: ReadonlySet<EvidenceItem>;
+/** One deliverable piece of an item: the field it extends and, if it quotes a source, its
+ *  native reference. */
+export interface Part {
+  field: string;
+  value: unknown;
+  citation?: unknown;
 }
 
-function sameSegments(a: NativeSegment[], b: NativeSegment[]) {
-  return a.length === b.length && a.every((s, i) => s.unit_id === b[i].unit_id && s.start === b[i].start && s.end === b[i].end);
-}
-function within(outer: NativeSegment[], inner: NativeSegment[]) {
-  return inner.every(s => outer.some(o => o.unit_id === s.unit_id && o.start <= s.start && s.end <= o.end));
-}
-
-/** A citation is kept only if it points to evidence in this batch with the same source,
- *  span and coordinates, and any quote appears in that span's selected wording. */
-function supported(citation: Citation, evidence: EvidenceItem[]): boolean {
-  return evidence.some(item => {
-    if (item.kind === 'source_text' || item.kind === 'language_aid') {
-      const s = item.span;
-      return s.source_revision_id === citation.source_revision_id && s.span_id === citation.span_id
-        && s.coordinate_version === citation.coordinate_version && within(s.segments, citation.segments)
-        && (citation.quote === undefined || (s.text ?? []).some(t => t.includes(citation.quote!)));
-    }
-    const h = item.hit;
-    return citation.quote === undefined && h.source_revision_id === citation.source_revision_id && h.span_id === citation.span_id
-      && h.coordinate_version === citation.coordinate_version && sameSegments(h.native_reference.segments, citation.segments);
-  });
-}
-
-/** Room kept for everything in a batch except evidence: scopes, coverage, limitations,
- *  citations and the continuation. Callers that charge evidence early reserve it first. */
+/** Room kept for everything in a batch except evidence. */
 export const ENVELOPE_RESERVE = 4096;
 
-const serialized = (batch: Batch) => utf8Length(JSON.stringify(batch));
+const size = (value: unknown) => utf8Length(JSON.stringify(value) ?? '');
 
-/** Builds a batch whose complete serialized form fits `resultBytes`. Evidence that does not fit
- *  is returned in `deferred` (never silently dropped) so the caller can continue it. Charged
- *  evidence is never deferred; if the batch still cannot fit, nothing is returned. */
-export function assembleBatch(input: BatchInput, budget: RequestBudget): { batch: Batch; deferred: EvidenceItem[] } {
-  const evidence: EvidenceItem[] = [];
-  const deferred: EvidenceItem[] = [];
-  for (const item of input.evidence) {
-    if (input.charged?.has(item)) { evidence.push(item); continue; }
-    if (deferred.length) { deferred.push(item); continue; }   // keep native order: no later item jumps ahead
-    const bytes = utf8Length(canonicalJson(item));
-    if (budget.canReturn(bytes)) { budget.spendResult(bytes); evidence.push(item); } else deferred.push(item);
+/** Collects one bounded batch. An item too large for the room left is delivered part by
+ *  part, and the caller continues from the first part not delivered. */
+export class BatchBuilder {
+  readonly evidence: Evidence[] = [];
+  readonly limitations: Limitation[] = [];
+  readonly coverage: Batch['coverage'] = [];
+  readonly #citations = new Map<string, unknown>();
+  readonly #session: ReadSession;
+
+  constructor(session: ReadSession, notes: Limitation[] = []) {
+    this.#session = session;
+    this.limitations.push(...notes);
+    session.budget.spendResult(ENVELOPE_RESERVE);
   }
-  const limitations = [...input.limitations];
-  if (deferred.length) limitations.push(limitation('budget', 'evidence', `${deferred.length} item(s) continue in the next batch`));
-  const citations = input.citations.filter(c => supported(c, evidence));
-  if (citations.length !== input.citations.length)
-    limitations.push(limitation('invalid_request', 'citations', `${input.citations.length - citations.length} citation(s) did not match supplied evidence and were removed`));
-  const { charged, ...rest } = input;
-  const batch: Batch = { ...rest, evidence, citations, limitations };
-  // Final guard on the whole envelope, not only on evidence items.
-  while (serialized(batch) > budget.limits.resultBytes) {
-    const at = batch.evidence.findLastIndex(item => !charged?.has(item));
-    if (at < 0) throw new ReadError('exceeds_limits', 'The batch envelope does not fit the result allowance');
-    deferred.unshift(...batch.evidence.splice(at, 1));   // charged evidence is never deferred
-    batch.citations = batch.citations.filter(c => supported(c, batch.evidence));
-    if (!batch.limitations.some(l => l.state === 'budget' && l.scope === 'evidence'))
-      batch.limitations.push(limitation('budget', 'evidence', 'Some items continue in the next batch'));
+
+  limit(...found: Limitation[]) {
+    for (const item of found)
+      if (
+        this.limitations.length < 20 &&
+        !this.limitations.some(
+          l => l.scope === item.scope && l.detail === item.detail,
+        )
+      )
+        this.limitations.push(item);
   }
-  return { batch, deferred };
+
+  /** The exact reference an item delivered whole quotes. */
+  cite(reference: unknown) {
+    this.#citations.set(JSON.stringify(reference), reference);
+  }
+
+  /** Fills `item` with as many parts from `skip` as the batch has room for. */
+  #fill(item: Record<string, unknown>, parts: Part[], skip: number) {
+    let used = size(item);
+    let next = skip;
+    for (; next < parts.length; next++) {
+      const {field, value, citation} = parts[next];
+      const bytes = size(value) + (citation ? size(citation) : 0);
+      // A batch always makes progress: its first item takes at least one part.
+      const first = next === skip && !this.evidence.length;
+      if (!first && !this.#session.budget.canReturn(used + bytes)) break;
+      used += bytes;
+      item[field] = [...((item[field] as unknown[]) ?? []), value];
+      if (citation) this.cite(citation);
+    }
+    return {used, next};
+  }
+
+  /** Adds `head` with its parts from `skip`. Returns null when all were delivered, or the
+   *  index of the first part left. */
+  add(head: Evidence, parts: Part[], skip = 0): number | null {
+    // Resumed past the end of a row that has since shrunk: nothing is left of it.
+    if (parts.length && skip >= parts.length) return null;
+    const budget = this.#session.budget;
+    const item: Evidence = {...head};
+    const {used, next} = this.#fill(item, parts, skip);
+    const full = parts.length
+      ? next === skip
+      : this.evidence.length > 0 && !budget.canReturn(used);
+    if (full) return skip;
+    const complete = next >= parts.length;
+    if (skip || !complete)
+      item.delivery_part = {from: skip, to: next, total: parts.length};
+    const room = budget.limits.resultBytes - budget.usage().resultBytes;
+    budget.spendResult(Math.min(used, room));
+    this.evidence.push(item);
+    return complete ? null : next;
+  }
+
+  finish(
+    base: {mode: string; depth: string},
+    end: {
+      delivered: unknown;
+      context?: unknown;
+      searched?: SearchedScope[];
+      continuation: string | null;
+      guidance: string;
+    },
+  ): Batch {
+    if (end.continuation)
+      this.limit(
+        limitation(
+          'budget',
+          'evidence',
+          'More evidence continues in the next batch',
+        ),
+      );
+    return {
+      scope_bases: this.#session.scopeBases(),
+      mode: base.mode,
+      depth: base.depth,
+      delivered_scope: end.delivered,
+      context_scope: end.context ?? null,
+      evidence: this.evidence,
+      citations: [...this.#citations.values()],
+      searched_scope: end.searched ?? [],
+      coverage: this.coverage,
+      limitations: this.limitations,
+      remaining: end.continuation ? {more: true} : null,
+      continuation: end.continuation,
+      guidance_version: end.guidance,
+    };
+  }
+}
+
+/** Splits long wording into ordered parts of a bounded size. */
+export function textParts(
+  field: string,
+  text: string,
+  citation?: unknown,
+): Part[] {
+  const chars = Array.from(text);
+  const parts: Part[] = [];
+  for (let at = 0; at === 0 || at < chars.length; at += 2000)
+    parts.push({
+      field,
+      value: chars.slice(at, at + 2000).join(''),
+      ...(citation ? {citation} : {}),
+    });
+  return parts;
 }

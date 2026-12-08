@@ -109,5 +109,9 @@ class DirectLiteraryTest(unittest.TestCase):
             ranges = project_ranges(storage, {"component_id": "text-v1"}, span)
         self.assertEqual(
             [row["mapping_basis"] for row in ranges],
-            ["first correspondence", "second correspondence", "separate correspondence"],
+            [
+                "first correspondence",
+                "second correspondence",
+                "separate correspondence",
+            ],
         )

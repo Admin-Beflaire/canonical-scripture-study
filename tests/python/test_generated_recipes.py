@@ -6,7 +6,12 @@ import re
 import subprocess
 import unittest
 
-from css_preparation.generate_recipes import committed_generated, generated_recipes
+from css_preparation.generate_recipes import (
+    committed_generated,
+    committed_target_recipes,
+    generated_recipes,
+    generated_target_recipes,
+)
 from css_preparation.recipe_source import COLLECTION, read_json
 from css_preparation.recipe_templates import reader_template
 
@@ -23,11 +28,15 @@ def _base_file(base: str, path: str):
 
 class GeneratedRecipesTest(unittest.TestCase):
     def test_committed_files_match_all_generated_values(self):
-        actual, expected = committed_generated(), generated_recipes()
-        self.assertEqual(set(actual), set(expected))
-        for name, value in expected.items():
-            with self.subTest(recipe=name):
-                self.assertEqual(actual[name], value)
+        expected = generated_recipes()
+        for actual, wanted in (
+            (committed_generated(), expected),
+            (committed_target_recipes(), generated_target_recipes(expected)),
+        ):
+            self.assertEqual(set(actual), set(wanted))
+            for name, value in wanted.items():
+                with self.subTest(recipe=name):
+                    self.assertEqual(actual[name], value)
 
     def test_existing_recipe_revisions_keep_their_effective_inputs(self):
         base = os.environ.get("CHECK_BASE", "")
@@ -53,11 +62,15 @@ class GeneratedRecipesTest(unittest.TestCase):
                     self.assertEqual(
                         profiles[profile], facts, "Add a new source profile"
                     )
-        for name, value in committed_generated().items():
-            old = _base_file(base, f"recipes/{name}.json")
-            if old and old["revision"] == value["revision"]:
-                with self.subTest(recipe=name):
-                    self.assertEqual(old, value, "Changed recipe needs a new revision")
+        for folder, recipes in (
+            ("recipes", committed_generated()),
+            ("recipes/target", committed_target_recipes()),
+        ):
+            for name, value in recipes.items():
+                old = _base_file(base, f"{folder}/{name}.json")
+                if old and old["revision"] == value["revision"]:
+                    with self.subTest(recipe=name):
+                        self.assertEqual(old, value, "Changed recipe needs a new revision")
 
     def test_reader_join_cannot_force_a_partition_over_the_limit(self):
         units = [f"Ps.1.{number}" for number in range(1, 303)]

@@ -307,6 +307,32 @@ class DirectPreparationTests(unittest.TestCase):
         shifted, _ = merge_shard_indexes((replace(first, word_count=2), second))
         page = next(item for item in shifted if item.key == "H3333")
         self.assertEqual(decode_positions(page.positions, 1), ((2, 1, 0, 0, 0),))
+        # Non-contiguous chapter runs occur in the retained LXX Proverbs
+        # inventory. The same sharder must not move any source rows.
+        reordered = replace(
+            cleaned,
+            verses=(
+                *cleaned.verses,
+                (
+                    "Exo.1.2",
+                    cleaned.verses[0][1].replace(b"Exo.1.1#", b"Exo.1.2#"),
+                ),
+            ),
+        )
+        runs = split_shards(reordered, component)
+        self.assertEqual(
+            [shard.chapter for shard in runs.shards],
+            ["Exo.1", "Exo.2", "Exo.1~2"],
+        )
+        restored = index_book(runs, component)
+        self.assertEqual(
+            [
+                item.native_identity
+                for item in restored.locators
+                if item.reader_role == "native"
+            ],
+            ["Exo.1.1", "Exo.2.1", "Exo.1.2"],
+        )
 
     def test_correction_only_replaces_changed_key_pages(self):
         removed = ("lemma", "hebrew", "H1234")

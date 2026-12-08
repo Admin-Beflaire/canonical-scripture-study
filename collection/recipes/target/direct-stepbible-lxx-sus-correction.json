@@ -1,0 +1,94 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-stepbible-lxx-sus-correction",
+  "revision": "direct-stepbible-lxx-sus-correction/d1668ad11cd0/1/1",
+  "adapter": {
+    "name": "stepbible-direct",
+    "method_version": "stepbible-direct-shards/1"
+  },
+  "input_format": "stepbible/tagged-tsv",
+  "parameters": {
+    "source": "lxx",
+    "source_revision": "lxx-sus:d1668ad11cd0",
+    "acquisition": "lxx-sus-fetch/1",
+    "component": "lxx-sus",
+    "sha256": "d1668ad11cd0ca76ce1c3e57eaeeda548df9f74fe60a7cff127809d010bd5403",
+    "byte_count": 213220,
+    "editions": [
+      "Rahlfs",
+      "Theodotion"
+    ],
+    "lexicon_inputs": [
+      {
+        "source_revision": "stepdata-tbesg-5de0a47f/1",
+        "component": "tbesg",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c"
+      }
+    ]
+  },
+  "native_extent": {
+    "book": "Sus",
+    "coordinate_version": "stepbible-lxx:rahlfs-verses/1"
+  },
+  "capabilities": [
+    "source_context",
+    "reader_reference",
+    "word_exact",
+    "form_exact",
+    "lemma_exact",
+    "grammar_exact"
+  ],
+  "dependencies": [
+    "lxx-sus-fetch/1",
+    "stepdata-tbesg-5de0a47f/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "acquisition",
+      "id": "lxx-sus-fetch/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "lxx-sus:d1668ad11cd0"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tbesg-5de0a47f/1"
+    }
+  ],
+  "manifest_revision": "lxx-sus-fetch/1",
+  "units": [
+    {
+      "unit_id": "correct",
+      "kind": "prepare",
+      "native_extent": {
+        "book": "Sus",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "correct",
+        "max_records": 100
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "book": "Sus",
+        "coordinate_version": "stepbible-lxx:rahlfs-verses/1",
+        "operation": "correct-check",
+        "max_records": 100
+      },
+      "depends_on": [
+        "correct"
+      ],
+      "required_capabilities": [
+        "source_context",
+        "reader_reference",
+        "word_exact",
+        "form_exact",
+        "lemma_exact",
+        "grammar_exact"
+      ]
+    }
+  ]
+}

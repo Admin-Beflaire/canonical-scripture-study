@@ -420,16 +420,11 @@ class DirectRecipeTests(unittest.TestCase):
             [{"basis_digest": basis}],
         )
 
-    def test_representative_direct_recipes_are_registered(self):
-        for name in (
-            "direct-stepbible-tahot-gen",
-            "direct-stepbible-tagnt-mat",
-            "direct-stepbible-lxx-2sa",
-            "direct-stepbible-tahot-gen-correction",
-            "direct-aid-lexicons",
-            "direct-aid-morphology",
-        ):
-            self.assertIsNotNone(RECIPES[name + "/1"].run_scope)
+    def test_all_target_recipes_are_registered(self):
+        directory = Path(__file__).resolve().parents[2] / "collection/recipes/target"
+        for path in directory.glob("*.json"):
+            recipe = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIsNotNone(RECIPES[recipe["revision"]].run_scope)
 
     def test_amalgamated_aids_use_one_index_and_checked_shared_rows(self):
         self.setup_hebrew()

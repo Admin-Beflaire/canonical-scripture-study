@@ -34,3 +34,9 @@ The retained LXX recipes declare the admitted TBESG revision; Control supplies
 its recorded original pin in `constraints.lexicon_originals` (keyed by source
 revision). No digest is inferred from a Git blob SHA, and no new acquisition is
 performed. The approved character statement also has a direct retained recipe.
+
+All direct tagged-text preparation and correction recipes are generated from the
+same reviewed book variables as the legacy recipes. Regenerate with the existing
+recipe generator; target files are isolated under `recipes/target/`. Each
+recipe binds its original revision and the applicable lexicon declaration.
+Chapter shards preserve consecutive native runs, including reordered LXX chapters.

@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "direct-stepbible-tagnt-mat-correction",
-  "revision": "direct-stepbible-tagnt-mat-correction/1",
+  "revision": "direct-stepbible-tagnt-mat-correction/5de0a47f35f0/3/1",
   "adapter": {
     "name": "stepbible-direct",
     "method_version": "stepbible-direct-shards/1"

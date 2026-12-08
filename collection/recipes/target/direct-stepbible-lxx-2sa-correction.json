@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "direct-stepbible-lxx-2sa-correction",
-  "revision": "direct-stepbible-lxx-2sa-correction/1",
+  "revision": "direct-stepbible-lxx-2sa-correction/b139d0cc9374/1/1",
   "adapter": {
     "name": "stepbible-direct",
     "method_version": "stepbible-direct-shards/1"

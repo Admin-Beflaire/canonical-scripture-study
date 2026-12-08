@@ -289,13 +289,19 @@ def split_shards(cleaned: CleanBook, component: Component) -> ShardedBook:
     """Divide the cleaned native stream into chapter shards; no indexing."""
     if cleaned.revision != component.revision_id:
         raise RecordError("Cleaned book belongs to another component")
-    chapters: dict[str, bytearray] = {}
-    for unit, rows in cleaned.verses:
-        chapters.setdefault(_chapter(unit), bytearray()).extend(rows)
+    # The retained LXX can return to an earlier chapter (e.g. Proverbs).
+    # Partition consecutive chapter runs, never regroup their native order.
+    runs: Counter[str] = Counter()
     shards = []
-    for chapter, rows in chapters.items():
+    for native_chapter, entries in groupby(
+        cleaned.verses, key=lambda item: _chapter(item[0])
+    ):
+        runs[native_chapter] += 1
+        chapter = native_chapter
+        if runs[native_chapter] > 1:
+            chapter += f"~{runs[native_chapter]}"
         header = _header(component, chapter, cleaned.documentation)
-        payload = header + bytes(rows)
+        payload = header + b"".join(rows for _, rows in entries)
         sha = digest(payload)
         shards.append(
             ChapterShard(
@@ -445,7 +451,8 @@ def read_shard(shard: ChapterShard, component: Component, book: str):
         component.source.language,
     )
     if any(
-        word.book != book or _chapter(word.unit_id) != shard.chapter for word in words
+        word.book != book or _chapter(word.unit_id) != shard.chapter.split("~", 1)[0]
+        for word in words
     ):
         raise RecordError("Serving shard contains another chapter")
     return book_verses(words, component, book)
@@ -474,7 +481,7 @@ def reference_records(shard, verses, component, book, offsets=None):
                 verse, order, component, boundaries, body, pieces, catalogue, book_info
             )
         )
-    return tuple(locators)
+    return tuple(replace(locator, chapter=shard.chapter) for locator in locators)
 
 
 def index_shard(

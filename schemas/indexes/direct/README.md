@@ -183,10 +183,12 @@ needed shard ranges and structural spans, not the number of covered verses.
 
 ### Amalgamated study aids
 
-Use the existing exact-key table. Recipes bind one scope each for the brief
-lexicons (TBESH/TBESG), LSJ (TFLSJ), BDB with its lexical index, morphology
-(TEHMC/TEGMC) and proper names (TIPNR, family `proper_name`, method
-`proper-name-keys/1`, keyed by the complete disambiguated Strong tag).
+Use the existing exact-key table, with a scope for the lexicons and one for
+morphology. The initial recipes bind TBESH/TBESG and TEHMC/TEGMC respectively.
+Further admitted aids join these shared rows later as inputs of the same scope,
+not as scopes of their own. Study also reads family `proper_name` (method
+`proper-name-keys/1`, keyed by the complete disambiguated Strong tag) where a
+scope offers it; no recipe prepares it yet.
 A common R2 row stores a language and canonical group key plus dynamic source
 columns, each containing its actual attributed articles and exact lookup keys.
 One article is stored once, including separate homonyms. Strong base, extended

@@ -10,7 +10,11 @@ import sys
 from css_preparation.adapters.lxx_editions.direct import METHOD, edition_candidate
 from css_preparation.adapters.stepbible.direct_candidate import tagged_candidate
 from css_preparation.adapters.stepbible.direct_shards import METHOD as TAGGED
-from css_preparation.adapters.step_aids import aid_entries_of
+from css_preparation.adapters.language_aid_entries import (
+    bdb_entries,
+    bdb_index_entries,
+    step_entries,
+)
 from css_preparation.executor.scope_candidate import stage_candidate, verify_candidate
 from css_preparation.prepare.direct import DirectBuilder, ScopeInput
 from css_preparation.prepare.direct_entries import (
@@ -151,6 +155,13 @@ def translation(build):
     )
 
 
+def entries(name, original):
+    reader = {"bdb": bdb_entries, "bdb-index": bdb_index_entries}.get(name)
+    if reader:
+        return reader(original, commit=lex.COMMIT)
+    return step_entries(name, original, commit=lex.COMMIT)
+
+
 def aids(build, scope, capability, coordinate, files):
     """One shared-row index over several source components of one aid scope."""
     components = [f"{scope}-v{index + 1}" for index in range(len(files))]
@@ -173,7 +184,7 @@ def aids(build, scope, capability, coordinate, files):
                 components[index],
                 f"{name}-revision",
                 language,
-                aid_entries_of(name, text.encode(), commit=lex.COMMIT),
+                entries(name, text.encode()),
             )
             for index, (name, language, text) in enumerate(files)
         ],
@@ -284,6 +295,9 @@ def main(path):
             ("tbesg", "greek", lex.GREEK),
             # A second Greek lexicon, so that one row carries two sources.
             ("tflsj-0-5624", "greek", lsj.BASE),
+            # Further aids join the same lexicon rows.
+            ("bdb", "hebrew", bdb.BDB),
+            ("bdb-index", "hebrew", bdb.INDEX),
         ],
     )
     aids(
@@ -292,13 +306,6 @@ def main(path):
         "grammar_expansion",
         "aid-morphology/1",
         [("tehmc", "hebrew", morph.HEBREW), ("tegmc", "greek", morph.GREEK)],
-    )
-    aids(
-        build,
-        "bdb",
-        "lexicon_entry",
-        "aid-lexicons/1",
-        [("bdb", "hebrew", bdb.BDB), ("bdb-index", "hebrew", bdb.INDEX)],
     )
     aids(build, "names", "proper_name", "aid-names/1", [("tipnr", "hebrew", NAMES)])
     statement(build)

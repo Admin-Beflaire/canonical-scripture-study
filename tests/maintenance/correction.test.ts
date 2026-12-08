@@ -215,7 +215,11 @@ async function quality(
     format: 'direct-operation/1',
     operation: 'quality',
     task_id: 'build',
-    payload: {candidate_basis: B, generation: 1},
+    payload: {
+      candidate_basis: B,
+      generation: 1,
+      batch_digest: await batchDigest(batch()),
+    },
     ...over,
   });
   const sha = await sha256(text);
@@ -284,6 +288,14 @@ test('a quality receipt of another task or candidate is not accepted', async () 
   const getV = tasks(v);
   await checkAndPublish(v.env, getV('build'), wrong, B, batch());
   assert.match(getV('build').outcome_json, /another candidate/);
+  // The same claimed resulting basis with other rows is not the checked correction.
+  const x = await world();
+  const getX = tasks(x);
+  const rows = await quality(x, {
+    payload: {candidate_basis: B, generation: 1, batch_digest: C},
+  });
+  await checkAndPublish(x.env, getX('build'), rows, B, batch());
+  assert.match(getX('build').outcome_json, /another correction/);
 });
 
 test('a correction that attaches an already registered object renews its retirement and never uses a key whose deletion was started', async () => {

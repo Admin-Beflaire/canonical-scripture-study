@@ -260,17 +260,26 @@ test('after a restore only committed attempts are replayed; rejected ones can no
     (await publishScope(w.env, TASK, spec('s1'))).state,
     'committed',
   );
+  // A second proven publication of the same scope: a rewind must replay both, in order.
+  stageSecond(w.db);
+  assert.equal(
+    (await publishScope(w.env, TASK, {...spec('s1', 2), expected_basis: A}))
+      .state,
+    'committed',
+  );
   await refused(
     w.env,
     intentOf({scope_id: 's2', attempt_id: '2'.repeat(64), expected_basis: B}),
   );
   const back = restored(w);
+  stageSecond(back.db);
   const done = await recover(back.env, RECOVERY);
-  assert.equal(done.replayed.length, 1);
+  assert.equal(done.replayed.length, 2);
   assert.equal(done.rejected.length, 1);
+  assert.deepEqual(done.withheld, []);
   assert.deepEqual(
     [activeOf(back.db, 's1'), activeOf(back.db, 's2')],
-    [1, null],
+    [2, null],
   );
   // The rejected attempt is marked in the restored database and cannot be committed any more.
   assert.equal(

@@ -1,6 +1,6 @@
 import type {Env} from './attempt.ts';
 import type {ArtifactRef, InputRef} from './contracts.ts';
-import {batchProblem, type CorrectionBatch} from './correction.ts';
+import {batchDigest, batchProblem, type CorrectionBatch} from './correction.ts';
 import {canonicalJson, sha256} from './d1.ts';
 import type {PublishSpec} from './publication.ts';
 import type {ObjectStore} from './store.ts';
@@ -170,6 +170,7 @@ async function bindingProblems(
   quality: ArtifactRef,
   pin: ScopePin,
   candidateBasis: string,
+  correction: CorrectionBatch | null,
 ): Promise<string[]> {
   const record = await operationOf(objects, quality);
   if (!record) return ['the quality receipt record cannot be read'];
@@ -184,6 +185,9 @@ async function bindingProblems(
     payload.generation !== pin.generation
   )
     problems.push('the quality receipt is for another generation');
+  // Preparation's receipt names the exact batch it checked; the same rows must be applied.
+  if (correction && payload.batch_digest !== (await batchDigest(correction)))
+    problems.push('the quality receipt is for another correction');
   return problems;
 }
 
@@ -200,7 +204,14 @@ async function earlyProblems(
   if (correction) problems.push(...correctionProblems(pin, correction));
   if (!problems.length && pin && quality && candidateBasis)
     problems.push(
-      ...(await bindingProblems(objects, taskId, quality, pin, candidateBasis)),
+      ...(await bindingProblems(
+        objects,
+        taskId,
+        quality,
+        pin,
+        candidateBasis,
+        correction,
+      )),
     );
   return problems;
 }

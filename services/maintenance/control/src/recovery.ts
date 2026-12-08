@@ -1,6 +1,7 @@
 import {
   markRejected,
   bound,
+  markSettled,
   open,
   replay,
   settleDecided,
@@ -164,11 +165,24 @@ async function replayChain(
     if (!statements) await holdOpen(env, task, next);
     if (!statements || !(await replay(env, local, statements)).committed)
       return false;
+    // Its committed receipt was verified above, so the next link may open.
+    await markSettled(env, local.attempt_id);
     out.replayed.push(next.attempt_id);
     basis = next.resulting_basis;
   }
   return true;
 }
+
+/** A stored rejection of exactly this intent is made final in D1, and the row is read back. */
+const rejectedInD1 = async (
+  env: Env,
+  local: Intent,
+  intent: Intent,
+  receipt: Receipt,
+) =>
+  (await bound(intent, receipt)) &&
+  !(await markRejected(env, local)) &&
+  (await stateIn(env, local.attempt_id)) === 'rejected';
 
 /** Settle the attempts that are not committed by receipt. A rejection stored for exactly that
  *  attempt can no longer commit. An attempt D1 decided gets its receipt. Without a bound receipt
@@ -184,10 +198,13 @@ async function settle(env: Env, task: TaskRef, items: Known[], out: Recovery) {
     if (receipt?.state === 'committed') continue;
     const local = await underTask(env, task, intent);
     if (receipt) {
-      if (!(await bound(intent, receipt)) || (await markRejected(env, local))) {
+      if (await rejectedInD1(env, local, intent, receipt)) {
+        await markSettled(env, local.attempt_id);
+        out.rejected.push(intent.attempt_id);
+      } else {
         await holdOpen(env, task, intent);
         unresolved(intent.attempt_id);
-      } else out.rejected.push(intent.attempt_id);
+      }
       continue;
     }
     if (await open(env, local)) {

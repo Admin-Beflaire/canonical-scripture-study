@@ -70,12 +70,10 @@ async function readRpcResult(response, body, expectedVersion) {
   return json.result;
 }
 
-/** @param {string} hostname @param {string | undefined} clientId @param {string | undefined} clientSecret @param {(url: string, options: RequestInit) => Promise<Response>} fetcher */
-export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
-  validateInputs(hostname, clientId, clientSecret);
-  const url = `https://${hostname}/mcp`;
+/** @param {string} url @param {string | undefined} clientId @param {string | undefined} clientSecret @param {(url: string, options: RequestInit) => Promise<Response>} fetcher */
+function makePost(url, clientId, clientSecret, fetcher) {
   /** @param {Record<string, unknown>} body @param {boolean} authenticated @param {string | undefined} [version] @param {string | undefined} [expectedVersion] */
-  async function post(body, authenticated, version, expectedVersion = version) {
+  return async (body, authenticated, version, expectedVersion = version) => {
     try {
       return await fetcher(url, {
         method: 'POST',
@@ -102,7 +100,28 @@ export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
         expectedVersion,
       );
     }
-  }
+  };
+}
+
+/** @param {ReturnType<typeof makePost>} post @param {Record<string, unknown>} body @param {string | undefined} [version] @param {string | undefined} [expectedVersion] */
+async function rpc(post, body, version, expectedVersion = version) {
+  const response = await post(body, true, version, expectedVersion);
+  if (response.status !== 200)
+    throw new SmokeFailure(
+      'Authenticated endpoint failed',
+      'authenticated_status',
+      body,
+      expectedVersion,
+      response.status,
+    );
+  return readRpcResult(response, body, expectedVersion);
+}
+
+/** @param {string} hostname @param {string | undefined} clientId @param {string | undefined} clientSecret @param {(url: string, options: RequestInit) => Promise<Response>} fetcher */
+export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
+  validateInputs(hostname, clientId, clientSecret);
+  const url = `https://${hostname}/mcp`;
+  const post = makePost(url, clientId, clientSecret, fetcher);
   const ping = {jsonrpc: '2.0', id: 1, method: 'ping'};
   const denied = await post(ping, false);
   if (![302, 303, 401, 403].includes(denied.status))
@@ -114,21 +133,9 @@ export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
       denied.status,
     );
   await denied.body?.cancel();
-  /** @param {Record<string, unknown>} body @param {string | undefined} [version] @param {string | undefined} [expectedVersion] */
-  async function rpc(body, version, expectedVersion = version) {
-    const response = await post(body, true, version, expectedVersion);
-    if (response.status !== 200)
-      throw new SmokeFailure(
-        'Authenticated endpoint failed',
-        'authenticated_status',
-        body,
-        expectedVersion,
-        response.status,
-      );
-    return readRpcResult(response, body, expectedVersion);
-  }
   for (const version of versions) {
     const initialized = await rpc(
+      post,
       {
         jsonrpc: '2.0',
         id: 2,
@@ -150,9 +157,10 @@ export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
         version,
         200,
       );
-    await rpc(ping, version);
+    await rpc(post, ping, version);
     if (initialized.capabilities?.tools) {
       const listed = await rpc(
+        post,
         {jsonrpc: '2.0', id: 3, method: 'tools/list', params: {}},
         version,
       );

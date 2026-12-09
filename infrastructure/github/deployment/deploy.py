@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -38,6 +39,25 @@ def logged_text(log):
     )
 
 
+def smoke_failure(text, exit_code):
+    match = re.search(
+        r"^CSS_SMOKE_FAILURE (authenticated_request|unauthenticated_request|"
+        r"unauthenticated_status|authenticated_status|protocol_decode|"
+        r"protocol_response|negotiation|discovery|forbidden_tool_status) "
+        r"(none|[1-5][0-9]{2})$",
+        text,
+        re.MULTILINE,
+    )
+    return error_record(
+        None,
+        tool="deploy",
+        stage="http_check",
+        code=match[1] if match else "http_check_failed",
+        exit_code=exit_code,
+        http_status=int(match[2]) if match and match[2] != "none" else None,
+    )
+
+
 def run(command, log, env=None, stage="command"):
     # No shell, inherited deployment credentials, raw exception text or tool output.
     safe_env = {
@@ -55,12 +75,17 @@ def run(command, log, env=None, stage="command"):
     result = subprocess.run(command, stdout=log, stderr=log, env=safe_env)
     if result.returncode:
         # The tool's own output stays in a private file that is removed after the run.
-        records = failure_records(
-            "wrangler",
-            logged_text(log),
-            tool="deploy",
-            stage=stage,
-            exit_code=result.returncode,
+        text = logged_text(log)
+        records = (
+            [smoke_failure(text, result.returncode)]
+            if stage == "http_check"
+            else failure_records(
+                "wrangler",
+                text,
+                tool="deploy",
+                stage=stage,
+                exit_code=result.returncode,
+            )
         )
         raise DeploymentError("Deployment phase failed", records=records)
 

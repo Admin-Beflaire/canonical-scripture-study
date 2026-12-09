@@ -15,7 +15,7 @@ export interface FakeRun {
 
 interface DispatchBody {
   ref: string;
-  inputs: {job: string; dispatch_ref: string};
+  inputs: {instance: 'candidate'; job: string; dispatch_ref: string};
 }
 
 interface FakeRequest {
@@ -122,7 +122,8 @@ class FakeGitHubServer {
   }
 
   private async dispatch(body: DispatchBody) {
-    if (this.state.failDispatch) return json(422, {});
+    if (this.state.failDispatch || body.inputs.instance !== 'candidate')
+      return json(422, {});
     const id = this.next++;
     // GitHub records the run title from run-name, which prepare.yml builds from dispatch_ref.
     this.runs.set(id, {

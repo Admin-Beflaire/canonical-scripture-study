@@ -363,7 +363,9 @@ def failure_records(
                 summary = failure.get("sqlite_message") or summary
         if parser == "terraform":
             if failure.get("variable"):
-                summary = "Protected Terraform input does not match the declared contract."
+                summary = (
+                    "Protected Terraform input does not match the declared contract."
+                )
             summary = summary or _UNKNOWN_TERRAFORM
         records.append(
             error_record(

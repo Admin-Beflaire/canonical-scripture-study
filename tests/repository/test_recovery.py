@@ -232,6 +232,11 @@ class RecoveryTests(unittest.TestCase):
         for objects in ([], [{**stored, "bytes": 2}]):
             with self.assertRaisesRegex(RuntimeError, "Referenced object missing"):
                 cloudflare.verify_referenced_objects(basis, objects)
+        with patch.object(cloudflare, "query", side_effect=[[], [], [artifact]]):
+            candidate = cloudflare.captured_basis({"family": "candidate"})
+        cloudflare.verify_referenced_objects(candidate, [{**stored, "role": "inputs"}])
+        with self.assertRaisesRegex(RuntimeError, "Referenced object missing"):
+            cloudflare.verify_referenced_objects(candidate, [stored])
         source = {
             "account_id": "a" * 32,
             "database_id": "old",

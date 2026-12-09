@@ -109,7 +109,9 @@ test('a retained archive requires one exact admitted component and authorized re
   w.db.sqlite.prepare('UPDATE source_component SET admission_ref = NULL').run();
   assert.match((await w.doubt())!, /does not permit retention/);
   w.db.sqlite
-    .prepare("UPDATE source_component SET admission_ref = 'synthetic-admission'")
+    .prepare(
+      "UPDATE source_component SET admission_ref = 'synthetic-admission'",
+    )
     .run();
   const identity = w.db.sqlite
     .prepare('SELECT input_identity FROM source_component')

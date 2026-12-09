@@ -227,6 +227,62 @@ def _legacy_quality(job, job_json, run_id, recipe, storage, gate):
     )
 
 
+def _run_recipe(job, job_json, kind, run_id, recipe, storage, gate):
+    if kind == ANALYSIS:
+        return _analyse_job(job_json, run_id, recipe, storage, gate)
+    if job["contract_version"] == CANDIDATE_CONTRACT_VERSION and kind == "acquire":
+
+        def process(entry):
+            if recipe.acquire_direct is None:
+                raise RecordError("Recipe has no direct acquisition operation")
+            recipe.acquire_direct(
+                entry,
+                storage,
+                lambda: check_dispatch(job_json, entry, run_id, gate["read_control"]),
+            )
+            return unit_result(
+                entry,
+                run_id,
+                "succeeded",
+                completed_extent=entry["native_extent"],
+                remaining_extent={},
+            )
+
+        return execute_unit(job_json, **gate, process=process)
+    if job["contract_version"] in (
+        DIRECT_CONTRACT_VERSION,
+        CANDIDATE_CONTRACT_VERSION,
+    ):
+        return _direct_job(job_json, run_id, recipe, storage, gate)
+    if kind == "quality":
+        return _legacy_quality(job, job_json, run_id, recipe, storage, gate)
+    module = getattr(recipe, kind)
+    if module is None:
+        return unit_result(
+            job,
+            run_id,
+            "failed",
+            diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
+        )
+
+    def handler(entry: dict[str, Any]):
+        return module(entry, storage)
+
+    def refuse(_: dict[str, Any]):
+        raise StopWorkError(
+            "refused"
+        )  # Only the dispatched kind may run in this workflow job.
+
+    handlers = {k: (handler if k == kind else refuse) for k in KINDS}
+    progress = run_unit(
+        job_json,
+        **gate,
+        **handlers,
+        storage=storage.candidate_store(),
+    )
+    return _from_progress(job, run_id, progress)
+
+
 def run_job(
     job_text: str,
     kind: str,
@@ -265,59 +321,7 @@ def run_job(
                 "failed",
                 diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
             )
-        if kind == ANALYSIS:
-            return _analyse_job(job_json, run_id, recipe, storage, gate)
-        if job["contract_version"] == CANDIDATE_CONTRACT_VERSION and kind == "acquire":
-
-            def process(entry):
-                if recipe.acquire_direct is None:
-                    raise RecordError("Recipe has no direct acquisition operation")
-                recipe.acquire_direct(
-                    entry,
-                    storage,
-                    lambda: check_dispatch(job_json, entry, run_id, read_control),
-                )
-                return unit_result(
-                    entry,
-                    run_id,
-                    "succeeded",
-                    completed_extent=entry["native_extent"],
-                    remaining_extent={},
-                )
-
-            return execute_unit(job_json, **gate, process=process)
-        if job["contract_version"] in (
-            DIRECT_CONTRACT_VERSION,
-            CANDIDATE_CONTRACT_VERSION,
-        ):
-            return _direct_job(job_json, run_id, recipe, storage, gate)
-        if kind == "quality":
-            return _legacy_quality(job, job_json, run_id, recipe, storage, gate)
-        module = getattr(recipe, kind)
-        if module is None:
-            return unit_result(
-                job,
-                run_id,
-                "failed",
-                diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
-            )
-
-        def handler(entry: dict[str, Any]):
-            return module(entry, storage)
-
-        def refuse(_: dict[str, Any]):
-            raise StopWorkError(
-                "refused"
-            )  # Only the dispatched kind may run in this workflow job.
-
-        handlers = {k: (handler if k == kind else refuse) for k in KINDS}
-        progress = run_unit(
-            job_json,
-            **gate,
-            **handlers,
-            storage=storage.candidate_store(),
-        )
-        return _from_progress(job, run_id, progress)
+        return _run_recipe(job, job_json, kind, run_id, recipe, storage, gate)
     except UnitNotRunnableError as error:
         # An unregistered input is the task's own mistake: Control blocks at once instead of retrying.
         code = (

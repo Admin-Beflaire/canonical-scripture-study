@@ -63,6 +63,33 @@ test('what a staged generation reads is kept; only an unreferenced object is mar
   );
 });
 
+test('abandoned staging retires after the window without reusing its generation', async () => {
+  const {env, db} = world();
+  const start = 1_000_000;
+  await tidyObjects(env, start);
+  assert.equal(
+    db.sqlite.prepare('SELECT retired FROM control_generation_retirement').get()
+      ?.retired,
+    0,
+  );
+  await tidyObjects(env, start + 8 * DAY);
+  assert.equal(
+    db.sqlite.prepare('SELECT retired FROM control_generation_retirement').get()
+      ?.retired,
+    1,
+  );
+  assert.equal(
+    db.sqlite.prepare('SELECT COUNT(*) n FROM literary_unit').get()?.n,
+    0,
+  );
+  assert.equal(
+    db.sqlite.prepare('SELECT COUNT(*) n FROM scope_generation').get()?.n,
+    1,
+  );
+  await tidyObjects(env, start + 16 * DAY);
+  assert.equal(state(db, 'o1').state, 'retired');
+});
+
 test('an unreferenced object is retired after its retention, with the deletion stored first and the key kept', async () => {
   const w = world();
   const {env, db, files} = w;

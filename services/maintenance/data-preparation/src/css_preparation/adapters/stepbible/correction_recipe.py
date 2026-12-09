@@ -3,6 +3,7 @@
 from dataclasses import asdict, replace
 
 from ...executor.records import check_record_ref
+from ...executor.scope_candidate import save_object_bytes
 from ...prepare.direct import DirectBuilder
 from ...prepare.evidence import canonical_digest
 from ...prepare.records import RecordError
@@ -54,7 +55,9 @@ def _input(storage, job):
     return request, data
 
 
-def correction_payload(bound, job, storage, source, outputs, checked, lemma_basis):
+def correction_payload(
+    bound, job, storage, source, outputs, checked, lemma_basis, recheck
+):
     request, body = _input(storage, job)
     descriptors, references, indexes = _prior(outputs, source.expected_basis)
     sharded = restore_shards(descriptors, storage)
@@ -96,6 +99,13 @@ def correction_payload(bound, job, storage, source, outputs, checked, lemma_basi
         ],
         "index": [index_record(local.shard_sha256, local.keys)],
     }
+    for row in result.batch.objects:
+        data = result.candidate.blobs[row["id"]]
+        if job["kind"] == "quality":
+            if storage.read_blob(row["object_key"]) != data:
+                raise RecordError("Saved correction object differs")
+        elif not save_object_bytes(row, data, storage, recheck):
+            raise RecordError("Correction object already registered")
     # The independent quality unit rebuilds the same proposal from its exact
     # input and prior basis. It never writes serving records.
     if job["kind"] == "quality":

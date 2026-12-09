@@ -282,6 +282,73 @@ interface ScopeTask {
   scope: Scope;
 }
 
+async function scopeContentProblems(
+  db: Env['db'],
+  task: ScopeTask,
+  pin: ScopePin,
+  staged: Staged,
+) {
+  const problems: string[] = [];
+  const extent = task.scope.extent.book ?? task.scope.extent.component;
+  if (typeof extent === 'string' && extent !== staged.native_scope)
+    problems.push('the candidate belongs to another native extent');
+  const caps = JSON.parse(staged.capabilities_json) as string[];
+  if (
+    canonicalJson([...caps].sort()) !==
+    canonicalJson([...task.scope.capabilities].sort())
+  )
+    problems.push(
+      'the candidate capabilities differ from the instructed capabilities',
+    );
+  const rows = await db
+    .prepare(
+      `SELECT DISTINCT c.source_revision_id FROM scope_reference r
+    JOIN source_component c ON c.id = r.component_id WHERE r.scope_id = ? AND r.generation = ?`,
+    )
+    .bind(pin.scope_id, pin.generation)
+    .all<{source_revision_id: string}>();
+  if (rows.results.some(row => !namedSource(task, row.source_revision_id)))
+    problems.push(
+      'the candidate contains a source revision outside the instructed scope',
+    );
+  if (!(await indexDependenciesMatch(db, task, staged)))
+    problems.push(
+      'the candidate has an unadmitted or uninstructed index dependency',
+    );
+  return problems;
+}
+
+const namedSource = (task: ScopeTask, revision: string) =>
+  task.inputs.some(
+    ref => ref.kind === 'source_revision' && ref.id === revision,
+  );
+
+async function indexDependenciesMatch(
+  db: Env['db'],
+  task: ScopeTask,
+  staged: Staged,
+) {
+  const coverage = JSON.parse(staged.coverage_json) as {
+    exact_keys?: {component_ids?: string[]}[];
+  };
+  const components = [
+    ...new Set(
+      (coverage.exact_keys ?? []).flatMap(space => space.component_ids ?? []),
+    ),
+  ];
+  if (!components.length) return true;
+  const eligible = await db
+    .prepare(
+      'SELECT id, source_revision_id FROM eligible_component WHERE id IN (SELECT value FROM json_each(?))',
+    )
+    .bind(JSON.stringify(components))
+    .all<{id: string; source_revision_id: string}>();
+  return (
+    eligible.results.length === components.length &&
+    eligible.results.every(row => namedSource(task, row.source_revision_id))
+  );
+}
+
 export async function scopeCheck(
   {db, records}: Pick<Env, 'db' | 'records'>,
   task: ScopeTask,
@@ -300,73 +367,11 @@ export async function scopeCheck(
   );
   const staged = pin ? await stagedOf(db, pin) : null;
   if (pin && !staged) problems.push('the staged generation does not exist');
-  if (staged) {
+  if (pin && staged) {
     problems.push(
       ...stagedProblems(staged, task.inputs, candidateBasis, correction),
     );
-    const extent = task.scope.extent.book ?? task.scope.extent.component;
-    if (typeof extent === 'string' && extent !== staged.native_scope)
-      problems.push('the candidate belongs to another native extent');
-    const caps = JSON.parse(staged.capabilities_json) as string[];
-    if (
-      canonicalJson([...caps].sort()) !==
-      canonicalJson([...task.scope.capabilities].sort())
-    )
-      problems.push(
-        'the candidate capabilities differ from the instructed capabilities',
-      );
-    const coverage = JSON.parse(staged.coverage_json) as {
-      exact_keys?: {component_ids?: string[]}[];
-    };
-    const components = [
-      ...new Set(
-        (coverage.exact_keys ?? []).flatMap(space => space.component_ids ?? []),
-      ),
-    ];
-    if (components.length) {
-      const eligible = await db
-        .prepare(
-          'SELECT id, source_revision_id FROM eligible_component WHERE id IN (SELECT value FROM json_each(?))',
-        )
-        .bind(JSON.stringify(components))
-        .all<{id: string; source_revision_id: string}>();
-      if (
-        eligible.results.length !== components.length ||
-        eligible.results.some(
-          row =>
-            !task.inputs.some(
-              ref =>
-                ref.kind === 'source_revision' &&
-                ref.id === row.source_revision_id,
-            ),
-        )
-      )
-        problems.push(
-          'the candidate has an unadmitted or uninstructed index dependency',
-        );
-    }
-    if (pin) {
-      const rows = await db
-        .prepare(
-          `SELECT DISTINCT c.source_revision_id FROM scope_reference r
-        JOIN source_component c ON c.id = r.component_id WHERE r.scope_id = ? AND r.generation = ?`,
-        )
-        .bind(pin.scope_id, pin.generation)
-        .all<{source_revision_id: string}>();
-      if (
-        rows.results.some(
-          row =>
-            !task.inputs.some(
-              ref =>
-                ref.kind === 'source_revision' &&
-                ref.id === row.source_revision_id,
-            ),
-        )
-      )
-        problems.push(
-          'the candidate contains a source revision outside the instructed scope',
-        );
-    }
+    problems.push(...(await scopeContentProblems(db, task, pin, staged)));
   }
   const specs =
     !problems.length && pin && quality && candidateBasis

@@ -27,8 +27,10 @@ def parameters():
     component, raw = fixture.component("tahot", headed("tahot"))
     acquire = fetch_recipe(component)
     legacy = book_recipe(component, "Exo", ["Exo.1.1", "Exo.1.3"])
-    target = generated_target_recipes({legacy["id"]: legacy})["direct-" + legacy["id"]]
-    return raw, acquire, target
+    targets = generated_target_recipes({legacy["id"]: legacy})
+    target = targets["direct-" + legacy["id"]]
+    correction = targets["direct-" + legacy["id"] + "-correction"]
+    return raw, acquire, target, correction
 
 
 class BucketStorage(Storage):
@@ -61,7 +63,7 @@ class BucketStorage(Storage):
 
 
 def main():
-    raw, acquisition, target = parameters()
+    raw, acquisition, target, correction = parameters()
     root = Path(sys.argv[1])
     with sqlite3.connect(root / "data.db") as db:
         db.execute("PRAGMA foreign_keys=ON")
@@ -74,6 +76,7 @@ def main():
                     {
                         f"collection/recipes/{acquisition['id']}.json": acquisition,
                         f"collection/recipes/target/{target['id']}.json": target,
+                        f"collection/recipes/target/{correction['id']}.json": correction,
                     }
                 )
             )
@@ -90,6 +93,9 @@ def main():
                 read_original_direct=fetch.read_original_direct,
             ),
             target["revision"]: Recipe(run_scope=build.run_scope),
+            correction["revision"]: Recipe(
+                run_scope=DirectBookRecipe.from_recipe(correction).run_scope
+            ),
         }
 
         class Control:

@@ -23,6 +23,8 @@ from test_direct_preparation import headed, retained_lxx_fixture
 import test_stepbible_lexicon as lex
 import test_stepbible_lsj as lsj
 import test_stepbible_morphology as morph
+import test_oshb_bdb as bdb
+import test_tipnr as tipnr
 from test_runner_main import WIRE
 from test_scope_candidate import Storage
 
@@ -462,17 +464,23 @@ class DirectRecipeTests(unittest.TestCase):
             "tbesg": lex.GREEK.encode(),
             "tehmc": morph.HEBREW.encode(),
             "tegmc": morph.GREEK.encode(),
+            "tflsj-0-5624": lsj.BASE.encode(),
+            "tflsj-extra": lsj.EXTRA.encode(),
+            "bdb": bdb.BDB.encode(),
+            "bdb-index": bdb.INDEX.encode(),
+            "tipnr": tipnr.SYNTHETIC,
         }
         directory = Path(__file__).resolve().parents[2] / "collection/recipes/target"
         for kind, checks in (
             (
                 "lexicons",
-                [("hebrew", "H0001", 2), ("greek", "G0001", 2), ("greek", "G0001H", 1)],
+                [("hebrew", "H0001", 4), ("greek", "G0001", 4), ("greek", "G0001H", 2)],
             ),
             (
                 "morphology",
                 [("hebrew", "Vqp3ms", 1), ("greek", "N:ADV--L", 2)],
             ),
+            ("proper-names", [("greek", "G1234G", 1)]),
         ):
             with self.subTest(kind=kind):
                 self.plan = json.loads(
@@ -505,7 +513,7 @@ class DirectRecipeTests(unittest.TestCase):
                             **fields,
                         )
                     else:
-                        self.model.component(kind, "v2", **fields)
+                        self.model.component(kind, f"v{i + 1}", **fields)
                     self.storage.put_blob(locator, original)
                 constraints = {"scope_id": kind, "originals": pins}
                 refs = [
@@ -547,7 +555,11 @@ class DirectRecipeTests(unittest.TestCase):
                     "UPDATE scope SET active_generation=1 WHERE id=?", (kind,)
                 )
                 family = self.plan["parameters"]["capability"]
-                method = "lexical-keys/1" if kind == "lexicons" else "aid-grammar/1"
+                method = {
+                    "lexicons": "lexical-keys/1",
+                    "morphology": "aid-grammar/1",
+                    "proper-names": "proper-name-keys/1",
+                }[kind]
                 for language, key, count in checks:
                     hits = self.model.direct_query(
                         "exact-key",
@@ -597,7 +609,7 @@ class DirectRecipeTests(unittest.TestCase):
                             "SELECT id FROM active_component WHERE source_id=?", [kind]
                         )
                     },
-                    {kind + "-v1", kind + "-v2"},
+                    {f"{kind}-v{i + 1}" for i in range(len(sources))},
                 )
                 self.assertTrue(
                     self.storage.select(
@@ -606,7 +618,7 @@ class DirectRecipeTests(unittest.TestCase):
                 )
                 self.model.db.execute(
                     "UPDATE source_component SET withdrawn=1 WHERE id=?",
-                    (kind + "-v2",),
+                    (kind + ("-v2" if len(sources) > 1 else "-v1"),),
                 )
                 self.assertEqual(
                     self.storage.select(

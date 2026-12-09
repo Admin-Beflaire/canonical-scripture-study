@@ -305,7 +305,7 @@ class DirectBookRecipe:
         if operation in ("correct", "correct-check"):
             checked, lemma_basis = self._lexicon_basis(storage)
             return correction_payload(
-                self, job, storage, source, outputs, checked, lemma_basis
+                self, job, storage, source, outputs, checked, lemma_basis, recheck
             )
         if operation in ("analyze", "clean", "shard"):
             return self._source_operation(operation, storage, source, outputs, recheck)

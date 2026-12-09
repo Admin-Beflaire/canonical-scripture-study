@@ -458,7 +458,7 @@ async function acquisitionRecorded(run: Run, recipe: Recipe): Promise<boolean> {
 }
 
 /** The one registered scope a recipe for a single source revision, component and extent stages. */
-async function registeredScope(db: D1Database, recipe: Recipe) {
+function scopeAnchor(recipe: Recipe) {
   const params = recipe.parameters ?? {};
   const anchor = Array.isArray(params.sources) ? params.sources[0] : null;
   const revision =
@@ -473,6 +473,13 @@ async function registeredScope(db: D1Database, recipe: Recipe) {
     typeof extent !== 'string'
   )
     return null;
+  return {revision, component, extent};
+}
+
+async function registeredScope(db: D1Database, recipe: Recipe) {
+  const anchor = scopeAnchor(recipe);
+  if (!anchor) return null;
+  const {revision, component, extent} = anchor;
   const found = await db
     .prepare(
       `SELECT c.source_id, s.id FROM eligible_component c LEFT JOIN scope s ON c.source_id = s.source_id AND s.native_scope = ?
@@ -714,6 +721,33 @@ async function unitPlan(
         : {}),
   };
   if (unit.kind !== 'prepare' && unit.kind !== 'quality') return plan;
+  return scopedUnitPlan(run, recipe, unit, succeeded, plan, refs);
+}
+
+function correctionInputNamed(scope: Scope) {
+  const wanted = (
+    scope.constraints.correction as {body_ref?: ArtifactRef} | undefined
+  )?.body_ref;
+  return (
+    !!wanted &&
+    scope.inputs.some(
+      ref =>
+        ref.kind === 'artifact' &&
+        ref.id === wanted.artifact_id &&
+        ref.sha256 === wanted.sha256 &&
+        ref.byte_count === wanted.byte_count,
+    )
+  );
+}
+
+async function scopedUnitPlan(
+  run: Run,
+  recipe: Recipe,
+  unit: RecipeUnit,
+  succeeded: Map<string, JobResult>,
+  plan: UnitPlan,
+  refs: Map<string, ArtifactRef>,
+): Promise<UnitPlan | {problem: string}> {
   const pin = (
     JSON.parse((await task(run.db, run.taskId))!.outcome_json) as Outcome
   ).scope_pin;
@@ -722,6 +756,11 @@ async function unitPlan(
   if (typeof originals === 'string') return {problem: originals};
   plan.constraints = {...pin, ...originals};
   if (String(unit.native_extent.operation ?? '').startsWith('correct')) {
+    if (!correctionInputNamed(run.scope))
+      return {
+        problem:
+          'Correction must name its retained body artifact and exact digest/size',
+      };
     const prior = await correctionDependencies(run.env, pin);
     if (typeof prior === 'string') return {problem: prior};
     for (const ref of prior) refs.set(ref.artifact_id, ref);

@@ -131,7 +131,11 @@ def captured_basis(cfg):
     )
     if any(obj["state"] != "available" for obj in objects):
         raise RuntimeError("Unresolved object deletion; reconcile before export")
-    return {"scopes": scopes, "objects": objects}
+    originals = query(
+        cfg,
+        "SELECT locator AS object_key, byte_count, sha256 FROM control_original ORDER BY locator",
+    )
+    return {"scopes": scopes, "objects": objects, "originals": originals}
 
 
 def rclone(*args, output=None):
@@ -224,15 +228,19 @@ def export_data(cfg, out):
 
 
 def verify_referenced_objects(basis, objects):
-    serving = {obj["key"]: obj for obj in objects if obj["role"] == "serving"}
-    for obj in basis["objects"]:
-        match = serving.get(obj["object_key"])
-        if (
-            not match
-            or match["sha256"] != obj["sha256"]
-            or match["bytes"] != obj["byte_count"]
-        ):
-            raise RuntimeError("Referenced object missing or unverified")
+    stored = {(obj["role"], obj["key"]): obj for obj in objects}
+    for role, references in (
+        ("serving", basis["objects"]),
+        ("inputs", basis.get("originals", [])),
+    ):
+        for obj in references:
+            match = stored.get((role, obj["object_key"]))
+            if (
+                not match
+                or match["sha256"] != obj["sha256"]
+                or match["bytes"] != obj["byte_count"]
+            ):
+                raise RuntimeError("Referenced object missing or unverified")
 
 
 def validate_replacement(cfg, inventory):

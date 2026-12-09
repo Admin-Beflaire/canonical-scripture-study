@@ -76,8 +76,6 @@ const subjects = (decisions: Decision[], kind = 'admission') =>
 const CASES: [recipe: string, args: object, steps: string[]][] = [
   ['lxx-1ch-fetch', {}, ['fetch']],
   ['lxx-1ch-fetch', {analyse: true}, ['fetch', 'analyse']],
-  ['direct-stepbible-lxx-1ch', {}, ['fetch', 'build', 'select']],
-  ['direct-stepbible-lxx-1ch', {prepare_only: true}, ['fetch', 'build']],
   ['stepdata-tbesg-5de0a47f', {}, ['fetch']],
 ];
 
@@ -107,6 +105,28 @@ for (const [recipe, args, steps] of CASES)
     assert.deepEqual(sent.data.limitations ?? [], []);
     await w.handler.close();
   });
+
+test('a tagged build discovers the lexicon prerequisite as well as its own acquisition', async () => {
+  const w = world(...LXX);
+  for (const prepare_only of [false, true]) {
+    const answer = (
+      await w.ask({recipe: 'direct-stepbible-lxx-1ch', prepare_only})
+    ).data;
+    assert.deepEqual(
+      answer.requests.map((r: Ready) => r.steps),
+      [['fetch'], ['fetch'], prepare_only ? ['build'] : ['build', 'select']],
+    );
+    assert.equal(answer.requests[0].constraints.fetch_recipe, 'lxx-1ch-fetch');
+    assert.equal(
+      answer.requests[1].constraints.fetch_recipe,
+      'stepdata-tbesg-5de0a47f',
+    );
+    assert.ok(
+      !answer.alternatives?.includes('direct-stepbible-lxx-1ch-correction'),
+    );
+  }
+  await w.handler.close();
+});
 
 test('a kept original gets no fetch; a build then asks for nothing and the task is accepted', async () => {
   const w = world(...LXX);

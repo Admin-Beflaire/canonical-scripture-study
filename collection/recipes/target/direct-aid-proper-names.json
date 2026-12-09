@@ -1,0 +1,76 @@
+{
+  "recipe_version": "preparation-recipe/1",
+  "id": "direct-aid-proper-names",
+  "revision": "direct-aid-proper-names/1",
+  "adapter": {
+    "name": "direct-retained",
+    "method_version": "direct-retained/2"
+  },
+  "input_format": "language-aids/original",
+  "parameters": {
+    "kind": "aid",
+    "capability": "proper_name",
+    "sources": [
+      {
+        "source_revision": "stepdata-tipnr-5de0a47f/1",
+        "component": "tipnr",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+        "language": "hebrew"
+      }
+    ]
+  },
+  "native_extent": {
+    "component": "proper-names",
+    "coordinate_version": "aid-proper-names/1"
+  },
+  "capabilities": [
+    "proper_name"
+  ],
+  "dependencies": [
+    "stepdata-tipnr-5de0a47f/1"
+  ],
+  "task_inputs": [
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tipnr-5de0a47f/1"
+    }
+  ],
+  "manifest_revision": "stepdata-tipnr-5de0a47f/1",
+  "units": [
+    {
+      "unit_id": "source-tipnr",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "proper-names",
+        "coordinate_version": "aid-proper-names/1",
+        "source_revision": "stepdata-tipnr-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "prepare",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "proper-names",
+        "coordinate_version": "aid-proper-names/1"
+      },
+      "depends_on": [
+        "source-tipnr"
+      ]
+    },
+    {
+      "unit_id": "quality",
+      "kind": "quality",
+      "native_extent": {
+        "component": "proper-names",
+        "coordinate_version": "aid-proper-names/1"
+      },
+      "depends_on": [
+        "prepare"
+      ],
+      "required_capabilities": [
+        "proper_name"
+      ]
+    }
+  ]
+}

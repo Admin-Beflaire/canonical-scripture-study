@@ -26,6 +26,7 @@ from css_shared.error_record import annotation, error_record
 
 from ..contracts import (
     DIRECT_CONTRACT_VERSION,
+    CANDIDATE_CONTRACT_VERSION,
     ContractError,
     parse_job_input,
     unit_result,
@@ -157,12 +158,17 @@ def _analyse_job(
     gate: dict[str, Any],
 ) -> dict[str, Any]:
     def analyse(job: dict[str, Any]):
-        if recipe.read_original is None:
+        method = (
+            recipe.read_original_direct
+            if job["contract_version"] == CANDIDATE_CONTRACT_VERSION
+            else recipe.read_original
+        )
+        if method is None:
             raise AnalysisRefusedError(
                 "Analysis needs a fetch recipe for a kept original"
             )
         try:
-            data, name = recipe.read_original(job, storage)
+            data, name = method(job, storage)
         except RecordError as error:
             raise AnalysisRefusedError(
                 "The kept original or its admission could not be verified"
@@ -180,7 +186,7 @@ def _analyse_job(
 
 
 def _registration(job, storage):
-    if job["contract_version"] == DIRECT_CONTRACT_VERSION:
+    if job["contract_version"] in (DIRECT_CONTRACT_VERSION, CANDIDATE_CONTRACT_VERSION):
         return storage.registered_scope
     return storage.registered
 
@@ -244,9 +250,9 @@ def run_job(
         )
 
     def registered(reference: dict[str, Any]) -> bool:
-        return _registration(job, storage)(reference) or declared_input(
-            reference, kind, recipe, recipes
-        )
+        return declared_input(reference, kind, recipe, recipes) or _registration(
+            job, storage
+        )(reference)
 
     gate = dict(run_id=run_id, read_control=read_control, registered=registered)
     try:
@@ -259,10 +265,32 @@ def run_job(
                 "failed",
                 diagnostics=[diagnostic(job, "recipe", "no_registered_recipe")],
             )
-        if job["contract_version"] == DIRECT_CONTRACT_VERSION:
-            return _direct_job(job_json, run_id, recipe, storage, gate)
         if kind == ANALYSIS:
             return _analyse_job(job_json, run_id, recipe, storage, gate)
+        if job["contract_version"] == CANDIDATE_CONTRACT_VERSION and kind == "acquire":
+
+            def process(entry):
+                if recipe.acquire_direct is None:
+                    raise RecordError("Recipe has no direct acquisition operation")
+                recipe.acquire_direct(
+                    entry,
+                    storage,
+                    lambda: check_dispatch(job_json, entry, run_id, read_control),
+                )
+                return unit_result(
+                    entry,
+                    run_id,
+                    "succeeded",
+                    completed_extent=entry["native_extent"],
+                    remaining_extent={},
+                )
+
+            return execute_unit(job_json, **gate, process=process)
+        if job["contract_version"] in (
+            DIRECT_CONTRACT_VERSION,
+            CANDIDATE_CONTRACT_VERSION,
+        ):
+            return _direct_job(job_json, run_id, recipe, storage, gate)
         if kind == "quality":
             return _legacy_quality(job, job_json, run_id, recipe, storage, gate)
         module = getattr(recipe, kind)

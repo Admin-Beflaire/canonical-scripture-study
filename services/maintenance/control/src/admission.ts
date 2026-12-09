@@ -19,7 +19,7 @@ export interface AdmissionSources {
 async function revisionDoubt(db: D1Database, id: string) {
   const row = await db
     .prepare(
-      `SELECT COUNT(*) AS total, SUM(both_hosts_eligible = 1) AS eligible
+      `SELECT COUNT(*) AS total, SUM(both_hosts_eligible = 1 AND retention_allowed = 1 AND preparation_allowed = 1 AND length(admission_ref) > 0 AND withdrawn = 0) AS eligible
     FROM source_component WHERE source_revision_id = ?`,
     )
     .bind(id)

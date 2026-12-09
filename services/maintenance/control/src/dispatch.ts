@@ -3,10 +3,10 @@ import {canonicalJson, sha256, type D1Database} from './d1.ts';
 import {
   assertJobInput,
   contractErrors,
-  CONTRACT_VERSION,
-  SCOPE_CONTRACT_VERSION,
+  CANDIDATE_CONTRACT_VERSION,
   type ArtifactRef,
   type JobInput,
+  type InputRef,
   type JobResult,
 } from './contracts.ts';
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
@@ -26,6 +26,7 @@ export interface UnitPlan {
   recipe_revision: string;
   native_extent: Record<string, unknown>;
   required_capabilities?: string[];
+  input_refs?: InputRef[];
   dependency_refs?: ArtifactRef[];
   /** Unit-specific constraints: the scope pin, and the quality unit's candidate basis. */
   constraints?: Record<string, unknown>;
@@ -59,25 +60,27 @@ export function jobInput(
   attempt: number,
 ): JobInput {
   const scope = JSON.parse(task.scope_json) as Scope;
-  // Scope preparation and its quality check run on the scoped envelope; fetching and analysing an
-  // original keep the original one.
-  const scoped = unit.kind === 'prepare' || unit.kind === 'quality';
+  // Candidate fetch, analysis, preparation and quality share one versioned envelope.
   const input: JobInput = {
-    contract_version: scoped ? SCOPE_CONTRACT_VERSION : CONTRACT_VERSION,
+    contract_version: CANDIDATE_CONTRACT_VERSION,
     task_id: task.id,
     task_revision: task.revision,
     unit_id: unit.unit_id,
     attempt,
     kind: unit.kind,
     basis_digest: task.basis_digest,
-    input_refs: scope.inputs,
+    input_refs: unit.input_refs ?? scope.inputs,
     manifest_revision: unit.manifest_revision,
     recipe_revision: unit.recipe_revision,
     native_extent: unit.native_extent,
     required_capabilities: unit.required_capabilities ?? scope.capabilities,
     dependency_refs: unit.dependency_refs ?? [],
-    constraints: {...scope.constraints, ...(unit.constraints ?? {})},
-    ...(scoped ? {checkpoint_ref: unit.checkpoint_ref ?? null} : {}),
+    constraints: {
+      ...scope.constraints,
+      ...(unit.constraints ?? {}),
+      decision_refs: scope.decision_refs,
+    },
+    checkpoint_ref: unit.checkpoint_ref ?? null,
   };
   assertJobInput(input);
   if (input.kind === 'quality' && input.required_capabilities.length === 0)

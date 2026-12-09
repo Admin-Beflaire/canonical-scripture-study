@@ -11,6 +11,7 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from ..acquire.fetch import fetch_original
+from ..acquire import direct
 from ..acquire.retention import declared_admission
 from ..acquire.transfer import Route
 from ..prepare.evidence import SourceIdentity, SourceLevel
@@ -116,6 +117,7 @@ class AcquireRecipe:
     recipe: Mapping[str, Any]
     manifest: Mapping[str, Any]
     admission: Mapping[str, Any]
+    target: tuple[direct.Source, str] | None = None
 
     @classmethod
     def from_recipe(cls, recipe: Mapping[str, Any]) -> "AcquireRecipe":
@@ -309,3 +311,94 @@ class AcquireRecipe:
             records.add("source_node", row)
         records.add("admission", dict(self.admission))
         return records
+
+    def _direct_target(self):
+        if self.target is not None:
+            return self.target
+        m = self.manifest
+        # The opaque archive has no serving recipe; retain/inspect it without
+        # inventing language, coordinate or textual claims.
+        key = m["manifest_revision"]
+        return direct.Source(
+            key,
+            key,
+            key,
+            key,
+            "archive",
+            (),
+            "native",
+            m["provider"],
+        ), "archive"
+
+    def _direct_registered(self):
+        source, component = self._direct_target()
+        return source, component, self.manifest["source_revision"]
+
+    def acquire_direct(self, job, storage, recheck):
+        self._check_job(job)
+        source, component, revision = self._direct_registered()
+        m = self.manifest
+        saved = direct.registered_original(storage, revision, component)
+        if saved:
+            direct.check_registered(saved, self.admission, m["url"])
+            if m.get("expected_sha256") not in (None, saved["sha256"]):
+                raise RecordError("Pinned digest differs from registered original")
+            if m.get("byte_count") not in (None, saved["byte_count"]):
+                raise RecordError("Pinned size differs from registered original")
+        else:
+            direct.admission_decision(
+                job, revision, m["manifest_revision"], self.admission
+            )
+        kept = self._kept(storage, saved)
+        if kept is None:
+            data, upstream = self._download()
+        else:
+            data, upstream = (
+                kept,
+                (saved or {}).get("upstream_basis", "reviewed-pinned-original"),
+            )
+        digest = hashlib.sha256(data).hexdigest()
+        if saved and (digest, len(data)) != (saved["sha256"], saved["byte_count"]):
+            raise RecordError("Acquisition would replace registered bytes")
+        if m.get("byte_count") not in (None, len(data)) or m.get(
+            "upstream_byte_count"
+        ) not in (None, len(data)):
+            raise RecordError("Acquired byte count differs from reviewed route")
+        key = self._key(digest)
+        if kept is None:
+            storage.put_blob(key, data)
+            if storage.read_blob(key) != data:
+                raise RecordError("Retained original failed readback")
+        original = direct.Original(
+            revision,
+            component,
+            m["origin"],
+            m["url"],
+            key,
+            digest,
+            len(data),
+            upstream,
+        )
+        direct.register(
+            storage,
+            job,
+            source,
+            original,
+            self.admission,
+            m["manifest_revision"],
+            recheck,
+        )
+
+    def read_original_direct(self, job, storage):
+        self._check_job(job, "analyse")
+        _, component, revision = self._direct_registered()
+        saved = direct.check_registered(
+            direct.registered_original(storage, revision, component),
+            self.admission,
+            self.manifest["url"],
+        )
+        if self.manifest.get("expected_sha256") not in (None, saved["sha256"]):
+            raise RecordError("Pinned digest differs from registered original")
+        return direct.read_registered(storage, saved), PurePosixPath(
+            urlsplit(self.manifest["url"]).path
+        ).name or "original"

@@ -85,6 +85,7 @@ class ActiveScopeSchemaTests(unittest.TestCase):
             "0025_active_scope.sql",
             "0026_direct_indexes.sql",
             "0027_source_row_indexes.sql",
+            "0029_retained_input.sql",
         ):
             self.db.executescript(
                 (ROOT / "schemas/migrations" / migration).read_text(encoding="utf-8")

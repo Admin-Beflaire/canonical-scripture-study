@@ -1,7 +1,7 @@
 {
   "recipe_version": "preparation-recipe/1",
   "id": "direct-aid-lexicons",
-  "revision": "direct-aid-lexicons/1",
+  "revision": "direct-aid-lexicons/2",
   "adapter": {
     "name": "direct-retained",
     "method_version": "direct-retained/2"
@@ -22,6 +22,30 @@
         "component": "tbesg",
         "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
         "language": "greek"
+      },
+      {
+        "source_revision": "stepdata-tflsj-0-5624-5de0a47f/1",
+        "component": "tflsj-0-5624",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+        "language": "greek"
+      },
+      {
+        "source_revision": "stepdata-tflsj-extra-5de0a47f/1",
+        "component": "tflsj-extra",
+        "commit": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+        "language": "greek"
+      },
+      {
+        "source_revision": "oshb-bdb-21c9add1/1",
+        "component": "bdb",
+        "commit": "21c9add13bc727d3a951361778e97e3ff7afd1ce",
+        "language": "hebrew"
+      },
+      {
+        "source_revision": "oshb-index-21c9add1/1",
+        "component": "bdb-index",
+        "commit": "21c9add13bc727d3a951361778e97e3ff7afd1ce",
+        "language": "hebrew"
       }
     ]
   },
@@ -34,7 +58,11 @@
   ],
   "dependencies": [
     "stepdata-tbesh-5de0a47f/1",
-    "stepdata-tbesg-5de0a47f/1"
+    "stepdata-tbesg-5de0a47f/1",
+    "stepdata-tflsj-0-5624-5de0a47f/1",
+    "stepdata-tflsj-extra-5de0a47f/1",
+    "oshb-bdb-21c9add1/1",
+    "oshb-index-21c9add1/1"
   ],
   "task_inputs": [
     {
@@ -44,6 +72,22 @@
     {
       "kind": "source_revision",
       "id": "stepdata-tbesg-5de0a47f/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tflsj-0-5624-5de0a47f/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "stepdata-tflsj-extra-5de0a47f/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "oshb-bdb-21c9add1/1"
+    },
+    {
+      "kind": "source_revision",
+      "id": "oshb-index-21c9add1/1"
     }
   ],
   "manifest_revision": "stepdata-tbesh-5de0a47f/1",
@@ -69,6 +113,46 @@
       "depends_on": []
     },
     {
+      "unit_id": "source-tflsj-0-5624",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "lexicons",
+        "coordinate_version": "aid-lexicons/1",
+        "source_revision": "stepdata-tflsj-0-5624-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "source-tflsj-extra",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "lexicons",
+        "coordinate_version": "aid-lexicons/1",
+        "source_revision": "stepdata-tflsj-extra-5de0a47f/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "source-bdb",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "lexicons",
+        "coordinate_version": "aid-lexicons/1",
+        "source_revision": "oshb-bdb-21c9add1/1"
+      },
+      "depends_on": []
+    },
+    {
+      "unit_id": "source-bdb-index",
+      "kind": "prepare",
+      "native_extent": {
+        "component": "lexicons",
+        "coordinate_version": "aid-lexicons/1",
+        "source_revision": "oshb-index-21c9add1/1"
+      },
+      "depends_on": []
+    },
+    {
       "unit_id": "prepare",
       "kind": "prepare",
       "native_extent": {
@@ -77,7 +161,11 @@
       },
       "depends_on": [
         "source-tbesh",
-        "source-tbesg"
+        "source-tbesg",
+        "source-tflsj-0-5624",
+        "source-tflsj-extra",
+        "source-bdb",
+        "source-bdb-index"
       ]
     },
     {

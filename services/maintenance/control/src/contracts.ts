@@ -1,5 +1,6 @@
 import jobsSchema from '../../../../schemas/maintenance/jobs.v1.schema.json' with {type: 'json'};
 import jobsV2Schema from '../../../../schemas/maintenance/jobs.v2.schema.json' with {type: 'json'};
+import jobsV3Schema from '../../../../schemas/maintenance/jobs.v3.schema.json' with {type: 'json'};
 import recipeSchema from '../../../../schemas/maintenance/recipe.v1.schema.json' with {type: 'json'};
 
 /** Versioned job envelopes shared with the Python executor. Workers cannot compile
@@ -30,6 +31,7 @@ const SUPPORTED = new Set([
 type Defs = Record<string, Schema>;
 const defs = (jobsSchema as {$defs: Defs}).$defs;
 const recipeDefs = (recipeSchema as {$defs: Defs}).$defs;
+const defsV3 = (jobsV3Schema as {$defs: Defs}).$defs;
 const defsV2 = (jobsV2Schema as {$defs: Defs}).$defs;
 const V1_REFERENCE = 'urn:css:maintenance-jobs:1#';
 
@@ -197,7 +199,8 @@ export type InputRef = {
   byte_count?: number;
 };
 export interface JobInput {
-  contract_version: 'maintenance-job/1' | 'maintenance-job/2';
+  contract_version:
+    'maintenance-job/1' | 'maintenance-job/2' | 'maintenance-job/3';
   task_id: string;
   task_revision: number;
   unit_id: string;
@@ -215,7 +218,8 @@ export interface JobInput {
   checkpoint_ref?: ArtifactRef | null;
 }
 export interface JobResult {
-  contract_version: 'maintenance-job/1' | 'maintenance-job/2';
+  contract_version:
+    'maintenance-job/1' | 'maintenance-job/2' | 'maintenance-job/3';
   task_id: string;
   task_revision: number;
   unit_id: string;
@@ -236,6 +240,7 @@ export interface JobResult {
  *  scoped one. */
 export const CONTRACT_VERSION = 'maintenance-job/1';
 export const SCOPE_CONTRACT_VERSION = 'maintenance-job/2';
+export const CANDIDATE_CONTRACT_VERSION = 'maintenance-job/3';
 
 /** Returns the list of problems; empty means valid. */
 export function contractErrors(
@@ -243,10 +248,15 @@ export function contractErrors(
   value: unknown,
 ): string[] {
   const errors: string[] = [];
-  const scoped =
-    (value as {contract_version?: unknown} | null)?.contract_version ===
-    SCOPE_CONTRACT_VERSION;
-  check((scoped ? defsV2 : defs)[name], value, '$', errors);
+  const version = (value as {contract_version?: unknown} | null)
+    ?.contract_version;
+  const selected =
+    version === CANDIDATE_CONTRACT_VERSION
+      ? defsV3
+      : version === SCOPE_CONTRACT_VERSION
+        ? defsV2
+        : defs;
+  check(selected[name], value, '$', errors, selected);
   return errors;
 }
 /** Problems with a preparation recipe (schemas/maintenance/recipe.v1.schema.json). */

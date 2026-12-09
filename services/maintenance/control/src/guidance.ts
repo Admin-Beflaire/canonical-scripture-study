@@ -7,7 +7,7 @@
 
 /** The longest decision reference request_task accepts; the guidance quotes the same number. */
 export const DECISION_REF_MAX = 200;
-export const GUIDANCE_VERSION = 'control-guidance/8';
+export const GUIDANCE_VERSION = 'control-guidance/9';
 
 export const ADMISSION_RULE =
   'An instruction to run a task alone does not admit a source. Ask if admission is missing.';
@@ -51,7 +51,7 @@ export const DEPENDENTS =
   'After a source scope changes, get_task lists the packages that withhold entries of it. Control does not rewrite them: build and publish a refreshed package to show them again. Packages with no stale entry are untouched.';
 
 export const NEW_VERSION =
-  'A newer version of a source is a new source revision with its own scopes; it becomes current only through its own select. Adding it beside the old one and removing the old one are separate instructions that only the owner gives.';
+  'A newer version of a source is a new exact source revision; it becomes current only through its own checked select. Adding it beside the old one and removing the old one are separate instructions that only the owner gives.';
 
 export const REMOVE =
   'To remove a source, use get_recipe with find to match current revisions to the instruction or approved plan. Ask only if the target is unclear. Send request_task with steps ["remove"], those source revisions as inputs and the owner\'s exclusion decision. The withdrawal is durable and takes effect at once; stored objects are retired later by cleanup.';
@@ -69,7 +69,7 @@ export const CONTROL_RULE =
 export const SUPERSEDE =
   'To change the instruction of an unfinished task, read it with get_task, then send the new request with a new request_key and its ID in supersedes.';
 export const TIDY =
-  'Cleanup runs automatically once an hour, one bounded round, independent of task changes and status. Use tidy_objects only when the owner explicitly asks for additional cleanup; more means another bounded round may help.';
+  'When enabled, cleanup runs automatically in a bounded round independently of task changes and status; Candidate progression does not itself authorize cleanup. Use tidy_objects only when the owner explicitly asks for additional cleanup; more means another bounded round may help.';
 
 export const SEND_IN_ORDER =
   'Send the requests in the listed order, one task each with its own request_key, and each only after the one before is done.';
@@ -215,7 +215,7 @@ export const TOOL_DESCRIPTIONS = {
   request_task: `${OWNER_INSTRUCTION} ${RECIPE_FIRST} Skill: add-source for fetch, analysis, build or publication; remove-source for removal; restore-data for restoring a scope generation or validating a restore; follow-tasks for changing an unfinished task. ${READ_SKILL} Start a Maintenance task from the owner's instruction, or return the existing task for a repeated request key. Add request_key, the instruction and the owner's decision references to each request. Select, remove, restore_scope and validate_restore on their own have no recipe. Returns the task ID and state, or the information still needed. ${NEVER_INVENT} ${ASK_LISTED} ${STATEMENT_NEEDS} ${CANDIDATE} ${REMOVE}`,
   get_task: `Skill: follow-tasks for status or changing an unfinished task; add-source for an analysis report or publishing a prepared build. ${READ_SKILL} ${FOLLOW} Without task_id: open and recent tasks (newest first, bounded pages; pass the returned cursor for the next page). With task_id: requested, completed and remaining scope, jobs, checks, publication, packages that withhold entries, limitations and whether data became current. It only reads and writes nothing. For a completed analysis, returns a bounded analysis_report page. ${ANALYSIS_REPORT} ${REPORT}`,
   get_recipe: `Read only. Skill: add-source for fetching, analysing, building or replacing a source; remove-source when looking up what to remove. ${READ_SKILL} Without recipe: list recipe IDs, optionally filtered by a word (such as a book or source name). With find, also page through matching current source revisions with their capabilities and extent. With recipe: whether it fetches, analyses or builds, requests (the request_task fields to send: steps, constraints, extent, capabilities, exact input IDs) and owner_decisions (decisions needed before sending). A build's requests fetch each original that is not kept, build and select; with prepare_only none selects. With analyse: true use a fetch recipe. ${EMPTY_LIST} ${ASK_FIRST} ${TURN} ${SEND_IN_ORDER} ${DONE} ${BELONGING} ${PREPARE} ${NO_RECIPE}`,
-  tidy_objects: `${OWNER_INSTRUCTION} Skill: follow-tasks. ${READ_SKILL} Retire stored objects that no active or newer scope generation refers to: mark them, claim them with a guarded step, delete the bytes, confirm they are gone and keep the record so the key is never reused. Each call does a bounded part. ${TIDY} Changes no task and no scope.`,
+  tidy_objects: `${OWNER_INSTRUCTION} Skill: follow-tasks. ${READ_SKILL} Retire abandoned or obsolete staging after its retention window, then unprotected objects: mark them, claim them with a guarded step, delete the bytes, confirm they are gone and keep the record so the key is never reused. Each call does a bounded part. ${TIDY} Changes no task or selected scope.`,
   control_task: `${OWNER_INSTRUCTION} Skill: follow-tasks. ${READ_SKILL} ${CONTROL_RULE} Pause stops new units and promotion; cancel also stops running ones; resume continues only unfinished units. Saved outputs are kept.`,
 };
 

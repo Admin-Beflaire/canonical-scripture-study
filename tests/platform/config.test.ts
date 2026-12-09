@@ -81,7 +81,8 @@ test('candidate binds private inputs only to Control and verified aid KV only to
     },
   ]);
   assert.equal(enabled.control.kv_namespaces, undefined);
-  assert.deepEqual(enabled.control.triggers.crons, []);
+  assert.deepEqual(enabled.control.triggers.crons, ['*/5 * * * *']);
+  assert.equal(enabled.control.vars.CANDIDATE_PROGRESSION_ONLY, true);
   const disabled = renderWorkerConfigs(
     {...candidate, AID_KV_CACHE_ENABLED: false},
     root,

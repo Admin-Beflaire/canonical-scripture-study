@@ -1,5 +1,6 @@
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
 import type {Env} from './attempt.ts';
+import {retireGenerations} from './retire-generations.ts';
 import {deletionKey, keysUnder, readRecord, saveRecord} from './records.ts';
 
 /** Scheduled object cleanup (Maintenance Control To-Be §4). An object is deleted only through a
@@ -18,7 +19,8 @@ const PER_ROUND = 25;
 
 /** Referred to by the active generation of a scope or by any generation staged after it. */
 const PROTECTED = `EXISTS (SELECT 1 FROM scope_reference r JOIN scope s ON s.id = r.scope_id
-  WHERE r.object_id = o.id AND r.generation >= COALESCE(s.active_generation, 0))`;
+  WHERE r.object_id = o.id AND NOT EXISTS (
+    SELECT 1 FROM control_generation_retirement g WHERE g.scope_id=r.scope_id AND g.generation=r.generation AND g.retired=1))`;
 
 export interface Tidied {
   marked: number;
@@ -101,6 +103,7 @@ export async function tidyObjects(env: Env, now = Date.now()): Promise<Tidied> {
     more: false,
   };
   try {
+    out.more = await retireGenerations(env.db, now);
     const left = await env.db
       .prepare(
         `SELECT id, object_key FROM object WHERE state = 'deleting' LIMIT ?`,
@@ -121,7 +124,7 @@ export async function tidyObjects(env: Env, now = Date.now()): Promise<Tidied> {
         out.claimed += 1;
         await settle(env, row, out);
       }
-    out.more = out.marked === PER_ROUND || due.results.length === PER_ROUND;
+    out.more ||= out.marked === PER_ROUND || due.results.length === PER_ROUND;
   } catch (error) {
     reportError(error, {
       tool: 'control',

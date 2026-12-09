@@ -215,6 +215,18 @@ async function quality(
     format: 'direct-operation/1',
     operation: 'quality',
     task_id: 'build',
+    task_basis: (
+      w.db.sqlite
+        .prepare('SELECT basis_digest FROM control_task WHERE id = ?')
+        .get('build') as {basis_digest: string}
+    ).basis_digest,
+    native_extent: JSON.parse(
+      (
+        w.db.sqlite
+          .prepare('SELECT scope_json FROM control_task WHERE id = ?')
+          .get('build') as {scope_json: string}
+      ).scope_json,
+    ).extent,
     payload: {
       candidate_basis: B,
       generation: 1,

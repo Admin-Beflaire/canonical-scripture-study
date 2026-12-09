@@ -120,7 +120,8 @@ function resultFor(
   overrides: Record<string, unknown> = {},
 ) {
   return {
-    contract_version: 'maintenance-job/1',
+    contract_version: job.contract_version,
+    checkpoint_ref: null,
     task_id: job.task_id,
     task_revision: job.task_revision,
     unit_id: job.unit_id,
@@ -214,7 +215,7 @@ test('units progress through results alone, in dependency order, with exact depe
   await finish(context, 'prepare-u2', {output_refs: [saved]});
   const quality = dispatched(gh, 'quality').job;
   // Control issues the scoped contract for build units: the pinned scope, generation and basis.
-  assert.equal(quality.contract_version, 'maintenance-job/2');
+  assert.equal(quality.contract_version, 'maintenance-job/3');
   assert.deepEqual(
     [
       quality.constraints.scope_id,
@@ -813,8 +814,24 @@ const acquireRecipe = {
 };
 
 /** Record the acquired original and its admission, as the executor's receipt would show. */
-function recordAcquiredOriginal(db: ReturnType<typeof localD1>) {
-  saveSource(db, 'revision/1', 'archive', sha('archive'), SYNTHETIC_ADMISSION);
+const syntheticManifest = {
+  manifest_revision: 'route/1',
+  source_revision: 'revision/1',
+  url: 'https://example.invalid/source',
+  expected_sha256: sha('archive'),
+  byte_count: 7,
+  admission_record: SYNTHETIC_ADMISSION,
+};
+async function recordAcquiredOriginal(db: ReturnType<typeof localD1>) {
+  const locator = `originals/revision/1/${sha('archive')}/original`;
+  saveSource(
+    db,
+    'revision/1',
+    'archive',
+    sha(JSON.stringify({byte_count: 7, locator, sha256: sha('archive')})),
+    SYNTHETIC_ADMISSION,
+  );
+  await envFor(db).records.create(locator, 'archive');
 }
 
 type Context = Awaited<ReturnType<typeof setup>>;
@@ -858,7 +875,7 @@ async function finishAcquire(ctx: Context) {
     job_input_basis: sha(text),
   });
   assert.equal(state.status, 200);
-  recordAcquiredOriginal(ctx.db);
+  await recordAcquiredOriginal(ctx.db);
   await ctx.post('/internal/jobs/result', {
     result: resultFor(job, String(run.id), {output_refs: []}),
     commit: ctx.gh.commit,
@@ -866,7 +883,10 @@ async function finishAcquire(ctx: Context) {
 }
 
 const acquireContext = () =>
-  setup({'collection/recipes/acquire-synthetic.json': acquireRecipe});
+  setup({
+    'collection/recipes/acquire-synthetic.json': acquireRecipe,
+    'collection/manifests/synthetic.json': syntheticManifest,
+  });
 
 test('an acquire task completes with the original recorded and publishes no scope', async () => {
   const ctx = await acquireContext();
@@ -950,29 +970,23 @@ test('acquire-only validation stops unsuitable recipes and incomplete references
 /** A task that fetches, then builds, from a fetch recipe and a build recipe. */
 async function chainedTask() {
   const fetchRecipe = {
-    ...recipe,
+    ...acquireRecipe,
     id: 'fetch-synthetic',
     revision: 'fetch-synthetic/1',
-    native_extent: {component: 'c1'},
-    capabilities: [],
-    units: [
-      {
-        unit_id: 'acquire',
-        kind: 'acquire',
-        native_extent: {component: 'c1'},
-        depends_on: [],
-      },
-    ],
   };
   const context = await setup({
     'collection/recipes/target/synthetic.json': recipe,
     'collection/recipes/fetch-synthetic.json': fetchRecipe,
+    'collection/manifests/synthetic.json': syntheticManifest,
   });
   const chained = await requestTask(context.db, owner, {
     request_key: 'c1',
     instruction: 'Fetch and prepare the synthetic source',
     steps: ['fetch', 'build'],
-    inputs: [{kind: 'acquisition', id: 'route-1'}],
+    inputs: [
+      {kind: 'acquisition', id: 'route/1'},
+      {kind: 'source_revision', id: 'revision/1'},
+    ],
     extent: {units: ['u1', 'u2']},
     capabilities: ['source_text'],
     constraints: {
@@ -981,7 +995,8 @@ async function chainedTask() {
       scope_id: 'scope-1',
     },
     decision_refs: [
-      {kind: 'admission', ref: 'owner-decision:1', subject: 'route-1'},
+      {kind: 'admission', ref: 'owner-decision:1', subject: 'route/1'},
+      {kind: 'admission', ref: 'owner-decision:1', subject: 'revision/1'},
     ],
   });
   assert.ok(chained.status === 'created');
@@ -998,6 +1013,7 @@ test('one task chains its steps: the fetch runs first, the build never fetches a
   const fetchJob = dispatched(gh, 'acquire').job;
   assert.deepEqual(fetchJob.required_capabilities, []);
   assert.equal(gh.runs.size, 1);
+  await recordAcquiredOriginal(db);
   await finish(context, 'acquire');
   // Once the original is kept, the same task goes on to the build, which has no fetch dependency.
   const {job} = dispatched(gh, 'prepare-u1');

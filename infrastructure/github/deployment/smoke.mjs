@@ -16,13 +16,35 @@ class SmokeFailure extends Error {
   }
 }
 
-/** @param {string} hostname @param {string | undefined} clientId @param {string | undefined} clientSecret @param {(url: string, options: RequestInit) => Promise<Response>} fetcher */
-export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
+/** @param {string} hostname @param {string | undefined} clientId @param {string | undefined} clientSecret */
+function validateInputs(hostname, clientId, clientSecret) {
   if (!/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/.test(hostname)
       || !/^[a-f0-9]{32}\.access$/.test(clientId ?? '')
       || !clientSecret || /[\r\n;]/.test(clientSecret)) throw new Error('Invalid smoke inputs');
+}
+
+/** @param {Response} response @param {Record<string, unknown>} body @param {string | undefined} expectedVersion */
+async function readRpcResult(response, body, expectedVersion) {
+  let json;
+  try {
+    const text = await response.text();
+    json = response.headers.get('Content-Type')?.includes('text/event-stream')
+      ? JSON.parse(text.split('\n').find(line=>line.startsWith('data: '))?.slice(6) ?? 'null') : JSON.parse(text);
+  } catch {
+    throw new SmokeFailure('Protocol response was not readable JSON', 'protocol_decode', body, expectedVersion, response.status);
+  }
+  if (json?.id === body.id && Number.isSafeInteger(json?.error?.code)) {
+    throw new SmokeFailure('Protocol RPC refused', 'rpc_refused', body, expectedVersion, response.status, json.error.code);
+  }
+  if (!json || json.id !== body.id || json.error || !json.result) throw new SmokeFailure('Protocol response failed', 'protocol_response', body, expectedVersion, response.status);
+  return json.result;
+}
+
+/** @param {string} hostname @param {string | undefined} clientId @param {string | undefined} clientSecret @param {(url: string, options: RequestInit) => Promise<Response>} fetcher */
+export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
+  validateInputs(hostname, clientId, clientSecret);
   const url = `https://${hostname}/mcp`;
-  /** @param {Record<string, unknown>} body @param {boolean} authenticated @param {string | undefined} [version] */
+  /** @param {Record<string, unknown>} body @param {boolean} authenticated @param {string | undefined} [version] @param {string | undefined} [expectedVersion] */
   async function post(body, authenticated, version, expectedVersion = version) {
     try {
       return await fetcher(url, {method:'POST', redirect:'manual', signal:AbortSignal.timeout(15000),
@@ -38,23 +60,11 @@ export async function smoke(hostname, clientId, clientSecret, fetcher = fetch) {
   const denied = await post(ping,false);
   if (![302,303,401,403].includes(denied.status)) throw new SmokeFailure('Unauthenticated endpoint did not deny access', 'unauthenticated_status', ping, undefined, denied.status);
   await denied.body?.cancel();
-  /** @param {Record<string, unknown>} body @param {string | undefined} [version] */
+  /** @param {Record<string, unknown>} body @param {string | undefined} [version] @param {string | undefined} [expectedVersion] */
   async function rpc(body, version, expectedVersion = version) {
     const response = await post(body,true,version,expectedVersion);
     if (response.status !== 200) throw new SmokeFailure('Authenticated endpoint failed', 'authenticated_status', body, expectedVersion, response.status);
-    let json;
-    try {
-      const text = await response.text();
-      json = response.headers.get('Content-Type')?.includes('text/event-stream')
-        ? JSON.parse(text.split('\n').find(line=>line.startsWith('data: '))?.slice(6) ?? 'null') : JSON.parse(text);
-    } catch {
-      throw new SmokeFailure('Protocol response was not readable JSON', 'protocol_decode', body, expectedVersion, response.status);
-    }
-    if (json?.id === body.id && Number.isSafeInteger(json?.error?.code)) {
-      throw new SmokeFailure('Protocol RPC refused', 'rpc_refused', body, expectedVersion, response.status, json.error.code);
-    }
-    if (!json || json.id !== body.id || json.error || !json.result) throw new SmokeFailure('Protocol response failed', 'protocol_response', body, expectedVersion, response.status);
-    return json.result;
+    return readRpcResult(response, body, expectedVersion);
   }
   for (const version of versions) {
     const initialized = await rpc({jsonrpc:'2.0',id:2,method:'initialize',params:{protocolVersion:version,capabilities:{},clientInfo:{name:'deployment-check',version:'1'}}},undefined,version);

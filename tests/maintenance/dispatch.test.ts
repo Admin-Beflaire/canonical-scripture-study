@@ -53,7 +53,7 @@ function transport(
 }
 function result(task: TaskRow, overrides: Record<string, unknown> = {}) {
   return {
-    contract_version: 'maintenance-job/2',
+    contract_version: 'maintenance-job/3',
     checkpoint_ref: null,
     task_id: task.id,
     task_revision: 1,

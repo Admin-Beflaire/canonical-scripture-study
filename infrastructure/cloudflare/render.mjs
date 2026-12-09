@@ -111,8 +111,9 @@ function applyCandidate(config, v, role) {
       binding: 'INPUT_OBJECTS',
       bucket_name: String(v.INPUT_BUCKET_NAME),
     });
-    // Candidate cleanup stays off until explicitly activated at cutover.
-    config.triggers = {crons: []};
+    // Candidate requires autonomous progression; cleanup stays off until authorized.
+    config.triggers = {crons: ['*/5 * * * *']};
+    config.vars.CANDIDATE_PROGRESSION_ONLY = true;
     return;
   }
   const enabled =

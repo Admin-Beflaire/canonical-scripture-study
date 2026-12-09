@@ -111,7 +111,7 @@ export async function checkAndPublish(
   const outcome = JSON.parse(row.outcome_json) as Outcome;
   const checked = await scopeCheck(
     env,
-    {id: row.id, inputs: scope.inputs},
+    {id: row.id, inputs: scope.inputs, basis_digest: row.basis_digest, scope},
     outcome.scope_pin,
     quality,
     candidateBasis,
@@ -236,7 +236,12 @@ export async function selectCandidate(
     return blocked(env, row, 'the checked correction is not stored');
   const checked = await scopeCheck(
     env,
-    {id: built.id, inputs: scopeOf(built).inputs},
+    {
+      id: built.id,
+      inputs: scopeOf(built).inputs,
+      basis_digest: built.basis_digest,
+      scope: scopeOf(built),
+    },
     {
       scope_id: candidate.scope_id,
       generation: candidate.generation,

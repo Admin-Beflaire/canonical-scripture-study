@@ -59,8 +59,6 @@ const KEYS: Record<string, string[]> = {
     'language',
     'key',
     'method_version',
-    'qualifier_kind',
-    'qualifier_id',
     'ordinal',
   ],
   scope_package: ['scope_id', 'generation'],
@@ -81,7 +79,7 @@ const KEYS: Record<string, string[]> = {
 const ORDER = Object.keys(KEYS);
 const COLUMN = /^[a-z][a-z0-9_]*$/;
 const DIGEST = /^[0-9a-f]{64}$/;
-const DEFAULTS: Row = {unit_key: '', qualifier_id: ''};
+const DEFAULTS: Row = {unit_key: ''};
 
 const isBlob = (value: unknown): value is {blob_hex: string} =>
   !!value &&

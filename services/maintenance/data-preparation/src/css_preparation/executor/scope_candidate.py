@@ -197,6 +197,7 @@ EXISTS (
         AND a.generation = s.active_generation
     WHERE s.id = ? AND s.withdrawn = 0 AND s.active_generation IS NOT ?
         AND a.basis_digest IS ?
+        AND NOT EXISTS (SELECT 1 FROM control_generation_retirement r WHERE r.scope_id = s.id AND r.generation = ? AND r.retired = 1)
 )
 """
 
@@ -207,6 +208,7 @@ def _gate_args(candidate: ScopeCandidate, component_id: str | None = None) -> li
         candidate.scope_id,
         candidate.number,
         candidate.expected_scope_basis,
+        candidate.number,
     ]
 
 

@@ -4,6 +4,7 @@ import {batchDigest, batchProblem, type CorrectionBatch} from './correction.ts';
 import {canonicalJson, sha256} from './d1.ts';
 import type {PublishSpec} from './publication.ts';
 import type {ObjectStore} from './store.ts';
+import type {Scope} from './tasks.ts';
 
 /** Command-scope check of a staged candidate (Maintenance Control To-Be §4, MC-03): Control's own
  *  check, separate from Preparation's quality check. The candidate is the generation this task
@@ -30,6 +31,8 @@ export async function operationOf(
 ): Promise<{
   operation: string;
   task_id: string | null;
+  task_basis?: string;
+  native_extent?: Record<string, unknown>;
   payload: Record<string, unknown>;
 } | null> {
   const text = await objects?.read(
@@ -42,6 +45,8 @@ export async function operationOf(
       format?: unknown;
       operation?: unknown;
       task_id?: unknown;
+      task_basis?: string;
+      native_extent?: Record<string, unknown>;
       payload?: unknown;
     };
     return record.format === 'direct-operation/1' &&
@@ -51,6 +56,8 @@ export async function operationOf(
       ? {
           operation: record.operation,
           task_id: typeof record.task_id === 'string' ? record.task_id : null,
+          task_basis: record.task_basis,
+          native_extent: record.native_extent,
           payload: record.payload as Record<string, unknown>,
         }
       : null;
@@ -92,6 +99,9 @@ interface Staged {
   withdrawn: number;
   quality_receipt: string | null;
   command_scope_receipt: string | null;
+  native_scope: string;
+  capabilities_json: string;
+  coverage_json: string;
 }
 
 /** Why a staged generation is not the candidate this task checked and may publish. A correction
@@ -166,7 +176,7 @@ function correctionProblems(
  *  Preparation's own quality work is not repeated: only the binding is checked. */
 async function bindingProblems(
   objects: Env['objects'],
-  taskId: string,
+  task: ScopeTask,
   quality: ArtifactRef,
   pin: ScopePin,
   candidateBasis: string,
@@ -176,8 +186,19 @@ async function bindingProblems(
   if (!record) return ['the quality receipt record cannot be read'];
   const {payload} = record;
   const problems: string[] = [];
-  if (record.task_id !== taskId)
+  if (record.task_id !== task.id)
     problems.push('the quality receipt belongs to another task');
+  if (record.task_basis !== task.basis_digest)
+    problems.push('the quality receipt is for another instructed basis');
+  if (
+    task.scope &&
+    Object.entries(task.scope.extent).some(
+      ([key, value]) =>
+        canonicalJson(record.native_extent?.[key] ?? null) !==
+        canonicalJson(value),
+    )
+  )
+    problems.push('the quality receipt does not cover the instructed extent');
   if (payload.candidate_basis !== candidateBasis)
     problems.push('the quality receipt is for another candidate');
   if (
@@ -194,7 +215,7 @@ async function bindingProblems(
 /** What is wrong before the staged generation is even looked at. */
 async function earlyProblems(
   objects: Env['objects'],
-  taskId: string,
+  task: ScopeTask,
   pin: ScopePin | undefined,
   quality: ArtifactRef | null,
   candidateBasis: string | null,
@@ -206,7 +227,7 @@ async function earlyProblems(
     problems.push(
       ...(await bindingProblems(
         objects,
-        taskId,
+        task,
         quality,
         pin,
         candidateBasis,
@@ -234,8 +255,8 @@ const stagedOf = (db: Env['db'], pin: ScopePin) =>
   db
     .prepare(
       `SELECT g.basis_digest, c.source_revision_id, c.withdrawn, g.quality_receipt,
-    g.command_scope_receipt FROM scope_generation g
-    JOIN source_component c ON c.id = g.component_id
+    g.command_scope_receipt, s.native_scope, g.capabilities_json, g.coverage_json FROM scope_generation g
+    JOIN scope s ON s.id = g.scope_id JOIN source_component c ON c.id = g.component_id
     WHERE g.scope_id = ? AND g.generation = ?`,
     )
     .bind(pin.scope_id, pin.generation)
@@ -254,17 +275,91 @@ const reportOf = (
   quality_receipt: quality,
 });
 
+interface ScopeTask {
+  id: string;
+  inputs: InputRef[];
+  basis_digest: string;
+  scope: Scope;
+}
+
+async function scopeContentProblems(
+  db: Env['db'],
+  task: ScopeTask,
+  pin: ScopePin,
+  staged: Staged,
+) {
+  const problems: string[] = [];
+  const extent = task.scope.extent.book ?? task.scope.extent.component;
+  if (typeof extent === 'string' && extent !== staged.native_scope)
+    problems.push('the candidate belongs to another native extent');
+  const caps = JSON.parse(staged.capabilities_json) as string[];
+  if (
+    canonicalJson([...caps].sort()) !==
+    canonicalJson([...task.scope.capabilities].sort())
+  )
+    problems.push(
+      'the candidate capabilities differ from the instructed capabilities',
+    );
+  const rows = await db
+    .prepare(
+      `SELECT DISTINCT c.source_revision_id FROM scope_reference r
+    JOIN source_component c ON c.id = r.component_id WHERE r.scope_id = ? AND r.generation = ?`,
+    )
+    .bind(pin.scope_id, pin.generation)
+    .all<{source_revision_id: string}>();
+  if (rows.results.some(row => !namedSource(task, row.source_revision_id)))
+    problems.push(
+      'the candidate contains a source revision outside the instructed scope',
+    );
+  if (!(await indexDependenciesMatch(db, task, staged)))
+    problems.push(
+      'the candidate has an unadmitted or uninstructed index dependency',
+    );
+  return problems;
+}
+
+const namedSource = (task: ScopeTask, revision: string) =>
+  task.inputs.some(
+    ref => ref.kind === 'source_revision' && ref.id === revision,
+  );
+
+async function indexDependenciesMatch(
+  db: Env['db'],
+  task: ScopeTask,
+  staged: Staged,
+) {
+  const coverage = JSON.parse(staged.coverage_json) as {
+    exact_keys?: {component_ids?: string[]}[];
+  };
+  const components = [
+    ...new Set(
+      (coverage.exact_keys ?? []).flatMap(space => space.component_ids ?? []),
+    ),
+  ];
+  if (!components.length) return true;
+  const eligible = await db
+    .prepare(
+      'SELECT id, source_revision_id FROM eligible_component WHERE id IN (SELECT value FROM json_each(?))',
+    )
+    .bind(JSON.stringify(components))
+    .all<{id: string; source_revision_id: string}>();
+  return (
+    eligible.results.length === components.length &&
+    eligible.results.every(row => namedSource(task, row.source_revision_id))
+  );
+}
+
 export async function scopeCheck(
-  {db, objects}: Pick<Env, 'db' | 'objects'>,
-  task: {id: string; inputs: InputRef[]},
+  {db, records}: Pick<Env, 'db' | 'records'>,
+  task: ScopeTask,
   pin: ScopePin | undefined,
   quality: ArtifactRef | null,
   candidateBasis: string | null,
   correction: CorrectionBatch | null = null,
 ): Promise<ScopeCheck> {
   const problems = await earlyProblems(
-    objects,
-    task.id,
+    records,
+    task,
     pin,
     quality,
     candidateBasis,
@@ -272,10 +367,12 @@ export async function scopeCheck(
   );
   const staged = pin ? await stagedOf(db, pin) : null;
   if (pin && !staged) problems.push('the staged generation does not exist');
-  if (staged)
+  if (pin && staged) {
     problems.push(
       ...stagedProblems(staged, task.inputs, candidateBasis, correction),
     );
+    problems.push(...(await scopeContentProblems(db, task, pin, staged)));
+  }
   const specs =
     !problems.length && pin && quality && candidateBasis
       ? [await specOf(task, pin, quality, candidateBasis)]

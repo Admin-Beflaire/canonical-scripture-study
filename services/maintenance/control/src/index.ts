@@ -33,6 +33,7 @@ type ControlSettings = AccessSettings & {
   INPUT_OBJECTS?: Bucket;
   GITHUB_REPOSITORY?: string;
   PREPARATION_DISPATCH_TOKEN?: string;
+  CANDIDATE_PROGRESSION_ONLY?: boolean;
 };
 
 /** A private bucket as the read side Control uses: listing, exact-size reads and sizes. */
@@ -134,7 +135,7 @@ export default {
   async scheduled(_event: unknown, settings: ControlSettings): Promise<void> {
     const env = environment(settings);
     if (!env) return;
-    await tidyObjects(env);
+    if (!settings.CANDIDATE_PROGRESSION_ONLY) await tidyObjects(env);
     await continueOpen(env, github(settings));
   },
 };

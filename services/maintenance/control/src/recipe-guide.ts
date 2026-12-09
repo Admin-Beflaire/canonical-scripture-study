@@ -62,9 +62,10 @@ interface OwnerDecision {
  *  A source revision shared by several files says nothing about one file, so it is not used then. */
 function originals(inputs: RecipeInput[]): RecipeInput[] {
   const acquisitions = inputs.filter(input => input.kind === 'acquisition');
+  const revisions = inputs.filter(input => input.kind === 'source_revision');
   return acquisitions.length
-    ? acquisitions
-    : inputs.filter(input => input.kind === 'source_revision');
+    ? [...acquisitions, ...revisions.slice(1)]
+    : revisions;
 }
 
 const fetchRequest = (id: string, recipe: Recipe): ReadyRequest => ({
@@ -120,7 +121,7 @@ async function neededFetches(sources: GuideSources, recipe: Recipe) {
     if (found) {
       const state = await stateOf(sources, found.recipe);
       if (
-        !(state?.kept && state.recorded) &&
+        !(state?.kept && state.recorded && !state.asks) &&
         !fetches.some(item => item.id === found.id)
       )
         fetches.push(found);
@@ -145,6 +146,10 @@ const readsAndCovers = (recipe: Recipe) => {
     part,
   ]);
 };
+const correcting = (recipe: Recipe) =>
+  (recipe.units ?? []).some(unit =>
+    String(unit.native_extent.operation ?? '').startsWith('correct'),
+  );
 const gives = (recipe: Recipe) =>
   canonicalJson([...(recipe.capabilities ?? [])].sort());
 /** A passage lookup reads outputs that must already be current. */
@@ -177,6 +182,7 @@ async function relatedRecipes(github: RecipeFiles, id: string, recipe: Recipe) {
     if (
       !other ||
       fetchesOnly(other) ||
+      correcting(other) !== correcting(recipe) ||
       readsAndCovers(other) !== readsAndCovers(recipe)
     )
       continue;

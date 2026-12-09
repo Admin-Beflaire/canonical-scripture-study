@@ -1,16 +1,18 @@
 import {reportError} from '../../../../packages/shared/src/error-record.ts';
-import {canonicalJson, type D1Database} from './d1.ts';
+import {canonicalJson, sha256, type D1Database} from './d1.ts';
 import {
   type ArtifactRef,
   type JobResult,
   type Recipe,
   type RecipeUnit,
 } from './contracts.ts';
-import {fetchesOnly, recipeInputs} from './recipe-inputs.ts';
+import {fetchesOnly, recipeInputs, sameInput} from './recipe-inputs.ts';
 import {dispatchUnit, type DispatchResult, type UnitPlan} from './dispatch.ts';
 import {GitHubError, runTitle, type GitHubActions} from './github.ts';
 import {loadRecipe} from './recipe-load.ts';
 import {originalState, readOriginal} from './originals.ts';
+import {retainedPins} from './retained-pins.ts';
+import {correctionDependencies} from './correction-inputs.ts';
 import type {Env} from './attempt.ts';
 import type {CorrectionBatch} from './correction.ts';
 import type {ObjectStore} from './store.ts';
@@ -47,6 +49,7 @@ const RETRYABLE = new Set(['failed', 'cancelled']);
 interface JobView {
   unit_id: string;
   attempt: number;
+  task_revision: number;
   kind: string;
   state: string;
   run_id: string | null;
@@ -135,7 +138,10 @@ const PIN: Record<Which, 'fetch_recipe_revision' | 'recipe_revision'> = {
 async function runRecipes(run: Run): Promise<Progress> {
   const fetched = has(run.scope, 'fetch') ? await fetchStep(run) : null;
   if (fetched) return fetched;
-  if (has(run.scope, 'analyse')) return analyseStep(run);
+  if (has(run.scope, 'analyse')) {
+    const analysed = await analyseStep(run);
+    if (analysed) return analysed;
+  }
   if (has(run.scope, 'build')) return buildStep(run);
   return selectCandidate(run.env, (await task(run.db, run.taskId))!);
 }
@@ -213,14 +219,17 @@ function unitStatus(
   unit: RecipeUnit,
   attempts: JobView[],
   succeeded: Map<string, JobResult>,
+  resumeRevision = 0,
 ): 'wait' | 'exhausted' | 'dispatch' {
   const latest = attempts[attempts.length - 1];
   if (succeeded.has(unit.unit_id) || (latest && ACTIVE.has(latest.state)))
     return 'wait';
   if (
     latest &&
-    (inputProblem(latest) ||
-      (RETRYABLE.has(latest.state) && attempts.length >= MAX_ATTEMPTS))
+    ((latest.task_revision >= resumeRevision && inputProblem(latest)) ||
+      (RETRYABLE.has(latest.state) &&
+        attempts.filter(value => value.task_revision >= resumeRevision)
+          .length >= MAX_ATTEMPTS))
   )
     return 'exhausted';
   return unit.depends_on.every(dependency => succeeded.has(dependency))
@@ -272,16 +281,18 @@ async function runUnits(
   const jobs = (
     await db
       .prepare(
-        'SELECT unit_id, attempt, kind, state, run_id, result_json FROM control_job WHERE task_id = ? ORDER BY unit_id, attempt',
+        'SELECT unit_id, attempt, task_revision, kind, state, run_id, result_json FROM control_job WHERE task_id = ? ORDER BY unit_id, attempt',
       )
       .bind(taskId)
       .all<JobView>()
   ).results;
   const succeeded = await succeededUnits(db, taskId);
   const dispatched: string[] = [];
+  const resume = (JSON.parse((await task(db, taskId))!.outcome_json) as Outcome)
+    .resume_revision;
   for (const unit of recipe.units!) {
     const attempts = jobs.filter(job => job.unit_id === unit.unit_id);
-    const status = unitStatus(unit, attempts, succeeded);
+    const status = unitStatus(unit, attempts, succeeded, resume);
     if (status === 'wait') continue;
     if (status === 'exhausted')
       return {
@@ -345,7 +356,7 @@ async function fetchStep(run: Run): Promise<Progress | null> {
   if ('done' in pinned) return pinned.done;
   const ran = await runUnits(run, pinned.recipe, 'fetch');
   if ('done' in ran) return ran.done;
-  if (!(await acquisitionRecorded(db, scope, pinned.recipe)))
+  if (!(await acquisitionRecorded(run, pinned.recipe)))
     return blockWith(
       db,
       taskId,
@@ -364,7 +375,7 @@ async function fetchStep(run: Run): Promise<Progress | null> {
   return completeOriginalTask(run, row);
 }
 
-async function analyseStep(run: Run): Promise<Progress> {
+async function analyseStep(run: Run): Promise<Progress | null> {
   const {db, github, objects, taskId, scope} = run;
   const pinned = await pinnedRecipe(run, 'fetch');
   if ('done' in pinned) return pinned.done;
@@ -383,7 +394,7 @@ async function analyseStep(run: Run): Promise<Progress> {
       {
         unit_id: 'analyse',
         kind: 'analyse',
-        native_extent: scope.extent,
+        native_extent: pinned.recipe.native_extent!,
         depends_on: [],
       },
     ],
@@ -393,6 +404,13 @@ async function analyseStep(run: Run): Promise<Progress> {
   const report = ran.succeeded.get('analyse')?.analysis_report_ref;
   if (!report) return blockWith(db, taskId, 'Analysis returned no report.');
   const row = (await task(db, taskId))!;
+  if (has(scope, 'build')) {
+    if (!(JSON.parse(row.outcome_json) as Outcome).analysis_report_ref)
+      await setOutcome(db, row, outcome => {
+        outcome.analysis_report_ref = report;
+      });
+    return null;
+  }
   return completeOriginalTask(run, row, report);
 }
 
@@ -416,25 +434,6 @@ async function completeOriginalTask(
   return stop((await task(db, taskId))?.state ?? 'unknown');
 }
 
-/** An acquire-only recipe fetches one opaque original under the name of the source revision it makes. */
-function acquireOnlyRevision(scope: Scope, recipe: Recipe): string | null {
-  const [unit] = recipe.units!;
-  const revision = recipe.native_extent?.component;
-  const permitted =
-    recipe.units!.length === 1 &&
-    unit.unit_id === 'acquire' &&
-    unit.depends_on.length === 0 &&
-    canonicalJson(unit.native_extent) === canonicalJson(recipe.native_extent) &&
-    typeof revision === 'string' &&
-    scope.inputs.some(
-      ref => ref.kind === 'source_revision' && ref.id === revision,
-    ) &&
-    scope.inputs.some(
-      ref => ref.kind === 'acquisition' && ref.id === recipe.manifest_revision,
-    );
-  return permitted ? (revision as string) : null;
-}
-
 /** The source revision's component is registered and admitted for both hosts. */
 export async function originalRecorded(
   db: D1Database,
@@ -442,29 +441,31 @@ export async function originalRecorded(
 ): Promise<boolean> {
   const saved = await db
     .prepare(
-      `SELECT 1 AS found FROM source_component WHERE source_revision_id = ?
-    AND both_hosts_eligible = 1 AND retention_allowed = 1 AND length(input_identity) = 64`,
+      `SELECT 1 AS found FROM eligible_component WHERE source_revision_id = ?
+    AND length(input_identity) = 64`,
     )
     .bind(revision)
     .first();
   return saved !== null;
 }
 
-/** An acquire-only recipe must have left its original and admission recorded for both hosts;
- *  other fetch recipes are checked by the build that reads their original. */
-async function acquisitionRecorded(
-  db: D1Database,
-  scope: Scope,
-  recipe: Recipe,
-): Promise<boolean> {
-  if (recipe.adapter?.name !== 'acquire-only') return true;
-  const revision = acquireOnlyRevision(scope, recipe);
-  return revision !== null && (await originalRecorded(db, revision));
+/** Every acquisition must leave the exact kept original and admission behind. */
+async function acquisitionRecorded(run: Run, recipe: Recipe): Promise<boolean> {
+  const original = await readOriginal(run.github, recipe);
+  if (!original) return false;
+  const state = await originalState(run.db, run.objects, original);
+  return state.kept && state.recorded && !state.asks;
 }
 
 /** The one registered scope a recipe for a single source revision, component and extent stages. */
-async function registeredScope(db: D1Database, recipe: Recipe) {
-  const {source_revision: revision, component} = recipe.parameters ?? {};
+function scopeAnchor(recipe: Recipe) {
+  const params = recipe.parameters ?? {};
+  const anchor = Array.isArray(params.sources) ? params.sources[0] : null;
+  const revision =
+    params.source_revision ??
+    anchor?.source_revision ??
+    recipeInputs(recipe).find(ref => ref.kind === 'source_revision')?.id;
+  const component = params.component ?? anchor?.component;
   const extent = recipe.native_extent?.book ?? recipe.native_extent?.component;
   if (
     typeof revision !== 'string' ||
@@ -472,14 +473,40 @@ async function registeredScope(db: D1Database, recipe: Recipe) {
     typeof extent !== 'string'
   )
     return null;
+  return {revision, component, extent};
+}
+
+async function registeredScope(db: D1Database, recipe: Recipe) {
+  const anchor = scopeAnchor(recipe);
+  if (!anchor) return null;
+  const {revision, component, extent} = anchor;
   const found = await db
     .prepare(
-      `SELECT s.id FROM scope s JOIN source_component c ON c.source_id = s.source_id
-    WHERE c.source_revision_id = ? AND c.component = ? AND s.native_scope = ? LIMIT 2`,
+      `SELECT c.source_id, s.id FROM eligible_component c LEFT JOIN scope s ON c.source_id = s.source_id AND s.native_scope = ?
+    WHERE c.source_revision_id = ? AND c.component = ? LIMIT 2`,
     )
-    .bind(revision, component, extent)
-    .all<{id: string}>();
-  return found.results.length === 1 ? found.results[0].id : null;
+    .bind(extent, revision, component)
+    .all<{source_id: string; id: string | null}>();
+  if (found.results.length !== 1) return null;
+  const item = found.results[0];
+  if (item.id) return item.id;
+  const id = `scope:${await sha256(canonicalJson([item.source_id, extent]))}`;
+  try {
+    await db
+      .prepare(
+        'INSERT INTO scope(id, source_id, native_scope) VALUES (?, ?, ?)',
+      )
+      .bind(id, item.source_id, extent)
+      .run();
+  } catch (error) {
+    const saved = await db
+      .prepare('SELECT id FROM scope WHERE source_id = ? AND native_scope = ?')
+      .bind(item.source_id, extent)
+      .first<{id: string}>();
+    if (!saved) throw error;
+    return saved.id;
+  }
+  return id;
 }
 
 /** The scope a build stages is pinned once, so every unit and every retry names the same
@@ -573,7 +600,7 @@ async function buildStep(run: Run): Promise<Progress> {
     .reverse()
     .map(unit => ran.succeeded.get(unit.unit_id))
     .find(result => result?.quality_receipt_ref)?.quality_receipt_ref;
-  const {basis, batch} = await evidenceOf(env.objects, ran.succeeded);
+  const {basis, batch} = await evidenceOf(env.records, ran.succeeded);
   // Quality passed for every unit: Control's own scope check, then the conditional publication.
   return checkAndPublish(env, row, quality ?? null, basis, batch);
 }
@@ -601,6 +628,7 @@ function recipeFit(
 function fetchFit(scope: Scope, recipe: Recipe): string | undefined {
   if (
     has(scope, 'analyse') &&
+    !has(scope, 'build') &&
     scope.inputs.length !== recipeInputs(recipe).length
   )
     return 'an analysis names only the inputs of its fetch recipe';
@@ -644,9 +672,15 @@ function buildFit(scope: Scope, recipe: Recipe): string | undefined {
   const extra = scope.capabilities.filter(
     capability => !offered.has(capability),
   );
-  return extra.length
-    ? `the recipe does not provide ${extra.join(', ')}`
-    : undefined;
+  if (extra.length) return `the recipe does not provide ${extra.join(', ')}`;
+  if (
+    recipe.adapter?.name === 'stepbible-direct' ||
+    recipe.adapter?.name === 'direct-retained'
+  ) {
+    if (scope.capabilities.length !== offered.size)
+      return 'the target recipe prepares all its declared capabilities; authorize that exact set';
+  }
+  return undefined;
 }
 
 /** The job plan for one unit: exact dependency outputs, the pinned scope and, for a quality unit,
@@ -672,22 +706,71 @@ async function unitPlan(
     recipe_revision: recipe.revision,
     native_extent: unit.native_extent,
     dependency_refs: [...refs.values()],
+    ...(recipeInputs(recipe).length
+      ? {
+          input_refs: recipeInputs(recipe).map(input =>
+            run.scope.inputs.find(ref => sameInput(ref, input))!,
+          ),
+        }
+      : {}),
     // A fetch makes no outputs, whatever the task's build asks for.
-    ...(unit.kind === 'acquire'
+    ...(unit.kind === 'acquire' || unit.kind === 'analyse'
       ? {required_capabilities: []}
       : unit.required_capabilities
         ? {required_capabilities: unit.required_capabilities}
         : {}),
   };
   if (unit.kind !== 'prepare' && unit.kind !== 'quality') return plan;
+  return scopedUnitPlan(run, recipe, unit, succeeded, plan, refs);
+}
+
+function correctionInputNamed(scope: Scope) {
+  const wanted = (
+    scope.constraints.correction as {body_ref?: ArtifactRef} | undefined
+  )?.body_ref;
+  return (
+    !!wanted &&
+    scope.inputs.some(
+      ref =>
+        ref.kind === 'artifact' &&
+        ref.id === wanted.artifact_id &&
+        ref.sha256 === wanted.sha256 &&
+        ref.byte_count === wanted.byte_count,
+    )
+  );
+}
+
+async function scopedUnitPlan(
+  run: Run,
+  recipe: Recipe,
+  unit: RecipeUnit,
+  succeeded: Map<string, JobResult>,
+  plan: UnitPlan,
+  refs: Map<string, ArtifactRef>,
+): Promise<UnitPlan | {problem: string}> {
   const pin = (
     JSON.parse((await task(run.db, run.taskId))!.outcome_json) as Outcome
   ).scope_pin;
   if (!pin) return {problem: `unit ${unit.unit_id} has no pinned scope`};
-  plan.constraints = {...pin};
+  const originals = await retainedPins(run.db, recipe);
+  if (typeof originals === 'string') return {problem: originals};
+  plan.constraints = {...pin, ...originals};
+  if (String(unit.native_extent.operation ?? '').startsWith('correct')) {
+    if (!correctionInputNamed(run.scope))
+      return {
+        problem:
+          'Correction must name its retained body artifact and exact digest/size',
+      };
+    const prior = await correctionDependencies(run.env, pin);
+    if (typeof prior === 'string') return {problem: prior};
+    for (const ref of prior) refs.set(ref.artifact_id, ref);
+    if (refs.size > 64)
+      return {problem: 'Correction exceeds bounded dependency count'};
+    plan.dependency_refs = [...refs.values()];
+  }
   if (unit.kind === 'quality') {
     const {basis} = await evidenceOf(
-      run.env.objects,
+      run.env.records,
       new Map(unit.depends_on.map(id => [id, succeeded.get(id)!])),
     );
     if (!basis)

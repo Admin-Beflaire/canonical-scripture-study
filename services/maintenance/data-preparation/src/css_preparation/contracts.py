@@ -11,9 +11,11 @@ from .validation import SchemaSubset
 
 CONTRACT_VERSION = "maintenance-job/1"
 DIRECT_CONTRACT_VERSION = "maintenance-job/2"
+CANDIDATE_CONTRACT_VERSION = "maintenance-job/3"
 _JOBS = {
     CONTRACT_VERSION: SchemaSubset("maintenance/jobs.v1.schema.json"),
     DIRECT_CONTRACT_VERSION: SchemaSubset("maintenance/jobs.v2.schema.json"),
+    CANDIDATE_CONTRACT_VERSION: SchemaSubset("maintenance/jobs.v3.schema.json"),
 }
 
 
@@ -56,7 +58,7 @@ def job_result(job: dict[str, Any], **fields: Any) -> dict[str, Any]:
         },
         **fields,
     }
-    if job["contract_version"] == DIRECT_CONTRACT_VERSION:
+    if job["contract_version"] in (DIRECT_CONTRACT_VERSION, CANDIDATE_CONTRACT_VERSION):
         result.setdefault("checkpoint_ref", None)
     errors = contract_errors("job_result", result)
     if errors:

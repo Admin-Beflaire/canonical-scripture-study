@@ -215,6 +215,18 @@ async function quality(
     format: 'direct-operation/1',
     operation: 'quality',
     task_id: 'build',
+    task_basis: (
+      w.db.sqlite
+        .prepare('SELECT basis_digest FROM control_task WHERE id = ?')
+        .get('build') as {basis_digest: string}
+    ).basis_digest,
+    native_extent: JSON.parse(
+      (
+        w.db.sqlite
+          .prepare('SELECT scope_json FROM control_task WHERE id = ?')
+          .get('build') as {scope_json: string}
+      ).scope_json,
+    ).extent,
     payload: {
       candidate_basis: B,
       generation: 1,
@@ -282,10 +294,10 @@ test('a quality receipt of another task or candidate is not accepted', async () 
   assert.equal(get('build').state, 'blocked');
   assert.match(get('build').outcome_json, /another task/);
   const v = await world();
+  const getV = tasks(v);
   const wrong = await quality(v, {
     payload: {candidate_basis: C, generation: 1},
   });
-  const getV = tasks(v);
   await checkAndPublish(v.env, getV('build'), wrong, B, batch());
   assert.match(getV('build').outcome_json, /another candidate/);
   // The same claimed resulting basis with other rows is not the checked correction.

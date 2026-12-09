@@ -10,7 +10,8 @@
         "stepbible-direct-shards/1",
         "amalgam-direct/1",
         "aid-amalgam/1",
-        "direct-retained/2"
+        "direct-retained/2",
+        "plain-text/1"
       ],
       "native_reference": [
         "stepbible-tahot:hebrew-verses/1",
@@ -19,6 +20,7 @@
         "lxx-editions-unicode/1",
         "aid-lexicons/1",
         "aid-morphology/1",
+        "aid-proper-names/1",
         "character-statement/1"
       ],
       "reader_scheme_version": ["nrsva/1"]
@@ -28,7 +30,8 @@
         "stepbible-direct-shards/1",
         "amalgam-direct/1",
         "aid-amalgam/1",
-        "direct-retained/2"
+        "direct-retained/2",
+        "plain-text/1"
       ],
       "native_reference": [
         "stepbible-tahot:hebrew-verses/1",
@@ -37,6 +40,7 @@
         "lxx-editions-unicode/1",
         "aid-lexicons/1",
         "aid-morphology/1",
+        "aid-proper-names/1",
         "character-statement/1"
       ],
       "reader_scheme_version": ["nrsva/1"]

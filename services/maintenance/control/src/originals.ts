@@ -73,7 +73,7 @@ function pinnedComponent(recipe: Recipe): Original | null {
   return {
     revision,
     component,
-    file: 'original',
+    file: `${component}.txt`,
     route: {commit, path},
     digest: digestOf(sha256),
     size: sizeOf(byte_count),
@@ -166,6 +166,8 @@ interface SavedAdmission {
   both_hosts_eligible: number;
   public_redistribution: string;
   input_identity: string;
+  admission_ref: string | null;
+  retention_allowed: number;
 }
 /** What the registered component records about the bytes it was admitted with. */
 interface Recorded {
@@ -173,15 +175,18 @@ interface Recorded {
   size: number | null;
 }
 
-function savedAdmission(db: D1Database, original: Original) {
-  return db
+async function savedAdmission(db: D1Database, original: Original) {
+  // An acquire-only manifest names one archive revision. Its target component
+  // may use the recipe's logical component name; ambiguity must stay withheld.
+  const rows = await db
     .prepare(
       `SELECT terms_basis, restrictions_json, notices_json, both_hosts_eligible,
-    public_redistribution, input_identity FROM source_component
-    WHERE source_revision_id = ? AND component = ?`,
+    public_redistribution, input_identity, admission_ref, retention_allowed FROM source_component
+    WHERE source_revision_id = ? AND (component = ? OR ? = 'archive') LIMIT 2`,
     )
-    .bind(original.revision, original.component)
-    .first<SavedAdmission>();
+    .bind(original.revision, original.component, original.component)
+    .all<SavedAdmission>();
+  return rows.results.length === 1 ? rows.results[0] : null;
 }
 
 /** The registered component binds its bytes only by identity: the bytes are recorded when that
@@ -272,6 +277,8 @@ function bytesDoubt({original, recorded, copies, expected, kept}: Evidence) {
   );
   if (other)
     return 'another digest is recorded or stored for this source revision and component';
+  if (!recorded.digest || recorded.size === null)
+    return 'the records do not show which bytes were admitted';
   if (kept) return null;
   if (copies.has(expected))
     return 'the stored copy does not have the recorded size';
@@ -287,6 +294,12 @@ function bytesDoubt({original, recorded, copies, expected, kept}: Evidence) {
 function recordDoubt(saved: SavedAdmission | null, evidence: Evidence) {
   if (!saved)
     return 'no admission is recorded for this source revision and component';
+  if (
+    !saved.admission_ref ||
+    !saved.admission_ref.trim() ||
+    saved.retention_allowed !== 1
+  )
+    return 'the recorded admission does not permit retention';
   if (saved.both_hosts_eligible !== 1)
     return 'the recorded admission is not eligible for both hosts';
   const changed = changedFields(saved, evidence.original.admission);

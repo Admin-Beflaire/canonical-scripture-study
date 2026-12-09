@@ -86,6 +86,7 @@ export interface Outcome {
     expected_scope_basis: string | null;
   };
   cancel_requested_runs?: string[];
+  resume_revision?: number;
   /** Separate results: Preparation's quality check and Control's scope check. */
   checks?: {quality?: 'passed'; scope?: 'passed' | 'failed'};
   scope_report?: {problems?: string[]} & Record<string, unknown>;
@@ -165,11 +166,6 @@ function stepProblems(steps: Step[]): string[] {
   const alone = steps.some(step => ALONE_STEPS.includes(step as never));
   if (alone && steps.length > 1)
     return [`steps: ${ALONE_STEPS.join(', ')} each stand alone`];
-  if (
-    steps.includes('analyse') &&
-    steps.some(step => step !== 'analyse' && step !== 'fetch')
-  )
-    return ['steps: analyse runs alone or immediately after fetch'];
   const order = steps.map(step => CHAIN_STEPS.indexOf(step as never));
   if (!alone && order.some((place, i) => i && place <= order[i - 1]))
     return [`steps: each step once, in this order: ${CHAIN_STEPS.join(', ')}`];
@@ -274,7 +270,11 @@ function statementProblems(scope: Scope): string[] {
   const statements = scope.decision_refs.filter(
     ref => ref.kind === 'statement',
   );
-  if (!statements.length) return [];
+  if (!statements.length)
+    return has(scope, 'build') &&
+      scope.capabilities.includes('character_statement')
+      ? ['decision_refs: owner statement approval with exact name and version']
+      : [];
   const [only] = statements;
   return statements.length === 1 &&
     only.name &&
@@ -512,6 +512,8 @@ export async function controlTask(
     };
   const outcome = JSON.parse(task.outcome_json) as Outcome;
   const statements = [];
+  if (action === 'resume' && task.state === 'blocked')
+    outcome.resume_revision = expectedRevision + 1;
   if (action === 'cancel') {
     // Unsent units are dropped; dispatched runs are recorded for executor cancellation and can never promote.
     const active = await db

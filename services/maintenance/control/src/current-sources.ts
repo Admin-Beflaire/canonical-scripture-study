@@ -14,6 +14,18 @@ interface HeldRow {
   capabilities_json: string;
 }
 
+/** The checked namespace of a shared aid scope names its actual source revisions. */
+const HELD = `WITH held AS (
+  SELECT source_revision_id AS revision, scope_id, generation, coverage_state, capabilities_json FROM active_scope
+  UNION
+  SELECT c.source_revision_id AS revision, g.scope_id, g.generation, g.coverage_state, g.capabilities_json
+  FROM active_scope g, json_each(g.coverage_json,'$.exact_keys') n,
+  json_each(n.value,'$.component_ids') k JOIN eligible_component c ON c.id=k.value
+  WHERE g.format='aid-amalgam/1'
+  AND NOT EXISTS (SELECT 1 FROM json_each(n.value,'$.component_ids') d
+    WHERE NOT EXISTS (SELECT 1 FROM eligible_component e WHERE e.id=d.value))
+)`;
+
 /** The scopes active for these revisions. */
 async function heldScopes(db: D1Database, revisions: string[]) {
   if (!revisions.length) return [];
@@ -21,8 +33,8 @@ async function heldScopes(db: D1Database, revisions: string[]) {
   return (
     await db
       .prepare(
-        `SELECT source_revision_id AS revision, scope_id, generation, coverage_state,
-    capabilities_json FROM active_scope WHERE source_revision_id IN (${marks})
+        `${HELD} SELECT revision, scope_id, generation, coverage_state,
+    capabilities_json FROM held WHERE revision IN (${marks})
     ORDER BY scope_id`,
       )
       .bind(...revisions)
@@ -35,9 +47,9 @@ export async function currentSources(db: D1Database, find: string, after = '') {
   const found = (
     await db
       .prepare(
-        `SELECT DISTINCT source_revision_id AS id FROM active_scope
-    WHERE instr(lower(source_revision_id), ?) > 0 AND source_revision_id > ?
-    ORDER BY source_revision_id LIMIT ?`,
+        `${HELD} SELECT DISTINCT revision AS id FROM held
+    WHERE instr(lower(revision), ?) > 0 AND revision > ?
+    ORDER BY revision LIMIT ?`,
       )
       .bind(find.toLowerCase(), after, REVISIONS + 1)
       .all<{id: string}>()

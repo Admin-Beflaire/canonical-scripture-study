@@ -13,6 +13,7 @@ import {
   reader,
   recipeFile,
   recipeNames,
+  saveSource,
   type Files,
 } from './sources.ts';
 
@@ -24,10 +25,17 @@ const OTHER = 'e'.repeat(64);
 
 /** A database, bucket and repository after the named recipe's original was fetched. */
 function world(name: string, ...more: string[]) {
+  return worldWithPin(name, {}, ...more);
+}
+function worldWithPin(
+  name: string,
+  pin: Parameters<typeof fetched>[4],
+  ...more: string[]
+) {
   const files = committed(name, ...more);
   const db = localD1();
   const {stored, objects} = bucket();
-  const source = fetched(db, stored, files, name);
+  const source = fetched(db, stored, files, name, pin);
   const {server, github} = reader(files);
   const [input] = inputsOf(files, name);
   const doubt = (of = input) =>
@@ -71,6 +79,7 @@ for (const name of [UNPINNED, PINNED])
 
 test(`${PINNED}: a missing original whose admitted bytes are fixed is not asked`, async () => {
   const w = world(PINNED);
+  assert.ok(w.source.key.endsWith('/tagnt-act-rev.txt'));
   w.stored.clear();
   assert.equal(await w.doubt(), null);
 });
@@ -81,6 +90,34 @@ test(`${UNPINNED}: without a pinned digest a missing original cannot be shown to
   const w = world(UNPINNED);
   w.stored.clear();
   assert.match((await w.doubt())!, /do not show which bytes/);
+});
+
+test('a retained archive requires one exact admitted component and authorized retention', async () => {
+  const name = 'lxx-2sa-fetch';
+  const component = 'lxx-2sa';
+  const w = worldWithPin(name, {component});
+  assert.equal(await w.doubt(), null);
+  const wrong = worldWithPin(name, {component, identity: OTHER});
+  assert.match((await wrong.doubt())!, /do not show which bytes/);
+  w.db.sqlite
+    .prepare('UPDATE source_component SET retention_allowed = 0')
+    .run();
+  assert.match((await w.doubt())!, /does not permit retention/);
+  w.db.sqlite
+    .prepare('UPDATE source_component SET retention_allowed = 1')
+    .run();
+  w.db.sqlite.prepare('UPDATE source_component SET admission_ref = NULL').run();
+  assert.match((await w.doubt())!, /does not permit retention/);
+  w.db.sqlite
+    .prepare(
+      "UPDATE source_component SET admission_ref = 'synthetic-admission'",
+    )
+    .run();
+  const identity = w.db.sqlite
+    .prepare('SELECT input_identity FROM source_component')
+    .get()?.input_identity as string;
+  saveSource(w.db, w.source.revision, 'other', identity, w.source.admission);
+  assert.match((await w.doubt())!, /no admission is recorded/);
 });
 
 test('every committed fetch recipe states an original that an admitted fetch matches', async () => {

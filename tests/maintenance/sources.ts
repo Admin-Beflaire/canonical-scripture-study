@@ -221,7 +221,7 @@ export function stated(files: Files, name: string) {
       component: p.component,
       digest: p.sha256!,
       size: p.byte_count,
-      file: 'original',
+      file: `${p.component}.txt`,
       details: {commit: p.commit, licence: 'synthetic', base_text: 'synthetic'},
       admission: p.admission_record!,
     };
@@ -258,10 +258,10 @@ export function saveSource(
 ) {
   db.sqlite
     .prepare(
-      `INSERT OR IGNORE INTO source(id, source_key, work_id, edition_id, representation_id, kind,
-      languages_json, native_scheme, attribution_json) VALUES (?, ?, 'w', 'e', 'r', 'synthetic', '[]', 'synthetic', '{}')`,
+      `INSERT INTO source(id, source_key, work_id, edition_id, representation_id, kind,
+      languages_json, native_scheme, attribution_json) SELECT ?, ?, 'w', 'e', 'r', 'synthetic', '[]', 'synthetic', '{}' WHERE NOT EXISTS (SELECT 1 FROM source WHERE id=?)`,
     )
-    .run(`${revision}:source`, revision);
+    .run(`${revision}:source`, revision, `${revision}:source`);
   db.sqlite
     .prepare(
       `INSERT INTO source_component(id, source_id, source_revision_id, component, origin, input_identity,
@@ -294,14 +294,15 @@ export function fetched(
   stored: Map<string, number>,
   files: Files,
   name: string,
+  pin: {component?: string; identity?: string} = {},
 ) {
   const source = stated(files, name);
   const key = `originals/${source.revision}/${source.digest}/${source.file}`;
   saveSource(
     db,
     source.revision,
-    source.component,
-    identityOf(key, source.digest, source.size),
+    pin.component ?? source.component,
+    pin.identity ?? identityOf(key, source.digest, source.size),
     source.admission,
   );
   stored.set(key, source.size);

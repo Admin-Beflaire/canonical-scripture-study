@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from ...acquire.fetch import fetch_original
+from ...acquire import direct
 from ...acquire.retention import (
     AdmissionBasis,
     InputRecord,
@@ -148,9 +149,19 @@ class ComponentFetch:
                 f"{component.component}; nothing was saved under it. Using this one needs "
                 "a new source revision with its own admission"
             )
+        self._keep(storage)
+        records = RecordSet()
+        for row in component.identity().rows():
+            records.add("source_node", row)
+        records.add("admission", dict(self.admission))
+        return records
+
+    def _keep(self, storage):
+        """Keep and verify the exact pinned input, shared by both contract handlers."""
+        component = self.component
         key = component.original_key
         try:
-            component.check_original(storage.read_blob(key))
+            return component.check_original(storage.read_blob(key))
         except (KeyError, RecordError):
             route = Route(
                 component.acquisition_id,
@@ -162,9 +173,67 @@ class ComponentFetch:
             data, _ = fetch_original(route)
             data = component.check_original(data)
             storage.put_blob(key, data)
-            component.check_original(storage.read_blob(key))
-        records = RecordSet()
-        for row in component.identity().rows():
-            records.add("source_node", row)
-        records.add("admission", dict(self.admission))
-        return records
+            return component.check_original(storage.read_blob(key))
+
+    def acquire_direct(self, job, storage, recheck):
+        component = self.component
+        component.check_inputs(job)
+        registered = direct.registered_original(
+            storage, component.revision_id, component.component
+        )
+        if registered:
+            direct.check_registered(registered, self.admission, component.url)
+        else:
+            direct.admission_decision(
+                job, component.revision_id, component.acquisition_id, self.admission
+            )
+        data = self._keep(storage)
+        identity = component.identity()
+        source = direct.Source(
+            component.source.key,
+            identity.work.id,
+            identity.edition.id,
+            identity.representation.id,
+            "bible",
+            (component.source.language, "aramaic")
+            if component.source.key == "tahot"
+            else (component.source.language,),
+            f"stepbible-{component.source.key}:{component.source.versification}",
+            identity.attribution,
+            component.source.base_text,
+        )
+        original = direct.Original(
+            component.revision_id,
+            component.component,
+            identity.origin,
+            component.url,
+            component.original_key,
+            component.sha256,
+            len(data),
+            f"git-commit:{component.commit}",
+        )
+        direct.register(
+            storage,
+            job,
+            source,
+            original,
+            self.admission,
+            component.acquisition_id,
+            recheck,
+        )
+
+    def read_original_direct(self, job, storage):
+        component = self.component
+        component.check_inputs(job)
+        saved = direct.check_registered(
+            direct.registered_original(
+                storage, component.revision_id, component.component
+            ),
+            self.admission,
+            component.url,
+        )
+        if saved["locator"] != component.original_key:
+            raise RecordError("Registered original differs from pinned recipe")
+        return component.check_original(
+            direct.read_registered(storage, saved)
+        ), f"{component.component}.txt"

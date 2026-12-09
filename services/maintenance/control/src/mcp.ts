@@ -315,7 +315,7 @@ async function getTaskTool(
   // scheduled check.
   const {analysis_report_ref: reference, ...report} = existing;
   const analysis = reference
-    ? await analysisPage(tools.objects, reference, cursor)
+    ? await analysisPage(tools.inputs, reference, cursor)
     : null;
   return reply(
     `Task ${report.id} is ${report.state} (revision ${report.revision}); data ${report.data_current ? 'became current' : 'is not current from this task'}.`,

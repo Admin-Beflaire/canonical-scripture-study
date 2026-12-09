@@ -7,6 +7,7 @@ import {
   SEND_IN_ORDER,
 } from '../../services/maintenance/control/src/guidance.ts';
 import {controlServer} from '../../services/maintenance/control/src/mcp.ts';
+import {retainedPins} from '../../services/maintenance/control/src/retained-pins.ts';
 import {callTool} from '../shared/mcp-call.ts';
 import {localD1} from './d1.ts';
 import {
@@ -14,6 +15,7 @@ import {
   committed,
   fetched,
   reader,
+  recipeFile,
   recipeNames,
   saveSource,
   SYNTHETIC_ADMISSION,
@@ -76,8 +78,6 @@ const subjects = (decisions: Decision[], kind = 'admission') =>
 const CASES: [recipe: string, args: object, steps: string[]][] = [
   ['lxx-1ch-fetch', {}, ['fetch']],
   ['lxx-1ch-fetch', {analyse: true}, ['fetch', 'analyse']],
-  ['direct-stepbible-lxx-1ch', {}, ['fetch', 'build', 'select']],
-  ['direct-stepbible-lxx-1ch', {prepare_only: true}, ['fetch', 'build']],
   ['stepdata-tbesg-5de0a47f', {}, ['fetch']],
 ];
 
@@ -108,6 +108,28 @@ for (const [recipe, args, steps] of CASES)
     await w.handler.close();
   });
 
+test('a tagged build discovers the lexicon prerequisite as well as its own acquisition', async () => {
+  const w = world(...LXX);
+  for (const prepare_only of [false, true]) {
+    const answer = (
+      await w.ask({recipe: 'direct-stepbible-lxx-1ch', prepare_only})
+    ).data;
+    assert.deepEqual(
+      answer.requests.map((r: Ready) => r.steps),
+      [['fetch'], ['fetch'], prepare_only ? ['build'] : ['build', 'select']],
+    );
+    assert.equal(answer.requests[0].constraints.fetch_recipe, 'lxx-1ch-fetch');
+    assert.equal(
+      answer.requests[1].constraints.fetch_recipe,
+      'stepdata-tbesg-5de0a47f',
+    );
+    assert.ok(
+      !answer.alternatives?.includes('direct-stepbible-lxx-1ch-correction'),
+    );
+  }
+  await w.handler.close();
+});
+
 test('a kept original gets no fetch; a build then asks for nothing and the task is accepted', async () => {
   const w = world(...LXX);
   fetched(w.db, w.stored, w.files, 'lxx-1ch-fetch');
@@ -121,6 +143,72 @@ test('a kept original gets no fetch; a build then asks for nothing and the task 
   const sent = await w.send('kept', kept.requests[0]);
   assert.equal(sent.data.status, 'created', sent.text);
   await w.handler.close();
+});
+
+test('retained recipes bind exact statement, aid and LXX lexicon originals', async t => {
+  const aidName = 'direct-aid-lexicons';
+  const statementName = 'direct-character-statement';
+  const lxxName = 'direct-stepbible-lxx-1ch';
+  const files = committed(aidName, statementName, lxxName);
+  const aid = recipeFile(files, aidName);
+  const statement = recipeFile(files, statementName);
+  const lxx = recipeFile(files, lxxName);
+  const sources = aid.parameters.sources as {
+    source_revision: string;
+    component: string;
+  }[];
+  const statementInput = {
+    source_revision: statement.parameters.source_revision as string,
+    component: statement.parameters.component,
+  };
+  const db = localD1();
+  t.after(() => db.sqlite.close());
+  const pins = Object.fromEntries(
+    [...sources, statementInput].map((input, index) => {
+      const revision = input.source_revision;
+      const component = input.component;
+      const pin = {
+        locator: `originals/${revision}/${component}`,
+        sha256: 'd'.repeat(64),
+        byte_count: index + 1,
+      };
+      saveSource(db, revision, component, 'f'.repeat(64), SYNTHETIC_ADMISSION);
+      db.sqlite
+        .prepare('INSERT INTO control_original VALUES (?, ?, ?, ?, ?, ?)')
+        .run(
+          `${revision}:${component}`,
+          pin.locator,
+          pin.sha256,
+          pin.byte_count,
+          'fixture',
+          'fixture',
+        );
+      return [revision, pin] as const;
+    }),
+  );
+  // Compare the JSON job payload, not the SQLite fixture's row prototype.
+  const wirePins = async (recipe: typeof aid) =>
+    JSON.parse(JSON.stringify(await retainedPins(db, recipe)));
+  assert.deepEqual(await wirePins(aid), {
+    originals: Object.fromEntries(
+      sources.map(input => [
+        input.source_revision,
+        pins[input.source_revision],
+      ]),
+    ),
+  });
+  assert.deepEqual(await wirePins(statement), {
+    original: pins[statementInput.source_revision],
+  });
+  const lexicons = lxx.parameters.lexicon_inputs as typeof sources;
+  assert.deepEqual(await wirePins(lxx), {
+    lexicon_originals: Object.fromEntries(
+      lexicons.map(input => [
+        input.source_revision,
+        pins[input.source_revision],
+      ]),
+    ),
+  });
 });
 
 test('every target recipe answers with requests Control does not block', async () => {

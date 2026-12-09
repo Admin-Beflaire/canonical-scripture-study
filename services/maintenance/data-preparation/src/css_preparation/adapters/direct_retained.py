@@ -28,14 +28,25 @@ from ..prepare.direct_entries import (
     statement_candidate,
 )
 from ..prepare.direct_literary import literary_candidate
+from ..prepare.direct_source_entries import source_entry_candidate
 from ..prepare.evidence import canonical_digest
+from ..contracts import CANDIDATE_CONTRACT_VERSION
+from .character_statement import parse_statement
 from ..prepare.records import RecordError
-from .language_aid_entries import AidEntry, step_entries
+from .language_aid_entries import AidEntry, bdb_entries, bdb_index_entries, step_entries
 from .lxx_editions.direct import METHOD as AMALGAM, edition_candidate
 
 
 METHOD = "direct-retained/2"
-_KINDS = {"aid", "statement", "package", "amalgam", "literary"}
+_KINDS = {
+    "aid",
+    "statement",
+    "package",
+    "amalgam",
+    "literary",
+    "commentary",
+    "background",
+}
 
 
 def _aid_inputs(params, pins, storage):
@@ -55,8 +66,13 @@ def _aid_inputs(params, pins, storage):
 
 
 def _aid_source(item, pin, identity, storage):
-    entries = step_entries(
-        item["component"], retained_bytes(storage, **pin), commit=item["commit"]
+    data = retained_bytes(storage, **pin)
+    readers = {"bdb": bdb_entries, "bdb-index": bdb_index_entries}
+    reader = readers.get(item["component"])
+    entries = (
+        reader(data, commit=item["commit"])
+        if reader
+        else step_entries(item["component"], data, commit=item["commit"])
     )
     return {
         "source": item,
@@ -103,7 +119,15 @@ def _check_aid_params(params, recipe):
         raise RecordError("Amalgam recipe must declare its admitted components")
     capability = params.get("capability")
     allowed = {
-        "lexicon_entry": {"tbesh": "hebrew", "tbesg": "greek"},
+        "lexicon_entry": {
+            "tbesh": "hebrew",
+            "tbesg": "greek",
+            "tflsj-0-5624": "greek",
+            "tflsj-extra": "greek",
+            "bdb": "hebrew",
+            "bdb-index": "hebrew",
+        },
+        "proper_name": {"tipnr": "hebrew"},
         "grammar_expansion": {"tehmc": "hebrew", "tegmc": "greek"},
     }
     if capability not in allowed:
@@ -217,7 +241,11 @@ class RetainedScopeRecipe:
             component=params["component"],
             extent=extent["component"],
             coordinate=extent["coordinate_version"],
-            format=AMALGAM if params["kind"] == "amalgam" else METHOD,
+            format=AMALGAM
+            if params["kind"] == "amalgam"
+            else "plain-text/1"
+            if params["kind"] in ("commentary", "background")
+            else METHOD,
             input_identity=identity,
             method=canonical_digest([identity, METHOD, params]),
         )
@@ -236,6 +264,20 @@ class RetainedScopeRecipe:
             return literary_candidate(source, json.loads(original), storage)
         if kind == "statement":
             return statement_candidate(source, original, storage)
+        if kind in ("commentary", "background"):
+            entries = json.loads(original)
+            if not isinstance(entries, list) or not all(
+                isinstance(entry, list)
+                and len(entry) == 2
+                and all(isinstance(v, str) for v in entry)
+                for entry in entries
+            ):
+                raise RecordError(
+                    "Source entries must retain their native IDs and text"
+                )
+            return source_entry_candidate(
+                source, entries, kind, params["language"], storage
+            )
         return _package(original, source, storage)
 
     def run_scope(self, job, storage, run_id, recheck):
@@ -251,6 +293,25 @@ class RetainedScopeRecipe:
         ):
             raise RecordError("Job does not match the retained source recipe")
         source, original = self._input(job, storage)
+        if (
+            self.recipe["parameters"]["kind"] == "statement"
+            and job["contract_version"] == CANDIDATE_CONTRACT_VERSION
+        ):
+            statement = parse_statement(original)
+            decisions = [
+                item
+                for item in job["constraints"].get("decision_refs", [])
+                if item.get("kind") == "statement"
+            ]
+            if (
+                len(decisions) != 1
+                or any(
+                    decisions[0].get(key) != statement[key]
+                    for key in ("name", "version")
+                )
+                or not decisions[0].get("ref")
+            ):
+                raise RecordError("Statement does not match the owner's exact approval")
         basis = source.input_method_digest
         outputs = None
         quality = job["kind"] == "quality"

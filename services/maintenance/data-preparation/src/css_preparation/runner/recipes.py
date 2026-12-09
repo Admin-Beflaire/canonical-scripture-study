@@ -8,12 +8,14 @@ refused; a recipe file that does not resolve stops the runner rather than being 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from ..adapters import AdapterDeclaration
+from ..acquire.direct import Source
+from ..adapters.stepbible.source import Component
 from ..adapters.direct_retained import METHOD as DIRECT_RETAINED, RetainedScopeRecipe
 from ..adapters.usfm import DECLARATION as USFM, UsfmRecipe
 from ..adapters.stepbible import DECLARATION as STEPBIBLE, BookRecipe
@@ -53,6 +55,8 @@ class Recipe:
     declares: Callable[[Mapping[str, Any], str], bool] | None = None
     read_expected: Callable[[Mapping[str, Any], Any], RecordSet] | None = None
     rebuild_evidence: Callable[[Any], RecordSet] | None = None
+    acquire_direct: Callable | None = None
+    read_original_direct: Callable | None = None
     read_original: Callable[[Mapping[str, Any], Any], tuple[bytes, str]] | None = None
     run_scope: (
         Callable[[dict[str, Any], Any, str, Callable[[], None]], dict[str, Any]] | None
@@ -99,6 +103,8 @@ def _fetch(fetch: AcquireRecipe | ComponentFetch) -> Recipe:
         acquire=fetch.acquire,
         declares=fetch.declares,
         read_original=fetch.read_original,
+        acquire_direct=fetch.acquire_direct,
+        read_original_direct=fetch.read_original_direct,
     )
 
 
@@ -158,14 +164,88 @@ ADAPTERS = {
 DERIVED = {_key(PASSAGE_LOOKUP): _lookup}
 
 
+def _target_sources(values):
+    """Use reviewed build declarations for source roles, not inferred archive names."""
+    result = {}
+
+    def add(revision, source, component):
+        entry = (source, component)
+        if revision in result and result[revision] != entry:
+            raise ValueError("Conflicting retained source declaration")
+        result[revision] = entry
+
+    for value in values:
+        params = value.get("parameters", {})
+        name = value.get("adapter", {}).get("name")
+        if name == "stepbible-direct" and params.get("source_revision"):
+            component = Component.from_parameters(
+                {k: v for k, v in params.items() if k != "lexicon_inputs"}
+            )
+            profile = component.source
+            key = profile.key
+            source = Source(
+                key,
+                key,
+                f"{key}:{profile.edition}",
+                f"{key}:{profile.edition}:tagged-text",
+                "bible",
+                (profile.language,),
+                f"stepbible-{key}:{profile.versification}",
+                profile.title,
+                profile.base_text,
+            )
+            add(component.revision_id, source, component.component)
+        elif name == "language-aids":
+            component = params["component"]
+            key = (
+                "aid:proper-names"
+                if component == "tipnr"
+                else "aid:morphology"
+                if component in ("tehmc", "tegmc")
+                else "aid:lexicons"
+            )
+            source = Source(
+                key,
+                key,
+                key,
+                f"{key}:entries",
+                "aid",
+                ("hebrew", "aramaic", "greek"),
+                "native",
+                "Source-attributed study aids",
+            )
+            add(params["source_revision"], source, component)
+        elif name == "direct-retained" and params.get("kind") != "aid":
+            key = params["component"]
+            kind = params["kind"]
+            source = Source(
+                key,
+                key,
+                key,
+                key,
+                "bible" if kind == "amalgam" else kind,
+                tuple(params.get("languages", [])),
+                params.get("native_scheme", "native"),
+                params.get(
+                    "attribution",
+                    "Owner-approved statement" if kind == "statement" else key,
+                ),
+            )
+            add(params["source_revision"], source, key)
+    return result
+
+
 def load_recipes(directory: Path = RECIPE_DIRECTORY) -> dict[str, Recipe]:
     recipes: dict[str, Recipe] = {}
     derived = []
     seen: set[str] = set()
     # Target recipes must not become legacy Control recipe-family members.
     paths = [*directory.glob("*.json"), *directory.glob("target/*.json")]
-    for path in sorted(paths):
-        value = json.loads(path.read_text(encoding="utf-8"))
+    values = [
+        (path, json.loads(path.read_text(encoding="utf-8"))) for path in sorted(paths)
+    ]
+    targets = _target_sources([value for _, value in values])
+    for path, value in values:
         if not isinstance(value, dict) or path.stem != value.get("id"):
             raise ValueError(
                 f"Recipe file {path.name} does not hold recipe {path.stem}"
@@ -181,7 +261,15 @@ def load_recipes(directory: Path = RECIPE_DIRECTORY) -> dict[str, Recipe]:
         bind = ADAPTERS.get(identity)
         if bind is None:
             raise ValueError(f"Recipe {path.stem} names no registered adapter")
-        recipes[value["revision"]] = bind(value)
+        if identity == _key(ACQUIRE_ONLY):
+            acquire = AcquireRecipe.from_recipe(value)
+            recipes[value["revision"]] = _fetch(
+                replace(
+                    acquire, target=targets.get(acquire.manifest["source_revision"])
+                )
+            )
+        else:
+            recipes[value["revision"]] = bind(value)
     for bind_derived, value in derived:
         recipes[value["revision"]] = bind_derived(value, recipes)
     return recipes

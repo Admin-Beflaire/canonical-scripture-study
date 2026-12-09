@@ -185,7 +185,7 @@ async function result(
     // Advance the task now, so work continues without an open chat: after the last unit this
     // runs the scope check and selection.
     const taskId = (value as {task_id: string}).task_id;
-    // get_task or resume retries progression; the failure is logged so it can be read.
+    // Scheduled reconciliation or resume retries progression; the failure is logged so it can be read.
     try {
       await advance(env, github, taskId);
     } catch (error) {

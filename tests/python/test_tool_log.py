@@ -7,29 +7,45 @@ from pathlib import Path
 
 from css_shared import tool_log
 
-PLAN = """Terraform will perform the following actions:
 
-  # cloudflare_workers_kv_namespace.verified_word_cache will be updated in-place
-  ~ resource "cloudflare_workers_kv_namespace" "verified_word_cache" {
-        id    = "8071e577bb1a49ddb0aad5d3f230bc31"
-      ~ title = "private-title" -> "other-private-title"
+def plan_item(address, actions, before=None, after=None, **extra):
+    return {
+        "address": address,
+        "mode": "managed",
+        "change": {
+            "actions": actions,
+            "before": before,
+            "after": after,
+            "after_unknown": {},
+            "before_sensitive": {},
+            "after_sensitive": {},
+            **extra,
+        },
     }
 
-  # cloudflare_d1_database.data["a b"] must be replaced
--/+ resource "cloudflare_d1_database" "data" {
-      ~ name = "x" -> (known after apply)
-      + policy = <<-EOT
-            + sneaky = value
-        EOT
-    }
 
-  # cloudflare_dns_record.old will be destroyed
-  - resource "cloudflare_dns_record" "old" {
-      - content = "203.0.113.9" -> null
-    }
+def native_plan(*items):
+    return json.dumps(
+        {"format_version": "1.2", "complete": True, "resource_changes": items}
+    )
 
-Plan: 1 to add, 1 to change, 2 to destroy.
-"""
+
+PLAN = native_plan(
+    plan_item(
+        "cloudflare_workers_kv_namespace.verified_word_cache",
+        ["update"],
+        {"id": "8071e577bb1a49ddb0aad5d3f230bc31", "title": "private-title"},
+        {"id": "8071e577bb1a49ddb0aad5d3f230bc31", "title": "other-private-title"},
+    ),
+    plan_item(
+        'cloudflare_d1_database.data["a b"]',
+        ["delete", "create"],
+        {"name": "x"},
+        {"policy": {"sneaky": "private-value"}},
+        after_unknown={"name": True},
+    ),
+    plan_item("cloudflare_dns_record.old", ["delete"], {"content": "203.0.113.9"}),
+)
 
 FAILURE = """╷
 │ Error: failed to create Workers KV namespace
@@ -81,7 +97,8 @@ class PlanRecordTests(unittest.TestCase):
             all(line.startswith("::notice title=platform plan::") for line in lines)
         )
         self.assertEqual(
-            records[0]["counts"], {"add": 1, "change": 1, "destroy": 2, "resources": 3}
+            records[0]["counts"],
+            {"add": 1, "change": 1, "destroy": 2, "import": 0, "resources": 3},
         )
         found = {
             (r["ids"]["resource"], r["ids"]["action"]): r["names"] for r in records[1:]
@@ -98,37 +115,166 @@ class PlanRecordTests(unittest.TestCase):
         )
 
     def test_import_plan_reports_count_without_import_identity(self):
-        plan = (
-            '  # github_repository.project["private-key"] will be imported\n'
-            '  # (imported from "private-id")\n'
-            "Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.\n"
+        plan = native_plan(
+            plan_item(
+                'github_repository.project["private-key"]',
+                ["no-op"],
+                importing={"id": "private-id"},
+            ),
+            plan_item(
+                'github_actions_repository_permissions.project["application"]',
+                ["update"],
+                {"allowed_actions": "all", "enabled": True},
+                {"allowed_actions": "selected", "enabled": True},
+                importing={"id": "private-id"},
+            ),
+            plan_item(
+                'github_actions_repository_permissions.project["design"]',
+                ["update"],
+                {
+                    "allowed_actions_config": [
+                        {
+                            "github_owned_allowed": True,
+                            "verified_allowed": True,
+                            "patterns_allowed": ["hashicorp/setup-terraform@*"],
+                        }
+                    ]
+                },
+                {
+                    "allowed_actions_config": [
+                        {
+                            "github_owned_allowed": True,
+                            "verified_allowed": False,
+                            "patterns_allowed": [
+                                "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd"
+                            ],
+                        }
+                    ]
+                },
+                importing={"id": "private-id"},
+                after_sensitive={
+                    "allowed_actions_config": [{"verified_allowed": True}]
+                },
+            ),
+            plan_item(
+                'github_repository.project["design"]',
+                ["update"],
+                {"archive_on_destroy": False},
+                {"archive_on_destroy": True},
+                importing={"id": "private-id"},
+                after_sensitive={"archive_on_destroy": True},
+            ),
+            plan_item(
+                'cloudflare_zero_trust_access_application.host["study"]',
+                ["update"],
+                {"domain": "private-domain"},
+                {"domain": "new-private-domain"},
+            ),
+            plan_item(
+                'cloudflare_zero_trust_access_application.host["control"]',
+                ["update"],
+                {},
+                {},
+                after_unknown={"id": True},
+            ),
+            plan_item('github_repository.project["study"]', ["no-op"]),
         )
         _, lines = run_tool(
             "terraform", "--tool", "platform", "--stage", "plan", text=plan
         )
+        records = [parsed(line) for line in lines]
         self.assertEqual(
-            parsed(lines[0])["counts"],
-            {"import": 1, "add": 0, "change": 0, "destroy": 0, "resources": 1},
+            records[0]["counts"],
+            {"import": 4, "add": 0, "change": 5, "destroy": 0, "resources": 6},
         )
-        self.assertEqual(parsed(lines[1])["ids"]["action"], "import")
-        self.assertNotIn("private-key", "\n".join(lines))
-        self.assertNotIn("private-id", "\n".join(lines))
-        plan = (
-            '  # github_repository.project["application"] will be imported\n'
-            '  # github_repository.project["design"] will be imported\n'
-            '  # cloudflare_zero_trust_access_application.host["study"] will be updated in-place\n'
-            '  # cloudflare_zero_trust_access_application.host["control"] will be updated in-place\n'
-            '  # github_repository.project["study"] will be imported\n'
-            '  # cloudflare_d1_database.data["application"] will be imported\n'
-            "Plan: 4 to import, 0 to add, 2 to change, 0 to destroy.\n"
-        )
-        _, lines = run_tool(
-            "terraform", "--tool", "platform", "--stage", "plan", text=plan
-        )
+        resources = [
+            r
+            for r in records
+            if r["code"] == "plan_resource" and "field" not in r["ids"]
+        ]
         self.assertEqual(
-            [parsed(line)["ids"].get("role") for line in lines[1:]],
-            ["application", "design", "study", "control", None, None],
+            [r["ids"].get("role") for r in resources],
+            [None, "application", "design", "design", "study", "control"],
         )
+        self.assertEqual(resources[0]["ids"]["action"], "import")
+        self.assertEqual(resources[1]["ids"]["action"], "update")
+        self.assertEqual(resources[1]["ids"]["importing"], 1)
+        self.assertEqual(resources[1]["names"], ["allowed_actions"])
+        self.assertEqual(resources[2]["names"], ["allowed_actions_config"])
+        self.assertEqual(resources[3]["names"], ["archive_on_destroy"])
+        self.assertEqual(resources[5]["names"], ["id"])
+        nested = next(
+            r for r in records if r["code"] == "plan_resource" and "field" in r["ids"]
+        )
+        self.assertEqual(nested["names"], ["patterns_allowed", "verified_allowed"])
+        settings = [r for r in records if r["code"] == "plan_setting"]
+        self.assertEqual(len(settings), 2)
+        self.assertEqual(settings[0]["message"], "allowed_actions: all -> selected")
+        self.assertEqual(
+            settings[1]["message"],
+            "allowed_actions_config.patterns_allowed: wildcard -> pinned",
+        )
+        self.assertNotIn("private-", "\n".join(lines))
+
+    def test_plan_summary_failure_blocks_apply(self):
+        for plan, reason in (
+            ("private-invalid-json", "invalid_json"),
+            ("{}", "unsupported_version"),
+            ('{"format_version":"2.0","resource_changes":[]}', "unsupported_version"),
+            ('{"format_version":"1.2"}', "invalid_shape"),
+            (
+                native_plan(
+                    plan_item('github_repository.project["design"]', ["private-action"])
+                ),
+                "unsupported_action",
+            ),
+            (
+                native_plan(plan_item("private-address", ["update"])),
+                "unsupported_address",
+            ),
+        ):
+            status, lines = run_tool(
+                "terraform", "--tool", "platform", "--stage", "summary", text=plan
+            )
+            self.assertEqual(status, 1)
+            record = parsed(lines[0])
+            self.assertEqual(record["code"], "summary_failed")
+            self.assertEqual(record["ids"]["reason"], reason)
+            self.assertNotIn("private-", "\n".join(lines))
+            if reason == "unsupported_action":
+                self.assertEqual(record["ids"]["role"], "design")
+
+    def test_nested_policy_values_remain_private(self):
+        for mask in (
+            {"allowed_actions_config": True},
+            {"allowed_actions_config": [{"patterns_allowed": True}]},
+            {},
+        ):
+            plan = native_plan(
+                plan_item(
+                    'github_actions_repository_permissions.project["design"]',
+                    ["update"],
+                    {
+                        "allowed_actions_config": [
+                            {"patterns_allowed": ["private-rule"]}
+                        ]
+                    },
+                    {
+                        "allowed_actions_config": [
+                            {"patterns_allowed": ["private-next"]}
+                        ]
+                    },
+                    after_sensitive=mask,
+                )
+            )
+            status, lines = run_tool(
+                "terraform", "--tool", "platform", "--stage", "plan", text=plan
+            )
+            self.assertEqual(status, 0)
+            self.assertNotIn("private-", "\n".join(lines))
+            self.assertFalse(
+                any(parsed(line)["code"] == "plan_setting" for line in lines)
+            )
 
     def test_no_value_from_the_plan_reaches_the_output(self):
         _, lines = run_tool(
@@ -137,6 +283,7 @@ class PlanRecordTests(unittest.TestCase):
         output = "\n".join(lines)
         for private in (
             "private-title",
+            "private-value",
             "8071e577",
             "203.0.113.9",
             "sneaky",

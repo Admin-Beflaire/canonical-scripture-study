@@ -326,7 +326,7 @@ class WorkflowTests(unittest.TestCase):
             "initialize_empty_state:",
             "terraform init -input=false",
             "terraform plan -input=false -json",
-            "terraform show -no-color apply.tfplan",
+            "terraform show -json apply.tfplan",
             "terraform apply -input=false",
             "begin --key",
             "finish --key",

@@ -183,12 +183,12 @@ jobs:
             PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage plan --exit "$status" --log "$WORK/plan-events.log" --id target="$TARGET" --id run="$ATTEMPT_ID" || true
             exit "$status"
           }
-          terraform show -no-color apply.tfplan > "$WORK/plan.log" 2>&1 || {
+          terraform show -json apply.tfplan > "$WORK/plan.json" 2> "$WORK/show.log" || {
             status=$?
-            PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage plan --exit "$status" --log "$WORK/plan.log" --id target="$TARGET" --id run="$ATTEMPT_ID" || true
+            PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage show --exit "$status" --log "$WORK/show.log" --id target="$TARGET" --id run="$ATTEMPT_ID" || true
             exit "$status"
           }
-          PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage plan --id target="$TARGET" --id run="$ATTEMPT_ID" --log "$WORK/plan.log" || true
+          PYTHONPATH="$RUNNER_TEMP/trusted" python3 -P -m css_shared.tool_log terraform --tool platform --stage summary --id target="$TARGET" --id run="$ATTEMPT_ID" --log "$WORK/plan.json"
           echo "Terraform plan completed"
       - name: Record begin marker before apply
         id: begin

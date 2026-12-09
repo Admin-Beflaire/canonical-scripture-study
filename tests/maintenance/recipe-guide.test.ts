@@ -186,18 +186,27 @@ test('retained recipes bind exact statement, aid and LXX lexicon originals', asy
       return [revision, pin] as const;
     }),
   );
-  assert.deepEqual(await retainedPins(db, aid), {
+  // Compare the JSON job payload, not the SQLite fixture's row prototype.
+  const wirePins = async (recipe: typeof aid) =>
+    JSON.parse(JSON.stringify(await retainedPins(db, recipe)));
+  assert.deepEqual(await wirePins(aid), {
     originals: Object.fromEntries(
-      sources.map(input => [input.source_revision, pins[input.source_revision]]),
+      sources.map(input => [
+        input.source_revision,
+        pins[input.source_revision],
+      ]),
     ),
   });
-  assert.deepEqual(await retainedPins(db, statement), {
+  assert.deepEqual(await wirePins(statement), {
     original: pins[statementInput.source_revision],
   });
   const lexicons = lxx.parameters.lexicon_inputs as typeof sources;
-  assert.deepEqual(await retainedPins(db, lxx), {
+  assert.deepEqual(await wirePins(lxx), {
     lexicon_originals: Object.fromEntries(
-      lexicons.map(input => [input.source_revision, pins[input.source_revision]]),
+      lexicons.map(input => [
+        input.source_revision,
+        pins[input.source_revision],
+      ]),
     ),
   });
 });

@@ -69,15 +69,18 @@ REQUIRED = (
 )
 
 
-def _emit(record: Mapping[str, Any]) -> None:
+def _emit(record: Mapping[str, Any], lines: list[str] | None = None) -> None:
     """Print one error record as a GitHub annotation; the assistants read it through the check-run API."""
-    print(annotation(record), flush=True)
+    line = annotation(record)
+    if lines is not None:
+        lines.append(line)
+    print(line, flush=True)
 
 
-def _emit_failures(result: Mapping[str, Any]) -> None:
+def _emit_failures(result: Mapping[str, Any], lines: list[str]) -> None:
     """Annotate each failure diagnostic of a result; every message is a record built at the catch point."""
     for item in result["diagnostics"]:
-        _emit(json.loads(item["message"]))
+        _emit(json.loads(item["message"]), lines)
 
 
 def _from_progress(
@@ -359,7 +362,7 @@ def _refuse(
 ) -> int:
     """Stop before any work: one public status line and one error record."""
     lines.append(PUBLIC[reason])
-    _emit(error_record(error, tool="runner", stage=stage, code=code, **fields))
+    _emit(error_record(error, tool="runner", stage=stage, code=code, **fields), lines)
     return 1
 
 
@@ -426,7 +429,7 @@ def main(argv: list[str], environ: Mapping[str, str]) -> int:
                 "failed",
                 diagnostics=[diagnostic(job, "runner", "runner_error", error)],
             )
-        _emit_failures(result)
+        _emit_failures(result, lines)
         lines.append(f"Preparation {kind} unit finished: {result['state']}.")
         try:
             reply = control.submit_result(result, environ["GITHUB_SHA"])
@@ -438,7 +441,8 @@ def main(argv: list[str], environ: Mapping[str, str]) -> int:
                     stage="submitting_result",
                     code="undelivered",
                     ids=job_ids(job),
-                )
+                ),
+                lines,
             )
             lines.append(PUBLIC["undelivered"])
             return 1
@@ -461,9 +465,16 @@ def run() -> int:
     except SystemExit:
         raise
     except BaseException as error:
-        _emit(
-            error_record(error, tool="runner", stage="startup", code="runner_crashed")
+        record = error_record(
+            error, tool="runner", stage="startup", code="runner_crashed"
         )
+        _emit(record)
+        if len(sys.argv) == 3 and sys.argv[1] == "--status":
+            try:
+                with open(sys.argv[2], "a", encoding="utf-8") as stream:
+                    stream.write(annotation(record) + "\n")
+            except OSError:
+                pass  # A failed status destination cannot carry its own diagnostic.
         return 1
 
 

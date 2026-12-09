@@ -59,6 +59,24 @@ test('smoke rejects open endpoint, authenticated redirects, permitted tool calls
     ),
     /Authenticated/,
   );
+  const rpcError = authenticatedReply(rpc =>
+    Response.json({
+      jsonrpc: '2.0',
+      id: rpc.id,
+      error: {code: -32601, message: 'private-marker'},
+    }),
+  );
+  await assert.rejects(
+    smoke('study.example.invalid', id, secret, rpcError),
+    {
+      message: 'Protocol RPC refused',
+      reason: 'rpc_refused',
+      operation: 'initialize',
+      version: '2025-11-25',
+      status: 200,
+      rpcCode: -32601,
+    },
+  );
   const wrongVersion = authenticatedReply(() =>
     Response.json({jsonrpc: '2.0', id: 2, result: {protocolVersion: 'wrong'}}),
   );

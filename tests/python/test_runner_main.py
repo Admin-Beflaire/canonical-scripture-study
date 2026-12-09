@@ -386,7 +386,8 @@ class RunnerTest(unittest.TestCase):
         for text in ('{"kind":"prepare; rm -rf /"}', "not json at all"):
             with self.subTest(text=text):
                 code, status, printed = self.main(self.environ(text))
-                self.assertEqual((code, status), (1, runner.PUBLIC["invalid"] + "\n"))
+                self.assertEqual(code, 1)
+                self.assertEqual(status, runner.PUBLIC["invalid"] + "\n" + printed)
                 self.assertTrue(printed.startswith("::error title=runner job_input::"))
         self.assertEqual(self.results, [])
 
@@ -419,6 +420,7 @@ class RunnerTest(unittest.TestCase):
         # The public annotation is the same record that Control stores.
         [line] = printed.splitlines()
         self.assertEqual(line, annotation(json.loads(item["message"])))
+        self.assertIn(line + "\n", status)
         self.assertTrue(line.startswith("::error title=prepare building_output::"))
 
     def test_a_crash_before_any_report_prints_a_record_and_no_traceback(self):

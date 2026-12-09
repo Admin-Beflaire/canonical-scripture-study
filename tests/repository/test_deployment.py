@@ -39,8 +39,7 @@ class DeploymentTests(unittest.TestCase):
             self.assertNotIn(role, supported["legacy_roles"])
         self.assertTrue(
             (
-                ROOT
-                / "services/maintenance/data-preparation/active-scope-compatible"
+                ROOT / "services/maintenance/data-preparation/active-scope-compatible"
             ).is_file()
         )
 
@@ -123,11 +122,14 @@ class DeploymentTests(unittest.TestCase):
 
     def test_http_check_retains_safe_reason_and_response_status(self):
         record = d.smoke_failure(
-            "private-marker\nCSS_SMOKE_FAILURE authenticated_status 403\n", 1
+            "private-marker\nCSS_SMOKE_FAILURE authenticated_status initialize 2025-11-25 403 none\n", 1
         )
         self.assertEqual(
             (record["code"], record["http"], record["exit"]),
             ("authenticated_status", 403, 1),
+        )
+        self.assertEqual(
+            record["ids"], {"rpc_method": "initialize", "protocol": "2025-11-25"}
         )
         self.assertNotIn("private-marker", json.dumps(record))
         self.assertEqual(

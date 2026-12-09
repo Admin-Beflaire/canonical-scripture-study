@@ -16,7 +16,7 @@ on:
         type: choice
         options: [candidate]
       job:
-        description: Control's canonical maintenance-job/1 envelope (Control sets this)
+        description: Control's canonical versioned maintenance-job envelope (Control sets this)
         required: true
         type: string
       dispatch_ref:
@@ -65,8 +65,7 @@ jobs:
           status="$RUNNER_TEMP/preparation-status.txt"
           echo "Trusted preparation commit $GITHUB_SHA"
           # GitHub runs bash with -e: capture the exit code so the status line is still printed.
-          # Current legacy-contract runner cannot write to the target schema.
-          # The target preparation package installs this capability marker.
+          # Only a reviewed active-scope runner can use this isolated environment.
           [[ -f services/maintenance/data-preparation/active-scope-compatible ]] || {
             echo "Candidate preparation code is not yet compatible"; exit 1;
           }
@@ -76,5 +75,6 @@ jobs:
           code=0
           python3 -m css_preparation.runner --status "$status" > "$RUNNER_TEMP/preparation-private.log" 2>&1 || code=$?
           rm -f "$RUNNER_TEMP/preparation-private.log"
+          # The status file contains only fixed status lines and shared safe error records.
           if [[ -s "$status" ]]; then cat "$status"; cat "$status" >> "$GITHUB_STEP_SUMMARY"; else echo "Preparation runner stopped before reporting; Control reconciles this run."; fi
           exit "$code"

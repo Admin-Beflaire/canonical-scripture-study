@@ -43,8 +43,10 @@ def smoke_failure(text, exit_code):
     match = re.search(
         r"^CSS_SMOKE_FAILURE (authenticated_request|unauthenticated_request|"
         r"unauthenticated_status|authenticated_status|protocol_decode|"
-        r"protocol_response|negotiation|discovery|forbidden_tool_status) "
-        r"(none|[1-5][0-9]{2})$",
+        r"protocol_response|rpc_refused|negotiation|discovery|forbidden_tool_status) "
+        r"(initialize|ping|tools_list|tools_call) "
+        r"(none|2025-11-25|2025-06-18|2025-03-26) "
+        r"(none|[1-5][0-9]{2}) (none|-?[0-9]{1,10})$",
         text,
         re.MULTILINE,
     )
@@ -54,7 +56,9 @@ def smoke_failure(text, exit_code):
         stage="http_check",
         code=match[1] if match else "http_check_failed",
         exit_code=exit_code,
-        http_status=int(match[2]) if match and match[2] != "none" else None,
+        ids={"rpc_method": match[2], "protocol": match[3]} if match else None,
+        http_status=int(match[4]) if match and match[4] != "none" else None,
+        provider_code=int(match[5]) if match and match[5] != "none" else None,
     )
 
 

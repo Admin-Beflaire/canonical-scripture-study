@@ -138,7 +138,10 @@ class FailurePathTests(unittest.TestCase):
                 status=""
                 while [[ $# -gt 0 ]]; do [[ "$1" == --status ]] && status="$2"; shift; done
                 {'echo "Preparation unit finished: failed." > "$status"' if write_status else ""}
-                echo '::error title=prepare building_output::{{"code":"stand_in"}}'
+                if [[ -f "$status" ]]; then
+                  echo '::error title=prepare building_output::{{"code":"stand_in"}}' >> "$status"
+                fi
+                echo 'private-marker-provider-text'
                 exit {exit_code}
                 """)
             )
@@ -180,7 +183,15 @@ class FailurePathTests(unittest.TestCase):
             completed.stdout,
             "Trusted preparation commit "
             + "a" * 40
-            + "\nPreparation unit finished: failed.\n",
+            + "\nPreparation unit finished: failed.\n"
+            + '::error title=prepare building_output::{"code":"stand_in"}\n',
         )
-        self.assertEqual(summary, "Preparation unit finished: failed.\n")
+        self.assertEqual(
+            summary,
+            "Preparation unit finished: failed.\n"
+            '::error title=prepare building_output::{"code":"stand_in"}\n',
+        )
+        self.assertNotIn(
+            "private-marker-provider-text", completed.stdout + completed.stderr
+        )
         self.assertEqual(leftover, ["preparation-status.txt"])

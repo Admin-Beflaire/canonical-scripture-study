@@ -2,7 +2,7 @@
 
 A command's own output stays in a private file on the runner. This module reads
 that file and prints only error records (see `error_record`): a fixed message for
-the kind of failure, the resource address, the planned action for each resource and
+the kind of failure, the resource address and known role, the planned action and
 the names of the attributes that would change. The tool's own wording is read only
 to choose that fixed message and is never printed. It never keeps values, detail
 blocks, plan output or state.
@@ -64,7 +64,7 @@ _ACTIONS = (
 )
 # The tool's summary line may hold a value, a short credential or private data, so
 # it is only matched against these kinds. The record carries the fixed message of the
-# first kind that matches; a summary of no known kind gives no message.
+# first kind that matches. Unknown Terraform errors retain a fixed recovery hint.
 _KINDS = (
     *(
         (
@@ -132,18 +132,62 @@ def _kind(summary: str) -> str | None:
     )
 
 
-def _address(token: str) -> str | None:
-    match = _ADDRESS.match(token.strip())
-    return match[1] if match else None
+# Fixed role keys from the two Terraform roots; never retain an arbitrary index.
+_ROLE_KEYS = {
+    "github_repository.project": ("application", "design"),
+    "github_branch_default.main": ("application", "design"),
+    "github_actions_repository_permissions.project": ("application", "design"),
+    "github_workflow_repository_permissions.project": ("application", "design"),
+    "github_branch_protection.main": ("application", "design"),
+    "cloudflare_zero_trust_access_application.host": ("study", "control"),
+}
+_INPUT_NAMES = frozenset(
+    (
+        "owner",
+        "repositories",
+        "account_id",
+        "instance",
+        "hostnames",
+        "owner_email",
+        "study_owner_email",
+        "job_service_token_id",
+        "oauth_redirect_uris",
+        "zone_id",
+        "zone_name",
+        "access_issuer",
+        "deployment_service_token_id",
+        "aid_kv_cache_enabled",
+        "adopt_trial_database_id",
+    )
+)
+_UNKNOWN_TERRAFORM = (
+    "Cause not determined from safe diagnostics; check the provider error contract "
+    "and protected target configuration before retrying."
+)
+
+
+def _resource_ids(token: str) -> dict[str, str]:
+    token = token.strip()
+    match = _ADDRESS.match(token)
+    if not match:
+        return {}
+    address = match[1]
+    result = {"resource": address}
+    for role in _ROLE_KEYS.get(address, ()):
+        if token == f'{address}["{role}"]':
+            result["role"] = role
+            break
+    return result
 
 
 def _http_status(summary: str) -> int | None:
     match = re.search(
-        r"\b(?:HTTP(?: status)?|status(?: code)?)\s*[:=]?\s*([45]\d\d)\b",
+        r"\b(?:HTTP(?: status)?|status(?: code)?)\s*[:=]?\s*([45]\d\d)\b"
+        r"|\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+https?://\S+:\s*([45]\d\d)\b",
         summary,
         re.IGNORECASE,
     )
-    return int(match[1]) if match else None
+    return int(match[1] or match[2]) if match else None
 
 
 def _input_variable(diagnostic: dict) -> str | None:
@@ -153,8 +197,8 @@ def _input_variable(diagnostic: dict) -> str | None:
     context = snippet.get("context")
     if not isinstance(context, str):
         return None
-    match = re.fullmatch(r'variable "(owner|repositories)"', context.strip())
-    return match[1] if match else None
+    match = re.fullmatch(r'variable "([a-z_]+)"', context.strip())
+    return match[1] if match and match[1] in _INPUT_NAMES else None
 
 
 def _terraform_failures(text: str) -> list[dict]:
@@ -180,20 +224,33 @@ def _terraform_failures(text: str) -> list[dict]:
                     found.append(
                         {
                             "summary": summary,
-                            "address": _address(str(diagnostic.get("address") or "")),
-                            "provider_code": _http_status(summary),
+                            "resource_ids": _resource_ids(
+                                str(diagnostic.get("address") or "")
+                            ),
+                            "http_status": _http_status(summary),
                             "variable": _input_variable(diagnostic),
                         }
                     )
                     lines_left = 0
             continue
         if error := _TERRAFORM_ERROR.match(line):
-            found.append({"summary": error[1], "address": None})
+            found.append(
+                {
+                    "summary": error[1],
+                    "resource_ids": {},
+                    "http_status": _http_status(error[1]),
+                }
+            )
             lines_left = 6
         elif found and lines_left:
             lines_left -= 1
-            if (with_line := _TERRAFORM_WITH.match(line)) and not found[-1]["address"]:
-                found[-1]["address"] = _address(with_line[1])
+            failure = found[-1]
+            if (with_line := _TERRAFORM_WITH.match(line)) and not failure[
+                "resource_ids"
+            ]:
+                failure["resource_ids"] = _resource_ids(with_line[1])
+            if failure["http_status"] is None:
+                failure["http_status"] = _http_status(line)
     return found
 
 
@@ -254,11 +311,11 @@ def plan_changes(text: str) -> tuple[tuple[int, int, int] | None, list[dict]]:
             totals = tuple(int(n) for n in totals_match.groups())
             current = None
         elif header := _PLAN_HEADER.match(raw):
-            address = _address(header[1])
+            resource_ids = _resource_ids(header[1])
             action = next((a for words, a in _ACTIONS if words in header[2]), None)
             current = None
-            if address and action:
-                current = {"resource": address, "action": action, "names": []}
+            if resource_ids and action:
+                current = {**resource_ids, "action": action, "names": []}
                 resources.append(current)
         elif current is not None and (attribute := _ATTRIBUTE.match(line)):
             if attribute[1] not in current["names"]:
@@ -283,7 +340,12 @@ def failure_records(
     if not failures:
         return [
             error_record(
-                None, tool=tool, stage=stage, code=code, ids=ids, exit_code=exit_code
+                ToolSummaryError(_UNKNOWN_TERRAFORM) if parser == "terraform" else None,
+                tool=tool,
+                stage=stage,
+                code=code,
+                ids=ids,
+                exit_code=exit_code,
             )
         ]
     records = []
@@ -291,7 +353,7 @@ def failure_records(
         summary = _kind(failure["summary"])
         fields = {
             **(ids or {}),
-            **({"resource": failure["address"]} if failure["address"] else {}),
+            **failure.get("resource_ids", {}),
             **({"variable": failure["variable"]} if failure.get("variable") else {}),
         }
         if parser == "wrangler" and stage == "migrations":
@@ -299,8 +361,10 @@ def failure_records(
                 fields["migration"] = migration
             if failure.get("provider_code") == 7500:
                 summary = failure.get("sqlite_message") or summary
-        if parser == "terraform" and failure.get("variable"):
-            summary = "Protected Terraform input does not match the declared contract."
+        if parser == "terraform":
+            if failure.get("variable"):
+                summary = "Protected Terraform input does not match the declared contract."
+            summary = summary or _UNKNOWN_TERRAFORM
         records.append(
             error_record(
                 ToolSummaryError(summary) if summary else None,
@@ -309,6 +373,7 @@ def failure_records(
                 code=code,
                 ids=fields,
                 exit_code=exit_code,
+                http_status=failure.get("http_status"),
                 provider_code=failure.get("provider_code"),
             )
         )
@@ -349,6 +414,7 @@ def plan_records(
                 ids={
                     **(ids or {}),
                     "resource": resource["resource"],
+                    **({"role": resource["role"]} if "role" in resource else {}),
                     "action": resource["action"],
                 },
                 counts={"attributes": len(resource["names"])},

@@ -113,6 +113,22 @@ class PlanRecordTests(unittest.TestCase):
         self.assertEqual(parsed(lines[1])["ids"]["action"], "import")
         self.assertNotIn("private-key", "\n".join(lines))
         self.assertNotIn("private-id", "\n".join(lines))
+        plan = (
+            '  # github_repository.project["application"] will be imported\n'
+            '  # github_repository.project["design"] will be imported\n'
+            '  # cloudflare_zero_trust_access_application.host["study"] will be updated in-place\n'
+            '  # cloudflare_zero_trust_access_application.host["control"] will be updated in-place\n'
+            '  # github_repository.project["study"] will be imported\n'
+            '  # cloudflare_d1_database.data["application"] will be imported\n'
+            "Plan: 4 to import, 0 to add, 2 to change, 0 to destroy.\n"
+        )
+        _, lines = run_tool(
+            "terraform", "--tool", "platform", "--stage", "plan", text=plan
+        )
+        self.assertEqual(
+            [parsed(line)["ids"].get("role") for line in lines[1:]],
+            ["application", "design", "study", "control", None, None],
+        )
 
     def test_no_value_from_the_plan_reaches_the_output(self):
         _, lines = run_tool(
@@ -184,9 +200,28 @@ class FailureRecordTests(unittest.TestCase):
             record["message"], "The provider refused the credentials or the permission."
         )
         self.assertEqual(record["ids"]["resource"], "github_repository.project")
-        self.assertEqual(record["provider_code"], 403)
+        self.assertEqual(record["http"], 403)
         self.assertNotIn("private-value", lines[0])
         self.assertNotIn("private-key", lines[0])
+        for status in (403, 404, 422):
+            event["diagnostic"]["detail"] = (
+                f"GET https://api.github.com/repos/private-org/private-repo: {status} private-value"
+            )
+            event["diagnostic"]["address"] = 'github_repository.project["design"]'
+            _, lines = run_tool(
+                "terraform",
+                "--tool",
+                "platform",
+                "--stage",
+                "plan",
+                "--exit",
+                "1",
+                text=json.dumps(event),
+            )
+            record = parsed(lines[0])
+            self.assertEqual(record["http"], status)
+            self.assertEqual(record["ids"]["role"], "design")
+            self.assertNotIn("private-", lines[0])
         event["diagnostic"] = {
             "severity": "error",
             "summary": "Invalid value for variable",
@@ -205,6 +240,24 @@ class FailureRecordTests(unittest.TestCase):
         )
         self.assertEqual(parsed(lines[0])["ids"]["variable"], "repositories")
         self.assertNotIn("private-value", lines[0])
+        for field in ("hostnames", "owner_email", "private_field"):
+            event["diagnostic"]["snippet"]["context"] = f'variable "{field}"'
+            _, lines = run_tool(
+                "terraform",
+                "--tool",
+                "platform",
+                "--stage",
+                "plan",
+                "--exit",
+                "1",
+                text=json.dumps(event),
+            )
+            self.assertEqual(
+                parsed(lines[0]).get("ids", {}).get("variable"),
+                None if field == "private_field" else field,
+            )
+            self.assertNotIn("private_", lines[0])
+            self.assertNotIn("private-value", lines[0])
 
     def test_a_short_value_in_the_tool_summary_is_never_printed(self):
         for text in (
@@ -226,6 +279,19 @@ class FailureRecordTests(unittest.TestCase):
                 self.assertEqual(len(lines), 1)
                 self.assertNotIn("secret123", lines[0])
                 self.assertNotIn("hunter2", lines[0])
+        for text in ("", "Error: something about hunter2\n"):
+            _, lines = run_tool(
+                "terraform",
+                "--tool",
+                "platform",
+                "--stage",
+                "plan",
+                "--exit",
+                "1",
+                text=text,
+            )
+            self.assertIn("Cause not determined", parsed(lines[0])["message"])
+            self.assertNotIn("hunter2", lines[0])
 
     def test_wrangler_failure_keeps_the_provider_code_not_the_message(self):
         _, lines = run_tool(

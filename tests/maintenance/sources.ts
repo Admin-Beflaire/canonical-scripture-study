@@ -294,14 +294,15 @@ export function fetched(
   stored: Map<string, number>,
   files: Files,
   name: string,
+  pin: {component?: string; identity?: string} = {},
 ) {
   const source = stated(files, name);
   const key = `originals/${source.revision}/${source.digest}/${source.file}`;
   saveSource(
     db,
     source.revision,
-    source.component,
-    identityOf(key, source.digest, source.size),
+    pin.component ?? source.component,
+    pin.identity ?? identityOf(key, source.digest, source.size),
     source.admission,
   );
   stored.set(key, source.size);

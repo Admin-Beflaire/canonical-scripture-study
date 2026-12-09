@@ -166,6 +166,8 @@ interface SavedAdmission {
   both_hosts_eligible: number;
   public_redistribution: string;
   input_identity: string;
+  admission_ref: string | null;
+  retention_allowed: number;
 }
 /** What the registered component records about the bytes it was admitted with. */
 interface Recorded {
@@ -179,7 +181,7 @@ async function savedAdmission(db: D1Database, original: Original) {
   const rows = await db
     .prepare(
       `SELECT terms_basis, restrictions_json, notices_json, both_hosts_eligible,
-    public_redistribution, input_identity FROM source_component
+    public_redistribution, input_identity, admission_ref, retention_allowed FROM source_component
     WHERE source_revision_id = ? AND (component = ? OR ? = 'archive') LIMIT 2`,
     )
     .bind(original.revision, original.component, original.component)
@@ -275,6 +277,8 @@ function bytesDoubt({original, recorded, copies, expected, kept}: Evidence) {
   );
   if (other)
     return 'another digest is recorded or stored for this source revision and component';
+  if (!recorded.digest || recorded.size === null)
+    return 'the records do not show which bytes were admitted';
   if (kept) return null;
   if (copies.has(expected))
     return 'the stored copy does not have the recorded size';
@@ -290,6 +294,12 @@ function bytesDoubt({original, recorded, copies, expected, kept}: Evidence) {
 function recordDoubt(saved: SavedAdmission | null, evidence: Evidence) {
   if (!saved)
     return 'no admission is recorded for this source revision and component';
+  if (
+    !saved.admission_ref ||
+    !saved.admission_ref.trim() ||
+    saved.retention_allowed !== 1
+  )
+    return 'the recorded admission does not permit retention';
   if (saved.both_hosts_eligible !== 1)
     return 'the recorded admission is not eligible for both hosts';
   const changed = changedFields(saved, evidence.original.admission);

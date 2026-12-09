@@ -1,0 +1,35 @@
+{
+  "manifest_revision": "openbible-cross-references-20261209/1",
+  "source_revision": "openbible-cross-references-20261209/1",
+  "provider": "OpenBible.info",
+  "origin": "https://www.openbible.info/labs/cross-references/",
+  "version": "Current publisher snapshot requested 2026-12-09; exact acquired bytes and upstream basis recorded",
+  "admission_record": {
+    "terms_basis": "https://www.openbible.info/labs/cross-references/ links https://creativecommons.org/licenses/by/4.0/",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git"
+    ],
+    "notices": [
+      "OpenBible.info, Bible Cross References, https://www.openbible.info/labs/cross-references/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; indicate changes.",
+      "Creative Commons Attribution 4.0 International (CC BY 4.0): share and adapt with attribution, licence link and indication of changes."
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "unresolved"
+  },
+  "url": "https://a.openbible.info/data/cross-references.zip",
+  "allowed_hosts": [
+    "a.openbible.info"
+  ],
+  "max_bytes": 4000000,
+  "expected_sha256": null,
+  "format": "ZIP containing cross_references.txt, tab-separated text. Header: From Verse, To Verse, Votes, followed by a comment with site, licence and date. Live download may change; receipt records actual acquired hash and size.",
+  "admission": "Owner decision in the Maintenance Control task"
+}

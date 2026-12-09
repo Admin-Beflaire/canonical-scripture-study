@@ -1,0 +1,35 @@
+{
+  "manifest_revision": "sblgnt-1c804c41b98a/1",
+  "source_revision": "sblgnt-1c804c41b98a/1",
+  "provider": "Society of Biblical Literature and Logos Bible Software",
+  "origin": "https://github.com/Faithlife/SBLGNT",
+  "version": "1c804c41b98a92f4d3be04260d2e03e4cf7654fc",
+  "admission_record": {
+    "terms_basis": "Source README states CC BY 4.0: https://github.com/Faithlife/SBLGNT/blob/1c804c41b98a92f4d3be04260d2e03e4cf7654fc/README.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git"
+    ],
+    "notices": [
+      "SBL Greek New Testament, copyright 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; https://github.com/Faithlife/SBLGNT; changes must be indicated.",
+      "CC BY 4.0"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "unresolved"
+  },
+  "url": "https://github.com/Faithlife/SBLGNT/archive/1c804c41b98a92f4d3be04260d2e03e4cf7654fc.zip",
+  "allowed_hosts": [
+    "github.com",
+    "codeload.github.com"
+  ],
+  "max_bytes": 32000000,
+  "expected_sha256": null,
+  "admission": "Owner decision in the Maintenance Control task"
+}

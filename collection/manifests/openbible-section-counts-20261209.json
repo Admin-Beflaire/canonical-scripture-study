@@ -1,0 +1,35 @@
+{
+  "manifest_revision": "openbible-section-counts-20261209/1",
+  "source_revision": "openbible-section-counts-20261209/1",
+  "provider": "OpenBible.info",
+  "origin": "https://www.openbible.info/labs/bible-section-sankeys/",
+  "version": "Current publisher snapshot requested 2026-12-09; exact acquired bytes and upstream basis recorded",
+  "admission_record": {
+    "terms_basis": "https://www.openbible.info/blog/2024/10/explore-bible-sections-pericopes-with-sankey-diagrams/ and https://www.openbible.info/labs/bible-section-sankeys/",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git"
+    ],
+    "notices": [
+      "OpenBible.info, Bible Section (Pericopes) Sankey Diagrams, https://www.openbible.info/labs/bible-section-sankeys/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; indicate changes.",
+      "Creative Commons Attribution 4.0 International (CC BY 4.0)"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "unresolved"
+  },
+  "url": "https://a.openbible.info/data/bible-section-counts.txt",
+  "allowed_hosts": [
+    "a.openbible.info"
+  ],
+  "max_bytes": 1000000,
+  "expected_sha256": null,
+  "format": "UTF-8 tab-separated text; columns: start verse, end verse, verse after end (same as end at book end), count of translations out of 20. Aggregated counts, not individual translation identities.",
+  "admission": "Owner decision in the Maintenance Control task"
+}

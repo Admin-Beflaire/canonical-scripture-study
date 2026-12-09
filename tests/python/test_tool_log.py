@@ -152,7 +152,9 @@ class PlanRecordTests(unittest.TestCase):
                     ]
                 },
                 importing={"id": "private-id"},
-                after_sensitive={"allowed_actions_config": [{"verified_allowed": True}]},
+                after_sensitive={
+                    "allowed_actions_config": [{"verified_allowed": True}]
+                },
             ),
             plan_item(
                 'github_repository.project["design"]',
@@ -202,9 +204,7 @@ class PlanRecordTests(unittest.TestCase):
         self.assertEqual(resources[3]["names"], ["archive_on_destroy"])
         self.assertEqual(resources[5]["names"], ["id"])
         nested = next(
-            r
-            for r in records
-            if r["code"] == "plan_resource" and "field" in r["ids"]
+            r for r in records if r["code"] == "plan_resource" and "field" in r["ids"]
         )
         self.assertEqual(nested["names"], ["patterns_allowed", "verified_allowed"])
         settings = [r for r in records if r["code"] == "plan_setting"]
@@ -254,8 +254,16 @@ class PlanRecordTests(unittest.TestCase):
                 plan_item(
                     'github_actions_repository_permissions.project["design"]',
                     ["update"],
-                    {"allowed_actions_config": [{"patterns_allowed": ["private-rule"]}]},
-                    {"allowed_actions_config": [{"patterns_allowed": ["private-next"]}]},
+                    {
+                        "allowed_actions_config": [
+                            {"patterns_allowed": ["private-rule"]}
+                        ]
+                    },
+                    {
+                        "allowed_actions_config": [
+                            {"patterns_allowed": ["private-next"]}
+                        ]
+                    },
                     after_sensitive=mask,
                 )
             )

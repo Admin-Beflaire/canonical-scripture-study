@@ -387,7 +387,8 @@ def _policy_block(value: object) -> dict:
     if isinstance(value, dict):
         return value
     raise PlanSummaryError(
-        "invalid_policy_shape", "Unsupported Actions policy block; check provider schema."
+        "invalid_policy_shape",
+        "Unsupported Actions policy block; check provider schema.",
     )
 
 
@@ -398,7 +399,9 @@ def _actions_policy(change: dict) -> tuple[list[str], dict]:
     for mask in ("before_sensitive", "after_sensitive", "after_unknown"):
         value = change.get(mask)
         block = (
-            value if isinstance(value, bool) else _plan_object(value).get(_ACTIONS_BLOCK)
+            value
+            if isinstance(value, bool)
+            else _plan_object(value).get(_ACTIONS_BLOCK)
         )
         nested[mask] = block if isinstance(block, bool) else _policy_block(block)
     names = [name for name in _changed_names(nested) if name in _ACTIONS_FIELDS]
@@ -429,7 +432,9 @@ def _actions_policy(change: dict) -> tuple[list[str], dict]:
 
 def _plan_resource(item: dict) -> dict | None:
     if not isinstance(item, dict):
-        raise PlanSummaryError("invalid_shape", "Invalid resource entry; check plan JSON.")
+        raise PlanSummaryError(
+            "invalid_shape", "Invalid resource entry; check plan JSON."
+        )
     address = item.get("address")
     resource_ids = _resource_ids(address) if isinstance(address, str) else {}
     if not resource_ids:
@@ -439,14 +444,17 @@ def _plan_resource(item: dict) -> dict | None:
     try:
         change = _plan_object(item.get("change"))
         actions = change.get("actions")
-        if not isinstance(actions, list) or not all(isinstance(a, str) for a in actions):
+        if not isinstance(actions, list) or not all(
+            isinstance(a, str) for a in actions
+        ):
             raise PlanSummaryError(
                 "invalid_shape", "Invalid action list; check saved-plan JSON."
             )
         action = _PLAN_ACTIONS.get(tuple(actions))
         if action is None:
             raise PlanSummaryError(
-                "unsupported_action", "Unsupported Terraform action; check plan contract."
+                "unsupported_action",
+                "Unsupported Terraform action; check plan contract.",
             )
         importing = change.get("importing") is not None
         if action == "no-op" and not importing:
@@ -492,7 +500,9 @@ def plan_changes(text: str) -> tuple[dict, list[dict]]:
             "invalid_json", "Saved plan is not valid JSON; check Terraform show output."
         ) from None
     if not isinstance(plan, dict):
-        raise PlanSummaryError("invalid_shape", "Invalid plan root; check saved-plan JSON.")
+        raise PlanSummaryError(
+            "invalid_shape", "Invalid plan root; check saved-plan JSON."
+        )
     if not str(plan.get("format_version", "")).startswith("1."):
         raise PlanSummaryError(
             "unsupported_version", "Unsupported plan format; check Terraform version."

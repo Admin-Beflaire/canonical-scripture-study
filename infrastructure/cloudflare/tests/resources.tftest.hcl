@@ -23,6 +23,10 @@ run "protected_instance_a" {
     error_message = "Study and Control must use separately configured human Access policies."
   }
   assert {
+    condition     = cloudflare_zero_trust_access_policy.owner.decision == "allow"
+    error_message = "Candidate Control must allow the configured owner."
+  }
+  assert {
     condition     = length(cloudflare_zero_trust_access_application.host) == 2 && cloudflare_zero_trust_access_application.jobs.domain == "control.example.invalid/internal/jobs/*"
     error_message = "Two host resources and the specific job resource are required."
   }
@@ -45,6 +49,14 @@ run "protected_instance_b" {
   assert {
     condition     = cloudflare_d1_database.data.name == "css-data-fixture-b" && cloudflare_r2_bucket.private.name == "css-private-fixture-b"
     error_message = "Instances must render without editing resource code."
+  }
+}
+run "legacy_control_stays_paused" {
+  command = plan
+  variables { instance = "main" }
+  assert {
+    condition     = cloudflare_zero_trust_access_policy.owner.decision == "deny" && cloudflare_zero_trust_access_policy.study_owner.decision == "allow"
+    error_message = "Provisioning must not reopen paused legacy Control or deny Study."
   }
 }
 run "reject_shared_hostname" {

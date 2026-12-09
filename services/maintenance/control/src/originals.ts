@@ -73,7 +73,7 @@ function pinnedComponent(recipe: Recipe): Original | null {
   return {
     revision,
     component,
-    file: 'original',
+    file: `${component}.txt`,
     route: {commit, path},
     digest: digestOf(sha256),
     size: sizeOf(byte_count),
@@ -173,15 +173,18 @@ interface Recorded {
   size: number | null;
 }
 
-function savedAdmission(db: D1Database, original: Original) {
-  return db
+async function savedAdmission(db: D1Database, original: Original) {
+  // An acquire-only manifest names one archive revision. Its target component
+  // may use the recipe's logical component name; ambiguity must stay withheld.
+  const rows = await db
     .prepare(
       `SELECT terms_basis, restrictions_json, notices_json, both_hosts_eligible,
     public_redistribution, input_identity FROM source_component
-    WHERE source_revision_id = ? AND component = ?`,
+    WHERE source_revision_id = ? AND (component = ? OR ? = 'archive') LIMIT 2`,
     )
-    .bind(original.revision, original.component)
-    .first<SavedAdmission>();
+    .bind(original.revision, original.component, original.component)
+    .all<SavedAdmission>();
+  return rows.results.length === 1 ? rows.results[0] : null;
 }
 
 /** The registered component binds its bytes only by identity: the bytes are recorded when that

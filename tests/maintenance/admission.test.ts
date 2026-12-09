@@ -13,6 +13,7 @@ import {
   reader,
   recipeFile,
   recipeNames,
+  saveSource,
   type Files,
 } from './sources.ts';
 
@@ -71,6 +72,7 @@ for (const name of [UNPINNED, PINNED])
 
 test(`${PINNED}: a missing original whose admitted bytes are fixed is not asked`, async () => {
   const w = world(PINNED);
+  assert.ok(w.source.key.endsWith('/tagnt-act-rev.txt'));
   w.stored.clear();
   assert.equal(await w.doubt(), null);
 });
@@ -81,6 +83,19 @@ test(`${UNPINNED}: without a pinned digest a missing original cannot be shown to
   const w = world(UNPINNED);
   w.stored.clear();
   assert.match((await w.doubt())!, /do not show which bytes/);
+});
+
+test('a retained archive is recognized under one exact named target component, not ambiguous components', async () => {
+  const w = world(UNPINNED);
+  const identity = w.db.sqlite
+    .prepare('SELECT input_identity FROM source_component')
+    .get()?.input_identity as string;
+  w.db.sqlite
+    .prepare("UPDATE source_component SET component = 'sblgnt'")
+    .run();
+  assert.equal(await w.doubt(), null);
+  saveSource(w.db, w.source.revision, 'other', identity, w.source.admission);
+  assert.match((await w.doubt())!, /no admission is recorded/);
 });
 
 test('every committed fetch recipe states an original that an admitted fetch matches', async () => {

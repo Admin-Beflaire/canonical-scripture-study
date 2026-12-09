@@ -221,7 +221,7 @@ export function stated(files: Files, name: string) {
       component: p.component,
       digest: p.sha256!,
       size: p.byte_count,
-      file: 'original',
+      file: `${p.component}.txt`,
       details: {commit: p.commit, licence: 'synthetic', base_text: 'synthetic'},
       admission: p.admission_record!,
     };

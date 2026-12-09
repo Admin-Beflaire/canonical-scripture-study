@@ -136,7 +136,7 @@ export class GitHubActions implements WorkflowTransport {
       `/actions/workflows/${WORKFLOW_FILE}/dispatches`,
       {
         ref: BRANCH,
-        inputs: {job, dispatch_ref: await sha256(job)},
+        inputs: {instance: 'candidate', job, dispatch_ref: await sha256(job)},
         return_run_details: true,
       },
     )) as {workflow_run_id?: unknown} | null;

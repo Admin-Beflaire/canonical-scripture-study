@@ -3,9 +3,27 @@
   "native_reference": ["1"],
   "index_manifest": ["2"],
   "reader_scheme_version": ["nrsva/1"],
-  "legacy_roles": ["control"],
+  "legacy_roles": [],
   "candidate": {
     "study": {
+      "scope_evidence": [
+        "stepbible-direct-shards/1",
+        "amalgam-direct/1",
+        "aid-amalgam/1",
+        "direct-retained/2"
+      ],
+      "native_reference": [
+        "stepbible-tahot:hebrew-verses/1",
+        "stepbible-tagnt:nestle-aland-verses/1",
+        "stepbible-lxx:rahlfs-verses/1",
+        "lxx-editions-unicode/1",
+        "aid-lexicons/1",
+        "aid-morphology/1",
+        "character-statement/1"
+      ],
+      "reader_scheme_version": ["nrsva/1"]
+    },
+    "control": {
       "scope_evidence": [
         "stepbible-direct-shards/1",
         "amalgam-direct/1",

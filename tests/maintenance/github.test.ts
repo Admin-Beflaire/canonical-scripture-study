@@ -29,7 +29,7 @@ const job = {
   constraints: {},
 } as unknown as JobInput;
 
-test('dispatch sends only the canonical job to prepare.yml on main and returns the run', async () => {
+test('dispatch sends the canonical job to Candidate prepare.yml on main and returns the run', async () => {
   const gh = fakeGitHub();
   const actions = new GitHubActions(
     {repository: 'owner/app', token: 'synthetic-token'},
@@ -45,7 +45,11 @@ test('dispatch sends only the canonical job to prepare.yml on main and returns t
   const basis = await sha256(canonicalJson(job));
   assert.deepEqual(sent.body, {
     ref: 'main',
-    inputs: {job: canonicalJson(job), dispatch_ref: basis},
+    inputs: {
+      instance: 'candidate',
+      job: canonicalJson(job),
+      dispatch_ref: basis,
+    },
     return_run_details: true,
   });
   // The run title GitHub records from the dispatch ties this run to these exact job bytes.

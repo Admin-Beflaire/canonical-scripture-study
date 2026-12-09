@@ -30,6 +30,19 @@ class DeploymentTests(unittest.TestCase):
             with self.assertRaises(d.DeploymentError):
                 d.compatible(versions, supported)
 
+    def test_current_workers_declare_candidate_compatibility_only(self):
+        supported = json.loads(
+            (ROOT / "infrastructure/github/deployment/compatibility.json").read_text()
+        )
+        for role in ("study", "control"):
+            self.assertIn("scope_evidence", supported["candidate"][role])
+            self.assertNotIn(role, supported["legacy_roles"])
+        self.assertTrue(
+            (
+                ROOT / "services/maintenance/data-preparation/active-scope-compatible"
+            ).is_file()
+        )
+
     def test_selection_initial_existing_and_incompatible_revert(self):
         self.assertIsNone(d.selection(lambda sql: [], {}))
         responses = iter(
@@ -106,6 +119,24 @@ class DeploymentTests(unittest.TestCase):
         )
         self.assertNotIn("private-marker", json.dumps(record))
         self.assertNotIn("0123456789abcdef", json.dumps(record))
+
+    def test_http_check_retains_safe_reason_and_response_status(self):
+        record = d.smoke_failure(
+            "private-marker\nCSS_SMOKE_FAILURE authenticated_status initialize 2025-11-25 403 none\n",
+            1,
+        )
+        self.assertEqual(
+            (record["code"], record["http"], record["exit"]),
+            ("authenticated_status", 403, 1),
+        )
+        self.assertEqual(
+            record["ids"], {"rpc_method": "initialize", "protocol": "2025-11-25"}
+        )
+        self.assertNotIn("private-marker", json.dumps(record))
+        self.assertEqual(
+            d.smoke_failure("CSS_SMOKE_FAILURE private-marker 403", 1)["code"],
+            "http_check_failed",
+        )
 
     def test_provider_failures_keep_status_and_code_without_the_response(self):
         error = urllib.error.HTTPError(

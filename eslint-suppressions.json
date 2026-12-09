@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "infrastructure/github/deployment/smoke.mjs": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "packages/shared/src/platform.ts": {
     "complexity": {
       "count": 1

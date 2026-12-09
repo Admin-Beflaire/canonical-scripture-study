@@ -1,0 +1,37 @@
+{
+  "manifest_revision": "step-nt-letters-28dbc305/1",
+  "source_revision": "step-nt-letters-28dbc305/1",
+  "provider": "STEPBible.org",
+  "origin": "https://github.com/STEPBible/step/tree/28dbc305eff1afa5c7d4274ec4bfafd97ef61e55",
+  "version": "step commit 28dbc305eff1afa5c7d4274ec4bfafd97ef61e55; no separate dataset version",
+  "admission_record": {
+    "terms_basis": "https://github.com/STEPBible/step/blob/28dbc305eff1afa5c7d4274ec4bfafd97ef61e55/LICENSE.md",
+    "permitted_uses": [
+      "acquire",
+      "retain",
+      "backup",
+      "prepare",
+      "chatgpt",
+      "claude"
+    ],
+    "restrictions": [
+      "Protected private storage only; never public Git"
+    ],
+    "notices": [
+      "STEPBible.org New Testament Letter Structure; based on Ware, Synopsis of Pauline Letters (Hendrickson, 2010); retain BSD notice",
+      "BSD 3-Clause (stated in step repository); no separate licence stated in this JSON"
+    ],
+    "both_hosts_eligible": true,
+    "public_redistribution": "unresolved"
+  },
+  "url": "https://raw.githubusercontent.com/STEPBible/step/28dbc305eff1afa5c7d4274ec4bfafd97ef61e55/step-web/src/main/webapp/html/json/nt_letters.json",
+  "allowed_hosts": [
+    "raw.githubusercontent.com"
+  ],
+  "max_bytes": 100000,
+  "expected_sha256": null,
+  "format": "JSON table of NT letter/rhetorical sections (22 rows); not full NT",
+  "admission": "Owner decision in the Maintenance Control task",
+  "upstream_blob_sha": "3474a1b1a1d60957498760465a1548d452c8e367",
+  "upstream_byte_count": 1602
+}

@@ -45,7 +45,11 @@ test('dispatch sends the canonical job to Candidate prepare.yml on main and retu
   const basis = await sha256(canonicalJson(job));
   assert.deepEqual(sent.body, {
     ref: 'main',
-    inputs: {instance: 'candidate', job: canonicalJson(job), dispatch_ref: basis},
+    inputs: {
+      instance: 'candidate',
+      job: canonicalJson(job),
+      dispatch_ref: basis,
+    },
     return_run_details: true,
   });
   // The run title GitHub records from the dispatch ties this run to these exact job bytes.

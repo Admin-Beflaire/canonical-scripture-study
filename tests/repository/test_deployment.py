@@ -122,7 +122,8 @@ class DeploymentTests(unittest.TestCase):
 
     def test_http_check_retains_safe_reason_and_response_status(self):
         record = d.smoke_failure(
-            "private-marker\nCSS_SMOKE_FAILURE authenticated_status initialize 2025-11-25 403 none\n", 1
+            "private-marker\nCSS_SMOKE_FAILURE authenticated_status initialize 2025-11-25 403 none\n",
+            1,
         )
         self.assertEqual(
             (record["code"], record["http"], record["exit"]),

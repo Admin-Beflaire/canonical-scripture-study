@@ -339,17 +339,13 @@ def _safe_transition(change: dict, name: str, allowed: tuple) -> dict:
         for mask in ("before_sensitive", "after_sensitive", "after_unknown")
     ):
         return {}
-    values = [
-        _plan_object(change.get(side)).get(name) for side in ("before", "after")
-    ]
+    values = [_plan_object(change.get(side)).get(name) for side in ("before", "after")]
     if not all(
         any(type(value) is type(option) and value == option for option in allowed)
         for value in values
     ):
         return {}
-    return {
-        side: str(value).lower() for side, value in zip(("before", "after"), values)
-    }
+    return {"before": str(values[0]).lower(), "after": str(values[1]).lower()}
 
 
 def _plan_resource(item: dict) -> dict | None:
@@ -503,7 +499,7 @@ def plan_records(
                 records.append(
                     error_record(
                         ToolSummaryError(
-                            f'{name}: {transition["before"]} -> {transition["after"]}'
+                            f"{name}: {transition['before']} -> {transition['after']}"
                         ),
                         tool=tool,
                         stage=stage,

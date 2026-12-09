@@ -7,6 +7,7 @@ from pathlib import Path
 
 from css_shared import tool_log
 
+
 def plan_item(address, actions, before=None, after=None, **extra):
     return {
         "address": address,
@@ -96,7 +97,8 @@ class PlanRecordTests(unittest.TestCase):
             all(line.startswith("::notice title=platform plan::") for line in lines)
         )
         self.assertEqual(
-            records[0]["counts"], {"add": 1, "change": 1, "destroy": 2, "import": 0, "resources": 3}
+            records[0]["counts"],
+            {"add": 1, "change": 1, "destroy": 2, "import": 0, "resources": 3},
         )
         found = {
             (r["ids"]["resource"], r["ids"]["action"]): r["names"] for r in records[1:]

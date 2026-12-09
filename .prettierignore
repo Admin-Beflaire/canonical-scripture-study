@@ -2,7 +2,6 @@
 # New files must be formatted. Remove a file from this list in the same change
 # that formats it; never add a file here.
 dist/
-infrastructure/github/deployment/smoke.mjs
 packages/shared/src/book-names.ts
 packages/shared/src/platform.ts
 packages/shared/src/references.ts

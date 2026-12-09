@@ -129,6 +129,32 @@ class PlanRecordTests(unittest.TestCase):
                 importing={"id": "private-id"},
             ),
             plan_item(
+                'github_actions_repository_permissions.project["design"]',
+                ["update"],
+                {
+                    "allowed_actions_config": [
+                        {
+                            "github_owned_allowed": True,
+                            "verified_allowed": True,
+                            "patterns_allowed": ["hashicorp/setup-terraform@*"],
+                        }
+                    ]
+                },
+                {
+                    "allowed_actions_config": [
+                        {
+                            "github_owned_allowed": True,
+                            "verified_allowed": False,
+                            "patterns_allowed": [
+                                "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd"
+                            ],
+                        }
+                    ]
+                },
+                importing={"id": "private-id"},
+                after_sensitive={"allowed_actions_config": [{"verified_allowed": True}]},
+            ),
+            plan_item(
                 'github_repository.project["design"]',
                 ["update"],
                 {"archive_on_destroy": False},
@@ -157,31 +183,90 @@ class PlanRecordTests(unittest.TestCase):
         records = [parsed(line) for line in lines]
         self.assertEqual(
             records[0]["counts"],
-            {"import": 3, "add": 0, "change": 4, "destroy": 0, "resources": 5},
+            {"import": 4, "add": 0, "change": 5, "destroy": 0, "resources": 6},
         )
-        resources = [r for r in records if r["code"] == "plan_resource"]
+        resources = [
+            r
+            for r in records
+            if r["code"] == "plan_resource" and "field" not in r["ids"]
+        ]
         self.assertEqual(
             [r["ids"].get("role") for r in resources],
-            [None, "application", "design", "study", "control"],
+            [None, "application", "design", "design", "study", "control"],
         )
         self.assertEqual(resources[0]["ids"]["action"], "import")
         self.assertEqual(resources[1]["ids"]["action"], "update")
         self.assertEqual(resources[1]["ids"]["importing"], 1)
         self.assertEqual(resources[1]["names"], ["allowed_actions"])
-        self.assertEqual(resources[2]["names"], ["archive_on_destroy"])
-        self.assertEqual(resources[4]["names"], ["id"])
+        self.assertEqual(resources[2]["names"], ["allowed_actions_config"])
+        self.assertEqual(resources[3]["names"], ["archive_on_destroy"])
+        self.assertEqual(resources[5]["names"], ["id"])
+        nested = next(
+            r
+            for r in records
+            if r["code"] == "plan_resource" and "field" in r["ids"]
+        )
+        self.assertEqual(nested["names"], ["patterns_allowed", "verified_allowed"])
         settings = [r for r in records if r["code"] == "plan_setting"]
-        self.assertEqual(len(settings), 1)
+        self.assertEqual(len(settings), 2)
         self.assertEqual(settings[0]["message"], "allowed_actions: all -> selected")
+        self.assertEqual(
+            settings[1]["message"],
+            "allowed_actions_config.patterns_allowed: wildcard -> pinned",
+        )
         self.assertNotIn("private-", "\n".join(lines))
 
     def test_plan_summary_failure_blocks_apply(self):
-        for plan in ("", "{}", '{"format_version":"2.0","resource_changes":[]}'):
+        for plan, reason in (
+            ("private-invalid-json", "invalid_json"),
+            ("{}", "unsupported_version"),
+            ('{"format_version":"2.0","resource_changes":[]}', "unsupported_version"),
+            ('{"format_version":"1.2"}', "invalid_shape"),
+            (
+                native_plan(
+                    plan_item('github_repository.project["design"]', ["private-action"])
+                ),
+                "unsupported_action",
+            ),
+            (
+                native_plan(plan_item("private-address", ["update"])),
+                "unsupported_address",
+            ),
+        ):
+            status, lines = run_tool(
+                "terraform", "--tool", "platform", "--stage", "summary", text=plan
+            )
+            self.assertEqual(status, 1)
+            record = parsed(lines[0])
+            self.assertEqual(record["code"], "summary_failed")
+            self.assertEqual(record["ids"]["reason"], reason)
+            self.assertNotIn("private-", "\n".join(lines))
+            if reason == "unsupported_action":
+                self.assertEqual(record["ids"]["role"], "design")
+
+    def test_nested_policy_values_remain_private(self):
+        for mask in (
+            {"allowed_actions_config": True},
+            {"allowed_actions_config": [{"patterns_allowed": True}]},
+            {},
+        ):
+            plan = native_plan(
+                plan_item(
+                    'github_actions_repository_permissions.project["design"]',
+                    ["update"],
+                    {"allowed_actions_config": [{"patterns_allowed": ["private-rule"]}]},
+                    {"allowed_actions_config": [{"patterns_allowed": ["private-next"]}]},
+                    after_sensitive=mask,
+                )
+            )
             status, lines = run_tool(
                 "terraform", "--tool", "platform", "--stage", "plan", text=plan
             )
-            self.assertEqual(status, 1)
-            self.assertEqual(parsed(lines[0])["code"], "summary_failed")
+            self.assertEqual(status, 0)
+            self.assertNotIn("private-", "\n".join(lines))
+            self.assertFalse(
+                any(parsed(line)["code"] == "plan_setting" for line in lines)
+            )
 
     def test_no_value_from_the_plan_reaches_the_output(self):
         _, lines = run_tool(

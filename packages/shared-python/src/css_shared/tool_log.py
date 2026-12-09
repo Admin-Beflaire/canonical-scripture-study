@@ -135,6 +135,15 @@ class ToolSummaryError(OwnMessage, Exception):
     """A fixed message for the kind of failure a tool reported (never its own text)."""
 
 
+class PlanSummaryError(ToolSummaryError):
+    """Fixed plan parser failure with safe resource context, never input text."""
+
+    def __init__(self, reason: str, message: str):
+        super().__init__(message)
+        self.reason = reason
+        self.resource_ids: dict[str, str] = {}
+
+
 _COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -317,14 +326,19 @@ def _plan_object(value: object) -> dict:
     if value is None:
         return {}
     if not isinstance(value, dict):
-        raise ValueError("Invalid Terraform plan object")
+        raise PlanSummaryError(
+            "invalid_shape", "Invalid plan object; check the saved-plan JSON contract."
+        )
     return value
 
 
 def _changed_names(change: dict) -> list[str]:
     before = _plan_object(change.get("before"))
     after = _plan_object(change.get("after"))
-    unknown = _plan_object(change.get("after_unknown"))
+    unknown = change.get("after_unknown")
+    if isinstance(unknown, bool):
+        unknown = dict.fromkeys(before.keys() | after.keys(), unknown)
+    unknown = _plan_object(unknown)
     return sorted(
         name
         for name in before.keys() | after.keys() | unknown.keys()
@@ -333,9 +347,15 @@ def _changed_names(change: dict) -> list[str]:
     )
 
 
+def _masked(mask: object, name: str) -> bool:
+    if isinstance(mask, bool):
+        return mask
+    return bool(_plan_object(mask).get(name))
+
+
 def _safe_transition(change: dict, name: str, allowed: tuple) -> dict:
     if any(
-        _plan_object(change.get(mask)).get(name)
+        _masked(change.get(mask), name)
         for mask in ("before_sensitive", "after_sensitive", "after_unknown")
     ):
         return {}
@@ -348,42 +368,143 @@ def _safe_transition(change: dict, name: str, allowed: tuple) -> dict:
     return {"before": str(values[0]).lower(), "after": str(values[1]).lower()}
 
 
-def _plan_resource(item: dict) -> dict | None:
-    change = item["change"]
-    action = _PLAN_ACTIONS[tuple(change["actions"])]
-    importing = change.get("importing") is not None
-    if action == "no-op" and not importing:
-        return None
-    resource_ids = _resource_ids(item["address"])
-    if not resource_ids:
-        raise ValueError("Unsupported Terraform resource address")
-    names = _changed_names(change)
-    settings = _SAFE_SETTINGS.get(resource_ids["resource"], {})
+# The sole nested policy block in the GitHub Actions resource is a singleton.
+# Its list values are classified against the exact public project policy, never
+# printed from the plan. Arbitrary map keys and collection elements stay private.
+_ACTIONS_BLOCK = "allowed_actions_config"
+_ACTIONS_FIELDS = ("github_owned_allowed", "verified_allowed", "patterns_allowed")
+_ACTIONS_PATTERNS = {
+    "wildcard": ["hashicorp/setup-terraform@*"],
+    "pinned": ["hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd"],
+}
+
+
+def _policy_block(value: object) -> dict:
+    if value is None or value is False or value == []:
+        return {}
+    if isinstance(value, list) and len(value) == 1:
+        return _plan_object(value[0])
+    if isinstance(value, dict):
+        return value
+    raise PlanSummaryError(
+        "invalid_policy_shape", "Unsupported Actions policy block; check provider schema."
+    )
+
+
+def _actions_policy(change: dict) -> tuple[list[str], dict]:
+    nested = {}
+    for side in ("before", "after"):
+        nested[side] = _policy_block(_plan_object(change.get(side)).get(_ACTIONS_BLOCK))
+    for mask in ("before_sensitive", "after_sensitive", "after_unknown"):
+        value = change.get(mask)
+        block = (
+            value if isinstance(value, bool) else _plan_object(value).get(_ACTIONS_BLOCK)
+        )
+        nested[mask] = block if isinstance(block, bool) else _policy_block(block)
+    names = [name for name in _changed_names(nested) if name in _ACTIONS_FIELDS]
     transitions = {
-        name: _safe_transition(change, name, settings[name])
+        name: _safe_transition(nested, name, (True, False))
         for name in names
-        if name in settings
+        if name != "patterns_allowed"
     }
-    return {
-        **resource_ids,
-        "action": "import" if action == "no-op" else action,
-        "importing": importing,
-        "names": names,
-        "transitions": transitions,
-    }
+    if "patterns_allowed" in names and not any(
+        _masked(nested[mask], "patterns_allowed")
+        for mask in ("before_sensitive", "after_sensitive", "after_unknown")
+    ):
+        classified = {}
+        for side in ("before", "after"):
+            value = nested[side].get("patterns_allowed")
+            classified[side] = next(
+                (
+                    label
+                    for label, pattern in _ACTIONS_PATTERNS.items()
+                    if value == pattern
+                ),
+                None,
+            )
+        if all(classified.values()):
+            transitions["patterns_allowed"] = classified
+    return names, transitions
+
+
+def _plan_resource(item: dict) -> dict | None:
+    if not isinstance(item, dict):
+        raise PlanSummaryError("invalid_shape", "Invalid resource entry; check plan JSON.")
+    address = item.get("address")
+    resource_ids = _resource_ids(address) if isinstance(address, str) else {}
+    if not resource_ids:
+        raise PlanSummaryError(
+            "unsupported_address", "Unsupported resource address; check plan JSON."
+        )
+    try:
+        change = _plan_object(item.get("change"))
+        actions = change.get("actions")
+        if not isinstance(actions, list) or not all(isinstance(a, str) for a in actions):
+            raise PlanSummaryError(
+                "invalid_shape", "Invalid action list; check saved-plan JSON."
+            )
+        action = _PLAN_ACTIONS.get(tuple(actions))
+        if action is None:
+            raise PlanSummaryError(
+                "unsupported_action", "Unsupported Terraform action; check plan contract."
+            )
+        importing = change.get("importing") is not None
+        if action == "no-op" and not importing:
+            return None
+        names = _changed_names(change)
+        settings = _SAFE_SETTINGS.get(resource_ids["resource"], {})
+        transitions = {
+            name: _safe_transition(change, name, settings[name])
+            for name in names
+            if name in settings
+        }
+        policy_names = []
+        if (
+            resource_ids["resource"] == "github_actions_repository_permissions.project"
+            and _ACTIONS_BLOCK in names
+        ):
+            policy_names, policy_transitions = _actions_policy(change)
+            transitions.update(
+                {
+                    f"{_ACTIONS_BLOCK}.{name}": transition
+                    for name, transition in policy_transitions.items()
+                }
+            )
+        return {
+            **resource_ids,
+            "action": "import" if action == "no-op" else action,
+            "importing": importing,
+            "names": names,
+            "policy_names": policy_names,
+            "transitions": transitions,
+        }
+    except PlanSummaryError as error:
+        error.resource_ids = resource_ids
+        raise
 
 
 def plan_changes(text: str) -> tuple[dict, list[dict]]:
     """Read the native saved-plan JSON, never display import IDs or raw values."""
-    plan = json.loads(text)
-    if (
-        not isinstance(plan, dict)
-        or not str(plan.get("format_version", "")).startswith("1.")
-        or plan.get("errored")
-        or plan.get("complete") is False
-        or not isinstance(plan.get("resource_changes"), list)
-    ):
-        raise ValueError("Unsupported or incomplete Terraform plan")
+    try:
+        plan = json.loads(text)
+    except ValueError:
+        raise PlanSummaryError(
+            "invalid_json", "Saved plan is not valid JSON; check Terraform show output."
+        ) from None
+    if not isinstance(plan, dict):
+        raise PlanSummaryError("invalid_shape", "Invalid plan root; check saved-plan JSON.")
+    if not str(plan.get("format_version", "")).startswith("1."):
+        raise PlanSummaryError(
+            "unsupported_version", "Unsupported plan format; check Terraform version."
+        )
+    if plan.get("errored") or plan.get("complete") is False:
+        raise PlanSummaryError(
+            "incomplete_plan", "Terraform plan is incomplete or errored; do not apply."
+        )
+    if not isinstance(plan.get("resource_changes"), list):
+        raise PlanSummaryError(
+            "invalid_shape", "Missing resource changes; check saved-plan JSON."
+        )
     resources = [
         resource
         for item in plan["resource_changes"]
@@ -494,6 +615,19 @@ def plan_records(
                     names=names[offset : offset + MAX_VALUES],
                 )
             )
+        if resource["policy_names"]:
+            records.append(
+                error_record(
+                    None,
+                    tool=tool,
+                    stage=stage,
+                    code="plan_resource",
+                    outcome="changes",
+                    ids={**fields, "field": _ACTIONS_BLOCK},
+                    counts={"attributes": len(resource["policy_names"])},
+                    names=resource["policy_names"],
+                )
+            )
         for name, transition in resource["transitions"].items():
             if transition:
                 records.append(
@@ -549,16 +683,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(annotation(record, level))
     except Exception as error:
         if args.parser == "terraform" and not args.exit_code:
+            if isinstance(error, PlanSummaryError):
+                failure = error
+            else:
+                failure = PlanSummaryError(
+                    "unexpected_parser_error",
+                    "Unexpected plan parser failure; inspect parser before apply.",
+                )
             print(
                 annotation(
                     error_record(
-                        ToolSummaryError(
-                            "Plan summary incomplete; review the native plan parser before apply."
-                        ),
+                        failure,
                         tool=args.tool,
                         stage=args.stage,
                         code="summary_failed",
-                        ids=ids,
+                        ids={**ids, **failure.resource_ids, "reason": failure.reason},
                     )
                 )
             )

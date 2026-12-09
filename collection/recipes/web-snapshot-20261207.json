@@ -1,29 +1,29 @@
 {
   "recipe_version": "preparation-recipe/1",
-  "id": "web-usfm-2020-20261207",
-  "revision": "web-usfm-2020-20261207/1",
+  "id": "web-snapshot-20261207",
+  "revision": "web-snapshot-20261207/1",
   "adapter": {
     "name": "acquire-only",
     "method_version": "acquire-only/1"
   },
   "input_format": "archive/opaque",
   "parameters": {
-    "manifest": "web-usfm-2020-20261207.json"
+    "manifest": "web-snapshot-20261207.json"
   },
   "native_extent": {
-    "component": "web-usfm-2020-20261207/1"
+    "component": "web-snapshot-20261207/1"
   },
   "capabilities": [],
   "dependencies": [
-    "web-usfm-2020-20261207/1"
+    "web-snapshot-20261207/1"
   ],
-  "manifest_revision": "web-usfm-2020-20261207/1",
+  "manifest_revision": "web-snapshot-20261207/1",
   "units": [
     {
       "unit_id": "acquire",
       "kind": "acquire",
       "native_extent": {
-        "component": "web-usfm-2020-20261207/1"
+        "component": "web-snapshot-20261207/1"
       },
       "depends_on": []
     }

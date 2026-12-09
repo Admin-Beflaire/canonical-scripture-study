@@ -1,6 +1,6 @@
 {
-  "manifest_revision": "web-usfm-2020-20261207/1",
-  "source_revision": "web-usfm-2020-20261207/1",
+  "manifest_revision": "web-snapshot-20261207/1",
+  "source_revision": "web-snapshot-20261207/1",
   "provider": "World English Bible / eBible.org",
   "origin": "https://ebible.org/find/details.php?id=engwebp",
   "version": "2020 stable WEB Protestant Edition (official distribution updated 2026-12-07; mutable ZIP; exact acquired bytes recorded)",

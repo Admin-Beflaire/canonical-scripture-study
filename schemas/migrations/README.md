@@ -197,3 +197,28 @@ publication with a unique open attempt per scope, and the `control_guard`
 view whose insert aborts the whole D1 batch when a condition is false. Data
 tables are only referenced; Study never reads these tables. Apply after 0027
 to the isolated candidate; no existing task or release record is copied.
+
+### Compact locator target (0030)
+
+`0030_compact_locators.sql` is the next migration of the isolated target.
+It refuses loaded serving records, unresolved object deletion/publication and
+running jobs. Existing source/component, scope/generation, original, task and
+publication history is retained; old generation and object identities cannot
+be reissued. A protected preservation/reset step and compatible Preparation,
+Control and Study are required before applying it. No migration runs on merge.
+
+The ordinary passage has seven columns, including a compact generation key
+and two reference routes. Real exceptional mappings are separate; an ordinary
+reader anchor and an exceptional mapping cannot coexist. The native coordinate
+codec belongs to the source/scheme; use the existing reader catalogue ordinals
+for NRSVA. Units own ordered ranges and subunit metadata; relationships own
+ordered endpoint memberships. Aid namespaces hold shared metadata and point
+to articles; occurrence positions are separate. The existing twenty-byte
+position encoding remains until the index package settles the required search
+semantics and measured page layout. Compact IDs are database keys, not portable
+citation identities; exported object keys, source identities and manifests
+remain the durable evidence basis. Normal locators contain no proof digests.
+
+This migration is not deployable in isolation: downstream consumers must use
+the compact contract, and affected connected tests and the approved Candidate
+vertical slice must pass before any full reload.

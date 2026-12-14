@@ -38,9 +38,12 @@ acceptance. Delete the decrypted local copy afterwards.
 
 The previous workflow definitions are retained at the `pre-w2` tag; the
 current deployment and data are not changed by this branch. Existing protected
-environments and state remain in place. The existing required check name must
-be reconciled with `checks` under a separately authorized settings change
-before merging this transition; never remove existing protection prematurely.
+environments and state remain in place. After independent review, reconcile the existing required check name with
+`checks` under the separately authorized settings change. Keep the existing
+branch protection otherwise intact for the merge. At provisioning, verify the
+replacement ruleset before removing superseded classic branch protection.
+The authorized initial provisioning run bootstraps the state bucket before
+planning, including in plan mode; no Terraform plan is applied in plan mode.
 
 This draft deliberately references protected secrets for private configuration
 that cannot safely be injected as unmasked step environment variables. The

@@ -20,6 +20,12 @@ async function request(url, token, options = {}) {
   }
   return response.status === 204 ? null : response.json();
 }
+async function mainPolicyId(repo, environment) {
+  const policies = await request('https://api.github.com/repos/' + repo + '/environments/' + environment + '/deployment-branch-policies', GH_ADMIN_TOKEN);
+  const main = policies.branch_policies.filter(policy => policy.name === 'main' && policy.type === 'branch');
+  if (policies.total_count !== 1 || main.length !== 1) throw new Error('Environment not protected');
+  return main[0].id;
+}
 try {
   if (!['github','instance'].includes(TARGET) || !['plan','apply'].includes(MODE) || !/^[a-z][a-z0-9]{1,11}$/.test(INSTANCE ?? '') || !GH_ADMIN_TOKEN || !CLOUDFLARE_API_TOKEN || !CLOUDFLARE_API_TOKEN_ID) throw new Error('Invalid inputs');
   const config = JSON.parse(PLATFORM_CONFIG);
@@ -54,10 +60,7 @@ try {
     }
     const ids = {};
     for (const name of ['provision','backup']) {
-      const p = await request(gh + config.application_repository + '/environments/' + name + '/deployment-branch-policies',GH_ADMIN_TOKEN);
-      const main = p.branch_policies.filter(x => x.name === 'main' && x.type === 'branch');
-      if (p.total_count !== 1 || main.length !== 1) throw new Error('Environment not protected');
-      ids[name] = main[0].id;
+      ids[name] = await mainPolicyId(config.application_repository, name);
     }
     env.TF_VAR_main_policy_ids = JSON.stringify(ids);
   } else {
@@ -66,12 +69,17 @@ try {
     if (!providers.success || otp.length !== 1) throw new Error('OTP identity ambiguous');
     env.TF_VAR_otp_id = otp[0].id;
     env.TF_VAR_instance = INSTANCE;
+    env.TF_VAR_deploy_main_policy_id = String(await mainPolicyId(config.application_repository, INSTANCE + '-deploy'));
   }
   stage = 'state backend';
-  const bucket = await fetch(cf + '/r2/buckets/css-tfstate',{headers:{Authorization:'Bearer ' + CLOUDFLARE_API_TOKEN}});
-  if (bucket.status === 404 && MODE === 'apply') {
+  const bucketUrl = cf + '/r2/buckets/css-tfstate';
+  const bucket = await fetch(bucketUrl,{headers:{Authorization:'Bearer ' + CLOUDFLARE_API_TOKEN}});
+  // The authorized provisioning bootstrap precedes the first plan, even in plan mode.
+  if (bucket.status === 404) {
     await request(cf + '/r2/buckets',CLOUDFLARE_API_TOKEN,{method:'POST',body:JSON.stringify({name:'css-tfstate'})});
-  } else if (!bucket.ok) throw new Error('State bucket unavailable; authorize bootstrap separately');
+    const created = await request(bucketUrl, CLOUDFLARE_API_TOKEN);
+    if (!created.success || created.result?.name !== 'css-tfstate') throw new Error('State bucket verification failed');
+  } else if (!bucket.ok) throw new Error('State bucket unavailable');
   const key = TARGET === 'github' ? 'github.tfstate' : 'instance/' + INSTANCE + '.tfstate';
   const backend = join(temp,'backend.hcl');
   writeFileSync(backend,'key = ' + JSON.stringify(key) + '\nendpoints = { s3 = ' + JSON.stringify('https://' + config.cloudflare_account_id + '.r2.cloudflarestorage.com') + ' }\n',{mode:0o600});
@@ -84,6 +92,9 @@ try {
   for (const change of plan.resource_changes ?? []) {
     const actions = change.change.actions;
     if (actions.includes('delete') || (change.type === 'github_repository' && actions.includes('create') && !change.change.importing)) throw new Error('Destructive or recreating plan refused');
+    if (change.change.importing || actions.some(action => action !== 'no-op')) {
+      console.log(change.address + ': ' + (change.change.importing ? 'import ' : '') + actions.join(', '));
+    }
     for (const action of actions) if (action in counts) counts[action]++;
   }
   console.log(JSON.stringify({...counts, repositorySettingChanges:settings.length}));

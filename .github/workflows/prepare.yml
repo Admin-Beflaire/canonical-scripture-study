@@ -1,80 +1,53 @@
-name: Preparation unit
-# The title GitHub records for each run carries the SHA-256 of its job, so Control can match a run
-# to its dispatch independently (a content digest, not an identifier).
-run-name: Preparation ${{ inputs.dispatch_ref }}
-# Control dispatches one fixed job envelope per unit on reviewed main (Platform GitHub To-Be §2–3).
-# The job stays in the event file: it is never placed in a step environment or a shell command,
-# because public run logs show step environments. Private instance settings are masked.
-# The runner records detailed diagnostics in Control; public output is fixed status only.
-# No merge, deployment, scope approval or data selection occurs here.
+name: prepare
+run-name: prepare ${{ inputs.task_id }}
 on:
   workflow_dispatch:
     inputs:
       instance:
-        description: Explicit candidate instance (legacy intake remains paused)
-        required: true
-        type: choice
-        options: [candidate]
-      job:
-        description: Control's canonical versioned maintenance-job envelope (Control sets this)
-        required: true
         type: string
-      dispatch_ref:
-        description: SHA-256 of the job text (Control sets this; the runner refuses a mismatch)
         required: true
+        default: prod
+      task_id:
         type: string
+        required: true
+concurrency:
+  group: data-${{ inputs.instance }}
+  queue: max
 permissions:
   contents: read
-  actions: read
 jobs:
-  preparation:
-    if: github.ref == 'refs/heads/main' && inputs.instance == 'candidate'
-    runs-on: ubuntu-24.04
-    environment: preparation-candidate
-    timeout-minutes: 120
+  run:
+    if: ${{ github.ref == 'refs/heads/main' && (github.actor == vars.OWNER_LOGIN || github.actor == vars.CONTROL_APP_BOT_LOGIN) && (github.triggering_actor == vars.OWNER_LOGIN || github.triggering_actor == vars.CONTROL_APP_BOT_LOGIN) }}
+    environment: ${{ format('{0}-prepare', inputs.instance) }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+          fetch-depth: 0
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
-          python-version-file: .python-version
-      - name: Require protected trusted environment
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build preparation
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TRUSTED_ENVIRONMENT: preparation-candidate
-        run: python3 infrastructure/github/trusted_environment.py
-      - name: Run the preparation unit
-        env:
-          PYTHONPATH: packages/shared-python/src:services/maintenance/data-preparation/src
-          PYTHONDONTWRITEBYTECODE: '1'
-          CONTROL_ORIGIN: ${{ secrets.CONTROL_ORIGIN }}
-          PREPARATION_ACCESS_CLIENT_ID: ${{ secrets.PREPARATION_ACCESS_CLIENT_ID }}
-          PREPARATION_ACCESS_CLIENT_SECRET: ${{ secrets.PREPARATION_ACCESS_CLIENT_SECRET }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_INPUT_BUCKET: ${{ secrets.R2_INPUT_BUCKET }}
-          PREPARATION_R2_TOKEN: ${{ secrets.PREPARATION_R2_TOKEN }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          PREPARATION_CLOUDFLARE_TOKEN: ${{ secrets.PREPARATION_CLOUDFLARE_TOKEN }}
-        shell: bash
+          INSTANCE: ${{ inputs.instance }}
+          TASK_ID: ${{ inputs.task_id }}
         run: |
-          set -uo pipefail
-          umask 077
-          status="$RUNNER_TEMP/preparation-status.txt"
-          echo "Trusted preparation commit $GITHUB_SHA"
-          # GitHub runs bash with -e: capture the exit code so the status line is still printed.
-          # Only a reviewed active-scope runner can use this isolated environment.
-          [[ -f services/maintenance/data-preparation/active-scope-compatible ]] || {
-            echo "Candidate preparation code is not yet compatible"; exit 1;
-          }
-          [[ -n "$R2_INPUT_BUCKET" && -n "$R2_BUCKET" && "$R2_INPUT_BUCKET" != "$R2_BUCKET" && -n "$PREPARATION_R2_TOKEN" && -n "$PREPARATION_CLOUDFLARE_TOKEN" && "$PREPARATION_R2_TOKEN" != "$PREPARATION_CLOUDFLARE_TOKEN" ]] || {
-            echo "Separate candidate storage and credentials required"; exit 1;
-          }
-          code=0
-          python3 -m css_preparation.runner --status "$status" > "$RUNNER_TEMP/preparation-private.log" 2>&1 || code=$?
-          rm -f "$RUNNER_TEMP/preparation-private.log"
-          # The status file contains only fixed status lines and shared safe error records.
-          if [[ -s "$status" ]]; then cat "$status"; cat "$status" >> "$GITHUB_STEP_SUMMARY"; else echo "Preparation runner stopped before reporting; Control reconciles this run."; fi
-          exit "$code"
+          [[ "$INSTANCE" =~ ^[a-z][a-z0-9]{1,11}$ ]]
+          [[ "$TASK_ID" =~ ^[A-Za-z0-9-]{1,64}$ ]]
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          npm run build --workspace preparation
+      - name: Check compatibility and execute once
+        env:
+          INSTANCE: ${{ inputs.instance }}
+          TASK_ID: ${{ inputs.task_id }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          TEXT_DB_ID: ${{ vars.TEXT_DB_ID }}
+          SAIDS_DB_ID: ${{ vars.SAIDS_DB_ID }}
+          CONTROL_DB_ID: ${{ vars.CONTROL_DB_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN_ID: ${{ secrets.CLOUDFLARE_API_TOKEN_ID }}
+        run: |
+          node preparation/dist/compat.js
+          node preparation/dist/run.js

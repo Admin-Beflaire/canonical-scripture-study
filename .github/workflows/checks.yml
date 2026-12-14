@@ -1,78 +1,30 @@
-name: Application checks
+name: checks
 on:
   pull_request:
-  push:
     branches: [main]
 permissions:
   contents: read
-concurrency:
-  group: checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 jobs:
   checks:
-    name: Application checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
-          python-version-file: .python-version
-      - name: Select relevant profiles
-        id: route
-        env:
-          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python3 tools/repository/run_test_profile.py route
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
-        if: steps.route.outputs.typescript == 'true' || steps.route.outputs.python == 'true' || steps.route.outputs.standards == 'true'
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
         with:
-          node-version: '24.22.1'
-          package-manager-cache: false
-      - name: Install locked development dependencies
-        if: steps.route.outputs.typescript == 'true' || steps.route.outputs.standards == 'true'
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Install locked Python development tools
-        if: steps.route.outputs.standards == 'true'
-        run: |
-          python3 -m pip install --require-hashes --only-binary=:all: --no-deps --disable-pip-version-check -r requirements-dev.txt
-      - name: Selected checks
-        id: selected
-        if: steps.route.outputs.typescript == 'true' || steps.route.outputs.python == 'true' || steps.route.outputs.repository == 'true' || steps.route.outputs.standards == 'true'
-        env:
-          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python3 tools/repository/run_test_profile.py selected
-      - name: Show formatting differences after failed checks
-        if: failure() && steps.selected.outcome == 'failure' && steps.route.outputs.standards == 'true'
-        run: |
-          ./node_modules/.bin/prettier --write "**/*.{ts,mjs}"
-          python3 -m ruff format
-          git diff --no-color -- '*.ts' '*.mjs' '*.py'
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
-        if: steps.route.outputs.repository == 'true'
-        with:
-          terraform_version: '1.13.5'
+          terraform_version: 1.13.5
           terraform_wrapper: false
-      - name: Terraform configuration and mocked settings
-        if: steps.route.outputs.repository == 'true'
-        working-directory: infrastructure/github
+      - name: Select changed scopes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/changed-scope.mjs > "$RUNNER_TEMP/scopes.json"
+      - name: Check delivery contract and selected scopes
         run: |
-          terraform fmt -check -recursive
-          terraform init -backend=false -lockfile=readonly -input=false
-          terraform validate
-          # Validate live import declarations without importing from mocked providers.
-          cp adoption/imports.tf imports.tf
-          trap 'rm -f imports.tf' EXIT
-          terraform validate
-          rm imports.tf
-          terraform test
-      - name: Cloudflare templates and mocked resource boundaries
-        if: steps.route.outputs.repository == 'true'
-        working-directory: infrastructure/cloudflare
-        run: |
-          terraform fmt -check -recursive
-          terraform init -backend=false -lockfile=readonly -input=false
-          terraform validate
-          terraform test
+          node --test scripts/*.test.mjs
+          node scripts/check-scope.mjs "$RUNNER_TEMP/scopes.json"

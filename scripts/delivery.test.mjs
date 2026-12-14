@@ -34,3 +34,21 @@ test('scope selection includes only changed Terraform root or database', () => {
   assert.deepEqual(scopes.migrations, ['control']);
   assert.equal(scopes.contract, false);
 });
+
+test('private configuration is masked by environment secrets from step startup', () => {
+  const cases = [
+    ['deploy', 'infra/terraform/instance/main.tf', ['ACCESS_TEAM_DOMAIN', 'STUDY_HOSTNAME', 'CONTROL_HOSTNAME']],
+    ['backup', 'infra/terraform/github/main.tf', ['DESIGN_REPOSITORY', 'BACKUP_S3_ENDPOINT', 'BACKUP_BUCKET']],
+  ];
+  for (const [workflow, root, names] of cases) {
+    const yaml = readFileSync('.github/workflows/' + workflow + '.yml', 'utf8');
+    const tf = readFileSync(root, 'utf8');
+    for (const name of names) {
+      assert.ok(yaml.includes(name + ': ${{ secrets.' + name + ' }}'));
+      assert.ok(!yaml.includes('vars.' + name));
+      assert.ok(!tf.includes(name));
+    }
+  }
+  assert.ok(readFileSync('.github/workflows/backup.yml', 'utf8')
+    .includes('BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}'));
+});

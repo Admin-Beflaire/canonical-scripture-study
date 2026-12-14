@@ -37,7 +37,7 @@ jobs:
           DESIGN_REPOSITORY: ${{ secrets.DESIGN_REPOSITORY }}
           BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
           BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
-          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
           BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
           BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
         run: node scripts/backup.mjs

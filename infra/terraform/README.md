@@ -45,9 +45,14 @@ replacement ruleset before removing superseded classic branch protection.
 The authorized initial provisioning run bootstraps the state bucket before
 planning, including in plan mode; no Terraform plan is applied in plan mode.
 
-This draft deliberately references protected secrets for private configuration
-that cannot safely be injected as unmasked step environment variables. The
-provisioning declarations still reflect the target variables; the final
-configuration contract must be resolved before privileged execution. No new
-secrets are created or duplicated by this change. A missing protected value
-stops the workflow before provider operations.
+Private non-credential inputs are held in protected environment secrets so
+runner logging cannot expose them. The administrator derives them from the
+authoritative `PLATFORM_CONFIG`: `DESIGN_REPOSITORY`, `BACKUP_S3_ENDPOINT`
+and `BACKUP_BUCKET` in `backup`; `ACCESS_TEAM_DOMAIN`, `STUDY_HOSTNAME`
+and `CONTROL_HOSTNAME` in each instance's deployment environment. Store
+these during authorized bootstrap using secure configuration storage and
+verify the destination metadata. Reconcile them with the authoritative
+configuration before an affected run if inputs change. Terraform manages
+only non-private Actions variables (including the public age recipient);
+it never writes secrets. A missing protected value stops the affected
+workflow before provider operations.

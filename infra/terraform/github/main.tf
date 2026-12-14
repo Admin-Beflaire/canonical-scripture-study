@@ -16,9 +16,6 @@ locals {
   }
   backup_variables = {
     CLOUDFLARE_ACCOUNT_ID = var.config.cloudflare_account_id
-    DESIGN_REPOSITORY     = var.config.design_repository
-    BACKUP_S3_ENDPOINT    = var.config.backup.s3_endpoint
-    BACKUP_BUCKET         = var.config.backup.bucket
     BACKUP_AGE_RECIPIENT  = var.config.backup.age_recipient
   }
 }

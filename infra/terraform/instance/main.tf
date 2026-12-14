@@ -28,11 +28,8 @@ locals {
     CONTROL_DB_ID         = cloudflare_d1_database.db["control"].id
   }
   deploy_variables = merge(local.common_variables, {
-    ACCESS_TEAM_DOMAIN         = var.config.access_team_domain
     STUDY_ACCESS_AUD           = cloudflare_zero_trust_access_application.app["study"].aud
     CONTROL_ACCESS_AUD         = cloudflare_zero_trust_access_application.app["control"].aud
-    STUDY_HOSTNAME             = local.hostnames.study
-    CONTROL_HOSTNAME           = local.hostnames.control
     GITHUB_APP_ID              = tostring(var.config.control_app.id)
     GITHUB_APP_INSTALLATION_ID = tostring(var.config.control_app.installation_id)
   })

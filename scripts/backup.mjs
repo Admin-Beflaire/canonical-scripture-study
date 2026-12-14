@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, statSync, appendFileSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, rmSync, writeFileSync, statSync, appendFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
 import {tmpdir} from 'node:os';
 import {filesUnder} from './changed-scope.mjs';
@@ -9,7 +9,7 @@ const env = process.env;
 let stage = 'validate';
 let temp;
 const run = (cmd,args,options={}) => execFileSync(cmd,args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024,...options});
-const sha = path => createHash('sha256').update(readFileSync(path)).digest('hex');
+const sha = path => run('sha256sum',['--',path]).split(/\s+/)[0];
 try {
   if (!/^[a-z0-9-]{1,40}$/.test(env.MILESTONE ?? '')) throw new Error('Invalid milestone');
   for (const key of ['CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_TOKEN_ID','GH_BACKUP_TOKEN','DESIGN_REPOSITORY','BACKUP_S3_ENDPOINT','BACKUP_BUCKET','BACKUP_AGE_RECIPIENT','BACKUP_S3_KEY_ID','BACKUP_S3_SECRET']) {

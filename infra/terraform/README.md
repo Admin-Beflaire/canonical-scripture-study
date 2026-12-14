@@ -33,3 +33,18 @@ were lost, restore the backed-up objects under the same keys, verify their
 digests, deploy and rebuild through the normal preparation route. Never write
 a restore into populated stores. Reconnect and verify the hosts before
 acceptance. Delete the decrypted local copy afterwards.
+
+## Transition boundaries
+
+The previous workflow definitions are retained at the `pre-w2` tag; the
+current deployment and data are not changed by this branch. Existing protected
+environments and state remain in place. The existing required check name must
+be reconciled with `checks` under a separately authorized settings change
+before merging this transition; never remove existing protection prematurely.
+
+This draft deliberately references protected secrets for private configuration
+that cannot safely be injected as unmasked step environment variables. The
+provisioning declarations still reflect the target variables; the final
+configuration contract must be resolved before privileged execution. No new
+secrets are created or duplicated by this change. A missing protected value
+stops the workflow before provider operations.

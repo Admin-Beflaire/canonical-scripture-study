@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install encryption tool
         run: sudo apt-get update -qq && sudo apt-get install -y -qq age

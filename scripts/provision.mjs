@@ -13,7 +13,11 @@ function mask(value) {
 }
 async function request(url, token, options = {}) {
   const response = await fetch(url, {...options, headers:{Authorization:'Bearer ' + token, Accept:'application/json','Content-Type':'application/json',...options.headers}});
-  if (!response.ok) throw new Error('Provider request failed');
+  if (!response.ok) {
+    const error = new Error('Provider request failed');
+    error.status = response.status;
+    throw error;
+  }
   return response.status === 204 ? null : response.json();
 }
 try {
@@ -31,10 +35,22 @@ try {
   const root = 'infra/terraform/' + TARGET;
   const tf = (...args) => execFileSync('terraform',['-chdir=' + root,...args],{env,encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024});
   stage = 'resolve existing identities';
+  const settings = [];
   if (TARGET === 'github') {
     for (const [repo, visibility] of [[config.application_repository,'public'],[config.design_repository,'private']]) {
       const current = await request(gh + repo, GH_ADMIN_TOKEN);
       if (current.full_name.toLowerCase() !== repo.toLowerCase() || current.visibility !== visibility) throw new Error('Repository mismatch');
+      const retentionUrl = gh + repo + '/actions/permissions/artifact-and-log-retention';
+      const retention = await request(retentionUrl, GH_ADMIN_TOKEN);
+      if (retention.days !== 30) settings.push({url:retentionUrl, body:{days:30}, field:'days'});
+      const forkUrl = gh + repo + '/actions/permissions/fork-pr-contributor-approval';
+      try {
+        const fork = await request(forkUrl, GH_ADMIN_TOKEN);
+        if (fork.approval_policy !== 'all_external_contributors') settings.push({url:forkUrl, body:{approval_policy:'all_external_contributors'}, field:'approval_policy'});
+      } catch (error) {
+        if (visibility !== 'private' || error.status !== 422) throw error;
+        console.log('Private repository fork policy unavailable on current plan');
+      }
     }
     const ids = {};
     for (const name of ['provision','backup']) {
@@ -69,12 +85,17 @@ try {
     const actions = change.change.actions;
     if (actions.includes('delete') || (change.type === 'github_repository' && actions.includes('create') && !change.change.importing)) throw new Error('Destructive or recreating plan refused');
     for (const action of actions) if (action in counts) counts[action]++;
-    if (actions.some(a => a !== 'no-op' && a !== 'read')) console.log(change.address + ': ' + actions.join(','));
   }
-  console.log(JSON.stringify(counts));
+  console.log(JSON.stringify({...counts, repositorySettingChanges:settings.length}));
   if (MODE === 'apply') {
     stage = 'terraform apply';
     tf('apply','-input=false',planPath);
+    stage = 'repository settings';
+    for (const setting of settings) {
+      await request(setting.url, GH_ADMIN_TOKEN, {method:'PUT',body:JSON.stringify(setting.body)});
+      const readback = await request(setting.url, GH_ADMIN_TOKEN);
+      if (readback[setting.field] !== setting.body[setting.field]) throw new Error('Setting verification failed');
+    }
   }
   console.log('Provision ' + MODE + ' completed');
 } catch {

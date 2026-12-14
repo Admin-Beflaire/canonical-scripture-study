@@ -27,3 +27,10 @@ test('PR checks are read only and privileged workflows are manual and actor guar
     assert.doesNotMatch(yaml,/pull_request:|push:|contents: write|cancel-in-progress/);
   }
 });
+
+test('scope selection includes only changed Terraform root or database', () => {
+  const scopes = selectScopes(['infra/terraform/instance/main.tf', 'migrations/control/0001.sql'], []);
+  assert.deepEqual(scopes.terraform, ['instance']);
+  assert.deepEqual(scopes.migrations, ['control']);
+  assert.equal(scopes.contract, false);
+});

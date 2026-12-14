@@ -20,6 +20,7 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' && (github.actor == vars.OWNER_LOGIN || github.actor == vars.CONTROL_APP_BOT_LOGIN) && (github.triggering_actor == vars.OWNER_LOGIN || github.triggering_actor == vars.CONTROL_APP_BOT_LOGIN) }}
     environment: ${{ format('{0}-prepare', inputs.instance) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

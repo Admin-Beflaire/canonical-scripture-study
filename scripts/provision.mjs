@@ -1,0 +1,85 @@
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {writeFileSync, mkdtempSync, rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+
+const {TARGET, INSTANCE, MODE, PLATFORM_CONFIG, GH_ADMIN_TOKEN, CLOUDFLARE_API_TOKEN, CLOUDFLARE_API_TOKEN_ID} = process.env;
+let stage = 'validate';
+let temp;
+function mask(value) {
+  if (typeof value === 'string' && value) console.log('::add-mask::' + value.replaceAll('%','%25').replaceAll('\r','%0D').replaceAll('\n','%0A'));
+  else if (value && typeof value === 'object') Object.values(value).forEach(mask);
+}
+async function request(url, token, options = {}) {
+  const response = await fetch(url, {...options, headers:{Authorization:'Bearer ' + token, Accept:'application/json','Content-Type':'application/json',...options.headers}});
+  if (!response.ok) throw new Error('Provider request failed');
+  return response.status === 204 ? null : response.json();
+}
+try {
+  if (!['github','instance'].includes(TARGET) || !['plan','apply'].includes(MODE) || !/^[a-z][a-z0-9]{1,11}$/.test(INSTANCE ?? '') || !GH_ADMIN_TOKEN || !CLOUDFLARE_API_TOKEN || !CLOUDFLARE_API_TOKEN_ID) throw new Error('Invalid inputs');
+  const config = JSON.parse(PLATFORM_CONFIG);
+  mask(config);
+  if (config.application_repository !== process.env.GITHUB_REPOSITORY || config.owner_login !== process.env.GITHUB_ACTOR || !/^[a-f0-9]{32}$/.test(config.cloudflare_account_id)) throw new Error('Identity mismatch');
+  if (TARGET === 'instance' && !config.instances[INSTANCE]) throw new Error('Unknown instance');
+  const cf = 'https://api.cloudflare.com/client/v4/accounts/' + config.cloudflare_account_id;
+  const gh = 'https://api.github.com/repos/';
+  const secret = createHash('sha256').update(CLOUDFLARE_API_TOKEN).digest('hex');
+  mask(secret);
+  const env = {...process.env, GITHUB_TOKEN: GH_ADMIN_TOKEN, AWS_ACCESS_KEY_ID:CLOUDFLARE_API_TOKEN_ID, AWS_SECRET_ACCESS_KEY:secret, TF_IN_AUTOMATION:'1', TF_VAR_config:JSON.stringify(config)};
+  temp = mkdtempSync(join(tmpdir(),'css-provision-'));
+  const root = 'infra/terraform/' + TARGET;
+  const tf = (...args) => execFileSync('terraform',['-chdir=' + root,...args],{env,encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024});
+  stage = 'resolve existing identities';
+  if (TARGET === 'github') {
+    for (const [repo, visibility] of [[config.application_repository,'public'],[config.design_repository,'private']]) {
+      const current = await request(gh + repo, GH_ADMIN_TOKEN);
+      if (current.full_name.toLowerCase() !== repo.toLowerCase() || current.visibility !== visibility) throw new Error('Repository mismatch');
+    }
+    const ids = {};
+    for (const name of ['provision','backup']) {
+      const p = await request(gh + config.application_repository + '/environments/' + name + '/deployment-branch-policies',GH_ADMIN_TOKEN);
+      const main = p.branch_policies.filter(x => x.name === 'main' && x.type === 'branch');
+      if (p.total_count !== 1 || main.length !== 1) throw new Error('Environment not protected');
+      ids[name] = main[0].id;
+    }
+    env.TF_VAR_main_policy_ids = JSON.stringify(ids);
+  } else {
+    const providers = await request(cf + '/access/identity_providers',CLOUDFLARE_API_TOKEN);
+    const otp = providers.result.filter(p => p.type === 'onetimepin');
+    if (!providers.success || otp.length !== 1) throw new Error('OTP identity ambiguous');
+    env.TF_VAR_otp_id = otp[0].id;
+    env.TF_VAR_instance = INSTANCE;
+  }
+  stage = 'state backend';
+  const bucket = await fetch(cf + '/r2/buckets/css-tfstate',{headers:{Authorization:'Bearer ' + CLOUDFLARE_API_TOKEN}});
+  if (bucket.status === 404 && MODE === 'apply') {
+    await request(cf + '/r2/buckets',CLOUDFLARE_API_TOKEN,{method:'POST',body:JSON.stringify({name:'css-tfstate'})});
+  } else if (!bucket.ok) throw new Error('State bucket unavailable; authorize bootstrap separately');
+  const key = TARGET === 'github' ? 'github.tfstate' : 'instance/' + INSTANCE + '.tfstate';
+  const backend = join(temp,'backend.hcl');
+  writeFileSync(backend,'key = ' + JSON.stringify(key) + '\nendpoints = { s3 = ' + JSON.stringify('https://' + config.cloudflare_account_id + '.r2.cloudflarestorage.com') + ' }\n',{mode:0o600});
+  tf('init','-input=false','-lockfile=readonly','-backend-config=' + backend);
+  stage = 'terraform plan';
+  const planPath = join(temp,'plan');
+  tf('plan','-input=false','-out=' + planPath);
+  const plan = JSON.parse(tf('show','-json',planPath));
+  const counts = {create:0,update:0,delete:0};
+  for (const change of plan.resource_changes ?? []) {
+    const actions = change.change.actions;
+    if (actions.includes('delete') || (change.type === 'github_repository' && actions.includes('create') && !change.change.importing)) throw new Error('Destructive or recreating plan refused');
+    for (const action of actions) if (action in counts) counts[action]++;
+    if (actions.some(a => a !== 'no-op' && a !== 'read')) console.log(change.address + ': ' + actions.join(','));
+  }
+  console.log(JSON.stringify(counts));
+  if (MODE === 'apply') {
+    stage = 'terraform apply';
+    tf('apply','-input=false',planPath);
+  }
+  console.log('Provision ' + MODE + ' completed');
+} catch {
+  console.error('Provision failed at ' + stage);
+  process.exitCode = 1;
+} finally {
+  if (temp) rmSync(temp,{recursive:true,force:true});
+}

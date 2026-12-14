@@ -47,5 +47,10 @@
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
     "jose": "6.2.15"
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "preparation",
+    "packages/*"
+  ]
 }

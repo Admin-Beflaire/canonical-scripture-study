@@ -1,0 +1,11 @@
+{
+  "name": "@css/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test",
+    "build": "tsc --noEmit -p tsconfig.json"
+  }
+}

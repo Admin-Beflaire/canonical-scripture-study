@@ -1,0 +1,16 @@
+{
+  "name": "@css/control",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@css/contracts": "0.1.0",
+    "@css/platform": "0.1.0",
+    "@modelcontextprotocol/server": "2.4.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test",
+    "build": "tsc --noEmit -p tsconfig.json"
+  }
+}

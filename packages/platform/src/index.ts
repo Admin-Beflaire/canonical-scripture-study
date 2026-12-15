@@ -1,8 +1,4 @@
-import {
-  createRemoteJWKSet,
-  jwtVerify,
-  type JWTVerifyGetKey,
-} from 'jose';
+import {createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey} from 'jose';
 
 export interface AccessSettings {
   ACCESS_TEAM_DOMAIN: string;

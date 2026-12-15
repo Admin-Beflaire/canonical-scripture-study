@@ -13,8 +13,15 @@ for (const path of files) {
 }
 const digest = hash.digest('hex');
 for (const db of ['text', 'saids']) {
-  const latest = filesUnder('migrations/' + db).filter(p => p.endsWith('.sql')).at(-1);
-  if (!latest || !readFileSync(latest, 'utf8').trimEnd().endsWith('-- data-contract ' + digest)) {
+  const latest = filesUnder('migrations/' + db)
+    .filter(p => p.endsWith('.sql'))
+    .at(-1);
+  if (
+    !latest ||
+    !readFileSync(latest, 'utf8')
+      .trimEnd()
+      .endsWith('-- data-contract ' + digest)
+  ) {
     throw new Error('Data contract migration mismatch: ' + db);
   }
 }

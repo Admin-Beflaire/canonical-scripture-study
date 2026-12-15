@@ -2,80 +2,70 @@
 
 Use Node.js 24 and Python 3.12 (the checked patch version is recorded in
 `.python-version`). Install the locked Node dependencies with `npm ci`.
-Python tests use only the standard library. Python code standard checks use Ruff,
+Python code standard checks use Ruff,
 installed with `python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt`.
 
-The pull request checks on GitHub are the test, so no local test run is needed.
-`npm run check` runs the full application check set, including build and
-platform dry-run checks; the GitHub workflow also runs Terraform configuration
-and mocked infrastructure checks when the selected profile requires them.
+The pull request checks on GitHub are the test, so no local test run is needed;
+run a failing test locally only to diagnose it. The required `checks` job
+(`.github/workflows/checks.yml`) selects what the changed paths need with
+`scripts/changed-scope.mjs`: type check and tests of a changed workspace and of
+the workspaces that depend on it, a Wrangler dry run of a changed application,
+`terraform fmt`, `validate` of a changed Terraform root, a local SQLite
+application of changed migrations, and the data-contract digest. A
+documentation-only change completes the check without running them.
+`npm test` runs the same permanent tests locally.
 
-The Study and Maintenance Control Workers and Shared code build independently:
+The permanent suite is lean: core behaviour, material data-integrity, security
+and rights risks, and essential integration contracts, with representative
+synthetic fixtures. Extend an existing test before adding one. Provider, host
+and acceptance verification is recorded at its work item, not kept in CI.
 
-```sh
-npm run build:study
-npm run build:control
-npm run build:shared
-```
-
-Build outputs are written to `dist/<target>/index.js`. Both Workers implement
-authenticated MCP servers at `/mcp`. Study exposes `study` for read-only
-evidence retrieval and `get_guidance`. Maintenance Control exposes guidance,
-recipes, task requests and status, task control and release cleanup. It also
-handles internal preparation jobs. Python preparation owns acquisition,
-preparation and indexing. Running a build or passing fixture checks does not
-establish hosted availability, real source coverage or deployment readiness.
-Provisioning, deployment, acquisition and data promotion use separate authorized
-workflows; public pull-request checks remain unprivileged.
-
-Study owns evidence retrieval. Maintenance Control owns tasks and release selection. TypeScript Shared lives in
-`packages/shared/`; Python common helpers live in `packages/shared-python/`.
-Shared helpers import neither application, and Study must not import or call
-Maintenance. `schemas/` holds declarations and one D1 migration sequence.
+The target layout is `apps/study` and `apps/control` (separate Workers),
+`preparation`, `packages/contracts` and `packages/platform`, `migrations/<database>`,
+`infra/terraform/github` and `infra/terraform/instance`, and `scripts/`.
+Study is read-only and imports neither Maintenance nor preparation; Maintenance
+and preparation do not import Study; shared packages import no application.
+The earlier implementation (`services/`, `schemas/`, `packages/shared*`,
+`infrastructure/`) remains for reference and selective reuse until its
+authorized retirement; its tests left the active suite, and the last complete
+suite remains at the `pre-w2` tag. Install the
+locked Node dependencies with `npm ci`, never anything outside the lockfile.
 
 Tests use synthetic fixtures. Never commit credentials or generated indexes.
 Commit source materials only where public redistribution is permitted and the
-required notices are included.
+required notices are included. Provisioning, deployment, preparation, backup and
+restoration are separate manual workflows on `main`; public pull-request checks
+remain unprivileged.
 
-`npm run check:boundaries` checks TypeScript and Python dependency directions and
-rejects runtime files outside their known homes, executable Data declarations and
-process/import bridges. These are static construction checks.
-TypeScript checks tests/tools with Node.js types and checks both Workers and
-Shared separately with Workers types.
-
-`npm run check:python` imports the Python preparation and Shared modules.
-`npm test` runs the TypeScript, Python and code-standard checker test suites.
-TypeScript and Python consume shared conformance fixtures in `tests/conformance/`,
-including native-reference and evidence-record contracts. TypeScript tests also
-cover Study, Control and platform behaviour. The quoted TypeScript test pattern
-discovers nested test folders. Fixtures do not
-establish real source coverage or hosted behaviour.
-
+`npm run check:boundaries` checks TypeScript and Python dependency directions of
+the earlier implementation. `npm run check:python` imports its Python modules.
 The Python runner selects `python3` on Unix or `python` on Windows. Set
 `PYTHON` to an interpreter executable path when needed; no shell command is used.
 
 
 ## Errors and logs
 
-Report caught failures using the shared **error record**:
-`css_shared.error_record` (Python) or `error-record.ts` in `packages/shared`
-(TypeScript). Both use the same bounded JSON record format.
+Every component that logs gives enough safe evidence to diagnose a failure
+without rerunning an uncertain operation. Log the component, stage and
+operation, a safe reason, the provider's HTTP status and codes, process exit
+codes and signals, resource use, and whether a change is partial or uncertain.
+Redact credentials, assertions, personal data and identifying or
+security-sensitive configuration; never print task content, restricted source
+text or raw provider payloads, and bound any tool output you include.
 
-- The record has the tool, stage, outcome, error class, our own error code, the code location (file, line, function),
-  identifiers (unit, task, output, field), counts, HTTP status, provider error code and exit code.
-- Only our own messages are stored. Make an exception class an `OwnMessage` (Python) or `OwnMessageError`
-  (TypeScript) only when its message is fixed words and identifiers: it says what we were doing and which source, unit,
-  position and field were wrong, never a piece of the source text (no `!r`, no slice of input). `test_error_messages.py`
-  checks this for the preparation and shared code. Messages from libraries, providers and commands are never stored; the
-  record keeps their class and status.
-- Terraform and Wrangler output stays in a private file on the runner. `python3 -m css_shared.tool_log` turns it into
-  records: a fixed message for the kind of failure (the tool's own wording is only matched, never printed), the resource
-  address, and for a plan each resource's action and the names (never the values) of the attributes that change.
-  A command can produce multiple records, one per recognised failure or plan resource.
-- Workflows print the record as a `::error` annotation (`annotation(record)`); Workers write it as a log line
-  (`reportError`). Plan summaries can use notice annotations. Do not print raw
-  provider command output, source text or secrets. Preserve only authorized
-  recovery artifacts through the separate recovery procedures.
+- Delivery scripts report through `scripts/diagnostics.mjs`: `httpFailure` and
+  `runProcess` turn provider responses and subprocess failures into recognised
+  reasons and codes (never the tool's own text), and `reportFailure` prints one
+  JSON record with the component, stage, outcome and those details.
+- Supply private configuration through environment secrets so the runner masks
+  it from the start; mask private values extracted from structured secrets with
+  `::add-mask::` before use.
+- Workers use their existing log line and error record
+  (`css_shared.error_record`, `error-record.ts` in `packages/shared`) until their
+  components are rebuilt; add no logging framework.
+- Terraform and Wrangler output stays in the step and is summarised: resource
+  address and action for a plan, never attribute values. Keep protected detail in
+  the existing authorized private diagnostics.
 
 
 ## Code standards
@@ -91,8 +81,7 @@ Guide and PEP 8. Each check also runs on its own:
 - `check:duplicates` (jscpd) reports copied code in both languages.
 - `check:baselines` fails when a baseline keeps a file that is missing or
   already formatted, or a copy that is gone, and when any exception list grew
-  since the base commit (see below). `test:standards` tests that each check
-  fails on a new problem.
+  since the base commit (see below).
 
 Whether a function has one responsibility, is simple enough, or reuses the right
 existing piece is still judged in writing and review. The reports are input for
@@ -123,12 +112,3 @@ still adds nothing:
   committed and for uncommitted edits.
 - Copied code is recorded in `.jscpd-baseline.json`. After removing a copy, run
   `npx jscpd --update-baseline`.
-
-Public CI uses `tools/repository/run_test_profile.py` to run only what the
-changed paths need, with the selected profiles at the same time. TypeScript runs
-the test files that import a changed file, and all of them when a change is not
-imported code; the tests of the standard checkers run only when the checkers or
-their settings change. Shared schema/conformance changes run both
-language consumers. Documentation-only PRs still complete the required
-`Application checks` gate without rerunning application suites. Terraform checks
-and mocked two-repository settings tests are described in `infrastructure/github/`.

@@ -1,5 +1,5 @@
 {
-  "path": ["infrastructure", "packages", "services", "tests", "tools"],
+  "path": ["infrastructure", "packages", "services", "tools"],
   "format": ["typescript", "javascript", "python"],
   "ignore": ["**/node_modules/**", "**/dist/**"],
   "reporters": ["console"],

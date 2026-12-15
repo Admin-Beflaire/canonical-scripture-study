@@ -1,35 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {selectScopes} from './changed-scope.mjs';
 
 test('workspace scope follows reverse dependency edges; docs do not select runtime checks', () => {
   const workspaces = [
-    {path:'packages/contracts', name:'contracts', dependencies:[]},
-    {path:'apps/study', name:'study', dependencies:['contracts']},
-    {path:'apps/control', name:'control', dependencies:[]},
+    {path: 'packages/contracts', name: 'contracts', dependencies: []},
+    {path: 'apps/study', name: 'study', dependencies: ['contracts']},
+    {path: 'apps/control', name: 'control', dependencies: []},
   ];
-  assert.deepEqual(selectScopes(['packages/contracts/src/data/a.ts'], workspaces).workspaces, ['packages/contracts','apps/study']);
+  assert.deepEqual(
+    selectScopes(['packages/contracts/src/data/a.ts'], workspaces).workspaces,
+    ['packages/contracts', 'apps/study'],
+  );
   assert.deepEqual(selectScopes(['README.md'], workspaces).workspaces, []);
-  assert.equal(selectScopes(['migrations/text/0001.sql'], workspaces).contract, true);
+  assert.equal(
+    selectScopes(['migrations/text/0001.sql'], workspaces).contract,
+    true,
+  );
 });
 test('PR checks are read only and privileged workflows are manual and actor guarded', () => {
-  const checks = readFileSync('.github/workflows/checks.yml','utf8');
-  assert.match(checks,/pull_request:/);
-  assert.match(checks,/contents: read/);
-  assert.doesNotMatch(checks,/secrets\.|pull_request_target|environment:|contents: write/);
-  for (const name of ['provision','deploy','prepare','backup']) {
-    const yaml = readFileSync('.github/workflows/' + name + '.yml','utf8');
-    assert.match(yaml,/workflow_dispatch:/);
-    assert.match(yaml,/github\.actor.*github\.triggering_actor/);
-    assert.match(yaml,/refs\/heads\/main/);
-    assert.match(yaml,/queue: max/);
-    assert.doesNotMatch(yaml,/pull_request:|push:|contents: write|cancel-in-progress/);
+  const checks = readFileSync('.github/workflows/checks.yml', 'utf8');
+  assert.match(checks, /pull_request:/);
+  assert.match(checks, /contents: read/);
+  assert.doesNotMatch(
+    checks,
+    /secrets\.|pull_request_target|environment:|contents: write/,
+  );
+  for (const name of ['provision', 'deploy', 'prepare', 'backup', 'restore']) {
+    const yaml = readFileSync('.github/workflows/' + name + '.yml', 'utf8');
+    assert.match(yaml, /workflow_dispatch:/);
+    assert.match(yaml, /github\.actor.*github\.triggering_actor/);
+    assert.match(yaml, /refs\/heads\/main/);
+    // Restoration writes only into clean targets and needs no instance queue.
+    if (name !== 'restore') assert.match(yaml, /queue: max/);
+    assert.doesNotMatch(
+      yaml,
+      /pull_request:|push:|contents: write|cancel-in-progress/,
+    );
   }
 });
 
 test('scope selection includes only changed Terraform root or database', () => {
-  const scopes = selectScopes(['infra/terraform/instance/main.tf', 'migrations/control/0001.sql'], []);
+  const scopes = selectScopes(
+    ['infra/terraform/instance/main.tf', 'migrations/control/0001.sql'],
+    [],
+  );
   assert.deepEqual(scopes.terraform, ['instance']);
   assert.deepEqual(scopes.migrations, ['control']);
   assert.equal(scopes.contract, false);
@@ -37,8 +63,16 @@ test('scope selection includes only changed Terraform root or database', () => {
 
 test('private configuration is masked by environment secrets from step startup', () => {
   const cases = [
-    ['deploy', 'infra/terraform/instance/main.tf', ['ACCESS_TEAM_DOMAIN', 'STUDY_HOSTNAME', 'CONTROL_HOSTNAME']],
-    ['backup', 'infra/terraform/github/main.tf', ['DESIGN_REPOSITORY', 'BACKUP_S3_ENDPOINT', 'BACKUP_BUCKET']],
+    [
+      'deploy',
+      'infra/terraform/instance/main.tf',
+      ['ACCESS_TEAM_DOMAIN', 'STUDY_HOSTNAME', 'CONTROL_HOSTNAME'],
+    ],
+    [
+      'backup',
+      'infra/terraform/github/main.tf',
+      ['DESIGN_REPOSITORY', 'BACKUP_S3_ENDPOINT', 'BACKUP_BUCKET'],
+    ],
   ];
   for (const [workflow, root, names] of cases) {
     const yaml = readFileSync('.github/workflows/' + workflow + '.yml', 'utf8');
@@ -49,6 +83,61 @@ test('private configuration is masked by environment secrets from step startup',
       assert.ok(!tf.includes(name));
     }
   }
-  assert.ok(readFileSync('.github/workflows/backup.yml', 'utf8')
-    .includes('BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}'));
+  assert.ok(
+    readFileSync('.github/workflows/backup.yml', 'utf8').includes(
+      'BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}',
+    ),
+  );
+});
+
+test('each Access application admits only its own login', () => {
+  for (const root of ['github', 'instance']) {
+    const config = readFileSync(
+      'infra/terraform/' + root + '/config.tf',
+      'utf8',
+    );
+    assert.match(config, /study_email\s*=\s*string/);
+    assert.match(config, /control_email\s*=\s*string/);
+    assert.doesNotMatch(config, /owner_email/);
+  }
+  const main = readFileSync('infra/terraform/instance/main.tf', 'utf8');
+  assert.match(
+    main,
+    /policy" "login"[^}]*for_each\s*=\s*toset\(\["study", "control"\]\)/s,
+  );
+  assert.match(main, /policy\.login\[each\.key\]\.id/);
+});
+
+test('backup scope check stops on a prepared set that differs from its accepted digest', () => {
+  const root = mkdtempSync(join(tmpdir(), 'scope-'));
+  try {
+    const source = join(root, 'backup/sources/example');
+    mkdirSync(join(source, 'prepared'), {recursive: true});
+    writeFileSync(join(source, 'prepared/a.json'), '{}');
+    const digest = createHash('sha256')
+      .update('a.json ' + createHash('md5').update('{}').digest('hex') + '\n')
+      .digest('hex');
+    const check = accepted => {
+      writeFileSync(
+        join(source, 'manifest.json'),
+        JSON.stringify({
+          valuable: true,
+          inputs: [],
+          basis: [],
+          accepted: {prepared: accepted},
+        }),
+      );
+      return spawnSync(
+        process.execPath,
+        ['scripts/check-backup-scope.mjs', root],
+        {encoding: 'utf8'},
+      );
+    };
+    assert.equal(check(digest).status, 0);
+    const failed = check('0'.repeat(64));
+    assert.equal(failed.status, 1);
+    assert.match(failed.stdout, /incoherent 1/);
+  } finally {
+    rmSync(root, {recursive: true, force: true});
+  }
 });

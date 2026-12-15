@@ -23,16 +23,20 @@ performs provider operations.
 
 ## Recovery
 
-Obtain the newest verified encrypted archive and its checksum from the
-independent backup destination. On the owner's computer, verify the archive
-checksum, decrypt with the owner-held age identity, unpack and verify
-`SHA256SUMS`. Follow the included `RESTORE.md`. Restore only lost repositories
-into empty repositories; compare all branch and tag references to the bundles.
-Provision a clean instance using the normal authorized workflow when stores
-were lost, restore the backed-up objects under the same keys, verify their
-digests, deploy and rebuild through the normal preparation route. Never write
-a restore into populated stores. Reconnect and verify the hosts before
-acceptance. Delete the decrypted local copy afterwards.
+Restoration runs in hosted tools only: `restore.yml` on a GitHub-hosted runner,
+dispatched by the owner's authorized session. `backup.yml` stores the current
+`restore.yml` unencrypted beside the verified archives, so the workflow survives
+the loss of both repositories. The run takes the newest complete verified pair
+(or the named archive), checks its checksum, decrypts it with the owner-held
+age identity entered once for the restoration, and verifies `SHA256SUMS`.
+It writes only into clean targets: an empty repository (`git ls-remote` shows
+nothing) or an empty `css-<instance>-maintenance` bucket, then reads back the
+refs or the key set and digests. It stops without writing when a target is not
+clean or a readback differs. Restore instances are new identifiers, so live
+stores are never written; provision them first with the normal authorized
+workflow. The `backup` environment entries the run needs are listed in the
+header of `restore.yml`; delete the restoration secrets afterwards. Deploy and
+rebuild through the normal routes, then reconnect and verify both hosts.
 
 ## Transition boundaries
 

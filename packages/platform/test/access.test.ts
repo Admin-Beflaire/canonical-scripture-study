@@ -33,7 +33,11 @@ test('verified assertions distinguish the owner, check identity and other audien
   assert.equal(await identify({common_name: 'other.access'}), null);
   assert.equal(await identify({common_name: 'test.access'}, 'control'), null);
   assert.equal(
-    await verifyIdentity(new Request('https://study.example.invalid/mcp'), settings, keys),
+    await verifyIdentity(
+      new Request('https://study.example.invalid/mcp'),
+      settings,
+      keys,
+    ),
     null,
   );
   assert.equal(permitsMethod('check', 'tools/list'), true);

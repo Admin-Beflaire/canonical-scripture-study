@@ -20,6 +20,10 @@ locals {
     study   = var.config.instances[var.instance].study_hostname
     control = var.config.instances[var.instance].control_hostname
   }
+  logins = {
+    study   = var.config.study_email
+    control = var.config.control_email
+  }
   environments = toset(["deploy", "prepare"])
   common_variables = {
     CLOUDFLARE_ACCOUNT_ID = local.account_id
@@ -69,12 +73,15 @@ data "cloudflare_zero_trust_access_service_tokens" "check" {
   name       = "${local.prefix}-check"
 }
 
-resource "cloudflare_zero_trust_access_policy" "owner" {
+# Each application admits only its own login: Study the owner's user account,
+# Control the owner's administrator account.
+resource "cloudflare_zero_trust_access_policy" "login" {
+  for_each         = toset(["study", "control"])
   account_id       = local.account_id
-  name             = "${local.prefix}-owner"
+  name             = "${local.prefix}-${each.key}-login"
   decision         = "allow"
   session_duration = "24h"
-  include          = [{ email = { email = var.config.owner_email } }]
+  include          = [{ email = { email = local.logins[each.key] } }]
 }
 
 resource "cloudflare_zero_trust_access_policy" "check" {
@@ -98,7 +105,7 @@ resource "cloudflare_zero_trust_access_application" "app" {
   allowed_idps     = [var.otp_id]
   session_duration = "24h"
   policies = [
-    { id = cloudflare_zero_trust_access_policy.owner.id, precedence = 1 },
+    { id = cloudflare_zero_trust_access_policy.login[each.key].id, precedence = 1 },
     { id = cloudflare_zero_trust_access_policy.check.id, precedence = 2 }
   ]
   oauth_configuration = {

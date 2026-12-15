@@ -168,11 +168,11 @@ selective reuse and historical verification; it is not deployed by the new
 delivery route.
 
 Pull requests run credential-free checks. Merging changes Git only. Provisioning,
-deployment, preparation and backup are separately authorized manual workflows
+deployment, preparation, backup and restoration are separately authorized manual workflows
 on main. Provider configuration and credentials must be supplied through the
 protected environments; do not put them in Git. See
 [`infra/terraform/README.md`](infra/terraform/README.md) for the public setup
-and recovery steps.
+and recovery steps; `restore.yml` is the restoration entry point.
 
 ## Licence
 

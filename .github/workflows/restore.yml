@@ -1,0 +1,137 @@
+name: restore
+# Restores lost components from a verified backup into clean targets. The file is
+# self-contained so it can run in a repository that holds only this workflow, and it
+# holds no secret. Entries it needs in the `backup` environment:
+#   variables: OWNER_LOGIN (repository level), CLOUDFLARE_ACCOUNT_ID
+#   secrets:   BACKUP_S3_ENDPOINT, BACKUP_BUCKET, BACKUP_S3_KEY_ID, BACKUP_S3_SECRET,
+#              BACKUP_AGE_IDENTITY, and for the chosen scope RESTORE_GH_TOKEN with
+#              APPLICATION_REPOSITORY / DESIGN_REPOSITORY, or RESTORE_R2_TOKEN and
+#              RESTORE_R2_TOKEN_ID
+on:
+  workflow_dispatch:
+    inputs:
+      repositories:
+        description: Repositories to restore
+        type: choice
+        options: [none, application, design, both]
+        default: none
+      instance:
+        description: Restore instance for the R2 objects (optional)
+        type: string
+        default: ''
+      archive:
+        description: Archive key (optional; default is the newest verified backup)
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  run:
+    if: ${{ github.ref == 'refs/heads/main' && github.actor == vars.OWNER_LOGIN && github.triggering_actor == vars.OWNER_LOGIN }}
+    environment: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Restore into clean targets
+        env:
+          REPOSITORIES: ${{ inputs.repositories }}
+          INSTANCE: ${{ inputs.instance }}
+          ARCHIVE: ${{ inputs.archive }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+          BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+          BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
+          BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+          RESTORE_GH_TOKEN: ${{ secrets.RESTORE_GH_TOKEN }}
+          APPLICATION_REPOSITORY: ${{ secrets.APPLICATION_REPOSITORY }}
+          DESIGN_REPOSITORY: ${{ secrets.DESIGN_REPOSITORY }}
+          RESTORE_R2_TOKEN: ${{ secrets.RESTORE_R2_TOKEN }}
+          RESTORE_R2_TOKEN_ID: ${{ secrets.RESTORE_R2_TOKEN_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stage=validate
+          work=$(mktemp -d)
+          cleanup() { code=$?; rm -rf "$work"; [ "$code" -eq 0 ] || echo "restore failed: stage=$stage exit=$code (no later step ran; targets are written only after their clean-target check)"; }
+          trap cleanup EXIT
+
+          [[ "$REPOSITORIES" =~ ^(none|application|design|both)$ ]] || { echo "invalid repositories input"; exit 1; }
+          [[ -z "$INSTANCE" || "$INSTANCE" =~ ^[a-z][a-z0-9]{1,11}$ ]] || { echo "invalid instance input"; exit 1; }
+          [[ -z "$ARCHIVE" || "$ARCHIVE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]{1,40}-[0-9]+-[0-9]+\.tar\.age$ ]] || { echo "invalid archive input"; exit 1; }
+          [[ "$REPOSITORIES" != none || -n "$INSTANCE" ]] || { echo "nothing selected to restore"; exit 1; }
+          for name in BACKUP_S3_ENDPOINT BACKUP_BUCKET BACKUP_S3_KEY_ID BACKUP_S3_SECRET BACKUP_AGE_IDENTITY; do
+            [ -n "${!name}" ] || { echo "missing required entry: $name"; exit 1; }
+          done
+
+          stage="select and verify archive"
+          host=${BACKUP_S3_ENDPOINT#https://}; host=${host%%/*}
+          b2() { AWS_ACCESS_KEY_ID="$BACKUP_S3_KEY_ID" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET" AWS_DEFAULT_REGION=$(cut -d. -f2 <<<"$host") aws --endpoint-url "$BACKUP_S3_ENDPOINT" "$@"; }
+          pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]{1,40}-[0-9]+-[0-9]+\.tar\.age$'
+          if [ -z "$ARCHIVE" ]; then
+            ARCHIVE=$(b2 s3api list-objects-v2 --bucket "$BACKUP_BUCKET" --output json | jq -r --arg re "$pattern" \
+              '(.Contents // []) as $c | ($c | map(.Key)) as $keys
+               | [$c[] | select(.Key | endswith(".sha256")) | select((.Key[:-7]) as $a | ($a | test($re)) and ($keys | index($a)))]
+               | sort_by(.LastModified) | last | .Key[:-7] // empty')
+            [ -n "$ARCHIVE" ] || { echo "no complete verified backup found"; exit 1; }
+          fi
+          mkdir "$work/dl" "$work/content"
+          b2 s3 cp "s3://$BACKUP_BUCKET/$ARCHIVE" "$work/dl/$ARCHIVE" --only-show-errors
+          b2 s3 cp "s3://$BACKUP_BUCKET/$ARCHIVE.sha256" "$work/dl/$ARCHIVE.sha256" --only-show-errors
+          (cd "$work/dl" && sha256sum --quiet -c "$ARCHIVE.sha256")
+          stage="decrypt and verify contents"
+          printf '%s\n' "$BACKUP_AGE_IDENTITY" > "$work/identity"
+          sudo apt-get install -y -qq age >/dev/null
+          age -d -i "$work/identity" -o "$work/backup.tar" "$work/dl/$ARCHIVE"
+          rm -f "$work/identity"
+          tar -C "$work/content" -xf "$work/backup.tar"
+          rm -f "$work/backup.tar"
+          (cd "$work/content" && sha256sum --quiet -c SHA256SUMS)
+          milestone=$(jq -r .milestone "$work/content/MANIFEST.json")
+          echo "archive date=${ARCHIVE:0:10} milestone=$milestone" >> "$GITHUB_STEP_SUMMARY"
+
+          restore_repository() {
+            local name=$1 target=$2 token_header
+            [[ "$target" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ ]] || { echo "invalid $name target"; exit 1; }
+            [ -n "$RESTORE_GH_TOKEN" ] || { echo "missing required entry: RESTORE_GH_TOKEN"; exit 1; }
+            token_header=$(printf 'x-access-token:%s' "$RESTORE_GH_TOKEN" | base64 -w0)
+            echo "::add-mask::$token_header"
+            git_remote() { git -c "http.https://github.com/.extraheader=Authorization: Basic $token_header" "$@"; }
+            local url="https://github.com/$target.git" bundle="$work/content/$name.bundle"
+            stage="restore $name repository: clean-target check"
+            [ -z "$(git_remote ls-remote "$url")" ] || { echo "$name target is not clean; nothing written"; exit 1; }
+            stage="restore $name repository: push"
+            git clone --quiet --mirror "$bundle" "$work/$name.git"
+            git_remote -C "$work/$name.git" push --quiet "$url" 'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
+            stage="restore $name repository: ref readback"
+            local expected actual
+            expected=$(git bundle list-heads "$bundle" | awk '$2 ~ /^refs\/(heads|tags)\//{print $1" "$2}' | sort)
+            actual=$(git_remote ls-remote --refs --heads --tags "$url" | awk '{print $1" "$2}' | sort)
+            [ "$expected" = "$actual" ] || { echo "$name refs differ from the bundle"; exit 1; }
+            echo "$name repository restored: $(wc -l <<<"$expected") refs, bundle bytes $(stat -c %s "$bundle")" >> "$GITHUB_STEP_SUMMARY"
+          }
+          if [[ "$REPOSITORIES" == application || "$REPOSITORIES" == both ]]; then restore_repository application "$APPLICATION_REPOSITORY"; fi
+          if [[ "$REPOSITORIES" == design || "$REPOSITORIES" == both ]]; then restore_repository design "$DESIGN_REPOSITORY"; fi
+
+          if [ -n "$INSTANCE" ]; then
+            stage="restore R2 objects: clean-target check"
+            for name in RESTORE_R2_TOKEN RESTORE_R2_TOKEN_ID CLOUDFLARE_ACCOUNT_ID; do
+              [ -n "${!name}" ] || { echo "missing required entry: $name"; exit 1; }
+            done
+            secret=$(printf '%s' "$RESTORE_R2_TOKEN" | sha256sum | cut -d' ' -f1)
+            echo "::add-mask::$secret"
+            bucket="css-$INSTANCE-maintenance"
+            r2() { AWS_ACCESS_KEY_ID="$RESTORE_R2_TOKEN_ID" AWS_SECRET_ACCESS_KEY="$secret" AWS_DEFAULT_REGION=auto aws --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" "$@"; }
+            [ "$(r2 s3api list-objects-v2 --bucket "$bucket" --max-keys 1 --query KeyCount --output text)" = 0 ] || { echo "R2 target is not clean; nothing written"; exit 1; }
+            stage="restore R2 objects: copy"
+            r2 s3 sync "$work/content/r2/" "s3://$bucket/" --only-show-errors
+            stage="restore R2 objects: key and digest readback"
+            expected=$(cd "$work/content/r2" && find . -type f | sed 's|^\./||' | sort)
+            actual=$(r2 s3api list-objects-v2 --bucket "$bucket" --output json | jq -r '(.Contents // [])[].Key' | sort)
+            [ "$expected" = "$actual" ] || { echo "R2 key set differs from the archive"; exit 1; }
+            mkdir -p "$work/verify/r2"
+            r2 s3 sync "s3://$bucket/" "$work/verify/r2/" --only-show-errors
+            grep ' r2/' "$work/content/SHA256SUMS" | (cd "$work/verify" && sha256sum --quiet -c)
+            echo "R2 objects restored: $(wc -l <<<"$expected") objects, $(du -sb "$work/content/r2" | cut -f1) bytes" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo restored >> "$GITHUB_STEP_SUMMARY"

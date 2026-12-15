@@ -20,7 +20,6 @@
   },
   "include": [
     "packages/**/*.ts",
-    "tests/**/*.ts",
     "tools/**/*.mjs"
   ]
 }

@@ -7,7 +7,8 @@ variable "config" {
     cloudflare_account_id  = string
     zone_name              = string
     access_team_domain     = string
-    owner_email            = string
+    study_email            = string
+    control_email          = string
     control_app = object({
       id              = number
       installation_id = number

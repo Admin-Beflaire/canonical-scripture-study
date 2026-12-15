@@ -49,7 +49,7 @@ jobs:
           RESTORE_R2_TOKEN: ${{ secrets.RESTORE_R2_TOKEN }}
           RESTORE_R2_TOKEN_ID: ${{ secrets.RESTORE_R2_TOKEN_ID }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           umask 077
           stage=validate
           outcome="no target written"
@@ -73,10 +73,15 @@ jobs:
             grep -qiE 'NoSuchBucket|NoSuchKey|not found|404' "$work/stderr" && reason="resource not found"
             grep -qiE 'timed? out|ECONNRESET|could not resolve|connection refused' "$work/stderr" && reason="network failure"
             grep -qiE 'checksum|FAILED|did NOT match' "$work/stderr" "$work/stdout" && reason="integrity verification failed"
-            status=$(grep -ohiE '(http|status)[ :=]*[45][0-9]{2}' "$work/stderr" | grep -oE '[45][0-9]{2}' | sort -u | head -3 | tr '\n' ' ')
+            status=$(grep -ohiE '(http|status)[ :=]*[45][0-9]{2}' "$work/stderr" | grep -oE '[45][0-9]{2}' | sort -u | head -3 | tr '\n' ' ') || true
             echo "operation failed: $op reason=\"$reason\" http=${status:-none} exit=$code"
             return "$code"
           }
+          # Parsing of command output also runs under safe, so a failed parse stops the restoration.
+          heads_of() { awk '$2 ~ /^refs\/(heads|tags)\//{print $1" "$2}' "$1" | sort; }
+          pairs_of() { awk '{print $1" "$2}' "$1" | sort; }
+          files_of() { (cd "$1" && find . -type f | sed 's|^\./||' | sort); }
+          keys_of() { jq -r '(.Contents // [])[].Key' "$1" | sort; }
           count() { if [ -z "$1" ]; then echo 0; else wc -l <<<"$1" | tr -d ' '; fi; }
 
           [[ "$REPOSITORIES" =~ ^(none|application|design|both)$ ]] || fail "invalid repositories input"
@@ -98,7 +103,7 @@ jobs:
               '(.Contents // []) as $c | ($c | map(.Key)) as $keys
                | [$c[] | select(.Key | endswith(".sha256")) | select((.Key[:-7]) as $a | ($a | test($re)) and ($keys | index($a)))]
                | sort_by(.LastModified) | last | .Key[:-7] // empty' "$work/listing" || exit 1
-            ARCHIVE=$(cat "$work/stdout")
+            ARCHIVE=$(<"$work/stdout")
             [ -n "$ARCHIVE" ] || fail "no complete verified backup found"
           fi
           mkdir "$work/dl" "$work/content"
@@ -113,7 +118,8 @@ jobs:
           safe "unpack archive" tar -C "$work/content" -xf "$work/backup.tar" || exit 1
           rm -f "$work/backup.tar"
           safe "verify archive contents" sh -c 'cd "$1" && sha256sum --quiet -c SHA256SUMS' _ "$work/content" || exit 1
-          milestone=$(jq -r .milestone "$work/content/MANIFEST.json")
+          safe "read manifest" jq -r .milestone "$work/content/MANIFEST.json" || exit 1
+          milestone=$(<"$work/stdout")
           echo "archive $ARCHIVE milestone=$milestone" >> "$GITHUB_STEP_SUMMARY"
 
           restore_repository() {
@@ -126,7 +132,7 @@ jobs:
             local url="https://github.com/$target.git" bundle="$work/content/$name.bundle"
             stage="restore $name repository: clean-target check"
             safe "read $name target refs" git_remote ls-remote "$url" || exit 1
-            refs=$(cat "$work/stdout")
+            refs=$(<"$work/stdout")
             [ -z "$refs" ] || fail "$name target is not clean; nothing written"
             stage="restore $name repository: push"
             safe "prepare $name mirror" git clone --quiet --mirror "$bundle" "$work/$name.git" || exit 1
@@ -134,9 +140,13 @@ jobs:
             safe "push $name refs" git_remote -C "$work/$name.git" push --quiet "$url" 'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*' || exit 1
             stage="restore $name repository: ref readback"
             safe "list $name bundle refs" git bundle list-heads "$bundle" || exit 1
-            expected=$(awk '$2 ~ /^refs\/(heads|tags)\//{print $1" "$2}' "$work/stdout" | sort)
+            cp "$work/stdout" "$work/heads"
+            safe "parse $name bundle refs" heads_of "$work/heads" || exit 1
+            expected=$(<"$work/stdout")
             safe "read back $name refs" git_remote ls-remote --refs --heads --tags "$url" || exit 1
-            actual=$(awk '{print $1" "$2}' "$work/stdout" | sort)
+            cp "$work/stdout" "$work/remote"
+            safe "parse $name remote refs" pairs_of "$work/remote" || exit 1
+            actual=$(<"$work/stdout")
             [ "$expected" = "$actual" ] || fail "$name refs differ from the bundle"
             outcome="completed targets restored; remaining targets not written"
             echo "$name repository restored: $(count "$expected") refs, bundle bytes $(stat -c %s "$bundle")" >> "$GITHUB_STEP_SUMMARY"
@@ -154,20 +164,24 @@ jobs:
             bucket="css-$INSTANCE-maintenance"
             r2() { AWS_ACCESS_KEY_ID="$RESTORE_R2_TOKEN_ID" AWS_SECRET_ACCESS_KEY="$secret" AWS_DEFAULT_REGION=auto aws --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" "$@"; }
             safe "read target bucket" r2 s3api list-objects-v2 --bucket "$bucket" --max-keys 1 --query KeyCount --output text || exit 1
-            [ "$(cat "$work/stdout")" = 0 ] || fail "R2 target is not clean; nothing written"
+            [ "$(<"$work/stdout")" = 0 ] || fail "R2 target is not clean; nothing written"
             stage="restore R2 objects: copy"
             outcome="R2 target may be partially written; reconcile before repeating"
             mkdir -p "$work/content/r2"
             safe "copy R2 objects" r2 s3 sync "$work/content/r2/" "s3://$bucket/" --only-show-errors || exit 1
             stage="restore R2 objects: key and digest readback"
-            expected=$(cd "$work/content/r2" && find . -type f | sed 's|^\./||' | sort)
+            safe "list archive R2 objects" files_of "$work/content/r2" || exit 1
+            expected=$(<"$work/stdout")
             safe "list restored R2 objects" r2 s3api list-objects-v2 --bucket "$bucket" --output json || exit 1
-            actual=$(jq -r '(.Contents // [])[].Key' "$work/stdout" | sort)
+            cp "$work/stdout" "$work/listing"
+            safe "parse restored R2 objects" keys_of "$work/listing" || exit 1
+            actual=$(<"$work/stdout")
             [ "$expected" = "$actual" ] || fail "R2 key set differs from the archive"
             if [ -n "$expected" ]; then
               mkdir -p "$work/verify/r2"
               safe "read back R2 objects" r2 s3 sync "s3://$bucket/" "$work/verify/r2/" --only-show-errors || exit 1
-              grep ' r2/' "$work/content/SHA256SUMS" > "$work/r2sums"
+              safe "select R2 digests" grep ' r2/' "$work/content/SHA256SUMS" || exit 1
+              cp "$work/stdout" "$work/r2sums"
               safe "verify R2 object digests" sh -c 'cd "$1" && sha256sum --quiet -c "$2"' _ "$work/verify" "$work/r2sums" || exit 1
             fi
             outcome="completed targets restored; remaining targets not written"

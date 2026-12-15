@@ -137,6 +137,10 @@ test('backup scope check stops on a prepared set that differs from its accepted 
     const failed = check('0'.repeat(64));
     assert.equal(failed.status, 1);
     assert.match(failed.stdout, /incoherent 1/);
+    assert.deepEqual(
+      JSON.parse(failed.stdout.split('\n')[1]).coherenceFailures,
+      [{source: 'example', reason: 'Prepared mismatch'}],
+    );
   } finally {
     rmSync(root, {recursive: true, force: true});
   }

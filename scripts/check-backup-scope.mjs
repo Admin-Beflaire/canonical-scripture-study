@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {readFileSync, existsSync} from 'node:fs';
-import {join, relative, resolve, sep} from 'node:path';
+import {basename, join, relative, resolve, sep} from 'node:path';
 import {filesUnder} from './changed-scope.mjs';
 import {DiagnosticError, reportFailure} from './diagnostics.mjs';
 
@@ -10,7 +10,7 @@ try {
   const sha = (algorithm, bytes) =>
     createHash(algorithm).update(bytes).digest('hex');
   let incoherent = 0;
-  const reasons = {};
+  const failures = [];
   for (const path of filesUnder(sourceRoot).filter(p =>
     p.endsWith('/manifest.json'),
   )) {
@@ -58,12 +58,17 @@ try {
           : error instanceof SyntaxError
             ? 'Invalid manifest JSON'
             : 'Unreadable or invalid source records';
-      reasons[reason] = (reasons[reason] ?? 0) + 1;
+      // The source directory name identifies the source; anything unusual stays unnamed.
+      const id = basename(resolve(path, '..'));
+      failures.push({
+        source: /^[A-Za-z0-9._-]{1,80}$/.test(id) ? id : 'unlisted',
+        reason,
+      });
     }
   }
   console.log('incoherent ' + incoherent);
   if (incoherent) {
-    console.log(JSON.stringify({coherenceFailures: reasons}));
+    console.log(JSON.stringify({coherenceFailures: failures}));
     process.exitCode = 1;
   }
 } catch (error) {

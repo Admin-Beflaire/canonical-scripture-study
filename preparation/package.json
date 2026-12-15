@@ -1,0 +1,14 @@
+{
+  "name": "@css/preparation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@css/contracts": "0.1.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test",
+    "build": "esbuild src/compat.ts src/run.ts --bundle --platform=node --format=esm --outdir=dist"
+  }
+}

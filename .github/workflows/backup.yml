@@ -1,0 +1,43 @@
+name: backup
+on:
+  workflow_dispatch:
+    inputs:
+      milestone:
+        type: string
+        required: true
+concurrency:
+  group: data-prod
+  queue: max
+permissions:
+  contents: read
+jobs:
+  run:
+    if: ${{ github.ref == 'refs/heads/main' && github.actor == vars.OWNER_LOGIN && github.triggering_actor == vars.OWNER_LOGIN }}
+    environment: backup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install encryption tool
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - name: Create and verify backup
+        env:
+          MILESTONE: ${{ inputs.milestone }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN_ID: ${{ secrets.CLOUDFLARE_API_TOKEN_ID }}
+          GH_BACKUP_TOKEN: ${{ secrets.GH_BACKUP_TOKEN }}
+          DESIGN_REPOSITORY: ${{ secrets.DESIGN_REPOSITORY }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+          BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
+        run: node scripts/backup.mjs

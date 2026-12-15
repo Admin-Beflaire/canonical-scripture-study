@@ -16,7 +16,6 @@ base commit, counted per file, tool and rule, so a broader or different directiv
 is growth even when the number of lines is the same.
 """
 
-import importlib.util
 import json
 import os
 import re
@@ -30,17 +29,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def sibling_tool(name):
-    """Load another tool of this folder, so changed paths come from one place."""
-    spec = importlib.util.spec_from_file_location(
-        name, Path(__file__).with_name(f"{name}.py")
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-changed_paths = sibling_tool("run_test_profile").changed_paths
+def changed_paths(base, root=ROOT):
+    """Paths changed since the base commit, or None when there is no usable base."""
+    if not base or not re.fullmatch(r"[0-9a-f]{40}", base) or base == "0" * 40:
+        return None
+    try:
+        result = subprocess.run(
+            ["git", "diff", "--name-only", "-z", base, "HEAD"],
+            cwd=root,
+            check=True,
+            capture_output=True,
+        )
+        return [p for p in result.stdout.decode("utf-8").split("\0") if p]
+    except (subprocess.CalledProcessError, UnicodeError):
+        return None
 
 
 def prettier_entries(text):
@@ -163,11 +165,8 @@ INLINE_EXCEPTION = (
     r"|fmt:[[:space:]]*(off|skip)|jscpd:ignore)"
 )
 CODE_FILES = ("*.ts", "*.mjs", "*.js", "*.py")
-# The checks and their tests name the comments they look for.
-NOT_COUNTED = (
-    ":(exclude)tests/standards",
-    ":(exclude)tools/repository/check_baselines.py",
-)
+# The check names the comments it looks for.
+NOT_COUNTED = (":(exclude)tools/repository/check_baselines.py",)
 
 
 def eslint_counts(text):

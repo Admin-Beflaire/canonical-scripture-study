@@ -1,0 +1,14 @@
+{
+  "name": "@css/platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jose": "6.2.15"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test",
+    "build": "tsc --noEmit -p tsconfig.json"
+  }
+}

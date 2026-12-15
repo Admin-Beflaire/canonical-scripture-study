@@ -1,174 +1,75 @@
-name: Authorized application deployment
+name: deploy
 on:
   workflow_dispatch:
     inputs:
+      commit:
+        description: Authorized full commit SHA
+        required: true
+        type: string
       instance:
-        description: Explicit isolated instance and migration family
+        description: Instance
+        default: prod
         required: true
-        type: choice
-        options: [legacy, candidate]
-      target:
-        description: Independent Worker
-        required: true
+        type: string
+      application:
         type: choice
         options: [study, control]
-      commit:
-        description: Reviewed exact 40-character commit reachable from main
         required: true
-        type: string
-      migration_only:
-        description: Initialize an unloaded candidate schema without deploying a Worker
-        type: boolean
-        default: false
-      approval:
-        description: Type DEPLOY, or MIGRATE (candidate schema only)
-        required: true
-        type: string
+concurrency:
+  group: data-${{ inputs.instance }}
+  queue: max
 permissions:
   contents: read
-  actions: read
-concurrency:
-  group: platform-state
-  cancel-in-progress: false
 jobs:
-  deploy:
-    if: github.ref == 'refs/heads/main' && (inputs.instance == 'legacy' || inputs.instance == 'candidate')
-    runs-on: ubuntu-24.04
-    environment: ${{ inputs.instance == 'candidate' && 'deployment-candidate' || 'deployment' }}
-    timeout-minutes: 20
-    env:
-      INSTANCE_SLOT: ${{ inputs.instance }}
-      SELECTED_SHA: ${{ inputs.commit }}
-      TARGET: ${{ inputs.target }}
-      APPROVAL: ${{ inputs.approval }}
-      MIGRATION_ONLY: ${{ inputs.migration_only }}
-      ATTEMPT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
-      WRANGLER_SEND_METRICS: 'false'
-      CI: 'true'
+  run:
+    if: ${{ github.ref == 'refs/heads/main' && github.actor == vars.OWNER_LOGIN && github.triggering_actor == vars.OWNER_LOGIN }}
+    environment: ${{ format('{0}-deploy', inputs.instance) }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Require protected trusted environment
+          fetch-depth: 0
+      - name: Validate authorized commit
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TRUSTED_ENVIRONMENT: ${{ inputs.instance == 'candidate' && 'deployment-candidate' || 'deployment' }}
-        run: python3 infrastructure/github/trusted_environment.py
-      - name: Validate trusted exact commit and authorization
-        shell: bash
+          COMMIT: ${{ inputs.commit }}
         run: |
-          set -euo pipefail
-          [[ "$SELECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          [[ "$TARGET" == study || "$TARGET" == control ]] || exit 1
-          if [[ "$MIGRATION_ONLY" == true ]]; then
-            [[ "$INSTANCE_SLOT" == candidate && "$TARGET" == control && "$APPROVAL" == MIGRATE ]] || exit 1
-          else
-            [[ "$APPROVAL" == DEPLOY ]] || exit 1
-          fi
-          git cat-file -e "$SELECTED_SHA^{commit}"
-          git merge-base --is-ancestor "$SELECTED_SHA" HEAD
-          echo "Trusted commit $SELECTED_SHA"
-          umask 077
-          WORK="$RUNNER_TEMP/gh03"
-          mkdir -p "$WORK/trusted/infrastructure/github" "$WORK/trusted/schemas"
-          cp -a infrastructure/github/deployment "$WORK/trusted/infrastructure/github/"
-          cp infrastructure/github/platform_state.py "$WORK/trusted/infrastructure/github/"
-          cp -a schemas/migrations "$WORK/trusted/schemas/"
-          cp -a packages/shared-python/src/css_shared "$WORK/trusted/"
-          echo "WORK=$WORK" >> "$GITHUB_ENV"
-          git checkout --detach "$SELECTED_SHA" > "$WORK/build.log" 2>&1 || {
-            status=$?
-            PYTHONPATH="$WORK/trusted" python3 -P -m css_shared.tool_log none --tool deploy --stage checkout --exit "$status" --id target="$TARGET" || true
-            exit 1
-          }
-          echo "Exact trusted commit validated"
-      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid authorized commit SHA"; exit 1; }
+          git fetch origin main
+          git merge-base --is-ancestor "$COMMIT" FETCH_HEAD || { code=$?; echo "Authorized commit ancestry check failed (git exit $code)"; exit "$code"; }
+          git checkout --detach "$COMMIT"
+          test "$(git rev-parse HEAD)" = "$COMMIT" || { echo "Authorized commit checkout mismatch"; exit 1; }
+          printf 'Workflow: %s\nPayload: %s\n' "$GITHUB_SHA" "$COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
-          node-version: '24.22.1'
+          node-version-file: .nvmrc
           package-manager-cache: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version-file: .python-version
-      - name: Build selected Worker from locked inputs without deployment credentials
-        id: build
-        shell: bash
-        run: |
-          set -euo pipefail
-          report() { PYTHONPATH="$WORK/trusted" python3 -P -m css_shared.tool_log "$@" || true; }
-          npm ci --ignore-scripts --no-audit --no-fund >> "$WORK/build.log" 2>&1 || {
-            status=$?
-            report none --tool deploy --stage install --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
-            exit 1
-          }
-          if [[ "$MIGRATION_ONLY" == true ]]; then
-            echo "Migration-only: no Worker build"
-          else
-            npm run "build:$TARGET" >> "$WORK/build.log" 2>&1 || {
-            status=$?
-            report wrangler --tool deploy --stage worker_build --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
-            exit 1
-          }
-          fi
-          test -f infrastructure/github/deployment/compatibility.json || { echo "Commit predates deployment compatibility contract"; exit 1; }
-          if [[ "$MIGRATION_ONLY" != true ]]; then echo "Selected Worker built"; fi
-      - name: Restore verified Cloudflare instance using trusted helper only
-        id: state
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build authorized application
         env:
-          PLATFORM_STATE_REPO: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_REPO }}
-          PLATFORM_STATE_TOKEN: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_TOKEN }}
-          DEPLOYMENT_ACCESS_CLIENT_ID: ${{ secrets.DEPLOYMENT_ACCESS_CLIENT_ID }}
-        shell: bash
+          APPLICATION: ${{ inputs.application }}
+          INSTANCE: ${{ inputs.instance }}
         run: |
-          set -euo pipefail
-          umask 077
-          PYTHONPATH="$WORK/trusted" python3 "$WORK/trusted/infrastructure/github/deployment/instance.py" "$WORK/instance.json" "$WORK/cloudflare.tfstate" || { echo "Verified Cloudflare instance unavailable"; exit 1; }
-      - name: Render private instance configuration and validate bundle
-        id: render
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          report() { PYTHONPATH="$WORK/trusted" python3 -P -m css_shared.tool_log "$@" || true; }
-          node infrastructure/cloudflare/render.mjs "$WORK/instance.json" >> "$WORK/build.log" 2>&1 || {
-            status=$?
-            report none --tool deploy --stage render --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
-            exit 1
-          }
-          if [[ "$MIGRATION_ONLY" != true ]]; then
-            node_modules/.bin/wrangler deploy --dry-run --config "dist/config/$TARGET.json" >> "$WORK/build.log" 2>&1 || {
-              status=$?
-              report wrangler --tool deploy --stage validate_bundle --exit "$status" --log "$WORK/build.log" --id target="$TARGET"
-              exit 1
-            }
-          fi
-          echo "Temporary configuration checked"
-      - name: Apply compatible migrations, deploy and read back protected endpoint
-        id: deploy
+          [[ "$INSTANCE" =~ ^[a-z][a-z0-9]{1,11}$ ]] || { echo "Invalid instance identifier"; exit 1; }
+          [[ "$APPLICATION" == study || "$APPLICATION" == control ]] || { echo "Invalid application"; exit 1; }
+          test -f "apps/$APPLICATION/src/index.ts" || { echo "Application entry point missing"; exit 1; }
+          npm run build --workspace "apps/$APPLICATION"
+      - name: Deploy and verify
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.DEPLOYMENT_CLOUDFLARE_TOKEN }}
-          DEPLOYMENT_ACCESS_CLIENT_ID: ${{ secrets.DEPLOYMENT_ACCESS_CLIENT_ID }}
-          DEPLOYMENT_ACCESS_CLIENT_SECRET: ${{ secrets.DEPLOYMENT_ACCESS_CLIENT_SECRET }}
-        run: PYTHONPATH="$WORK/trusted" python3 "$WORK/trusted/infrastructure/github/deployment/deploy.py" deploy --root "$GITHUB_WORKSPACE" --trusted "$WORK/trusted" --work "$WORK" --target "$TARGET"
-      - name: Retain exact receipt
-        if: always() && env.WORK != ''
-        env:
-          PLATFORM_STATE_REPO: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_REPO }}
-          PLATFORM_STATE_TOKEN: ${{ secrets.DEPLOYMENT_DIAGNOSTICS_TOKEN }}
-        run: PYTHONPATH="$WORK/trusted" python3 "$WORK/trusted/infrastructure/github/deployment/deploy.py" receipt --root "$GITHUB_WORKSPACE" --trusted "$WORK/trusted" --work "$WORK" --target "$TARGET"
-      - name: Report public outcome and remove private local files
-        if: always()
-        env:
-          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
-        shell: bash
-        run: |
-          if [[ "$DEPLOY_OUTCOME" == success ]]; then
-            if [[ "$MIGRATION_ONLY" == true ]]; then
-              echo "Candidate migration-only completed; no deployment."
-            else
-              echo "Selected code deployed and HTTP-checked; private receipt records commit/run/data. Host acceptance is separate."
-            fi
-          else
-            echo "Deployment incomplete; see the error annotations of this run. No data selection or automatic rollback requested."
-          fi
-          rm -rf -- "$RUNNER_TEMP/gh03" "$GITHUB_WORKSPACE/dist/config" "$GITHUB_WORKSPACE/.wrangler"
+          APPLICATION: ${{ inputs.application }}
+          INSTANCE: ${{ inputs.instance }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          TEXT_DB_ID: ${{ vars.TEXT_DB_ID }}
+          SAIDS_DB_ID: ${{ vars.SAIDS_DB_ID }}
+          CONTROL_DB_ID: ${{ vars.CONTROL_DB_ID }}
+          STUDY_ACCESS_AUD: ${{ vars.STUDY_ACCESS_AUD }}
+          CONTROL_ACCESS_AUD: ${{ vars.CONTROL_ACCESS_AUD }}
+          GITHUB_APP_ID: ${{ vars.GITHUB_APP_ID }}
+          GITHUB_APP_INSTALLATION_ID: ${{ vars.GITHUB_APP_INSTALLATION_ID }}
+          ACCESS_TEAM_DOMAIN: ${{ secrets.ACCESS_TEAM_DOMAIN }}
+          STUDY_HOSTNAME: ${{ secrets.STUDY_HOSTNAME }}
+          CONTROL_HOSTNAME: ${{ secrets.CONTROL_HOSTNAME }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/deploy.mjs

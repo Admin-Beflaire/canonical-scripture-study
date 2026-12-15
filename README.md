@@ -158,6 +158,22 @@ Complexity should only be introduced when it is necessary to achieve the intende
 
 Quality is demonstrated by how well the result serves its purpose in practice.
 
+## Construction and installation
+
+Use the Node version in `.nvmrc` and run `npm ci` from the repository root.
+New construction uses the `apps/study`, `apps/control`, `preparation` and
+`packages` workspaces, database-specific `migrations`, and the two
+`infra/terraform` roots. The original implementation remains available for
+selective reuse and historical verification; it is not deployed by the new
+delivery route.
+
+Pull requests run credential-free checks. Merging changes Git only. Provisioning,
+deployment, preparation, backup and restoration are separately authorized manual workflows
+on main. Provider configuration and credentials must be supplied through the
+protected environments; do not put them in Git. See
+[`infra/terraform/README.md`](infra/terraform/README.md) for the public setup
+and recovery steps; `restore.yml` is the restoration entry point.
+
 ## Licence
 
 The application software is available under the [MIT licence](LICENSE). Third-party texts, annotations and other source materials retain their own licences and conditions.

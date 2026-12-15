@@ -1,0 +1,65 @@
+name: provision
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Authorized full commit SHA
+        required: true
+        type: string
+      instance:
+        description: Instance
+        default: prod
+        required: true
+        type: string
+      target:
+        type: choice
+        options: [github, instance]
+        required: true
+      mode:
+        type: choice
+        options: [plan, apply]
+        required: true
+concurrency:
+  group: ${{ inputs.target == 'github' && 'provision-github' || format('provision-instance-{0}', inputs.instance) }}
+  queue: max
+permissions:
+  contents: read
+jobs:
+  run:
+    if: ${{ github.ref == 'refs/heads/main' && github.actor == vars.OWNER_LOGIN && github.triggering_actor == vars.OWNER_LOGIN }}
+    environment: provision
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate authorized commit
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid authorized commit SHA"; exit 1; }
+          git fetch origin main
+          git merge-base --is-ancestor "$COMMIT" FETCH_HEAD || { code=$?; echo "Authorized commit ancestry check failed (git exit $code)"; exit "$code"; }
+          git checkout --detach "$COMMIT"
+          test "$(git rev-parse HEAD)" = "$COMMIT" || { echo "Authorized commit checkout mismatch"; exit 1; }
+          printf 'Workflow: %s\nPayload: %s\n' "$GITHUB_SHA" "$COMMIT" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.13.5
+          terraform_wrapper: false
+      - name: Provision authorized scope
+        env:
+          TARGET: ${{ inputs.target }}
+          INSTANCE: ${{ inputs.instance }}
+          MODE: ${{ inputs.mode }}
+          PLATFORM_CONFIG: ${{ secrets.PLATFORM_CONFIG }}
+          GH_ADMIN_TOKEN: ${{ secrets.GH_ADMIN_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN_ID: ${{ secrets.CLOUDFLARE_API_TOKEN_ID }}
+        run: node scripts/provision.mjs

@@ -61,14 +61,15 @@ with separate owner authority for the settings transition:
 2. Disable superseded workflow IDs that are not reused. Keep historical
    environments and their secrets, but set their custom deployment branch
    policies to allow only an unused, reserved branch name (no tag policy),
-   never matching a historical privileged ref. Verify the reserved branch
-   does not exist. Reused workflow IDs still have historical runs, so disabling
+   never matching a historical privileged ref. Disable administrative bypass
+   and verify the reserved branch does not exist. Reused workflow IDs still have historical runs, so disabling
    old IDs alone is insufficient. Verify all historical privileged paths are
    blocked before credentials reach jobs, including absence of accessible
    repository or organization credentials and independent privileged paths.
 3. Read back the workflow states, environment policies and pending-run state;
    record the evidence and stop if any historical attempt could still obtain
-   privileged execution. Keep the new environments separate. Only then may
+   privileged execution. Verify the reviewed replacement workflow definitions
+   are on main and keep the new environments separate. Only then may
    the replacement App receive Actions write under its authorized bootstrap.
    Keep Legacy serving unchanged; this gate affects delivery access only.
 

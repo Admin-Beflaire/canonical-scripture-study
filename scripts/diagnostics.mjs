@@ -13,10 +13,13 @@ export function httpFailure(operation, status, payload) {
   const providerCodes = Array.isArray(payload?.errors)
     ? payload.errors.map(e => e?.code).filter(Number.isSafeInteger).slice(0, 8)
     : [];
-  const reason = status === 401 ? 'authentication failed'
+  const reason = status === 400 ? 'invalid request'
+    : status === 401 ? 'authentication failed'
     : status === 403 ? 'permission refused'
     : status === 404 ? 'resource not found'
+    : status === 408 ? 'request timed out'
     : status === 409 ? 'resource conflict'
+    : status === 422 ? 'request validation failed'
     : status === 429 ? 'rate limit'
     : status >= 500 ? 'provider failure'
     : 'provider rejected request';
@@ -28,7 +31,7 @@ function processDetails(error) {
   const output = String(error.stderr ?? '') + '\n' + String(error.stdout ?? '');
   const patterns = [
     [/AccessDenied|Unauthorized|Forbidden|permission denied|not authorized/i, 'authorization refused'],
-    [/InvalidAccessKeyId|SignatureDoesNotMatch|ExpiredToken|invalid credentials|authentication failed/i, 'credentials rejected or expired'],
+    [/InvalidAccessKeyId|SignatureDoesNotMatch|ExpiredToken|invalid credentials|invalid API token|authentication (?:failed|error)/i, 'credentials rejected or expired'],
     [/NoSuchBucket|NoSuchKey|resource not found|not found/i, 'resource not found'],
     [/TooManyRequests|Throttling|rate limit/i, 'rate limit'],
     [/timed? out|deadline exceeded|ETIMEDOUT/i, 'timeout'],
@@ -38,6 +41,10 @@ function processDetails(error) {
     [/Error saving state|Failed to persist state/i, 'Terraform state persistence failed'],
     [/Error installing provider|Failed to query available provider packages/i, 'Terraform provider initialization failed'],
     [/Invalid configuration|Invalid value for input variable|Unsupported argument/i, 'configuration rejected'],
+    [/Error in function call|Invalid index|Invalid for_each argument/i, 'Terraform expression evaluation failed'],
+    [/Error importing|Cannot import non-existent remote object/i, 'Terraform adoption/import failed'],
+    [/Provider produced inconsistent result/i, 'Terraform provider reported inconsistent resource state'],
+    [/no space left on device|ENOSPC/i, 'local storage exhausted'],
     [/Resource already exists|AlreadyExists|already been created/i, 'resource already exists'],
     [/checksum|digest mismatch/i, 'integrity verification failed'],
   ];

@@ -13,7 +13,7 @@ const run = (cmd,args) => runProcess(stage, cmd, args);
 try {
   if (!['study','control'].includes(app) || !/^[a-z][a-z0-9]{1,11}$/.test(instance ?? '') || !existsSync('apps/' + app + '/src/index.ts')) throw new DiagnosticError('Invalid deployment');
   for (const key of ['ACCESS_TEAM_DOMAIN','STUDY_HOSTNAME','CONTROL_HOSTNAME','CF_ACCESS_CLIENT_ID','CF_ACCESS_CLIENT_SECRET','CLOUDFLARE_API_TOKEN']) {
-    if (!process.env[key]) throw new DiagnosticError('Required protected setting missing');
+    if (!process.env[key]) throw new DiagnosticError('Missing required deployment setting: ' + key);
     console.log('::add-mask::' + process.env[key]);
   }
   const dbs = app === 'study' ? ['text','saids'] : ['control'];

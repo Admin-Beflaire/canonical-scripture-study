@@ -34,11 +34,11 @@ jobs:
         env:
           COMMIT: ${{ inputs.commit }}
         run: |
-          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid authorized commit SHA"; exit 1; }
           git fetch origin main
-          git merge-base --is-ancestor "$COMMIT" FETCH_HEAD
+          git merge-base --is-ancestor "$COMMIT" FETCH_HEAD || { code=$?; echo "Authorized commit ancestry check failed (git exit $code)"; exit "$code"; }
           git checkout --detach "$COMMIT"
-          test "$(git rev-parse HEAD)" = "$COMMIT"
+          test "$(git rev-parse HEAD)" = "$COMMIT" || { echo "Authorized commit checkout mismatch"; exit 1; }
           printf 'Workflow: %s\nPayload: %s\n' "$GITHUB_SHA" "$COMMIT" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
         with:
@@ -50,9 +50,9 @@ jobs:
           APPLICATION: ${{ inputs.application }}
           INSTANCE: ${{ inputs.instance }}
         run: |
-          [[ "$INSTANCE" =~ ^[a-z][a-z0-9]{1,11}$ ]]
-          [[ "$APPLICATION" == study || "$APPLICATION" == control ]]
-          test -f "apps/$APPLICATION/src/index.ts"
+          [[ "$INSTANCE" =~ ^[a-z][a-z0-9]{1,11}$ ]] || { echo "Invalid instance identifier"; exit 1; }
+          [[ "$APPLICATION" == study || "$APPLICATION" == control ]] || { echo "Invalid application"; exit 1; }
+          test -f "apps/$APPLICATION/src/index.ts" || { echo "Application entry point missing"; exit 1; }
           npm run build --workspace "apps/$APPLICATION"
       - name: Deploy and verify
         env:

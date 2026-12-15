@@ -1,5 +1,4 @@
 import {DiagnosticError, runProcess, reportFailure} from './diagnostics.mjs';
-import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtempSync, mkdirSync, rmSync, writeFileSync, statSync, appendFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
@@ -16,8 +15,8 @@ const sha = path => run('sha256sum',['--',path]).split(/\s+/)[0];
 try {
   if (!/^[a-z0-9-]{1,40}$/.test(env.MILESTONE ?? '')) throw new DiagnosticError('Invalid milestone');
   for (const key of ['CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_TOKEN_ID','GH_BACKUP_TOKEN','DESIGN_REPOSITORY','BACKUP_S3_ENDPOINT','BACKUP_BUCKET','BACKUP_AGE_RECIPIENT','BACKUP_S3_KEY_ID','BACKUP_S3_SECRET']) {
-    if (!env[key]) throw new DiagnosticError('Missing configuration');
-    console.log('::add-mask::' + env[key]);
+    if (!env[key]) throw new DiagnosticError('Missing required backup setting: ' + key);
+    if (!['CLOUDFLARE_ACCOUNT_ID','BACKUP_AGE_RECIPIENT'].includes(key)) console.log('::add-mask::' + env[key]);
   }
   if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(env.DESIGN_REPOSITORY) || !env.BACKUP_S3_ENDPOINT.startsWith('https://')) throw new DiagnosticError('Invalid configuration');
   temp = mkdtempSync(join(tmpdir(),'css-backup-'));
@@ -54,13 +53,8 @@ try {
   mkdirSync(scope,{recursive:true});
   r2('s3','sync','s3://css-prod-maintenance/backup/',scope,'--only-show-errors');
   stage = 'coherence';
-  try {
-    console.log(execFileSync('node',['scripts/check-backup-scope.mjs',join(content,'r2')],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim());
-  } catch (error) {
-    const result = String(error.stdout ?? '').trim();
-    if (/^incoherent \d+$/.test(result)) console.log(result);
-    throw new DiagnosticError('Coherence check failed', Number.isInteger(error.status) ? {exitCode:error.status} : {});
-  }
+  // This checker emits only sanitized reason counts, never manifest content.
+  run('node',['scripts/check-backup-scope.mjs',join(content,'r2')],{stdio:['ignore','inherit','inherit']});
   const objects = filesUnder(scope);
   const bytes = objects.reduce((sum,p) => sum + statSync(p).size,0);
   const date = new Date().toISOString().slice(0,10);

@@ -12,7 +12,7 @@ let providerMutationStarted = false;
 let terraformApplied = false;
 function mask(value) {
   if (typeof value === 'string' && value) console.log('::add-mask::' + value.replaceAll('%','%25').replaceAll('\r','%0D').replaceAll('\n','%0A'));
-  else if (value && typeof value === 'object') Object.values(value).forEach(mask);
+
 }
 async function request(url, token, options = {}, operation = 'provider request') {
   const response = await fetch(url, {...options, headers:{Authorization:'Bearer ' + token, Accept:'application/json','Content-Type':'application/json',...options.headers}});
@@ -32,9 +32,17 @@ async function mainPolicyId(repo, environment) {
   return main[0].id;
 }
 try {
-  if (!['github','instance'].includes(TARGET) || !['plan','apply'].includes(MODE) || !/^[a-z][a-z0-9]{1,11}$/.test(INSTANCE ?? '') || !GH_ADMIN_TOKEN || !CLOUDFLARE_API_TOKEN || !CLOUDFLARE_API_TOKEN_ID) throw new DiagnosticError('Invalid inputs');
+  if (!['github','instance'].includes(TARGET) || !['plan','apply'].includes(MODE) || !/^[a-z][a-z0-9]{1,11}$/.test(INSTANCE ?? '')) throw new DiagnosticError('Invalid provisioning target, mode or instance');
+  for (const key of ['PLATFORM_CONFIG','GH_ADMIN_TOKEN','CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_TOKEN_ID']) {
+    if (!process.env[key]) throw new DiagnosticError('Missing required provisioning setting: ' + key);
+  }
   const config = JSON.parse(PLATFORM_CONFIG);
-  mask(config);
+  // Protect private fields extracted from the structured secret, not public settings.
+  for (const value of [
+    config.design_repository, config.zone_name, config.access_team_domain, config.owner_email,
+    config.backup?.s3_endpoint, config.backup?.bucket,
+    ...Object.values(config.instances ?? {}).flatMap(i => [i.study_hostname, i.control_hostname]),
+  ]) mask(value);
   if (config.application_repository !== process.env.GITHUB_REPOSITORY || config.owner_login !== process.env.GITHUB_ACTOR || !/^[a-f0-9]{32}$/.test(config.cloudflare_account_id)) throw new DiagnosticError('Identity mismatch');
   if (TARGET === 'instance' && !config.instances[INSTANCE]) throw new DiagnosticError('Unknown instance');
   const cf = 'https://api.cloudflare.com/client/v4/accounts/' + config.cloudflare_account_id;
@@ -83,7 +91,7 @@ try {
   if (bucket.status === 404) {
     providerMutationStarted = true;
     await request(cf + '/r2/buckets',CLOUDFLARE_API_TOKEN,{method:'POST',body:JSON.stringify({name:'css-tfstate'})}, 'create state bucket');
-    const created = await request(bucketUrl, CLOUDFLARE_API_TOKEN);
+    const created = await request(bucketUrl, CLOUDFLARE_API_TOKEN, {}, 'verify created state bucket');
     if (!created.success || created.result?.name !== 'css-tfstate') throw new DiagnosticError('State bucket verification failed');
   } else if (!bucket.ok) throw httpFailure('read state bucket', bucket.status, await bucket.json().catch(() => undefined));
   stage = 'verify private state backend';
@@ -101,7 +109,10 @@ try {
   const counts = {create:0,update:0,delete:0};
   for (const change of plan.resource_changes ?? []) {
     const actions = change.change.actions;
-    if (actions.includes('delete') || (change.type === 'github_repository' && actions.includes('create') && !change.change.importing)) throw new DiagnosticError('Destructive or recreating plan refused');
+    if (actions.includes('delete') || (change.type === 'github_repository' && actions.includes('create') && !change.change.importing)) {
+      // The address is from the checked-in Terraform declarations, not provider payloads.
+      throw new DiagnosticError('Destructive or recreating plan refused: ' + change.address);
+    }
     if (change.change.importing || actions.some(action => action !== 'no-op')) {
       console.log(change.address + ': ' + (change.change.importing ? 'import ' : '') + actions.join(', '));
     }

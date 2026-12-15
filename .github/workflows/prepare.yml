@@ -36,9 +36,9 @@ jobs:
           INSTANCE: ${{ inputs.instance }}
           TASK_ID: ${{ inputs.task_id }}
         run: |
-          [[ "$INSTANCE" =~ ^[a-z][a-z0-9]{1,11}$ ]]
-          [[ "$TASK_ID" =~ ^[A-Za-z0-9-]{1,64}$ ]]
-          test "$GITHUB_RUN_ATTEMPT" = 1
+          [[ "$INSTANCE" =~ ^[a-z][a-z0-9]{1,11}$ ]] || { echo "Invalid instance identifier"; exit 1; }
+          [[ "$TASK_ID" =~ ^[A-Za-z0-9-]{1,64}$ ]] || { echo "Invalid task identifier"; exit 1; }
+          test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "not claimed: preparation attempts cannot be rerun"; exit 1; }
           npm run build --workspace preparation
       - name: Check compatibility and execute once
         env:

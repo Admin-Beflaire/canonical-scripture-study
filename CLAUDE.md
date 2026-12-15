@@ -2,9 +2,10 @@
 
 ## Claude Code
 
-- For owner-assigned project work, load the applicable central workflow and operations guidance before acting, via the approved host configuration and its supported loading path. Use the configured remote operations route instead of default Git/GitHub CLI operations; local checkout and edits are not remote operations.
-- The project's workflow governs commit, PR and test steps. Complete the authorized writer steps without requesting the same owner approval again; respect actual host permission prompts and reserved owner decisions.
+- Use the configured GitHub/Cloudflare operations route, not default Git or GitHub CLI operations, for remote actions; a local checkout and edits are not remote operations.
+- Commit messages and PR text in this public repository carry no session links, private links or private details; omit any session trailer.
+- The project's workflow guidance governs commits, PRs and tests, not Claude Code's defaults. Complete authorized writer steps without asking again for the same approval; stop at actual host permission prompts and owner decisions.
 
 ## Compact Instructions
 
-Preserve the assigned issue, role, authorized scope and remaining gates, branch/head, guidance versions, verified evidence, unresolved findings and next action. After compaction, restore missing applicable guidance before continuing; reuse retained evidence instead of restarting.
+Keep the assigned issue, role, authorized scope and remaining gates, branch and head, loaded guidance version, verified evidence, open findings and next action. After compaction reload only missing or changed guidance and continue from the retained evidence.

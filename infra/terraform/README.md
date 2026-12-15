@@ -43,7 +43,38 @@ environments and state remain in place. After independent review, reconcile the 
 branch protection otherwise intact for the merge. At provisioning, verify the
 replacement ruleset before removing superseded classic branch protection.
 The authorized initial provisioning run bootstraps the state bucket before
-planning, including in plan mode; no Terraform plan is applied in plan mode.
+planning, including in plan mode. Before Terraform init, read the managed
+r2.dev status and custom-domain list; require disabled managed access and
+no custom domains. On failed or uncertain readback stop for reconciliation.
+No Terraform plan is applied in plan mode.
+
+### Historical execution gate (before granting replacement Actions write)
+
+Old workflow attempts retain their original workflow and ref; new actor guards
+cannot protect them. Before granting the replacement automation Actions write,
+with separate owner authority for the settings transition:
+
+1. Inventory all rerunnable privileged workflow revisions (including deleted
+   workflows), their refs, environments and secret scopes. Drain/cancel any
+   nonterminal historical attempts and verify none remain; retain run logs,
+   exact commit refs and state evidence. Do not rerun historical jobs to test.
+2. Disable superseded workflow IDs that are not reused. Keep historical
+   environments and their secrets, but set their custom deployment branch
+   policies to allow only an unused, reserved branch name (no tag policy),
+   never matching a historical privileged ref. Verify the reserved branch
+   does not exist. Reused workflow IDs still have historical runs, so disabling
+   old IDs alone is insufficient. Verify all historical privileged paths are
+   blocked before credentials reach jobs, including absence of accessible
+   repository or organization credentials and independent privileged paths.
+3. Read back the workflow states, environment policies and pending-run state;
+   record the evidence and stop if any historical attempt could still obtain
+   privileged execution. Keep the new environments separate. Only then may
+   the replacement App receive Actions write under its authorized bootstrap.
+   Keep Legacy serving unchanged; this gate affects delivery access only.
+
+Use the existing provider settings and administration path; no extra runtime
+mechanism. This is a future activation gate, not permission to change settings
+or credentials during code review.
 
 Private non-credential inputs are held in protected environment secrets so
 runner logging cannot expose them. The administrator derives them from the

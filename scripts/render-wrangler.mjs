@@ -1,10 +1,12 @@
 import {readFileSync, writeFileSync} from 'node:fs';
+import {DiagnosticError, reportFailure} from './diagnostics.mjs';
+try {
 
 const [app, instance] = process.argv.slice(2);
-if (!['study', 'control'].includes(app) || !/^[a-z][a-z0-9]{1,11}$/.test(instance ?? '')) throw new Error('Invalid target');
+if (!['study', 'control'].includes(app) || !/^[a-z][a-z0-9]{1,11}$/.test(instance ?? '')) throw new DiagnosticError('Invalid target');
 const required = key => {
   const value = process.env[key];
-  if (!value) throw new Error('Missing configuration: ' + key);
+  if (!value) throw new DiagnosticError('Missing configuration: ' + key);
   return value;
 };
 const prefix = 'css-' + instance;
@@ -34,3 +36,7 @@ Object.assign(config, {
   r2_buckets: [{binding: app === 'study' ? 'EVIDENCE' : 'MAINTENANCE', bucket_name: prefix + (app === 'study' ? '-evidence' : '-maintenance')}],
 });
 writeFileSync('apps/' + app + '/wrangler.deploy.jsonc', JSON.stringify(config, null, 2) + '\n', {mode: 0o600});
+
+} catch (error) {
+  reportFailure('render', 'render Wrangler configuration', error);
+}

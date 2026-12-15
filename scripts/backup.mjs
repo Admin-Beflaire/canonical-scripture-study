@@ -1,3 +1,4 @@
+import {DiagnosticError, runProcess, reportFailure} from './diagnostics.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtempSync, mkdirSync, rmSync, writeFileSync, statSync, appendFileSync} from 'node:fs';
@@ -8,21 +9,24 @@ import {filesUnder} from './changed-scope.mjs';
 const env = process.env;
 let stage = 'validate';
 let temp;
-const run = (cmd,args,options={}) => execFileSync(cmd,args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024,...options});
+let uploadStarted = false;
+let verifiedPair = false;
+const run = (cmd,args,options={}) => runProcess(stage + ' (' + cmd + ')',cmd,args,options);
 const sha = path => run('sha256sum',['--',path]).split(/\s+/)[0];
 try {
-  if (!/^[a-z0-9-]{1,40}$/.test(env.MILESTONE ?? '')) throw new Error('Invalid milestone');
+  if (!/^[a-z0-9-]{1,40}$/.test(env.MILESTONE ?? '')) throw new DiagnosticError('Invalid milestone');
   for (const key of ['CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_API_TOKEN','CLOUDFLARE_API_TOKEN_ID','GH_BACKUP_TOKEN','DESIGN_REPOSITORY','BACKUP_S3_ENDPOINT','BACKUP_BUCKET','BACKUP_AGE_RECIPIENT','BACKUP_S3_KEY_ID','BACKUP_S3_SECRET']) {
-    if (!env[key]) throw new Error('Missing configuration');
+    if (!env[key]) throw new DiagnosticError('Missing configuration');
     console.log('::add-mask::' + env[key]);
   }
-  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(env.DESIGN_REPOSITORY) || !env.BACKUP_S3_ENDPOINT.startsWith('https://')) throw new Error('Invalid configuration');
+  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(env.DESIGN_REPOSITORY) || !env.BACKUP_S3_ENDPOINT.startsWith('https://')) throw new DiagnosticError('Invalid configuration');
   temp = mkdtempSync(join(tmpdir(),'css-backup-'));
   const content = join(temp,'content');
   mkdirSync(content,{mode:0o700});
   stage = 'repository bundles';
   const heads = {};
   for (const [name,repo] of [['application',env.GITHUB_REPOSITORY],['design',env.DESIGN_REPOSITORY]]) {
+    stage = 'bundle and verify ' + name + ' repository';
     const mirror = join(temp,name + '.git');
     const gitEnv = {...env};
     if (name === 'design') {
@@ -38,7 +42,7 @@ try {
     const restore = join(temp,name + '-restore.git');
     run('git',['clone','--mirror',bundle,restore]);
     run('git',['-C',restore,'fsck','--full']);
-    if (run('git',['-C',mirror,'show-ref']) !== run('git',['-C',restore,'show-ref'])) throw new Error('Restored refs differ');
+    if (run('git',['-C',mirror,'show-ref']) !== run('git',['-C',restore,'show-ref'])) throw new DiagnosticError('Restored refs differ');
     if (name === 'design') writeFileSync(join(content,'RESTORE.md'),run('git',['-C',mirror,'show','HEAD:docs/implementation/to-be/platform/GitHub.md']));
   }
   stage = 'copy R2 scope';
@@ -51,11 +55,11 @@ try {
   r2('s3','sync','s3://css-prod-maintenance/backup/',scope,'--only-show-errors');
   stage = 'coherence';
   try {
-    console.log(run('node',['scripts/check-backup-scope.mjs',join(content,'r2')]).trim());
+    console.log(execFileSync('node',['scripts/check-backup-scope.mjs',join(content,'r2')],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim());
   } catch (error) {
     const result = String(error.stdout ?? '').trim();
     if (/^incoherent \d+$/.test(result)) console.log(result);
-    throw new Error('Coherence check failed');
+    throw new DiagnosticError('Coherence check failed', Number.isInteger(error.status) ? {exitCode:error.status} : {});
   }
   const objects = filesUnder(scope);
   const bytes = objects.reduce((sum,p) => sum + statSync(p).size,0);
@@ -74,20 +78,24 @@ try {
   const bucket = 's3://' + env.BACKUP_BUCKET + '/';
   const list = () => JSON.parse(b2('s3api','list-objects-v2','--bucket',env.BACKUP_BUCKET,'--output','json')).Contents ?? [];
   stage = 'upload and readback';
-  if (list().some(x => x.Key === key || x.Key === key + '.sha256')) throw new Error('Backup key exists');
+  if (list().some(x => x.Key === key || x.Key === key + '.sha256')) throw new DiagnosticError('Backup key exists');
+  uploadStarted = true;
   b2('s3','cp',archive,bucket + key,'--only-show-errors');
+  stage = 'verify uploaded archive';
   const downloaded = join(temp,'readback');
   b2('s3','cp',bucket + key,downloaded,'--only-show-errors');
-  if (sha(downloaded) !== digest) throw new Error('Readback mismatch');
+  if (sha(downloaded) !== digest) throw new DiagnosticError('Readback mismatch');
   const checksum = archive + '.sha256';
   writeFileSync(checksum,digest + '  ' + key + '\n');
+  stage = 'publish verified checksum';
   b2('s3','cp',checksum,bucket + key + '.sha256','--only-show-errors');
   stage = 'retention';
   const all = list();
   const keys = new Set(all.map(x => x.Key));
   const pattern = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,40}-\d+-\d+\.tar\.age$/;
   const pairs = all.filter(x => x.Key.endsWith('.sha256') && pattern.test(x.Key.slice(0,-7)) && keys.has(x.Key.slice(0,-7))).sort((a,b) => Date.parse(b.LastModified)-Date.parse(a.LastModified));
-  if (!pairs.some(x => x.Key === key + '.sha256')) throw new Error('Verified pair not visible');
+  if (!pairs.some(x => x.Key === key + '.sha256')) throw new DiagnosticError('Verified pair not visible');
+  verifiedPair = true;
   for (const pair of pairs.slice(3)) {
     b2('s3','rm',bucket + pair.Key,'--only-show-errors');
     b2('s3','rm',bucket + pair.Key.slice(0,-7),'--only-show-errors');
@@ -97,9 +105,8 @@ try {
   const summary = 'Milestone: ' + env.MILESTONE + '\nArchive bytes: ' + statSync(archive).size + '\nObjects: ' + objects.length + '\nBackups retained: ' + Math.min(pairs.length,3) + '\nDestination bytes: ' + total + '\nverified\n';
   appendFileSync(env.GITHUB_STEP_SUMMARY,summary);
   console.log(summary);
-} catch {
-  console.error('Backup failed at ' + stage);
-  process.exitCode = 1;
+} catch (error) {
+  reportFailure('backup', stage, error, verifiedPair ? 'verified pair exists; retention or final readback may be incomplete' : uploadStarted ? 'upload or verification may be partial; reconcile destination before retry' : 'failed before backup destination mutation');
 } finally {
   if (temp) rmSync(temp,{recursive:true,force:true});
 }

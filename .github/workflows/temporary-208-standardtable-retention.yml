@@ -1,0 +1,48 @@
+name: Temporary 208 StandardTable retention
+# One-time retention of the STEP Bible StandardTable CSV (#208). Delete after the run is verified.
+# Uses the `preparation` environment's existing R2 credential; the S3 secret is derived as restore.yml does.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  retain:
+    if: ${{ github.ref == 'refs/heads/main' && github.actor == vars.OWNER_LOGIN && github.triggering_actor == vars.OWNER_LOGIN }}
+    environment: preparation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve, verify, retain and read back
+        env:
+          URL: https://docs.google.com/spreadsheets/d/1gg3l-_LbTFKYdXEPrYMmEzqVNCOcawnVT1Kz42PUbQE/export?format=csv&gid=0
+          SHA256: 024f4f47a49cc565f6c3d6c261bc7f791c558fe0258f62e903674395707c9c13
+          BYTES: '745069'
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          BUCKET: ${{ vars.R2_BUCKET }}
+          KEY_ID: ${{ vars.R2_ACCESS_KEY_ID }}
+          TOKEN: ${{ secrets.PREPARATION_CLOUDFLARE_TOKEN }}
+        run: |
+          set -euo pipefail
+          key="originals/stepbible-standardtable:${SHA256:0:12}/$SHA256/original"
+          cd "$RUNNER_TEMP"
+          curl -fsSL "$URL" -o in.csv
+          echo "$SHA256  in.csv" | sha256sum -c -
+          [ "$(stat -c %s in.csv)" = "$BYTES" ]
+          secret=$(printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$secret"
+          export AWS_ACCESS_KEY_ID="$KEY_ID" AWS_SECRET_ACCESS_KEY="$secret" AWS_DEFAULT_REGION=auto
+          export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+          r2() { aws --endpoint-url "https://$ACCOUNT.r2.cloudflarestorage.com" s3api "$@"; }
+          # Create-only: an existing object (HTTP 412) is kept and verified; any other error fails.
+          if ! out=$(r2 put-object --bucket "$BUCKET" --key "$key" --body in.csv --content-type 'text/csv; charset=utf-8' --if-none-match '*' 2>&1); then
+            case "$out" in
+              *PreconditionFailed* | *412*) echo "Object already present; not overwritten, verifying it" ;;
+              *) echo "$out" >&2; exit 1 ;;
+            esac
+          fi
+          r2 get-object --bucket "$BUCKET" --key "$key" out.csv > /dev/null
+          echo "$SHA256  out.csv" | sha256sum -c -
+          {
+            echo "Key: \`$key\`"
+            echo "Readback: $(stat -c %s out.csv) bytes, SHA-256 $SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -2,7 +2,8 @@
   "reconciliation_version": "nrsva-reconciliation/1",
   "approval": "Owner approved 2026-12-16",
   "input": {
-    "name": "STEP Bible StandardTable, Sheet1 column A",
+    "name": "STEP Bible StandardTable, Sheet1 columns A (input label) and B (original numbering)",
+    "url": "https://docs.google.com/spreadsheets/d/1gg3l-_LbTFKYdXEPrYMmEzqVNCOcawnVT1Kz42PUbQE/export?format=csv&gid=0",
     "sha256": "024f4f47a49cc565f6c3d6c261bc7f791c558fe0258f62e903674395707c9c13"
   },
   "comparison_basis": {
@@ -10,10 +11,17 @@
     "file": "nrsva-1.json",
     "sha256": "de366be302058071b3d655977e44333f241b620469c9a9a82cfba5bbd1d55ef8"
   },
+  "sources": {
+    "TVTMS": {
+      "revision": "STEPBible-Data commit 5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+      "url": "https://github.com/STEPBible/STEPBible-Data/blob/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Versification/TVTMS%20-%20Translators%20Versification%20Traditions%20with%20Methodology%20for%20Standardisation%20for%20Eng%2BHeb%2BLat%2BGrk%2BOthers%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    "notice": "STEP Bible (STEPBible.org), based on work at Tyndale House Cambridge; CC BY 4.0. See NOTICE.md."
+  },
   "purpose": "Labels in the input that the comparison basis does not carry, each resolved from the evidence below. A generated list matches when its difference from the basis equals these labels exactly.",
   "evidence": {
-    "psalm_superscriptions": "Each listed psalm is one whose input verse 1 aligns, in the input's column B (original numbering), to original verse 2 or later; its English heading is original verse 1 (verses 1,2 for Psalms 51, 52, 54 and 60). No other psalm has verse 0 or that shift (63 = 63). The 53 further titled psalms have the heading inside original verse 1 and take no verse 0.",
-    "esther_f11": "Input Esg.11:1 is the last verse of Addition F (10:4-13 and 11:1, 11 verses, as in the pinned TVTMS notes). The comparison basis starts Greek Esther chapter 11 at verse 2."
+    "psalm_superscriptions": "Each listed psalm has a verse 0 in column A, and its column B reference is original verse 1 (verses 1,2 for Psalms 51, 52, 54 and 60); its verse 1 aligns to a later original verse. TVTMS shows the same shift: its Psalm 3 section has the rows `Psa.3:Title` = `Psa.3:1` and `Psa.3:1` = `Psa.3:2` (https://github.com/STEPBible/STEPBible-Data/blob/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Versification/TVTMS%20-%20Translators%20Versification%20Traditions%20with%20Methodology%20for%20Standardisation%20for%20Eng%2BHeb%2BLat%2BGrk%2BOthers%20-%20STEPBible.org%20CC%20BY.txt#L985-L992). TVTMS records English-tradition titles for 116 psalms. The other 53 have no verse 0 in column A and no verse 1 shift, so they take no verse 0 here; this table makes no claim about where their headings lie.",
+    "esther_f11": "TVTMS gives Addition F as `Est.10:3,F1-11=Esg.10:4-13; 11:1=Esg.11:1` (https://github.com/STEPBible/STEPBible-Data/blob/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Versification/TVTMS%20-%20Translators%20Versification%20Traditions%20with%20Methodology%20for%20Standardisation%20for%20Eng%2BHeb%2BLat%2BGrk%2BOthers%20-%20STEPBible.org%20CC%20BY.txt#L4145), so input `Esg.11:1` is `EsthGr.F.11`. The comparison basis starts Greek Esther chapter 11 at verse 2."
   },
   "labels": [
     {"label": "Ps.3.0", "input": "Psa.3:0", "original": "Psa.3:1"},

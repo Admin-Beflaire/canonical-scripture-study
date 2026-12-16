@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {
+  BOOKS,
   addressFor,
   compareLabels,
   isCoherent,
@@ -25,6 +27,7 @@ import {
   render,
   toList,
   verifyCoverage,
+  verifyGate,
   verifyInput,
 } from '../scripts/nrsva.mjs';
 
@@ -215,32 +218,75 @@ test('map resolution keeps reordered, split, discontinuous and unmapped verses',
   assert.deepEqual(resolveNative(lines, list, 'Lev.1'), []);
 });
 
-const tvtms = [
-  'preamble',
-  '#DataStart(Expanded)',
-  'SourceType\tSourceRef\tStandardRef\tAction',
-  'Eng-KJV\tPsa.51:Title\tPsa.51:Title\tPsalm title',
-  'Eng-KJV\tPsa.51:1-2\tPsa.51:1\tRenumber verse',
-  'EngTitleMerged\tEsg.A:1\tEsg.A:1\tKeep verse',
-  'Hebrew\tGen.1:1\tGen.1:1\tKeep verse',
-  'Eng-NRSV\tAde.10:4\tAde.10:4\tKeep verse',
-  '#DataEnd(Expanded)',
-].join('\n');
+const esg = (chapter: number, from: number, to: number) =>
+  Array.from({length: to - from + 1}, (_, i) => `Esg.${chapter}:${from + i}`);
+const standardTable = [
+  'Verses in a Standard Bible (NRSV)',
+  'NRSV,"Paratext ""Original"""',
+  'Psalms,:',
+  'Psa.51:0',
+  'Psa.51:1',
+  'Bar.6:1',
+  ...[
+    [10, 13],
+    [11, 12],
+    [12, 6],
+    [13, 18],
+    [14, 19],
+    [15, 16],
+    [16, 24],
+  ].flatMap(([chapter, last]) => esg(chapter, 1, last)),
+  'Ps2.1:1',
+]
+  .map(line => `${line},x`)
+  .join('\n');
 
-test('the NRSVA derivation applies its two rules and the coverage gate stops on any difference', () => {
-  const derived = derive(tvtms);
-  const list = toList(derived, ['Ps', 'EsthGr']);
-  assert.deepEqual(list, {
-    Ps: [['51', ['0', '1', '2']]],
-    EsthGr: [['A', ['1']]],
+test('the NRSVA derivation applies its rules and the gate stops on any difference', () => {
+  const derived = derive(standardTable);
+  assert.deepEqual(derived.problems, []);
+  assert.deepEqual(toList(derived, ['Ps', 'EpJer', 'EsthGr', 'AddPs']), {
+    Ps: [['51', ['0', '1']]],
+    EpJer: [['1', ['1']]],
+    EsthGr: [
+      ...Object.entries({A: 17, B: 7, C: 30, D: 16, E: 24, F: 11}).map(
+        ([letter, last]) => [
+          letter,
+          Array.from({length: last}, (_, i) => String(i + 1)),
+        ],
+      ),
+      ['10', ['1', '2', '3']],
+    ],
+    AddPs: [['1', ['1']]],
   });
-  assert.deepEqual(derived.problems, ['Ade.10:4']);
+  const list = toList(derived, ['Ps']);
   assert.deepEqual(verifyCoverage(list, list), {missing: [], extra: []});
-  assert.deepEqual(verifyCoverage(list, {Ps: [['51', ['1', '2', '3']]]}), {
-    missing: ['Ps.51.3'],
-    extra: ['Ps.51.0', 'EsthGr.A.1'],
+  assert.deepEqual(verifyCoverage(list, {Ps: [['51', ['1', '2']]]}), {
+    missing: ['Ps.51.2'],
+    extra: ['Ps.51.0'],
   });
-  assert.equal(render(list), render(toList(derive(tvtms), ['Ps', 'EsthGr'])));
+  const bad = derive('NRSV,x\nPsa.1:1,x\nPsa.1:1,x\nXyz.1:1,x\nEsg.11:2,x');
+  assert.deepEqual(
+    bad.problems.filter(problem => !problem.startsWith('Esg.')),
+    ['duplicate Psa.1:1', 'unconvertible Xyz.1:1'],
+  );
+  assert.ok(bad.problems.includes('Esg.12:1 missing from addition A'));
+  assert.equal(render(list), render(toList(derive(standardTable), ['Ps'])));
   assert.throws(() => verifyInput(bytes('other')));
-  assert.equal(INPUT.commit.length, 40);
+  assert.equal(INPUT.sha256.length, 64);
+});
+
+test('the committed NRSVA verse list passes the coverage gate against the basis and reconciliation table', () => {
+  const read = (path: string) =>
+    JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+  const list = read('../src/data/nrsva.json');
+  assert.deepEqual(
+    verifyGate(
+      list.books,
+      read('../../../schemas/reader-references/nrsva-1.json'),
+      read('../../../schemas/reader-references/nrsva-reconciliation-1.json'),
+    ),
+    {missing: [], extra: [], unused: []},
+  );
+  assert.equal(list.input.sha256, INPUT.sha256);
+  assert.deepEqual(Object.keys(list.books), [...BOOKS]);
 });

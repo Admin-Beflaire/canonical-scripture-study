@@ -1,10 +1,9 @@
-NRSVA verse list (src/data/nrsva.json, when generated)
+NRSVA verse list (src/data/nrsva.json)
 
-Derived from STEPBible TVTMS (Translators Versification Traditions with
-Methodology for Standardisation), https://github.com/STEPBible/STEPBible-Data,
-Versification folder.
+Derived from the STEP Bible StandardTable, Sheet1 column A (verses in a
+Standard Bible, NRSV): https://docs.google.com/spreadsheets/d/1gg3l-_LbTFKYdXEPrYMmEzqVNCOcawnVT1Kz42PUbQE
 
 Data created by www.STEPBible.org based on work at Tyndale House Cambridge,
 licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-Changes: reference labels derived from the input by the two rules recorded in
-the generated file's header. Versification data only; no Bible wording.
+Changes: reference labels derived from the input by the rules recorded in the
+generated file's header. Verse numbering only; no Bible wording.

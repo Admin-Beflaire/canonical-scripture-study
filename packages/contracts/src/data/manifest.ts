@@ -96,14 +96,12 @@ function checkIdentity(manifest: SourceManifest): void {
 }
 
 /**
- * Refuse a manifest whose identity, numbering, inputs or acceptance break §2.1
+ * A targeted check of a manifest typed as `SourceManifest`, not a parser of
+ * arbitrary JSON. Refuse a manifest whose identity, numbering, inputs or acceptance break §2.1
  * or §2.9: a text source needs `identity.scheme`, any other kind `refscheme`,
  * and an accepted valuable source its `prepared` digest (null otherwise).
  */
-export function validateManifest(
-  value: unknown,
-): asserts value is SourceManifest {
-  const manifest = value as SourceManifest;
+export function validateManifest(manifest: SourceManifest): void {
   checkIdentity(manifest);
   const {accepted} = manifest;
   for (const entry of [

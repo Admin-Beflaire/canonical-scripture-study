@@ -211,29 +211,30 @@ const manifest: SourceManifest = {
   },
 };
 
+/** An inconsistent manifest, which the type system alone would already refuse. */
+const check = (value: object) => validateManifest(value as SourceManifest);
+
 test('manifest checks identity, numbering and the accepted set', async () => {
   validateManifest(manifest);
-  assert.throws(() => validateManifest({...manifest, no: 0}));
+  assert.throws(() => check({...manifest, no: 0}));
+  assert.throws(() => check({...manifest, inputs: [{...input, sha256: 'x'}]}));
   assert.throws(() =>
-    validateManifest({...manifest, inputs: [{...input, sha256: 'x'}]}),
-  );
-  assert.throws(() =>
-    validateManifest({
+    check({
       ...manifest,
       accepted: {...manifest.accepted!, prepared: null},
     }),
   );
   assert.throws(() =>
-    validateManifest({
+    check({
       ...manifest,
       valuable: false,
       valuable_reason: null,
     }),
   );
   const aid = {...manifest, kind: 'aid' as const, identity: {}};
-  assert.throws(() => validateManifest(aid));
-  assert.throws(() => validateManifest({...aid, refscheme: true}));
-  assert.throws(() => validateManifest({...aid, refscheme: ' '}));
+  assert.throws(() => check(aid));
+  assert.throws(() => check({...aid, refscheme: true}));
+  assert.throws(() => check({...aid, refscheme: ' '}));
   validateManifest({...aid, refscheme: 'nrsva'});
   assert.equal(nextSourceNo([{no: 3}, {no: 7}]), 8);
   const prepared = [{key: 'text/heb-ot/Gen.1.ndjson', md5: 'b'.repeat(32)}];

@@ -1,0 +1,127 @@
+import {sourceId} from './keys.ts';
+
+export type SourceKind = 'text' | 'aid' | 'support' | 'relation';
+
+/** An acquired input (§2.9); `url` is absent for supplied material. */
+export interface InputEntry {
+  key: string;
+  url?: string;
+  origin: string;
+  version?: string;
+  retrieved: string;
+  sha256: string;
+  bytes: number;
+}
+
+export interface Accepted {
+  date: string;
+  by: string;
+  spec: string;
+  basis: InputEntry[];
+  prepared: string | null;
+}
+
+/** The fields the contract checks; others are carried as written. */
+export interface SourceManifest {
+  format: 1;
+  id: string;
+  no: number;
+  kind: SourceKind;
+  identity: {scheme?: string} & Record<string, unknown>;
+  rights: Record<string, unknown>;
+  cite: Record<string, unknown>;
+  schemes: string[];
+  spec: string;
+  valuable: boolean;
+  valuable_reason: string | null;
+  inputs: InputEntry[];
+  basis: InputEntry[];
+  accepted?: Accepted | null;
+  [field: string]: unknown;
+}
+
+const SHA256 = /^[0-9a-f]{64}$/;
+const KINDS = ['text', 'aid', 'support', 'relation'];
+
+function checkInput(entry: InputEntry): void {
+  if (
+    !SHA256.test(entry.sha256) ||
+    !Number.isSafeInteger(entry.bytes) ||
+    entry.bytes < 0 ||
+    Number.isNaN(Date.parse(entry.retrieved)) ||
+    !entry.key ||
+    !entry.origin
+  )
+    throw new Error(`Invalid input entry: ${entry.key}`);
+}
+
+function checkIdentity(manifest: SourceManifest): void {
+  sourceId(manifest.id);
+  const validNo =
+    Number.isInteger(manifest.no) && manifest.no >= 1 && manifest.no <= 65535;
+  if (
+    manifest.format !== 1 ||
+    !validNo ||
+    !KINDS.includes(manifest.kind) ||
+    (manifest.kind === 'text' && !manifest.identity.scheme) ||
+    (manifest.valuable && !manifest.valuable_reason)
+  )
+    throw new Error(`Invalid manifest: ${manifest.id}`);
+}
+
+/** Refuse a manifest whose identity, numbering, inputs or acceptance break §2.1 or §2.9. */
+export function validateManifest(manifest: SourceManifest): void {
+  checkIdentity(manifest);
+  const {accepted} = manifest;
+  for (const entry of [
+    ...manifest.inputs,
+    ...manifest.basis,
+    ...(accepted?.basis ?? []),
+  ])
+    checkInput(entry);
+  if (accepted?.prepared != null && !SHA256.test(accepted.prepared))
+    throw new Error(`Invalid accepted digest: ${manifest.id}`);
+}
+
+/** A source's number is one more than the highest in any manifest; never reused. */
+export function nextSourceNo(manifests: readonly {no: number}[]): number {
+  return Math.max(0, ...manifests.map(manifest => manifest.no)) + 1;
+}
+
+/** SHA-256 hex of the lines `<evidence key> <MD5 hex>\n` of prepared objects in key order. */
+export async function preparedDigest(
+  objects: readonly {key: string; md5: string}[],
+): Promise<string> {
+  const text = [...objects]
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .map(({key, md5}) => `${key} ${md5}\n`)
+    .join('');
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(digest), b =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+/**
+ * Whether a backed-up valuable source is coherent (§2.3). `present` maps input
+ * keys to their SHA-256; `prepared` lists the copied `prepared/` objects.
+ */
+export async function isCoherent(
+  manifest: SourceManifest,
+  present: ReadonlyMap<string, string>,
+  prepared: readonly {key: string; md5: string}[],
+): Promise<boolean> {
+  const needed = [
+    ...manifest.inputs,
+    ...manifest.basis,
+    ...(manifest.accepted?.basis ?? []),
+  ];
+  if (needed.some(input => present.get(input.key) !== input.sha256))
+    return false;
+  return manifest.accepted
+    ? (await preparedDigest(prepared)) === manifest.accepted.prepared
+    : prepared.length === 0;
+}

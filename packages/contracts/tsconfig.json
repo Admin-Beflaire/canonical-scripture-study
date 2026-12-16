@@ -9,10 +9,12 @@
     ],
     "types": [
       "node"
-    ]
+    ],
+    "allowJs": true
   },
   "include": [
     "src/**/*.ts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    "scripts/**/*.mjs"
   ]
 }

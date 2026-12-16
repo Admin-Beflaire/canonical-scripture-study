@@ -1,0 +1,81 @@
+export type AddressKind = 'verse' | 'heading' | 'record';
+
+/** `[offset, length]` in bytes of an evidence object; the object is named by the index row. */
+export type Address = readonly [offset: number, length: number];
+
+interface Line {
+  offset: number;
+  length: number;
+  record: Record<string, unknown>;
+}
+
+const decoder = new TextDecoder('utf-8', {fatal: true});
+
+/** Split an object into its records, refusing anything but `record\n` lines. */
+export function readRecords(bytes: Uint8Array): Line[] {
+  const lines: Line[] = [];
+  let offset = 0;
+  while (offset < bytes.length) {
+    const end = bytes.indexOf(0x0a, offset);
+    if (end < 0) throw new Error('Object does not end with a newline');
+    if (end === offset) throw new Error('Object has a blank line');
+    const record: unknown = JSON.parse(
+      decoder.decode(bytes.subarray(offset, end)),
+    );
+    if (record === null || typeof record !== 'object' || Array.isArray(record))
+      throw new Error('A line is not a record');
+    lines.push({
+      offset,
+      length: end + 1 - offset,
+      record: record as Record<string, unknown>,
+    });
+    offset = end + 1;
+  }
+  return lines;
+}
+
+const named = (line: Line, kind: AddressKind, id: string) =>
+  kind === 'record'
+    ? line.record.id === id
+    : line.record.r === id &&
+      line.record.k === (kind === 'heading' ? 'h' : undefined);
+
+/**
+ * The address the index must name for a label or `id`: a verse with its `t`
+ * records, every `h` record of a heading anchor, or a single article or relation.
+ */
+export function addressFor(
+  bytes: Uint8Array,
+  kind: AddressKind,
+  id: string,
+): Address {
+  const lines = readRecords(bytes);
+  const first = lines.findIndex(line => named(line, kind, id));
+  if (first < 0) throw new Error(`No ${kind} record for ${id}`);
+  let last = first;
+  while (
+    kind !== 'record' &&
+    last + 1 < lines.length &&
+    (kind === 'heading'
+      ? named(lines[last + 1], kind, id)
+      : lines[last + 1].record.k === 't')
+  ) {
+    if (kind === 'verse' && lines[last + 1].record.r !== id)
+      throw new Error(`Trailing record after ${id} names another verse`);
+    last++;
+  }
+  const start = lines[first].offset;
+  return [start, lines[last].offset + lines[last].length - start];
+}
+
+/** Check an index address against the final object bytes (§2.8). */
+export function verifyAddress(
+  bytes: Uint8Array,
+  address: Address,
+  kind: AddressKind,
+  id: string,
+): void {
+  const [offset, length] = addressFor(bytes, kind, id);
+  if (address[0] !== offset || address[1] !== length)
+    throw new Error(`Address for ${id} does not cover its records`);
+}

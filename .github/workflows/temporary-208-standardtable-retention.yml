@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   retain:
-    if: ${{ github.ref == 'refs/heads/main' && github.actor == vars.OWNER_LOGIN && github.triggering_actor == vars.OWNER_LOGIN }}
+    if: ${{ github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner }}
     environment: preparation
     runs-on: ubuntu-24.04
     timeout-minutes: 10

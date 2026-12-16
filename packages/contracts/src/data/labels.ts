@@ -56,6 +56,7 @@ export function compareLabels(a: string, b: string): number {
 export function wordPosition(verse: string, index: number): string {
   if (!Number.isInteger(index) || index < 0)
     throw new Error(`Invalid word index: ${index}`);
-  parseLabel(verse);
+  if (parseLabel(verse).verse === undefined)
+    throw new Error(`A word position needs a verse label: ${verse}`);
   return `${verse}.${index}`;
 }

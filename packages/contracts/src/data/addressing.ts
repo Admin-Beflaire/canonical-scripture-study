@@ -59,8 +59,11 @@ export function addressFor(
     (kind === 'heading'
       ? named(lines[last + 1], kind, id)
       : lines[last + 1].record.k === 't')
-  )
+  ) {
+    if (kind === 'verse' && lines[last + 1].record.r !== id)
+      throw new Error(`Trailing record after ${id} names another verse`);
     last++;
+  }
   const start = lines[first].offset;
   return [start, lines[last].offset + lines[last].length - start];
 }

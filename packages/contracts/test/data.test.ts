@@ -7,6 +7,7 @@ import {
   compareLabels,
   isCoherent,
   nextSourceNo,
+  parseIdentifier,
   parseLabel,
   preparedDigest,
   readRecords,
@@ -46,23 +47,62 @@ test('labels follow the grammar and compare by numeric prefix, then suffix', () 
   assert.deepEqual([...order].reverse().sort(compareLabels), order);
   assert.ok(compareLabels('Gen.50.1', 'Exod.1.1') < 0);
   assert.equal(wordPosition('Gen.1.1', 3), 'Gen.1.1.3');
+  assert.throws(() => wordPosition('Gen.1', 2));
+  assert.deepEqual(parseIdentifier('bdb:a.ab.ac'), {
+    ns: 'bdb',
+    value: 'a.ab.ac',
+  });
+  for (const bad of [
+    'strong',
+    'strong:',
+    'Strong:H1',
+    'unknown:x',
+    'strong:H 1',
+  ])
+    assert.throws(() => parseIdentifier(bad), Error);
 });
 
 const verse = {
   r: 'Mark.1.1',
   w: [
     {t: 'Ἀρχὴ', lem: 'ἀρχή', l: ['strong:G0746'], m: 'morph-grk:N-NSF'},
-    {edn: 'L', m: 'morph-grk:N-GSM', t: 'υἱοῦ', w: ['A', 'B'], g: undefined},
+    {
+      edn: 'L',
+      e: [{by: 'CSS-AI', x: 1}],
+      rc: 1,
+      a: [{by: 'STEP', m: 'morph-grk:N-GSM', l: ['strong:G5207'], lem: 'υἱός'}],
+      v: [
+        {
+          n: [{by: 'STEP', b: 'Variant.', t: 'ed'}],
+          m: 'morph-grk:N-GSM',
+          l: ['strong:G5207'],
+          lem: 'υἱός',
+          t: 'υἱοῦ',
+          w: ['B'],
+        },
+      ],
+      w: ['A', 'B'],
+      g: 'of the son',
+      m: 'morph-grk:N-GSM',
+      l: ['strong:G5207'],
+      lem: 'υἱός',
+      t: 'υἱοῦ',
+    },
   ],
-  n: [{by: 'STEP', t: 'src', b: 'Absent in some witnesses.', at: 1}],
+  sup: [0, 1],
+  wr: [{r: 'LXX:Mark.1.1', w: 'L'}],
+  e: [{by: 'CSS-AI'}],
+  n: [{by: 'STEP', t: 'src', b: 'Absent in some witnesses.', at: 1, w: ['A']}],
 };
 
 test('a record is one compact line in the specified field order, wording unchanged', () => {
   assert.equal(
     serializeRecord('verse', verse),
     '{"r":"Mark.1.1","w":[{"t":"Ἀρχὴ","lem":"ἀρχή","l":["strong:G0746"],"m":"morph-grk:N-NSF"},' +
-      '{"t":"υἱοῦ","m":"morph-grk:N-GSM","w":["A","B"],"edn":"L"}],' +
-      '"n":[{"t":"src","b":"Absent in some witnesses.","at":1,"by":"STEP"}]}\n',
+      '{"t":"υἱοῦ","lem":"υἱός","l":["strong:G5207"],"m":"morph-grk:N-GSM","g":"of the son","w":["A","B"],' +
+      '"v":[{"w":["B"],"t":"υἱοῦ","lem":"υἱός","l":["strong:G5207"],"m":"morph-grk:N-GSM","n":[{"t":"ed","b":"Variant.","by":"STEP"}]}],' +
+      '"a":[{"lem":"υἱός","l":["strong:G5207"],"m":"morph-grk:N-GSM","by":"STEP"}],"rc":1,"e":[{"by":"CSS-AI","x":1}],"edn":"L"}],' +
+      '"sup":[0,1],"wr":[{"w":"L","r":"LXX:Mark.1.1"}],"n":[{"t":"src","b":"Absent in some witnesses.","at":1,"w":["A"],"by":"STEP"}],"e":[{"by":"CSS-AI"}]}\n',
   );
   const decomposed = 'é';
   assert.ok(
@@ -71,6 +111,11 @@ test('a record is one compact line in the specified field order, wording unchang
     ),
   );
   assert.throws(() => serializeRecord('verse', {r: 'Gen.1.1', sup: null}));
+  assert.throws(() => serializeRecord('heading', {r: 'Gen.1.1', b: 'x'}));
+  assert.throws(() => serializeRecord('trailing', {r: 'Gen.1.1', k: 'h'}));
+  assert.throws(() => serializeRecord('verse', {w: []}));
+  assert.throws(() => serializeRecord('article', {b: 'x'}));
+  assert.throws(() => serializeRecord('relation', {id: 'x', a: {s: 'a'}}));
 });
 
 const object = serializeObject([
@@ -109,6 +154,11 @@ test('addresses cover the records the index names, from the final bytes', () => 
       'Ps.51.1',
     ),
   );
+  const foreign = serializeObject([
+    {form: 'verse', record: {r: 'Ps.51.1', w: [{t: 'a'}]}},
+    {form: 'trailing', record: {r: 'Ps.51.2', k: 't', b: 'Colophon'}},
+  ]);
+  assert.throws(() => addressFor(foreign, 'verse', 'Ps.51.1'));
   assert.throws(() => readRecords(bytes('{"r":"a"}')));
   assert.throws(() => readRecords(bytes('{"r":"a"}\n\n')));
   const article = serializeObject([
@@ -152,7 +202,7 @@ const manifest: SourceManifest = {
     by: 'c',
     spec: 's@1',
     basis: [input],
-    prepared: null,
+    prepared: 'd'.repeat(64),
   },
 };
 
@@ -162,6 +212,22 @@ test('manifest checks identity, numbering and the accepted set', async () => {
   assert.throws(() =>
     validateManifest({...manifest, inputs: [{...input, sha256: 'x'}]}),
   );
+  assert.throws(() =>
+    validateManifest({
+      ...manifest,
+      accepted: {...manifest.accepted!, prepared: null},
+    }),
+  );
+  assert.throws(() =>
+    validateManifest({
+      ...manifest,
+      valuable: false,
+      valuable_reason: null,
+    }),
+  );
+  const aid = {...manifest, kind: 'aid' as const, identity: {}};
+  assert.throws(() => validateManifest(aid));
+  validateManifest({...aid, refscheme: 'nrsva'});
   assert.equal(nextSourceNo([{no: 3}, {no: 7}]), 8);
   const prepared = [{key: 'text/heb-ot/Gen.1.ndjson', md5: 'b'.repeat(32)}];
   const accepted = {
@@ -270,6 +336,10 @@ test('the NRSVA derivation applies its rules and the gate stops on any differenc
     ['duplicate Psa.1:1', 'unconvertible Xyz.1:1'],
   );
   assert.ok(bad.problems.includes('Esg.12:1 missing from addition A'));
+  assert.throws(
+    () => derive('NRSV,x\nGenesis,:\n,\nGen.1:1,x\nGen.1:x,x'),
+    /row 5: Gen\.1:x/,
+  );
   assert.equal(render(list), render(toList(derive(standardTable), ['Ps'])));
   assert.throws(() => verifyInput(bytes('other')));
   assert.equal(INPUT.sha256.length, 64);

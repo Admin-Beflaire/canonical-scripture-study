@@ -30,6 +30,8 @@ export interface SourceManifest {
   identity: {scheme?: string} & Record<string, unknown>;
   rights: Record<string, unknown>;
   cite: Record<string, unknown>;
+  /** Scheme of the unqualified references of an aid, supporting or relation source. */
+  refscheme?: string;
   schemes: string[];
   spec: string;
   valuable: boolean;
@@ -63,7 +65,9 @@ function checkIdentity(manifest: SourceManifest): void {
     manifest.format !== 1 ||
     !validNo ||
     !KINDS.includes(manifest.kind) ||
-    (manifest.kind === 'text' && !manifest.identity.scheme) ||
+    (manifest.kind === 'text'
+      ? !manifest.identity.scheme
+      : !manifest.refscheme) ||
     (manifest.valuable && !manifest.valuable_reason)
   )
     throw new Error(`Invalid manifest: ${manifest.id}`);
@@ -79,7 +83,12 @@ export function validateManifest(manifest: SourceManifest): void {
     ...(accepted?.basis ?? []),
   ])
     checkInput(entry);
-  if (accepted?.prepared != null && !SHA256.test(accepted.prepared))
+  if (
+    accepted &&
+    (manifest.valuable
+      ? typeof accepted.prepared !== 'string' || !SHA256.test(accepted.prepared)
+      : accepted.prepared !== null)
+  )
     throw new Error(`Invalid accepted digest: ${manifest.id}`);
 }
 

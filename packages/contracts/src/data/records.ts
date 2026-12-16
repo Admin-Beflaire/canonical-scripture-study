@@ -1,6 +1,9 @@
 /** Field order of each record form: identifier first, then common fields. */
 interface Shape {
   order: readonly string[];
+  /** Fields that must be present, and fields that must hold a fixed value. */
+  required?: readonly string[];
+  fixed?: Record<string, unknown>;
   children?: Record<string, Shape>;
 }
 
@@ -20,16 +23,29 @@ const word: Shape = {
 export const FORMS = {
   verse: {
     order: ['r', 'w', 'sup', 'wr', 'n', 'e'],
+    required: ['r'],
     children: {w: word, wr: {order: ['w', 'r']}, n: note, e: enrichment},
   },
-  heading: {order: ['r', 'k', 'b', 'lvl', 'n', 'by'], children: {n: note}},
-  trailing: {order: ['r', 'k', 'b', 'n', 'by'], children: {n: note}},
+  heading: {
+    order: ['r', 'k', 'b', 'lvl', 'n', 'by'],
+    required: ['r'],
+    fixed: {k: 'h'},
+    children: {n: note},
+  },
+  trailing: {
+    order: ['r', 'k', 'b', 'n', 'by'],
+    required: ['r'],
+    fixed: {k: 't'},
+    children: {n: note},
+  },
   article: {
     order: ['id', 'k', 'p', 'h', 'd', 'b', 'refs', 'n', 'by'],
+    required: ['id'],
     children: {p: passage, refs: passage, n: note},
   },
   relation: {
     order: ['id', 'a', 'b', 't', 'dir', 'ev', 'n', 'by'],
+    required: ['id', 'a', 'b'],
     children: {a: passage, b: passage, n: note},
   },
 } as const satisfies Record<string, Shape>;
@@ -57,7 +73,15 @@ function encode(value: unknown, shape?: Shape): string {
 
 /** One record as one line: no whitespace, wording exactly as supplied. */
 export function serializeRecord(form: Form, record: object): string {
-  return encode(record, FORMS[form]) + '\n';
+  const shape: Shape = FORMS[form];
+  const fields = record as Record<string, unknown>;
+  for (const key of shape.required ?? [])
+    if (fields[key] === undefined)
+      throw new Error(`A ${form} record needs ${key}`);
+  for (const [key, value] of Object.entries(shape.fixed ?? {}))
+    if (fields[key] !== value)
+      throw new Error(`A ${form} record has ${key} ${JSON.stringify(value)}`);
+  return encode(record, shape) + '\n';
 }
 
 const encoder = new TextEncoder();

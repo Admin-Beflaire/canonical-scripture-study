@@ -57,15 +57,22 @@ const ADDITIONS = [
   ['F', [11, 1], [11, 1]],
 ];
 
-/** The reference lines of the input: those after the `NRSV` column heading. */
+/**
+ * The reference rows of the input: every row after the `NRSV` column heading.
+ * A blank row or a book heading (`Genesis,:`) is skipped; any other row must
+ * hold a readable reference, or the script stops naming the row and value.
+ */
 export function referenceLines(text) {
   const lines = text.replace(/^\uFEFF/u, '').split(/\r?\n/);
   const start = lines.findIndex(line => line.startsWith('NRSV,'));
   if (start < 0) throw new Error('StandardTable NRSV heading not found');
-  return lines
-    .slice(start + 1)
-    .map(line => line.split(',')[0].trim())
-    .filter(cell => REF.test(cell));
+  return lines.slice(start + 1).flatMap((line, i) => {
+    const [first, second] = line.split(',').map(cell => cell.trim());
+    if (!first || second === ':') return [];
+    if (!REF.test(first))
+      throw new Error(`Unreadable reference at row ${start + i + 2}: ${first}`);
+    return [first];
+  });
 }
 
 /** Convert one input reference to `[book, chapter, verse]` labels, or null. */

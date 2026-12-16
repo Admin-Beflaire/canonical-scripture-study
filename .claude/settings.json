@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git checkout -b *)",
+      "Bash(git switch -c *)",
+      "Bash(git fetch *)",
+      "Bash(git push -u origin claude/*)",
+      "Bash(git push origin claude/*)",
+      "Bash(npm ci*)",
+      "Bash(npm test)",
+      "Bash(npm run build*)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run check*)",
+      "Bash(npm run lint*)",
+      "Bash(npm run format*)",
+      "Bash(npx prettier *)",
+      "Bash(npx eslint *)",
+      "Bash(npx tsc *)",
+      "Bash(npx jscpd *)",
+      "Bash(python3 -m ruff *)"
+    ],
+    "deny": [
+      "Bash(git push * claude/* *)",
+      "Bash(git push *:*)",
+      "Bash(git push * +*)"
+    ]
+  }
+}

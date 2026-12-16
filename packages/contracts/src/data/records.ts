@@ -4,6 +4,8 @@ interface Shape {
   /** Fields that must be present, and fields that must hold a fixed value. */
   required?: readonly string[];
   fixed?: Record<string, unknown>;
+  /** Fields that must be absent. */
+  absent?: readonly string[];
   children?: Record<string, Shape>;
 }
 
@@ -24,6 +26,7 @@ export const FORMS = {
   verse: {
     order: ['r', 'w', 'sup', 'wr', 'n', 'e'],
     required: ['r'],
+    absent: ['k'],
     children: {w: word, wr: {order: ['w', 'r']}, n: note, e: enrichment},
   },
   heading: {
@@ -81,6 +84,9 @@ export function serializeRecord(form: Form, record: object): string {
   for (const [key, value] of Object.entries(shape.fixed ?? {}))
     if (fields[key] !== value)
       throw new Error(`A ${form} record has ${key} ${JSON.stringify(value)}`);
+  for (const key of shape.absent ?? [])
+    if (fields[key] !== undefined)
+      throw new Error(`A ${form} record has no ${key}`);
   return encode(record, shape) + '\n';
 }
 

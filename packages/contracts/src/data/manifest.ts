@@ -18,29 +18,47 @@ export interface Accepted {
   by: string;
   spec: string;
   basis: InputEntry[];
+  /** SHA-256 of the `prepared/` objects for a valuable source, otherwise null. */
   prepared: string | null;
 }
 
-/** The fields the contract checks; others are carried as written. */
-export interface SourceManifest {
+interface Common {
   format: 1;
   id: string;
   no: number;
-  kind: SourceKind;
-  identity: {scheme?: string} & Record<string, unknown>;
   rights: Record<string, unknown>;
   cite: Record<string, unknown>;
-  /** Scheme of the unqualified references of an aid, supporting or relation source. */
-  refscheme?: string;
   schemes: string[];
   spec: string;
-  valuable: boolean;
-  valuable_reason: string | null;
   inputs: InputEntry[];
   basis: InputEntry[];
-  accepted?: Accepted | null;
   [field: string]: unknown;
 }
+
+/** A text source names its scheme in `identity`; other kinds name `refscheme`. */
+type ByKind =
+  | {kind: 'text'; identity: {scheme: string} & Record<string, unknown>}
+  | {
+      kind: 'aid' | 'support' | 'relation';
+      identity: Record<string, unknown>;
+      refscheme: string;
+    };
+
+/** A valuable source carries its reason and, once accepted, the prepared digest. */
+type ByValue =
+  | {
+      valuable: true;
+      valuable_reason: string;
+      accepted?: (Accepted & {prepared: string}) | null;
+    }
+  | {
+      valuable: false;
+      valuable_reason: string | null;
+      accepted?: (Accepted & {prepared: null}) | null;
+    };
+
+/** The fields the contract checks; others are carried as written. */
+export type SourceManifest = Common & ByKind & ByValue;
 
 const SHA256 = /^[0-9a-f]{64}$/;
 const KINDS = ['text', 'aid', 'support', 'relation'];
@@ -57,6 +75,9 @@ function checkInput(entry: InputEntry): void {
     throw new Error(`Invalid input entry: ${entry.key}`);
 }
 
+const nonblank = (value: unknown) =>
+  typeof value === 'string' && value.trim() !== '';
+
 function checkIdentity(manifest: SourceManifest): void {
   sourceId(manifest.id);
   const validNo =
@@ -65,16 +86,24 @@ function checkIdentity(manifest: SourceManifest): void {
     manifest.format !== 1 ||
     !validNo ||
     !KINDS.includes(manifest.kind) ||
-    (manifest.kind === 'text'
-      ? !manifest.identity.scheme
-      : !manifest.refscheme) ||
-    (manifest.valuable && !manifest.valuable_reason)
+    !nonblank(
+      manifest.kind === 'text' ? manifest.identity?.scheme : manifest.refscheme,
+    ) ||
+    typeof manifest.valuable !== 'boolean' ||
+    (manifest.valuable && !nonblank(manifest.valuable_reason))
   )
     throw new Error(`Invalid manifest: ${manifest.id}`);
 }
 
-/** Refuse a manifest whose identity, numbering, inputs or acceptance break §2.1 or §2.9. */
-export function validateManifest(manifest: SourceManifest): void {
+/**
+ * Refuse a manifest whose identity, numbering, inputs or acceptance break §2.1
+ * or §2.9: a text source needs `identity.scheme`, any other kind `refscheme`,
+ * and an accepted valuable source its `prepared` digest (null otherwise).
+ */
+export function validateManifest(
+  value: unknown,
+): asserts value is SourceManifest {
+  const manifest = value as SourceManifest;
   checkIdentity(manifest);
   const {accepted} = manifest;
   for (const entry of [

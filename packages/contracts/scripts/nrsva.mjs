@@ -68,7 +68,8 @@ export function referenceLines(text) {
   if (start < 0) throw new Error('StandardTable NRSV heading not found');
   return lines.slice(start + 1).flatMap((line, i) => {
     const [first, second] = line.split(',').map(cell => cell.trim());
-    if (!first || second === ':') return [];
+    if (!first && !second) return [];
+    if (second === ':' && first && !/[.:]/.test(first)) return [];
     if (!REF.test(first))
       throw new Error(`Unreadable reference at row ${start + i + 2}: ${first}`);
     return [first];

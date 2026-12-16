@@ -92,7 +92,10 @@ const verse = {
   sup: [0, 1],
   wr: [{r: 'LXX:Mark.1.1', w: 'L'}],
   e: [{by: 'CSS-AI'}],
-  n: [{by: 'STEP', t: 'src', b: 'Absent in some witnesses.', at: 1, w: ['A']}],
+  n: [
+    {by: 'STEP', t: 'src', b: 'Absent in some witnesses.', at: 1, w: ['A']},
+    {by: 'CSS-AI', t: 'cor', b: 'Corrected.', c: 'c-0001', x: 'old', f: 'new'},
+  ],
 };
 
 test('a record is one compact line in the specified field order, wording unchanged', () => {
@@ -102,7 +105,7 @@ test('a record is one compact line in the specified field order, wording unchang
       '{"t":"υἱοῦ","lem":"υἱός","l":["strong:G5207"],"m":"morph-grk:N-GSM","g":"of the son","w":["A","B"],' +
       '"v":[{"w":["B"],"t":"υἱοῦ","lem":"υἱός","l":["strong:G5207"],"m":"morph-grk:N-GSM","n":[{"t":"ed","b":"Variant.","by":"STEP"}]}],' +
       '"a":[{"lem":"υἱός","l":["strong:G5207"],"m":"morph-grk:N-GSM","by":"STEP"}],"rc":1,"e":[{"by":"CSS-AI","x":1}],"edn":"L"}],' +
-      '"sup":[0,1],"wr":[{"w":"L","r":"LXX:Mark.1.1"}],"n":[{"t":"src","b":"Absent in some witnesses.","at":1,"w":["A"],"by":"STEP"}],"e":[{"by":"CSS-AI"}]}\n',
+      '"sup":[0,1],"wr":[{"w":"L","r":"LXX:Mark.1.1"}],"n":[{"t":"src","b":"Absent in some witnesses.","at":1,"w":["A"],"by":"STEP"},{"t":"cor","b":"Corrected.","f":"new","x":"old","c":"c-0001","by":"CSS-AI"}],"e":[{"by":"CSS-AI"}]}\n',
   );
   const decomposed = 'é';
   assert.ok(
@@ -114,6 +117,8 @@ test('a record is one compact line in the specified field order, wording unchang
   assert.throws(() => serializeRecord('heading', {r: 'Gen.1.1', b: 'x'}));
   assert.throws(() => serializeRecord('trailing', {r: 'Gen.1.1', k: 'h'}));
   assert.throws(() => serializeRecord('verse', {w: []}));
+  assert.throws(() => serializeRecord('verse', {r: 'Gen.1.1', k: 'h'}));
+  assert.throws(() => serializeRecord('verse', {r: 'Gen.1.1', k: 't'}));
   assert.throws(() => serializeRecord('article', {b: 'x'}));
   assert.throws(() => serializeRecord('relation', {id: 'x', a: {s: 'a'}}));
 });
@@ -227,6 +232,8 @@ test('manifest checks identity, numbering and the accepted set', async () => {
   );
   const aid = {...manifest, kind: 'aid' as const, identity: {}};
   assert.throws(() => validateManifest(aid));
+  assert.throws(() => validateManifest({...aid, refscheme: true}));
+  assert.throws(() => validateManifest({...aid, refscheme: ' '}));
   validateManifest({...aid, refscheme: 'nrsva'});
   assert.equal(nextSourceNo([{no: 3}, {no: 7}]), 8);
   const prepared = [{key: 'text/heb-ot/Gen.1.ndjson', md5: 'b'.repeat(32)}];
@@ -340,6 +347,8 @@ test('the NRSVA derivation applies its rules and the gate stops on any differenc
     () => derive('NRSV,x\nGenesis,:\n,\nGen.1:1,x\nGen.1:x,x'),
     /row 5: Gen\.1:x/,
   );
+  assert.throws(() => derive('NRSV,x\nGen.1:x,:'), /row 2: Gen\.1:x/);
+  assert.throws(() => derive('NRSV,x\n,Gen.1:1'), /row 2: /);
   assert.equal(render(list), render(toList(derive(standardTable), ['Ps'])));
   assert.throws(() => verifyInput(bytes('other')));
   assert.equal(INPUT.sha256.length, 64);

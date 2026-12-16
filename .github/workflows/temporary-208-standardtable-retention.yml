@@ -33,10 +33,12 @@ jobs:
           export AWS_ACCESS_KEY_ID="$KEY_ID" AWS_SECRET_ACCESS_KEY="$secret" AWS_DEFAULT_REGION=auto
           export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
           r2() { aws --endpoint-url "https://$ACCOUNT.r2.cloudflarestorage.com" s3api "$@"; }
-          if r2 head-object --bucket "$BUCKET" --key "$key" > /dev/null 2>&1; then
-            echo "Object already present; not overwritten, verifying it"
-          else
-            r2 put-object --bucket "$BUCKET" --key "$key" --body in.csv --content-type 'text/csv; charset=utf-8' > /dev/null
+          # Create-only: an existing object (HTTP 412) is kept and verified; any other error fails.
+          if ! out=$(r2 put-object --bucket "$BUCKET" --key "$key" --body in.csv --content-type 'text/csv; charset=utf-8' --if-none-match '*' 2>&1); then
+            case "$out" in
+              *PreconditionFailed* | *412*) echo "Object already present; not overwritten, verifying it" ;;
+              *) echo "$out" >&2; exit 1 ;;
+            esac
           fi
           r2 get-object --bucket "$BUCKET" --key "$key" out.csv > /dev/null
           echo "$SHA256  out.csv" | sha256sum -c -

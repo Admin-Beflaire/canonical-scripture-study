@@ -5,8 +5,8 @@ Use Node.js 24 and Python 3.12 (the checked patch version is recorded in
 Python code standard checks use Ruff,
 installed with `python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt`.
 
-The pull request checks on GitHub are the test, so no local test run is needed;
-run a failing test locally only to diagnose it. The required `checks` job
+The pull request checks on GitHub are the test. For a targeted local check where CI
+does not cover the changed surface, or to diagnose a failure, follow `AGENTS.md`. The required `checks` job
 (`.github/workflows/checks.yml`) selects what the changed paths need with
 `scripts/changed-scope.mjs`: type check and tests of a changed workspace and of
 the workspaces that depend on it, a Wrangler dry run of a changed application,

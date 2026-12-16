@@ -104,7 +104,9 @@ reads and verifies its line in R2. Method `language-aids/2` produces this shape.
 
 `reader-references/nrsva-1.json` contains the versioned NRSVA reader numbering
 inventory. Its [provenance and notice](reader-references/NOTICE.md) describe the
-reference basis. Reader IDs use `Book.chapter.verse` with the catalogue book ID.
+reference basis. `reader-references/nrsva-reconciliation-1.json` lists the 64 labels of the
+StandardTable input that this inventory does not carry, each with its evidence and the
+owner's approval; it is a fixed input of the NRSVA list's coverage check. Reader IDs use `Book.chapter.verse` with the catalogue book ID.
 `last_verses` is indexed by chapter starting at 1. A chapter starts at verse 1
 unless `first_verse_overrides` supplies a different first number. Numbering defines
 reference slots. Evidence and its availability come from admitted native sources.

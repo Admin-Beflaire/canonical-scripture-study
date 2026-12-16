@@ -22,3 +22,13 @@ The final verse of 2 Corinthians 13 is 13, as checked against the
 some other English versions number the same closing blessing as verse 14.
 Book names and aliases support existing application inputs. Textual presence, continuity, native correspondence and source
 coverage require evidence from each prepared source.
+
+## NRSVA reconciliation table
+
+`nrsva-reconciliation-1.json` lists reference labels only, with no wording. Its
+rows come from the STEP Bible StandardTable and are checked against TVTMS, both
+credited to "STEP Bible" ([www.STEPBible.org](https://www.STEPBible.org)), based on
+work at Tyndale House Cambridge, and licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the labels were
+selected, renamed to the reader's `Book.chapter.verse` form and annotated. The
+pinned sources are named in the file.

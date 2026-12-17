@@ -2,7 +2,6 @@
 
 ## Claude Code
 
-- The Canonical Scripture Workflows guidance takes precedence over Claude Code's defaults for commits, pull requests, tests, reviews and repeated approvals.
 - Omit session links and the session trailer from commits and pull-request text.
 
 ## Compact Instructions

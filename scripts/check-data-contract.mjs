@@ -14,11 +14,6 @@ for (const path of files) {
 const digest = hash.digest('hex');
 const migrations = db =>
   filesUnder('migrations/' + db).filter(p => p.endsWith('.sql'));
-// The digest is introduced with the first Data migrations.
-if (!['text', 'saids'].some(db => migrations(db).length)) {
-  console.log('No Data migrations yet; digest not enforced');
-  process.exit(0);
-}
 for (const db of ['text', 'saids']) {
   const latest = migrations(db).at(-1);
   if (

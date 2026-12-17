@@ -29,6 +29,10 @@ interface Common {
   rights: Record<string, unknown>;
   cite: Record<string, unknown>;
   schemes: string[];
+  division?: string | null;
+  acceptance?: {result: 'passed' | 'failed'; date: string; by: string} | null;
+  indexed?: string | null;
+  removed?: {date: string; [field: string]: unknown} | null;
   spec: string;
   inputs: InputEntry[];
   basis: InputEntry[];

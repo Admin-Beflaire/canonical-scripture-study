@@ -18,7 +18,7 @@ export interface Resolved {
 }
 
 /** Every verse label of the list, in canonical order. */
-function listed(list: VerseList): string[] {
+export function readerLabels(list: VerseList): string[] {
   return Object.entries(list).flatMap(([book, chapters]) =>
     chapters.flatMap(([chapter, verses]) =>
       verses.map(verse => `${book}.${chapter}.${verse}`),
@@ -41,6 +41,56 @@ function inRange(label: string, from: string, to: string): boolean {
   return lower && upper;
 }
 
+/** Every known native label in scheme order. */
+export function nativeLabels(
+  lines: readonly MapLine[],
+  list: VerseList,
+): string[] {
+  const claimed = new Set(lines.map(line => line.r));
+  const native = new Set(lines.map(line => line.n));
+  for (const label of readerLabels(list))
+    if (!native.has(label) && !claimed.has(label)) native.add(label);
+  return [...native].sort(compareLabels);
+}
+
+/** Prepare the accepted map resolution once for a batch of references. */
+export function createNativeResolver(
+  lines: readonly MapLine[],
+  list: VerseList,
+) {
+  const native = nativeLabels(lines, list);
+  const byNative = new Map<string, Resolved['lines']>();
+  for (const {n, i, nw, r, by} of lines) {
+    if (!byNative.has(n)) byNative.set(n, []);
+    byNative.get(n)!.push({i, nw, r, by});
+  }
+  return (from: string, to: string = from): Resolved[] => {
+    // Locate the lower bound without scanning the full inventory for each reference.
+    let low = 0;
+    let high = native.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (compareLabels(native[mid], from) < 0) low = mid + 1;
+      else high = mid;
+    }
+    const result: Resolved[] = [];
+    const upper = parseLabel(to);
+    for (let i = low; i < native.length; i++) {
+      const label = native[i];
+      const parsed = parseLabel(label);
+      const comparable =
+        upper.verse === undefined ? `${parsed.book}.${parsed.chapter}` : label;
+      if (compareLabels(comparable, to) > 0) break;
+      if (inRange(label, from, to))
+        result.push({
+          native: label,
+          lines: byNative.get(label) ?? [{r: label}],
+        });
+    }
+    return result;
+  };
+}
+
 /**
  * Resolve a native verse, range or chapter (`from`..`to`; equal for one) to
  * reader verses from the map alone. Only map lines and unclaimed NRSVA labels
@@ -52,23 +102,5 @@ export function resolveNative(
   from: string,
   to: string = from,
 ): Resolved[] {
-  const claimed = new Set(lines.map(line => line.r));
-  const listedNative = new Set(lines.map(line => line.n));
-  const native = new Set([
-    ...listedNative,
-    ...listed(list).filter(
-      label => !listedNative.has(label) && !claimed.has(label),
-    ),
-  ]);
-  return [...native]
-    .filter(label => inRange(label, from, to))
-    .sort(compareLabels)
-    .map(label => ({
-      native: label,
-      lines: listedNative.has(label)
-        ? lines
-            .filter(line => line.n === label)
-            .map(({i, nw, r, by}) => ({i, nw, r, by}))
-        : [{r: label}],
-    }));
+  return createNativeResolver(lines, list)(from, to);
 }

@@ -52,6 +52,15 @@ export function addressFor(
   const lines = readRecords(bytes);
   const first = lines.findIndex(line => named(line, kind, id));
   if (first < 0) throw new Error(`No ${kind} record for ${id}`);
+  return spanAt(lines, first, kind, id).address;
+}
+
+function spanAt(
+  lines: readonly Line[],
+  first: number,
+  kind: AddressKind,
+  id: string,
+) {
   let last = first;
   while (
     kind !== 'record' &&
@@ -65,7 +74,47 @@ export function addressFor(
     last++;
   }
   const start = lines[first].offset;
-  return [start, lines[last].offset + lines[last].length - start];
+  return {
+    last,
+    address: [
+      start,
+      lines[last].offset + lines[last].length - start,
+    ] as Address,
+  };
+}
+
+/** Address every text anchor in one pass of the final object bytes. */
+export function textAddresses(bytes: Uint8Array): {
+  kind: 'heading' | 'verse';
+  record: Record<string, unknown>;
+  address: Address;
+}[] {
+  const lines = readRecords(bytes);
+  const result: {
+    kind: 'heading' | 'verse';
+    record: Record<string, unknown>;
+    address: Address;
+  }[] = [];
+  const seen = new Set<string>();
+  for (let first = 0; first < lines.length;) {
+    const {record} = lines[first];
+    const id = record.r;
+    if (typeof id !== 'string' || (record.k !== undefined && record.k !== 'h'))
+      throw new Error('Invalid text anchor');
+    const kind = record.k === 'h' ? 'heading' : 'verse';
+    const key = kind + ':' + id;
+    if (seen.has(key)) throw new Error('Duplicate text anchor: ' + id);
+    seen.add(key);
+    const {last, address} = spanAt(lines, first, kind, id);
+    if (
+      kind === 'heading' &&
+      (!lines[last + 1] || !named(lines[last + 1], 'verse', id))
+    )
+      throw new Error('Heading does not precede its verse: ' + id);
+    result.push({kind, record, address});
+    first = last + 1;
+  }
+  return result;
 }
 
 /** Check an index address against the final object bytes (§2.8). */

@@ -1,3 +1,5 @@
-Shared reference, versification and Data contracts belong here. The Data contract digest is introduced together with its first migrations.
+Shared reference, versification and Data contracts belong here. The Data contract digest binds the current shared Data files to both migration heads.
 
 `data/` holds the sole definitions of the source-record contracts of Source Records and R2 §§2.1–2.2 and 2.5–2.10: books, labels, evidence record serialization, R2 keys, address verification, the source manifest and map resolution. `scripts/nrsva.mjs` generates the NRSVA verse list from the pinned StandardTable CSV (kept outside Git) and runs its coverage gate against `schemas/reader-references/nrsva-1.json` and the approved reconciliation table; `data/nrsva.json` is written only when that gate passes.
+
+The table rows, normalization, fixed lookup SQL and final-byte row builders also live in `data/`. `indexing.ts` defines the producer-side reconciliation and publication contract over database and durable manifest/section adapters. `division-change.ts` applies division-owned units before affected source indexing. The runner owns provider I/O, source checks, operation ordering and migration compatibility; Study owns retrieval windows and presentation. The SQLite integration tests use synthetic evidence through the shared builders and statements, not precomputed index rows.

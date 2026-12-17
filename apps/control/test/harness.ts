@@ -54,6 +54,8 @@ export function fakeGitHub() {
     dispatch: {status: 200, runId: 101} as
       {status: number; runId?: number} | 'network',
     runs: new Map<number, FakeRun>(),
+    /** Runs while GitHub answers a run read, to interleave task writes. */
+    onRunRead: undefined as ((id: number) => Promise<void>) | undefined,
     cancelStatus: 202,
     dispatched: [] as {instance: string; task_id: string}[],
     cancelled: [] as number[],
@@ -82,6 +84,7 @@ export function fakeGitHub() {
         state.cancelled.push(id);
         return new Response(null, {status: state.cancelStatus});
       }
+      await state.onRunRead?.(id);
       const run = state.runs.get(id);
       return run
         ? Response.json({
@@ -150,6 +153,7 @@ export async function control(
     head?: string;
     key?: string | null;
     objects?: Record<string, unknown>;
+    wrapSql?: (sql: Sql) => Sql;
   } = {},
 ) {
   clearTokenCache();
@@ -166,7 +170,7 @@ export async function control(
   const logs: Record<string, unknown>[] = [];
   const deps = (): Deps => ({
     instance: env.INSTANCE,
-    sql,
+    sql: options.wrapSql ? options.wrapSql(sql) : sql,
     bucket: bucket(options.objects ?? {}),
     github: () => new GitHub(env, github.fetcher),
     log: line => logs.push(line),

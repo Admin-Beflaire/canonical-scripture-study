@@ -176,14 +176,14 @@ export class GitHub {
     };
   }
 
-  /** Best-effort cancellation; true if GitHub accepted the request. */
-  async cancel(runId: number): Promise<boolean> {
+  /** Request cancellation of a run; returns GitHub's status (202 when accepted). */
+  async cancel(runId: number): Promise<number> {
     const response = await this.call(
       'POST',
       `/repos/${this.repository}/actions/runs/${runId}/cancel`,
       await this.token(),
     );
-    return response.status === 202;
+    return response.status;
   }
 
   private call(method: string, path: string, bearer: string, body?: object) {

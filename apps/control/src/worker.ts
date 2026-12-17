@@ -14,7 +14,7 @@ import type {JWTVerifyGetKey} from 'jose';
 import {GitHub, type GitHubSettings} from './github.ts';
 import type {ManifestBucket} from './sources.ts';
 import type {Sql} from './tasks.ts';
-import {controlServer, type Deps} from './tools.ts';
+import {controlServer, errorCategory, type Deps} from './tools.ts';
 
 export interface Env extends AccessSettings, GitHubSettings {
   INSTANCE: string;
@@ -115,7 +115,7 @@ export function createWorker(
               component: 'control',
               stage: 'mcp',
               outcome: 'error',
-              reason: error.message.slice(0, 200),
+              reason: errorCategory(error),
             }),
         },
       );

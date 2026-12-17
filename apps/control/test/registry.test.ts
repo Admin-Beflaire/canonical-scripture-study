@@ -50,6 +50,22 @@ test('the registry refuses unknown operations and arguments and missing decision
     /exceed/,
   );
   assert.deepEqual(validateSteps([]), []);
+  assert.equal(
+    validateSteps([
+      {
+        op: 'division',
+        args: {
+          division: 'd',
+          units: [],
+          scheme: 's',
+          basis: 'b',
+          books: ['Gen'],
+        },
+      },
+    ]).length,
+    1,
+    'an empty replacement removes the blocks of the named books',
+  );
   assert.deepEqual(
     validateSteps([
       {op: 'remove', source: 'heb-ot', args: {decision: 'https://x.example/1'}},
@@ -73,6 +89,12 @@ test('the operations tool describes every operation with a JSON schema', () => {
     (remove.args as {additionalProperties?: boolean}).additionalProperties,
     false,
   );
+  const units = (
+    described.find(o => o.name === 'division')!.args as {
+      properties: Record<string, {description?: string}>;
+    }
+  ).properties.units;
+  assert.match(units.description!, /requires scheme, basis and books/);
 });
 
 test('the guidance examples name only registered operations and arguments', () => {

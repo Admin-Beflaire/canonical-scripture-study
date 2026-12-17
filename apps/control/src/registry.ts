@@ -15,7 +15,15 @@ const sourceId = z.string().regex(SOURCE_ID);
 const https = z.url({protocol: /^https$/});
 const text = z.string().min(1).max(2000);
 const name = z.string().min(1).max(200);
-const lines = z.array(z.record(z.string(), z.unknown())).min(1);
+const line = z.record(z.string(), z.unknown());
+const lines = z.array(line).min(1);
+const decision = https.describe(
+  "https link to the owner's recorded decision; checked for presence and form only",
+);
+const force = z
+  .boolean()
+  .optional()
+  .describe('Repeat for a concrete reason, such as a changed specification');
 
 /** A step's target: a source, or none for division and scheme changes. */
 type Target = 'source' | 'none';
@@ -43,8 +51,14 @@ export const OPERATIONS = {
     'source',
     z
       .strictObject({
-        admission: https.optional(),
-        version: name.optional(),
+        admission: decision
+          .optional()
+          .describe(
+            "Owner's admission decision: required to create the manifest, to admit a removed source again or to change the licence basis",
+          ),
+        version: name
+          .optional()
+          .describe('With admission and pins: the approved version'),
         pins: z
           .array(
             z.strictObject({
@@ -52,10 +66,22 @@ export const OPERATIONS = {
               sha256: z.string().regex(/^[0-9a-f]{64}$/),
             }),
           )
-          .optional(),
-        valuable: z.boolean().optional(),
-        reason: text.optional(),
-        replaces: sourceId.optional(),
+          .optional()
+          .describe(
+            'With admission: the expected SHA-256 of every declared input of an approved-version source',
+          ),
+        valuable: z
+          .boolean()
+          .optional()
+          .describe(
+            'Valuable classification; requires reason. Inputs and accepted evidence are then kept in the backup',
+          ),
+        reason: text.optional().describe('Required with valuable'),
+        replaces: sourceId
+          .optional()
+          .describe(
+            'Only when creating a new edition: the replaced source, whose active corrections are carried',
+          ),
       })
       .refine(
         a => a.valuable === undefined || a.reason !== undefined,
@@ -66,9 +92,15 @@ export const OPERATIONS = {
     'Obtain the fetched and supplied inputs of an admitted source.',
     'source',
     z.strictObject({
-      fresh: z.boolean().optional(),
-      files: z.array(z.strictObject({name, url: https})).optional(),
-      version: name.optional(),
+      fresh: z
+        .boolean()
+        .optional()
+        .describe("Obtain again inputs retrieved before the task's cutoff"),
+      files: z
+        .array(z.strictObject({name, url: https}))
+        .optional()
+        .describe('Replaces the declared inputs; URLs on an admitted origin'),
+      version: name.optional().describe('Upstream version obtained'),
     }),
   ),
   record: entry(
@@ -76,16 +108,18 @@ export const OPERATIONS = {
     'source',
     z.strictObject({
       file: z.enum(['corrections', 'enrichments', 'word-spans']),
-      lines,
+      lines: lines.describe(
+        'Record lines; a correction line with the id of an active correction may change only at and reads',
+      ),
     }),
   ),
   supersede: entry(
     'Supersede an accepted correction on the owner decision.',
     'source',
     z.strictObject({
-      correction: name,
-      by: name.nullable(),
-      decision: https,
+      correction: name.describe('Id of the correction to supersede'),
+      by: name.nullable().describe('Id of the replacing correction, or null'),
+      decision,
     }),
   ),
   prepare: entry(
@@ -99,23 +133,32 @@ export const OPERATIONS = {
   check: entry(
     'Check the source and record its acceptance.',
     'source',
-    z.strictObject({force: z.boolean().optional()}),
+    z.strictObject({force}),
   ),
   index: entry(
     'Index and publish an accepted source.',
     'source',
-    z.strictObject({force: z.boolean().optional()}),
+    z.strictObject({force}),
   ),
   division: entry(
     'Create or change a literary division, or without units reload its stored units.',
     'none',
     z
       .strictObject({
-        division: name,
-        units: lines.optional(),
-        scheme: name.optional(),
-        basis: name.optional(),
-        books: z.array(name).min(1).optional(),
+        division: name.describe('Division id'),
+        units: z
+          .array(line)
+          .optional()
+          .describe(
+            'units.ndjson lines replacing the blocks of books (an empty list removes them); requires scheme, basis and books. Omit to reload the stored units',
+          ),
+        scheme: name.optional().describe('Required with units'),
+        basis: name.optional().describe('Required with units'),
+        books: z
+          .array(name)
+          .min(1)
+          .optional()
+          .describe('Required with units: the books whose blocks are replaced'),
       })
       .refine(
         a =>
@@ -130,35 +173,52 @@ export const OPERATIONS = {
     'Change a reference-scheme map.',
     'none',
     z.strictObject({
-      scheme: name,
+      scheme: name.describe('Scheme id'),
       name: name.optional(),
       basis: name.optional(),
       tok: name.optional(),
-      set: lines.optional(),
-      remove: z.array(z.tuple([name, z.int().min(0)])).optional(),
-      from: sourceId.optional(),
+      set: lines.optional().describe('Map lines to add or replace'),
+      remove: z
+        .array(z.tuple([name, z.int().min(0)]))
+        .optional()
+        .describe('Map lines to remove as [native label, fragment index]'),
+      from: sourceId
+        .optional()
+        .describe('Merge the correspondences this source supplies'),
     }),
   ),
   extract: entry(
     "Read-only: return a source's stored records or supplied elements for one evidence object.",
     'source',
     z.strictObject({
-      object: name,
+      object: name.describe('Evidence key part, such as a chapter label'),
       what: z.enum(['records', 'elements']),
-      from: name.optional(),
-      start: z.int().min(0).optional(),
+      from: name.optional().describe('Label or id of the first record'),
+      start: z
+        .int()
+        .min(0)
+        .optional()
+        .describe('The next value of a previous extract'),
     }),
   ),
   remove: entry(
     'Remove the source from availability and its index rows on the owner decision.',
     'source',
-    z.strictObject({decision: https}),
+    z.strictObject({decision}),
   ),
   cleanup: entry(
     "Delete a removed source's objects; with purge, also its preserved material.",
     'source',
     z
-      .strictObject({purge: z.boolean().optional(), decision: https.optional()})
+      .strictObject({
+        purge: z
+          .boolean()
+          .optional()
+          .describe(
+            'Also delete records, inputs and prepared copies; requires decision',
+          ),
+        decision: decision.optional().describe('Required with purge'),
+      })
       .refine(
         a => !a.purge || a.decision !== undefined,
         requires('decision', 'purge'),

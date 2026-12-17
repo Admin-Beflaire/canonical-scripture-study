@@ -51,14 +51,24 @@ type Code =
   | 'incompatible'
   | 'provider';
 
+/**
+ * A tool failure: `message` goes to the host; `reason` is the fixed, safe text
+ * for logs, never argument or provider content.
+ */
 export class ToolFailure extends Error {
   readonly code: Code;
   readonly status?: number;
+  readonly reason: string;
 
-  constructor(code: Code, message: string, status?: number) {
+  constructor(
+    code: Code,
+    message: string,
+    options: {status?: number; reason?: string} = {},
+  ) {
     super(message);
     this.code = code;
-    this.status = status;
+    this.status = options.status;
+    this.reason = options.reason ?? code.replace('_', ' ');
   }
 }
 
@@ -72,13 +82,27 @@ const reply = (value: Record<string, unknown>) => ({
   structuredContent: value,
 });
 
+const ERROR_NAMES = ['TypeError', 'SyntaxError', 'RangeError', 'Error'];
+
+/** A recognized category of an unexpected error, never its text. */
+export function errorCategory(error: unknown): string {
+  const message = error instanceof Error ? error.message : '';
+  const d1 = /^(D1_[A-Z_]{1,40})\b/.exec(message)?.[1];
+  if (d1) return d1;
+  const name = error instanceof Error ? error.name : '';
+  return ERROR_NAMES.includes(name) ? name : 'unrecognized error';
+}
+
 /** Map any failure to a safe `{code, message}`, keeping the provider status. */
-function failure(error: unknown): ToolFailure {
+export function failure(error: unknown): ToolFailure {
   if (error instanceof ToolFailure) return error;
   if (error instanceof GitHubError)
-    return new ToolFailure(error.code, error.message, error.status);
-  const reason = error instanceof Error ? error.message : String(error);
-  return new ToolFailure('provider', `provider error: ${reason.slice(0, 200)}`);
+    return new ToolFailure(error.code, error.message, {
+      status: error.status,
+      reason: error.message,
+    });
+  const reason = `provider error (${errorCategory(error)})`;
+  return new ToolFailure('provider', reason, {reason});
 }
 
 async function compatible(sql: Sql) {
@@ -87,6 +111,7 @@ async function compatible(sql: Sql) {
     throw new ToolFailure(
       'incompatible',
       `control database head ${head ?? 'none'} differs from this Worker's ${CONTROL_HEAD}; deploy matching versions`,
+      {reason: 'control head differs'},
     );
 }
 
@@ -129,19 +154,29 @@ async function startTask(
   const dispatched = await github
     .dispatch(deps.instance, id)
     .catch(() => ({outcome: 'unknown' as const, status: undefined}));
+  const status = 'status' in dispatched ? dispatched.status : undefined;
+  deps.log?.({
+    component: 'control',
+    operation: 'dispatch',
+    task: id,
+    outcome: dispatched.outcome,
+    ...(status ? {status} : {}),
+  });
+  let row: TaskRow;
   try {
     const at = iso(deps.now?.() ?? new Date());
     await recordDispatch(deps.sql, id, dispatched.outcome, at);
     if (dispatched.outcome === 'ok')
       await linkRun(deps.sql, id, dispatched.runId, at);
+    row = (await readTask(deps.sql, id))!;
   } catch (error) {
+    // The run may exist and will link itself by its claim; the host must know the task.
     throw new ToolFailure(
       'provider',
-      `task ${id} dispatch ${dispatched.outcome} was not recorded (${failure(error).message}); read task_status`,
+      `task ${id}: dispatch ${dispatched.outcome}, but recording it failed (${errorCategory(error)}); read task_status for task ${id}, and cancel_task it before reissuing if it stays unconfirmed`,
+      {reason: `dispatch ${dispatched.outcome} not recorded`},
     );
   }
-  const row = (await readTask(deps.sql, id))!;
-  const status = 'status' in dispatched ? dispatched.status : undefined;
   return {
     task: id,
     run_id: row.run_id,
@@ -177,35 +212,77 @@ async function linkedRun(deps: Deps, row: TaskRow) {
   }
 }
 
-async function oneTask(deps: Deps, id: string) {
-  const row = await readTask(deps.sql, id);
-  if (!row) throw new ToolFailure('not_found', `no task ${id}`);
+/**
+ * The record and its linked run. The record is read again after the run, so a
+ * completed run is never combined with an older record: a run that claimed,
+ * completed and then finished is reported `done`, never `failed before claim`.
+ */
+async function observe(deps: Deps, row: TaskRow) {
   const run = await linkedRun(deps, row);
+  if (!run) return {row, run};
+  return {row: (await readTask(deps.sql, row.id)) ?? row, run};
+}
+
+const runStatus = (run: Awaited<ReturnType<typeof linkedRun>>) =>
+  run && 'status' in run ? run.status : null;
+
+async function oneTask(deps: Deps, id: string) {
+  await compatible(deps.sql);
+  const first = await readTask(deps.sql, id);
+  if (!first) throw new ToolFailure('not_found', `no task ${id}`);
+  const {row, run} = await observe(deps, first);
   return {
     task: row.id,
     note: row.note,
     steps: JSON.parse(row.steps) as unknown,
     created: row.created,
     cutoff: row.cutoff,
-    status: taskStatus(row, run && 'status' in run ? run.status : null),
+    status: taskStatus(row, runStatus(run)),
     run,
     result: row.result ? (JSON.parse(row.result) as unknown) : null,
   };
 }
 
 async function taskList(deps: Deps) {
-  const rows = await listTasks(deps.sql);
+  await compatible(deps.sql);
   const tasks = [];
-  for (const row of rows) {
-    const run = needsRun(row) ? await deps.github().run(row.run_id!) : null;
+  for (const first of await listTasks(deps.sql)) {
+    const {row, run} = needsRun(first)
+      ? await observe(deps, first)
+      : {row: first, run: null};
     tasks.push({
       task: row.id,
       note: row.note,
       created: row.created,
-      status: taskStatus(row, run?.status),
+      status: taskStatus(row, runStatus(run)),
     });
   }
   return {tasks};
+}
+
+/** Ask GitHub to cancel a linked run that has not completed; the outcome, never a raw error. */
+async function cancelRun(deps: Deps, github: GitHub, runId: number) {
+  let outcome: string;
+  let status: number | undefined;
+  try {
+    const run = await github.run(runId);
+    if (run.status === 'completed') outcome = 'not needed';
+    else {
+      status = await github.cancel(runId);
+      outcome = status === 202 ? 'requested' : 'refused';
+    }
+  } catch (error) {
+    const failed = failure(error);
+    outcome = `failed: ${failed.reason}`;
+    status = failed.status;
+  }
+  deps.log?.({
+    component: 'control',
+    operation: 'run cancel',
+    outcome,
+    ...(status ? {status} : {}),
+  });
+  return `${outcome}${status && outcome !== 'requested' ? ` (HTTP ${status})` : ''}`;
 }
 
 async function cancel(deps: Deps, id: string) {
@@ -219,30 +296,14 @@ async function cancel(deps: Deps, id: string) {
     throw new ToolFailure('running', `task ${id} has been claimed by its run`);
   }
   const row = (await readTask(deps.sql, id))!;
-  if (row.run_id !== null) {
-    // Best effort: a run of a cancelled task can never claim it.
-    try {
-      const run = await github.run(row.run_id);
-      if (run.status !== 'completed') {
-        const accepted = await github.cancel(row.run_id);
-        deps.log?.({
-          component: 'control',
-          operation: 'run cancel',
-          outcome: accepted ? 'requested' : 'refused',
-        });
-      }
-    } catch (error) {
-      const {message, status} = failure(error);
-      deps.log?.({
-        component: 'control',
-        operation: 'run cancel',
-        outcome: 'failed',
-        reason: message,
-        status,
-      });
-    }
-  }
-  return {task: id, status: 'cancelled'};
+  // Best effort: a run of a cancelled task can never claim it.
+  return {
+    task: id,
+    status: 'cancelled',
+    ...(row.run_id === null
+      ? {}
+      : {run_cancel: await cancelRun(deps, github, row.run_id)}),
+  };
 }
 
 const taskId = z.string().regex(TASK_ID);
@@ -307,16 +368,19 @@ function tool<N extends Name>(
         outcome: 'ok',
         ms: Date.now() - started,
         ...(items ? {count: items.length} : {}),
+        ...(typeof value.status === 'string'
+          ? {task_status: value.status}
+          : {}),
       });
       return reply(value);
     } catch (error) {
-      const {code, message, status} = failure(error);
+      const {code, message, status, reason} = failure(error);
       deps.log?.({
         component: 'control',
         tool: name,
         outcome: 'error',
         code,
-        reason: message,
+        reason,
         status,
         ms: Date.now() - started,
       });

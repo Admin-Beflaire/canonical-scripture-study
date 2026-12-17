@@ -244,7 +244,13 @@ test('invalid input, a missing App key and a differing control head fail before 
     (await ahead.call('cancel_task', {task: 't-1'})).code,
     'incompatible',
   );
-  assert.equal((await ahead.call('operations')).isError, false);
+  assert.equal(
+    (await ahead.call('task_status', {task: 't-1'})).code,
+    'incompatible',
+  );
+  assert.equal((await ahead.call('task_status')).code, 'incompatible');
+  for (const name of ['guidance', 'operations', 'source_status'])
+    assert.equal((await ahead.call(name)).isError, false, name);
   for (const db of [c.db, keyless.db, badKey.db, ahead.db])
     assert.equal(
       (db.prepare('SELECT count(*) AS n FROM task').get() as {n: number}).n,
@@ -321,4 +327,148 @@ test('source status reads manifests: one source, the list and an empty instance'
     'not_found',
   );
   assert.deepEqual((await (await control()).call('source_status')).sources, []);
+});
+
+test("a status read during the run's completion reports the fresh record, never a stale failure", async () => {
+  const c = await control();
+  const complete = (id: string, runId: number) => async () => {
+    await claimTask(c.sql, {task: id, instance: 'test', runId, attempt: 1}, T);
+    await writeResult(c.sql, {task: id, runId}, '{"steps":[{"i":0}]}', T, true);
+    c.github.onRunRead = undefined;
+  };
+  const waiting = await c.call('start_task', {note: 'n', steps: []});
+  c.github.runs.set(101, {status: 'completed', conclusion: 'success'});
+  c.github.onRunRead = complete(waiting.task as string, 101);
+  const one = await c.call('task_status', {task: waiting.task});
+  assert.equal(
+    one.status,
+    'done',
+    'claimed and completed while the run was read',
+  );
+  assert.deepEqual(one.result, {steps: [{i: 0}]});
+
+  c.github.dispatch = {status: 200, runId: 102};
+  const listed = await c.call('start_task', {note: 'n', steps: []});
+  c.github.runs.set(102, {status: 'completed', conclusion: 'success'});
+  c.github.onRunRead = complete(listed.task as string, 102);
+  const tasks = (await c.call('task_status')).tasks as {
+    task: string;
+    status: string;
+  }[];
+  assert.equal(tasks.find(t => t.task === listed.task)!.status, 'done');
+});
+
+test('an unconfirmed task is cancelled and reissued: the late run cannot claim, the new task claims once', async () => {
+  const c = await control();
+  c.github.dispatch = 'network';
+  const lost = (await c.call('start_task', {note: 'n', steps: []}))
+    .task as string;
+  assert.equal((await c.call('cancel_task', {task: lost})).status, 'cancelled');
+  assert.equal(
+    await claimTask(
+      c.sql,
+      {task: lost, instance: 'test', runId: 500, attempt: 1},
+      T,
+    ),
+    false,
+  );
+  c.github.dispatch = {status: 200, runId: 501};
+  const reissued = await c.call('start_task', {
+    note: 'n',
+    steps: [],
+    cutoff: (await readTask(c.sql, lost))!.cutoff,
+  });
+  const id = reissued.task as string;
+  assert.ok(
+    await claimTask(
+      c.sql,
+      {task: id, instance: 'test', runId: 501, attempt: 1},
+      T,
+    ),
+  );
+  assert.equal(
+    await claimTask(
+      c.sql,
+      {task: id, instance: 'test', runId: 500, attempt: 1},
+      T,
+    ),
+    false,
+  );
+  assert.equal((await readTask(c.sql, lost))!.claimed, null);
+});
+
+test('diagnostics keep safe outcomes and statuses and never carry provider or argument text', async () => {
+  const secret = 'SECRET-VALUE-123';
+  let failRecord = false;
+  let failHead = false;
+  const c = await control({
+    wrapSql: sql => ({
+      run: (text, params) => {
+        if (failRecord && text.startsWith('UPDATE task SET dispatch'))
+          throw new Error(`D1_ERROR: failed near ${secret}`);
+        return sql.run(text, params);
+      },
+      all: (text, params) => {
+        if (failHead && text.startsWith('SELECT max(name)'))
+          throw new Error(`connection to ${secret} lost`);
+        return sql.all(text, params);
+      },
+    }),
+  });
+  c.github.dispatch = {status: 422};
+  await c.call('start_task', {note: 'n', steps: []});
+  assert.ok(
+    c.logs.some(
+      l =>
+        l.operation === 'dispatch' &&
+        l.outcome === 'refused' &&
+        l.status === 422,
+    ),
+  );
+  assert.ok(
+    c.logs.some(
+      l => l.tool === 'start_task' && l.task_status === 'not started',
+    ),
+  );
+
+  c.github.dispatch = {status: 200, runId: 101};
+  const {task} = await c.call('start_task', {note: 'n', steps: []});
+  c.github.runs.set(101, {status: 'queued'});
+  c.github.cancelStatus = 409;
+  assert.equal(
+    (await c.call('cancel_task', {task})).run_cancel,
+    'refused (HTTP 409)',
+  );
+  assert.ok(
+    c.logs.some(
+      l =>
+        l.operation === 'run cancel' &&
+        l.outcome === 'refused' &&
+        l.status === 409,
+    ),
+  );
+
+  await c.call('start_task', {
+    note: 'n',
+    steps: [{op: 'check', source: 'heb-ot', args: {[secret]: 1}}],
+  });
+  failRecord = true;
+  const unrecorded = await c.call('start_task', {note: 'n', steps: []});
+  assert.equal(unrecorded.code, 'provider');
+  assert.match(
+    unrecorded.message as string,
+    /^task t-\d{8}-[0-9a-f]{8}: dispatch ok, but recording it failed \(D1_ERROR\)/,
+  );
+  failHead = true;
+  const generic = await c.call('task_status');
+  assert.deepEqual(
+    [generic.code, generic.message],
+    ['provider', 'provider error (Error)'],
+  );
+  for (const text of [
+    JSON.stringify(c.logs),
+    JSON.stringify(unrecorded),
+    JSON.stringify(generic),
+  ])
+    assert.ok(!text.includes(secret), 'no provider or argument text');
 });

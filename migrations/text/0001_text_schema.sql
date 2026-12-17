@@ -38,4 +38,4 @@ CREATE TABLE search (
   PRIMARY KEY (source_no, k, pg)
 ) STRICT, WITHOUT ROWID;
 
--- data-contract 43db80326a1a897e180d6c8ba901f747a2c2dd8f1311f6b9fa46597526bc6ede
+-- data-contract 4789b4314a3dce3629e036fa9dae4565fc99188318e297cdf55483676ce204e0

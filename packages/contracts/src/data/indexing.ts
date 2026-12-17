@@ -15,6 +15,7 @@ import type {SchemeSection} from './scheme-sections.ts';
 type Row = Record<string, SqlValue>;
 export interface IndexDatabase {
   read(sql: string, params: readonly SqlValue[]): Promise<Row[]>;
+  /** Resolve only for a confirmed statement; reject failed or uncertain writes. */
   write(sql: string, params: readonly SqlValue[]): Promise<void>;
 }
 export interface DataStores {
@@ -316,9 +317,9 @@ async function reconcileRows(
     manifest = await withdraw(stores, manifest);
     for (const [i, table] of tables.entries()) {
       if (!hasChanges(changes[i])) continue;
+      // A rejected chunk leaves the source absent. Replay compares the actual
+      // rows again; confirmed statements need no second full-source scan.
       await applyDiff(db, table, changes[i]);
-      if (hasChanges(await compareTable(db, table, manifest.no, built)))
-        throw new Error('Index rows differ after apply: ' + table);
     }
   }
   return manifest;

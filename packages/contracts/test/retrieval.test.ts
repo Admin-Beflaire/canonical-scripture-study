@@ -247,6 +247,8 @@ function aidBuild(
 class LocalData implements IndexDatabase {
   db = new DatabaseSync(':memory:');
   writes = 0;
+  reads = 0;
+  failAfter?: (sql: string) => boolean;
   fail?: (sql: string) => boolean;
   constructor(kind: 'text' | 'saids') {
     this.db.exec(
@@ -263,11 +265,14 @@ class LocalData implements IndexDatabase {
     return this.db.prepare(sql).all(...params) as Record<string, SqlValue>[];
   }
   async read(sql: string, params: readonly SqlValue[]) {
-    return this.query(sql, params);
+    const rows = this.query(sql, params);
+    this.reads += rows.length;
+    return rows;
   }
   async write(sql: string, params: readonly SqlValue[]) {
     if (this.fail?.(sql)) throw new Error('Injected interruption');
     this.writes += Number(this.db.prepare(sql).run(...params).changes);
+    if (this.failAfter?.(sql)) throw new Error('Uncertain write outcome');
   }
   close() {
     this.db.close();
@@ -532,6 +537,101 @@ test('withdrawal, checked publication, repeat and metadata-only refresh', async 
       store.text.query('SELECT unit FROM literary_unit').length,
       division.units.length,
     );
+  } finally {
+    store.close();
+  }
+});
+
+function budgetBuild(corrected: boolean): CheckedBuild {
+  if (aid.kind === 'text') throw new Error('Expected aid source');
+  const bytes = serializeObject(
+    Array.from({length: 3000}, (_, i) => ({
+      form: 'article' as Form,
+      record: {
+        id: 'strong:H' + (i + 1),
+        k: [`subj:${corrected && i === 2999 ? 'amend' : 'entry'}-${i}`],
+        p: [{s: 'Fixture', n: 'Gen.1.1'}],
+        b:
+          corrected && i === 2999
+            ? 'Corrected final article'
+            : 'Synthetic article',
+      },
+    })),
+  );
+  return {
+    rows: {
+      ...emptyRows(),
+      ...buildAidRows(aid, [{part: 'p0001', bytes}], maps, list),
+    },
+    maps,
+  };
+}
+
+function assertAidRows(db: LocalData, expected: IndexRows): void {
+  assert.deepEqual(
+    db.query('SELECT * FROM entry ORDER BY k,pg').map(row => ({...row})),
+    expected.entry,
+  );
+  assert.deepEqual(
+    db.query('SELECT * FROM passage_ref ORDER BY ch,pg').map(row => ({...row})),
+    expected.passage_ref,
+  );
+}
+
+test('a one-article correction reads each index row once and an uncertain write replays safely', async () => {
+  const store = new Fixture();
+  try {
+    const original = budgetBuild(false);
+    const corrected = budgetBuild(true);
+    const expected =
+      original.rows.entry.length + original.rows.passage_ref.length + 1;
+    assert.equal(expected, 6016);
+    let indexed = await indexSource(store, aid, date, async () => original);
+    store.saids.reads = 0;
+    await indexSource(store, indexed, date, async () => original);
+    assert.equal(store.saids.reads, expected);
+    store.saids.reads = 0;
+    indexed = await indexSource(store, indexed, date, async () => corrected);
+    assert.equal(store.saids.reads, expected);
+    assert.deepEqual(sources(store.saids), [aid.no]);
+    assert.equal(
+      store.saids.query(LOOKUPS.L5, [null, '["subj:entry-2999"]', 0]).length,
+      0,
+    );
+    assert.equal(
+      store.saids.query(LOOKUPS.L5, [null, '["subj:amend-2999"]', 0]).length,
+      1,
+    );
+
+    assertAidRows(store.saids, corrected.rows);
+
+    // Revert the correction, losing the acknowledgement of a committed upsert.
+    store.saids.failAfter = sql => sql.startsWith('INSERT INTO entry');
+    store.saids.reads = 0;
+    await assert.rejects(
+      indexSource(store, indexed, date, async () => original),
+      /Uncertain write/,
+    );
+    assert.equal(store.saids.reads, expected);
+    assert.deepEqual(sources(store.saids), []);
+    const durable = store.manifests.get(aid.no)!;
+    assert.equal(durable.indexed, null);
+    assert.equal(
+      store.saids.query(LOOKUPS.L5, [null, '["subj:entry-2999"]', 0]).length,
+      0,
+    );
+
+    const retryBudget =
+      store.saids.query('SELECT k FROM entry').length +
+      store.saids.query('SELECT ch FROM passage_ref').length;
+    assert.equal(retryBudget, 6016);
+    store.saids.failAfter = undefined;
+    store.saids.reads = 0;
+    await indexSource(store, durable, date, async () => original);
+    assert.equal(store.saids.reads, retryBudget);
+    assert.deepEqual(sources(store.saids), [aid.no]);
+    assert.equal(store.manifests.get(aid.no)?.indexed, date);
+    assertAidRows(store.saids, original.rows);
   } finally {
     store.close();
   }

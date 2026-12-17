@@ -1,9 +1,7 @@
 # Application development
 
-For assigned project work, use the Canonical Scripture Workflows guidance (`get_guidance` first); it governs commits, pull requests, tests and reviews. Keep private design and workflow detail out of this public repository.
+This public repository holds the Canonical Scripture Study application. For assigned work, call `get_guidance` from the Canonical Scripture Workflows MCP first and follow the guidance it gives. Keep private designs, workflow detail and links out of its files, commits and pull-request text.
 
-- Keep changes small. The pull request checks are the test and run what the change needs. Run a local check only where CI does not cover the changed surface or to diagnose a failing check, and then only the smallest relevant one. Apply the formatters before pushing. Describe the change, tests and verification limits clearly.
-- Study is read-only and imports neither Maintenance nor preparation. Maintenance and preparation do not import Study. Shared imports no application. Keep domain logic in its owning service.
+- Study is read-only and imports neither Maintenance nor preparation. Maintenance and preparation do not import Study. Shared imports no application.
 - Keep Data declarative in `schemas/` with one D1 migration sequence. Keep generated indexes outside Git.
-- Use synthetic fixtures. Never commit credentials or restricted source material. Software licensing does not grant source redistribution rights.
-- Public pull-request checks must remain unprivileged. Deployment, provisioning, acquisition and data promotion use separate authorized paths.
+- Use synthetic fixtures. Commit no restricted source material; software licensing does not grant source redistribution rights.

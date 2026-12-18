@@ -6,7 +6,7 @@ import {
 } from '@css/contracts/src/data/index.ts';
 import {invalid} from '../context.ts';
 import {idFilter, lookups} from '../db.ts';
-import {Arr, Obj, json, type Draft, type Node} from '../envelope.ts';
+import {Arr, Obj, SKIP, json, type Draft, type Node} from '../envelope.ts';
 import {Reader} from '../evidence.ts';
 import {
   absence,
@@ -78,7 +78,8 @@ export const entries: Op<EntriesArgs> = async (call, args, w, k) => {
           if (intro && introducesSource) putSource(draft, source);
           if (intro && i === 0)
             for (const field of ['c', 'pg', 'np'])
-              draft.put(entry, field, json(row[field]));
+              draft.introduce(entry, field, json(row[field]));
+          if (node === SKIP) return;
           const a = draft.container(`a:${position}:${source.no}`, () => {
             const arr = new Arr();
             draft.put(entry, 'a', arr);

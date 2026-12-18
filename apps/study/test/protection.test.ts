@@ -134,6 +134,28 @@ test('the Worker serves /mcp after the assertion check; the check identity canno
   assert.equal((await rpc('tools/list', {}, owner, '/other')).status, 404);
 });
 
+test('a check-identity body is bounded before its method is read, also without a declared length', async () => {
+  const worker = createWorker({keys, deps: () => c.deps()});
+  const check = await sign({common_name: 'check.access'});
+  const padded = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 2,
+    method: 'tools/list',
+    params: {_meta: {pad: 'x'.repeat(70_000)}},
+  });
+  const streamed = await worker.fetch(
+    new Request('https://study.example.invalid/mcp', {
+      method: 'POST',
+      headers: {'Cf-Access-Jwt-Assertion': check},
+      body: new Blob([padded]).stream(),
+      duplex: 'half',
+    } as RequestInit),
+    env,
+  );
+  const refusal = (await streamed.json()) as {error: {code: number}};
+  assert.equal(refusal.error.code, -32001);
+});
+
 test('a provider error is retried once, then reported with safe diagnostics; a plan limit is not retried', async () => {
   const args = {refs: ['John.1.1', 'Mark.12.14']};
   const error = new Error('D1_ERROR: network connection lost');
@@ -174,6 +196,17 @@ test('a provider error is retried once, then reported with safe diagnostics; a p
   const r2 = await c.call('entries', {keys: ['strong:G0746']});
   assert.deepEqual(
     [r2.body.error.code, c.logs.at(-1)!.stage, c.logs.at(-1)!.reason],
+    ['provider', 'r2 read', 'TypeError'],
+  );
+  // A body that fails after its first bytes is read again whole once, then reported.
+  c.faults.body.push(new TypeError('network'));
+  const once = await c.call('entries', {keys: ['strong:G0746']});
+  assert.ok(!once.error, JSON.stringify(once.body));
+  assert.equal(c.logs.at(-1)!.r2, 2);
+  c.faults.body.push(new TypeError('network'), new TypeError('network'));
+  const twice = await c.call('entries', {keys: ['strong:G0746']});
+  assert.deepEqual(
+    [twice.body.error.code, c.logs.at(-1)!.stage, c.logs.at(-1)!.reason],
     ['provider', 'r2 read', 'TypeError'],
   );
   c.logs.length = 0;

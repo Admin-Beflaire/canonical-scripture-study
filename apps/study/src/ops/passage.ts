@@ -7,22 +7,26 @@ import {
   entryKey,
   type MapLine,
 } from '@css/contracts/src/data/index.ts';
-import {changed, invalid, type Call} from '../context.ts';
+import {StudyError, changed, invalid, type Call} from '../context.ts';
 import {idFilter, lookups, type Lookup, type Row} from '../db.ts';
 import {
   Arr,
   Obj,
   compareKeys,
   json,
+  SKIP,
   Leaf,
   type Draft,
   type Item,
   type Key,
   type Node,
+  utf8,
 } from '../envelope.ts';
 import {Reader, type Line} from '../evidence.ts';
 import {
+  checkSize,
   mapLines,
+  nativeChapters,
   parseRef,
   readerChapters,
   readerVerses,
@@ -62,57 +66,59 @@ interface Planned {
 
 const chapterOf = (label: string) => label.split('.').slice(0, 2).join('.');
 
-/** The references of the window from `start` within the chapter, verse and read bounds. */
+/** One reference's chapters and the native verses known before the lookups. */
+async function planOne(call: Call, reader: Reader, ref: Ref): Promise<Planned> {
+  if (!ref.scheme) {
+    const natives = readerVerses(ref);
+    const chapters = readerChapters(ref).map(([c]) => c);
+    checkSize(ref, chapters.length, natives.length, call.bounds);
+    return {ref, chapters, lines: null, natives, resolved: new Map()};
+  }
+  const bytes = await reader.section(
+    `schemes/${ref.scheme}/${ref.book}.ndjson`,
+  );
+  const lines = bytes ? mapLines(bytes) : null;
+  const resolved = lines ? resolveNative(lines, ref) : [];
+  const natives = resolved.map(r => r.native);
+  return {
+    ref,
+    chapters: nativeChapters(ref, natives, !!lines, call.bounds),
+    lines,
+    natives,
+    resolved: new Map(resolved.map(r => [r.native, r.lines])),
+  };
+}
+
+/**
+ * The references of the window from `start` within the chapter, verse and read
+ * bounds, by what is known before the lookups; `resolve` checks the verses again
+ * against the native labels the lookups add. A reference beyond a bound is
+ * refused when it starts the window and otherwise starts the next one.
+ */
 async function plan(call: Call, reader: Reader, refs: Ref[], start: number) {
   const {MAX_CHAPTERS, MAX_VERSES, MAX_READ_BYTES} = call.bounds;
   const planned: Planned[] = [];
   let chapters = 0;
   let verses = 0;
   for (let i = start; i < refs.length; i++) {
-    const ref = refs[i];
     let p: Planned;
-    if (!ref.scheme) {
-      const list = readerChapters(ref);
-      p = {
-        ref,
-        chapters: list.map(([c]) => c),
-        lines: null,
-        natives: readerVerses(ref),
-        resolved: new Map(),
-      };
-    } else {
-      const bytes = await reader.section(
-        `schemes/${ref.scheme}/${ref.book}.ndjson`,
-      );
-      if (i > start && call.stats.bytes > MAX_READ_BYTES) break;
-      const lines = bytes ? mapLines(bytes) : null;
-      const resolved = lines ? resolveNative(lines, ref) : [];
-      const natives = resolved.map(r => r.native);
-      p = {
-        ref,
-        chapters: [
-          ...new Set([
-            chapterOf(ref.from),
-            ...natives.map(chapterOf),
-            chapterOf(ref.to),
-          ]),
-        ].sort(compareLabels),
-        lines,
-        natives,
-        resolved: new Map(resolved.map(r => [r.native, r.lines])),
-      };
+    try {
+      p = await planOne(call, reader, refs[i]);
+    } catch (error) {
+      if (
+        i > start &&
+        error instanceof StudyError &&
+        error.code === 'invalid_input'
+      )
+        break;
+      throw error;
     }
+    if (i > start && call.stats.bytes > MAX_READ_BYTES) break;
     const count = Math.max(p.natives.length, 1);
-    if (p.chapters.length > MAX_CHAPTERS || count > MAX_VERSES) {
-      if (i === start)
-        throw invalid(
-          `${JSON.stringify(ref.text)}: at most ${MAX_CHAPTERS} chapters and ${MAX_VERSES} verses per call`,
-        );
-      break;
-    }
     if (
-      chapters + p.chapters.length > MAX_CHAPTERS ||
-      verses + count > MAX_VERSES
+      i > start &&
+      (chapters + p.chapters.length > MAX_CHAPTERS ||
+        verses + count > MAX_VERSES)
     )
       break;
     chapters += p.chapters.length;
@@ -193,7 +199,7 @@ function nativePassage(p: Planned, rows: Packed[], context: boolean) {
         p.resolved as never,
       )
     : [];
-  return {passage, readers};
+  return {passage, readers, count: natives.length};
 }
 
 /** Resolve the window's references into passages: texts, gaps, map and absence. */
@@ -201,18 +207,33 @@ async function resolve(call: Call, args: PassageArgs, planned: Planned[]) {
   const ids = idFilter(args.sources);
   const context = (args.context ?? 'block') === 'block';
   const {l2, l3} = await firstLookups(call, ids, planned);
-  const missing: [string, string][] = [];
-  const pending: [Passage, string[]][] = [];
-  const passages = planned.map(p => {
+  const resolved = planned.map(p => {
     if (!p.ref.scheme) {
-      if (!p.natives.length) missing.push([p.ref.text, 'not_reader']);
-      return readerPassage(p, l2, context);
+      const passage = readerPassage(p, l2, context);
+      return {passage, readers: [] as string[], count: p.natives.length};
     }
-    const {passage, readers} = nativePassage(p, l3.get(p.ref.scheme)!, context);
-    if (readers.length) pending.push([passage, readers]);
-    return passage;
+    return nativePassage(p, l3.get(p.ref.scheme)!, context);
   });
-  await viaMap(call, ids, pending, context);
+  // The native labels the lookups add count against the verse bound too.
+  let total = 0;
+  const kept = resolved.findIndex(
+    r => (total += Math.max(r.count, 1)) > call.bounds.MAX_VERSES,
+  );
+  if (kept === 0) checkSize(planned[0].ref, 0, resolved[0].count, call.bounds);
+  if (kept > 0) resolved.length = kept;
+  const missing: [string, string][] = [];
+  for (const {passage} of resolved)
+    if (!passage.ref.scheme && !readerVerses(passage.ref).length)
+      missing.push([passage.ref.text, 'not_reader']);
+  await viaMap(
+    call,
+    ids,
+    resolved.flatMap(r =>
+      r.readers.length ? [[r.passage, r.readers] as [Passage, string[]]] : [],
+    ),
+    context,
+  );
+  const passages = resolved.map(r => r.passage);
   for (const passage of passages) {
     if (!passage.texts.size && !missing.some(m => m[0] === passage.ref.text))
       missing.push([passage.ref.text, 'none']);
@@ -374,7 +395,7 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
     ])
       if (!firsts.has(name)) firsts.set(name, keyOf(e));
   if (k) resumable(order, k);
-  const end = start + planned.length;
+  const end = start + passages.length;
   const ctx = {call, args, reader, order, keyOf, firsts, unitRows, k};
   return {
     start(draft, first) {
@@ -517,24 +538,26 @@ function place(
   if (intro) {
     if (same(key, ctx.firsts.get(`s:${source.no}`))) putSource(draft, source);
     if (same(key, ctx.firsts.get(`t:${e.ri}:${source.no}`))) {
-      draft.put(t, 'req', json(e.text.req));
-      if (e.text.gaps.length) draft.put(t, 'gaps', json(e.text.gaps));
-      if (e.text.part.length) draft.put(t, 'part', json(e.text.part));
+      draft.introduce(t, 'req', json(e.text.req));
+      if (e.text.gaps.length) draft.introduce(t, 'gaps', json(e.text.gaps));
+      if (e.text.part.length) draft.introduce(t, 'part', json(e.text.part));
     }
     for (const unit of e.span.units)
       if (same(key, ctx.firsts.get(`u:${unit}`)) && ctx.unitRows.has(unit))
-        draft.put(
-          draft.field('units', () => new Obj()),
+        draft.introduce(
+          () => draft.field('units', () => new Obj()),
           unit,
           new Leaf(ctx.unitRows.get(unit)!),
         );
   }
-  const records = draft.container(`r:${e.ri}:${source.no}`, () => {
-    const arr = new Arr();
-    draft.put(t, 'records', arr);
-    return arr;
-  });
-  draft.push(records, node);
+  if (node !== SKIP) {
+    const records = draft.container(`r:${e.ri}:${source.no}`, () => {
+      const arr = new Arr();
+      draft.put(t, 'records', arr);
+      return arr;
+    });
+    draft.push(records, node);
+  }
   if (shown.viewed)
     draft.put(
       draft.root,
@@ -552,9 +575,22 @@ function addKeys(ctx: Ctx, draft: Draft, t: Obj, name: string, keys: string[]) {
     draft.put(t, 'keys', arr);
     return arr;
   });
+  const batches: string[][] = [];
   for (const key of keys) {
     if (draft.has(`key:${key}`)) continue;
     draft.container(`key:${key}`, () => new Arr());
+    if (draft.parts) {
+      // Delivered in parts: this record's batches, each one introduced value.
+      const batch = batches.at(-1);
+      if (
+        !batch ||
+        batch.length >= MAX_KEYS ||
+        utf8(JSON.stringify([...batch, key])) > KEY_BATCH_BYTES
+      )
+        batches.push([key]);
+      else batch.push(key);
+      continue;
+    }
     const leaf = json(key);
     let batch = all.items.at(-1) as Arr | undefined;
     if (
@@ -567,4 +603,5 @@ function addKeys(ctx: Ctx, draft: Draft, t: Obj, name: string, keys: string[]) {
     }
     draft.push(batch, leaf);
   }
+  for (const batch of batches) draft.introducePush(all, json(batch));
 }

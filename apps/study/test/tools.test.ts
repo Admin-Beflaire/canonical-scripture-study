@@ -191,6 +191,49 @@ test('links find a relation from both ends, by native reference through the map,
   assert.ok(
     notes.links.length && notes.links.every((l: Json) => l.src === 'uw-tn'),
   );
+  // Absence comes from the overlapping evidence: syn-rel indexes Gen.1.1 only, in the same chapter row.
+  const absent = await ok('links', {ref: 'Gen.1.2', sources: ['syn-rel']});
+  assert.deepEqual(
+    [absent.links, absent.none, absent.missing],
+    [[], ['syn-rel'], [['Gen.1.2', 'none']]],
+  );
+  const {body: wide} = await c.call('links', {ref: 'Gen.1.1-50.26'});
+  assert.match(wide.error.message, /at most 12 chapters/);
+});
+
+test('a native range covers every chapter it names, and its verse bound counts the labels the lookup returns', async () => {
+  const bare = await collection();
+  bare.t.evidence.objects.delete('schemes/grk-na/Mark.ndjson');
+  bare.t.evidence.objects.delete('schemes/grk-na/EsthGr.ndjson');
+  // Without a map section the intervening chapter 12 is still read.
+  const {body} = await bare.call('passage', {
+    refs: ['grk-na:Mark.11.1-13.2'],
+    context: 'none',
+  });
+  const [tagnt] = texts(body, 'grk-na:Mark.11.1-13.2');
+  assert.ok(tagnt.req.some((r: Json) => r[0].startsWith('Mark.12.')));
+  const refused = async (args: object, bounds = {}) =>
+    (await bare.call('passage', args, bounds)).body.error.message;
+  assert.match(
+    await refused({refs: ['grk-na:EsthGr.A.1-C.1']}),
+    /chapters between A and C are not known/,
+  );
+  const held = tagnt.req.filter((r: Json) => r[0].startsWith('Mark.12.'));
+  assert.match(
+    await refused({refs: ['grk-na:Mark.12']}, {MAX_VERSES: held.length - 1}),
+    /at most 12 chapters and \d+ verses/,
+  );
+  // A later reference beyond the bound starts the next window instead.
+  const {body: first} = await bare.call(
+    'passage',
+    {refs: ['John.1.1', 'grk-na:Mark.12'], context: 'none'},
+    {MAX_VERSES: held.length},
+  );
+  assert.deepEqual(
+    first.passages.map((p: Json) => p.ref),
+    ['John.1.1'],
+  );
+  assert.ok(first.next);
 });
 
 test('occurrences filter by declared witness with matching counts', async () => {

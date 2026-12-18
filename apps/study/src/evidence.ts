@@ -55,30 +55,43 @@ export class Reader {
     return this.spent < MAX_READ_BYTES && this.call.stats.r2 < MAX_R2_READS;
   }
 
-  private async get(key: string, offset?: number, length?: number) {
-    const object = await retried('r2 read', () =>
-      this.call.deps.evidence.get(
+  /**
+   * One R2 read with its body: the whole body, or with `toNewline` the body up
+   * to and including the first `\n`. A failure of the request or of the body
+   * is retried once as a whole; bytes of a failed attempt are counted and
+   * dropped. Null when the object does not exist.
+   */
+  private async read(
+    key: string,
+    range?: {offset: number; length: number},
+    toNewline = false,
+  ): Promise<Uint8Array | null> {
+    return retried('r2 read', async () => {
+      this.call.stats.r2++;
+      const object = await this.call.deps.evidence.get(
         key,
-        offset === undefined ? undefined : {range: {offset, length}},
-      ),
-    );
-    this.call.stats.r2++;
-    return object;
+        range ? {range} : undefined,
+      );
+      if (!object) return null;
+      const reader = object.body.getReader();
+      let bytes: Uint8Array = new Uint8Array(0);
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        this.call.stats.bytes += value.length;
+        bytes = concat(bytes, value);
+        if (toNewline && value.includes(0x0a)) {
+          await reader.cancel();
+          break;
+        }
+      }
+      return bytes;
+    });
   }
 
   /** A scheme-map section, read whole once per call; null when the scheme has no map copy. */
   section(key: string): Promise<Uint8Array | null> {
-    if (!this.sections.has(key))
-      this.sections.set(
-        key,
-        (async () => {
-          const object = await this.get(key);
-          if (!object) return null;
-          const bytes = new Uint8Array(await object.arrayBuffer());
-          this.call.stats.bytes += bytes.length;
-          return bytes;
-        })(),
-      );
+    if (!this.sections.has(key)) this.sections.set(key, this.read(key));
     return this.sections.get(key)!;
   }
 
@@ -106,10 +119,8 @@ export class Reader {
     const room = Math.max(MAX_READ_BYTES - this.spent, 0);
     const length = Math.max(Math.min(stop - at, room), first ? 1 : 0);
     if (!length) return null;
-    const object = await this.get(range.key, at, length);
-    if (!object) throw changed('object missing');
-    const bytes = new Uint8Array(await object.arrayBuffer());
-    this.call.stats.bytes += bytes.length;
+    const bytes = await this.read(range.key, {offset: at, length});
+    if (!bytes) throw changed('object missing');
     const chunk = {offset: at, bytes, short: bytes.length < length};
     if (!this.chunks.has(range.key)) this.chunks.set(range.key, []);
     this.chunks.get(range.key)!.push(chunk);
@@ -119,24 +130,11 @@ export class Reader {
   /** Read on from the chunk's end to the record's `\n`, beyond the budget: the call's first record. */
   private async complete(range: Range, chunk: Chunk): Promise<void> {
     const from = chunk.offset + chunk.bytes.length;
-    const object = await this.get(range.key, from, end(range) - from);
-    if (!object) throw changed('object missing');
-    const reader = object.body.getReader();
-    let bytes = chunk.bytes;
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) {
-        chunk.short = from + (bytes.length - chunk.bytes.length) < end(range);
-        break;
-      }
-      this.call.stats.bytes += value.length;
-      bytes = concat(bytes, value);
-      if (value.includes(0x0a)) {
-        await reader.cancel();
-        break;
-      }
-    }
-    chunk.bytes = bytes;
+    const length = end(range) - from;
+    const more = await this.read(range.key, {offset: from, length}, true);
+    if (!more) throw changed('object missing');
+    if (!more.includes(0x0a)) chunk.short = more.length < length;
+    chunk.bytes = concat(chunk.bytes, more);
   }
 
   /** The chunk holding `at`, fetched when needed; null when a read bound stops the call. */

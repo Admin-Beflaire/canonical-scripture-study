@@ -117,6 +117,49 @@ export function runs(labels: readonly string[], order: readonly string[]) {
   return result;
 }
 
+const NUMERIC = /^\d+$/;
+
+/**
+ * The chapter labels of a native reference: its end chapters, the chapters of
+ * its map-resolved native verses, and every numeric chapter between numeric
+ * ends. A range across chapters whose intervening labels cannot be known
+ * (non-numeric ends and no map section) is refused rather than read in part.
+ */
+export function nativeChapters(
+  ref: Ref,
+  natives: readonly string[],
+  mapped: boolean,
+  bounds: {MAX_CHAPTERS: number; MAX_VERSES: number},
+): string[] {
+  const first = chapterPart(ref.from);
+  const last = chapterPart(ref.to);
+  const chapters = new Set([first, last, ...natives.map(chapterPart)]);
+  if (NUMERIC.test(first) && NUMERIC.test(last)) {
+    checkSize(ref, Number(last) - Number(first) + 1, 0, bounds);
+    for (let c = Number(first) + 1; c < Number(last); c++)
+      chapters.add(String(c));
+  } else if (first !== last && !mapped)
+    throw invalid(
+      `${JSON.stringify(ref.text)}: the chapters between ${first} and ${last} are not known without a map of ${ref.scheme}; give each chapter`,
+    );
+  const labels = [...chapters].map(c => `${ref.book}.${c}`);
+  checkSize(ref, labels.length, natives.length, bounds);
+  return labels.sort(compareLabels);
+}
+
+/** Refuse a reference beyond the per-call chapter or verse bound. */
+export function checkSize(
+  ref: Ref,
+  chapters: number,
+  verses: number,
+  bounds: {MAX_CHAPTERS: number; MAX_VERSES: number},
+) {
+  if (chapters > bounds.MAX_CHAPTERS || verses > bounds.MAX_VERSES)
+    throw invalid(
+      `${JSON.stringify(ref.text)}: at most ${bounds.MAX_CHAPTERS} chapters and ${bounds.MAX_VERSES} verses per call`,
+    );
+}
+
 /** The map resolution indexing uses, for one scheme's section lines. */
 export function resolveNative(lines: readonly MapLine[], ref: Ref): Resolved[] {
   return createNativeResolver(lines, NRSVA)(ref.from, ref.to);

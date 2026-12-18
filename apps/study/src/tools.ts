@@ -87,7 +87,7 @@ const OPS: Record<Name, Op<never>> = {
   occurrences,
 };
 
-/** Order-key length per tool; a cursor key two longer resumes inside a sliced item. */
+/** Order-key length per tool; a cursor key three longer resumes inside an item delivered in parts. */
 const keyLength = (name: Name, args: Record<string, unknown>) =>
   ({
     sources: 1,
@@ -143,17 +143,17 @@ async function run(call: Call, name: Name, raw: unknown) {
     k = cursor.k;
   } else args = validate(call, name, input);
   let slice: SliceAt | undefined;
-  if (k && k.length === keyLength(name, args) + 2) {
-    const [from, index] = k.slice(-2);
+  if (k && k.length === keyLength(name, args) + 3) {
+    const [part, from, index] = k.slice(-3);
     if (
-      typeof from !== 'number' ||
-      typeof index !== 'number' ||
-      from < 1 ||
-      index < 2
+      ![part, from, index].every(n => typeof n === 'number') ||
+      (part as number) < 0 ||
+      (from as number) < 0 ||
+      (index as number) < 1
     )
       throw invalid('cursor: malformed');
-    slice = {from, index};
-    k = k.slice(0, -2);
+    slice = {part, from, index} as SliceAt;
+    k = k.slice(0, -3);
   }
   const window = await OPS[name](call, args as never, w, k);
   return respond(call, name, args, w, k, slice, window);

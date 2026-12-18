@@ -19,17 +19,19 @@ const PLACES: Record<string, Places> = {
   passage: (b, add) => {
     for (const p of b.passages)
       for (const t of p.texts ?? [])
-        for (const r of t.records) add(`${p.ref}|${t.src}|`, r);
+        for (const r of t.records ?? []) add(`${p.ref}|${t.src}|`, r);
   },
   entries: (b, add) => {
-    for (const e of b.entries) for (const a of e.a) add(`${e.k}|${e.src}|`, a);
+    for (const e of b.entries)
+      for (const a of e.a ?? []) add(`${e.k}|${e.src}|`, a);
   },
   links: (b, add) => {
     for (const l of b.links) add(`${l.src}|${l.at}|`, l.rec);
   },
   occurrences: (b, add) => {
     for (const h of b.hits)
-      for (const [ch, ps] of h.p) for (const p of ps) add(`${h.src}|${ch}|`, p);
+      for (const [ch, ps] of h.p ?? [])
+        for (const p of ps) add(`${h.src}|${ch}|`, p);
   },
 };
 
@@ -163,6 +165,64 @@ test('a record larger than a response arrives in slices cut at paragraph breaks'
   assert.equal(responses[1].src, undefined);
 });
 
+/** One value delivered whole or in slices at the same place across responses, as the host joins it. */
+function joined(responses: Json[], at: (body: Json) => Json): Json {
+  const values = responses.map(at).filter(v => v !== undefined);
+  if (values.length === 1 && !values[0]?.slice) return values[0];
+  assert.deepEqual(
+    values.map(v => v.slice),
+    values.map((_, i) => [i + 1, values.length]),
+  );
+  return JSON.parse(values.map(v => v.t).join(''));
+}
+
+test('what an item introduces is bounded with it: citations, unit entries and count headers arrive in slices', async () => {
+  const LARGE = {MAX_RESULT_BYTES: 500_000};
+  // A unit entry larger than a response, at the default bounds.
+  const unit = 'heb-mt-1:Gen.4.1';
+  const whole = await c.follow('passage', {refs: ['Gen.4.8']}, LARGE);
+  const parts = await c.follow('passage', {refs: ['Gen.4.8']});
+  assert.ok(parts.length > 1);
+  assert.deepEqual(
+    joined(parts, b => b.units?.[unit]),
+    whole[0].units[unit],
+  );
+  assert.deepEqual(items(parts, 'passage'), items(whole, 'passage'));
+  // A citation larger than the space a small response leaves.
+  const args = {refs: ['Mark.12.15'], context: 'none'};
+  const cited = await c.follow('passage', args, LARGE);
+  const small = await c.follow('passage', args, {
+    MAX_RESULT_BYTES: 900,
+    MIN_SLICE_BYTES: 200,
+  });
+  assert.ok(small.some(b => b.src?.tagnt?.slice));
+  assert.deepEqual(
+    joined(small, b => b.src?.tagnt),
+    cited[0].src.tagnt,
+  );
+  assert.deepEqual(items(small, 'passage'), items(cited, 'passage'));
+  // Counts only continue across responses, with the citation they introduce in slices.
+  const key = {key: 'lemma:λογος', counts: true};
+  const counts = (await c.follow('occurrences', key, LARGE))[0].hits;
+  for (const MAX_RESULT_BYTES of [1500, 700]) {
+    const run = await c.follow('occurrences', key, {
+      MAX_RESULT_BYTES,
+      MIN_SLICE_BYTES: 150,
+    });
+    assert.ok(run.length > 1);
+    const hits: Json[] = [];
+    let text = '';
+    for (const hit of run.flatMap(b => b.hits))
+      if (!hit.slice) hits.push(hit);
+      else if (((text += hit.t), hit.slice[0] === hit.slice[1])) {
+        hits.push(JSON.parse(text));
+        text = '';
+      }
+    assert.deepEqual(hits, counts);
+    if (MAX_RESULT_BYTES < 1000) assert.ok(run.some(r => r.src?.tagnt?.slice));
+  }
+});
+
 test('cursors are checked for form, tool, size and version', async () => {
   const {body} = await c.call(
     'entries',
@@ -202,18 +262,20 @@ test('cursors are checked for form, tool, size and version', async () => {
   assert.ok(!(await c.call('entries', {cursor: big.body.next})).error);
 });
 
-test('a source withdrawn or made available between parts changes only what follows the cursor', async () => {
+test('a source withdrawn between parts is absent from later parts; every remaining item still arrives', async () => {
   const fresh = await collection();
   const run = async (
-    tool: 'passage' | 'links',
+    tool: 'passage' | 'links' | 'entries',
     args: object,
     withdraw: () => void,
     gone: string,
+    bounds: object = SMALL,
   ) => {
     const whole = await fresh.follow(tool, args);
-    const first = await fresh.call(tool, args, SMALL);
+    const first = await fresh.call(tool, args, bounds);
     withdraw();
-    const rest = await fresh.follow(tool, {cursor: first.body.next}, SMALL);
+    const pointsInto = decode(first.body.next).k?.length;
+    const rest = await fresh.follow(tool, {cursor: first.body.next}, bounds);
     assert.ok(!JSON.stringify(rest).includes(`"src":"${gone}"`));
     const kept = (list: string[]) =>
       list.filter(
@@ -223,6 +285,7 @@ test('a source withdrawn or made available between parts changes only what follo
       kept(items([first.body, ...rest], tool)),
       kept(items(whole, tool)),
     );
+    return pointsInto;
   };
   await run(
     'passage',
@@ -236,8 +299,37 @@ test('a source withdrawn or made available between parts changes only what follo
     () => fresh.t.saids.db.exec("DELETE FROM source WHERE id = 'syn-rel'"),
     'syn-rel',
   );
-  // Sources made available before the cursor's key fill the rebuilt links window; the continuation
-  // resumes at the key without their earlier pages and without repeating a delivered item.
+  // Withdrawn while the cursor points into a slice of its article.
+  const sliceCursor = await run(
+    'entries',
+    {keys: ['subj:big', 'strong:H0001']},
+    () => fresh.t.saids.db.exec("DELETE FROM source WHERE id = 'syn-aid'"),
+    'syn-aid',
+    {},
+  );
+  assert.equal(sliceCursor, 6, 'the cursor points into a slice');
+  // Changed bytes: a resume point off a record boundary, and an object shorter than its address.
+  const {body} = await fresh.call('passage', {refs: ['Gen.31.55-32.1']}, SMALL);
+  const cursor = decode(body.next);
+  cursor.k[3] += 1;
+  assert.equal(
+    (await fresh.call('passage', {cursor: encode(cursor)}, SMALL)).body.error
+      .code,
+    'changed',
+  );
+  const key = 'text/tahot/Gen.1.ndjson';
+  fresh.t.evidence.objects.set(
+    key,
+    fresh.t.evidence.objects.get(key)!.slice(0, 100),
+  );
+  assert.equal(
+    (await fresh.call('passage', {refs: ['Gen.1.1']})).body.error.code,
+    'changed',
+  );
+});
+
+test('sources made available before the cursor change nothing already delivered or still to come', async () => {
+  // They fill the rebuilt links window; the continuation resumes at the key without their earlier pages.
   const later = await collection();
   const db = later.t.saids.db;
   const rows = db
@@ -261,22 +353,4 @@ test('a source withdrawn or made available between parts changes only what follo
   const after = await later.follow('links', {cursor: part.next}, SMALL);
   assert.ok(!/"src":"(uw-tn|openbible-xrefs)"/.test(JSON.stringify(after)));
   assert.deepEqual(items([...seen, ...after], 'links'), items(before, 'links'));
-  // Changed bytes: a resume point off a record boundary, and an object shorter than its address.
-  const {body} = await fresh.call('passage', {refs: ['Gen.31.55-32.1']}, SMALL);
-  const cursor = decode(body.next);
-  cursor.k[3] += 1;
-  assert.equal(
-    (await fresh.call('passage', {cursor: encode(cursor)}, SMALL)).body.error
-      .code,
-    'changed',
-  );
-  const key = 'text/tahot/Gen.1.ndjson';
-  fresh.t.evidence.objects.set(
-    key,
-    fresh.t.evidence.objects.get(key)!.slice(0, 100),
-  );
-  assert.equal(
-    (await fresh.call('passage', {refs: ['Gen.1.1']})).body.error.code,
-    'changed',
-  );
 });

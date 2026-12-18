@@ -33,9 +33,8 @@ export const sourceOf = (row: Row): Source => ({
 
 /** `{"kind","scheme","cite"}` exactly as the lookup returned them. */
 export function putSource(draft: Draft, source: Source) {
-  const src = draft.field('src', () => new Obj());
-  draft.put(
-    src,
+  draft.introduce(
+    () => draft.field('src', () => new Obj()),
     source.id,
     new Leaf(
       `{"kind":${JSON.stringify(source.kind)},"scheme":${JSON.stringify(source.scheme)},"cite":${source.cite}}`,

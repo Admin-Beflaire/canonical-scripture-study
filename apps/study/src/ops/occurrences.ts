@@ -14,6 +14,7 @@ import {
   Arr,
   Obj,
   json,
+  SKIP,
   type Draft,
   type Item,
   type Key,
@@ -97,15 +98,10 @@ export const occurrences: Op<OccurrencesArgs> = async (call, args, w, k) => {
     if (args.counts) {
       items.push({
         key: [source.no],
-        load: async () => JSON.stringify(hit),
+        load: async () => JSON.stringify({src: source.id, ...hit}),
         place: (draft, node, intro) => {
           if (intro) putSource(draft, source);
-          const obj = new Obj();
-          draft.put(obj, 'src', json(source.id));
-          for (const [field, value] of Object.entries(hit))
-            draft.put(obj, field, json(value));
-          draft.push(list(draft, 'hits'), obj);
-          void node;
+          draft.push(list(draft, 'hits'), node);
         },
       });
       continue;
@@ -133,13 +129,16 @@ export const occurrences: Op<OccurrencesArgs> = async (call, args, w, k) => {
           (args.sources ?? []).filter(id => !found.has(id)),
         );
     },
-    items: plain(items, k, compare),
+    items: plain(items, k, args.counts ? compareCounts : compare),
     following:
       !args.counts && rows.some(row => Number(row.np) > pg + 1)
         ? pg + 1
         : undefined,
   };
 };
+
+/** Order of count headers: source. */
+const compareCounts = (a: Key, b: Key) => (a[0] as number) - (b[0] as number);
 
 /** Order of positions: source, native chapter, verse, word index, variant index (the word itself first). */
 function compare(a: Key, b: Key): number {
@@ -172,8 +171,9 @@ function positionItem(
       if (intro && introducesHit) {
         putSource(draft, source);
         for (const [field, value] of Object.entries(hit))
-          draft.put(obj, field, json(value));
+          draft.introduce(obj, field, json(value));
       }
+      if (node === SKIP) return;
       const p = draft.container(`p:${source.no}`, () => {
         const arr = new Arr();
         draft.put(obj, 'p', arr);

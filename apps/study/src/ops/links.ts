@@ -14,16 +14,20 @@ import {
   Obj,
   compareKeys,
   json,
+  SKIP,
   type Draft,
   type Key,
   type Node,
 } from '../envelope.ts';
 import {Reader} from '../evidence.ts';
 import {
+  checkSize,
   mapLines,
+  nativeChapters,
   nativeIntervals,
   parseRef,
   readerChapters,
+  readerVerses,
   resolveNative,
   within,
   type Ref,
@@ -76,23 +80,20 @@ async function chapterKeys(
     keys.get(key)!.push(span);
   };
   if (!ref.scheme) {
-    for (const [chapter] of readerChapters(ref))
-      add(chapter, spanIn(ref, chapter));
+    const chapters = readerChapters(ref);
+    checkSize(ref, chapters.length, readerVerses(ref).length, call.bounds);
+    for (const [chapter] of chapters) add(chapter, spanIn(ref, chapter));
     return keys;
   }
   const bytes = await new Reader(call).section(
     `schemes/${ref.scheme}/${ref.book}.ndjson`,
   );
   const lines = bytes ? mapLines(bytes) : [];
+  const natives = bytes ? resolveNative(lines, ref).map(r => r.native) : [];
+  const chapters = nativeChapters(ref, natives, !!bytes, call.bounds);
   if (bytes)
     for (const [ch, from, to] of nativeIntervals(ref.scheme, lines, ref))
       add(ch, [from, to]);
-  const natives = bytes
-    ? resolveNative(lines, ref).map(r => chapterOf(r.native))
-    : [];
-  const chapters = [
-    ...new Set([chapterOf(ref.from), ...natives, chapterOf(ref.to)]),
-  ].sort(compareLabels);
   for (const chapter of chapters)
     add(`${ref.scheme}:${chapter}`, spanIn(ref, chapter));
   return keys;
@@ -107,30 +108,45 @@ interface Page {
 }
 const boundary = (p: Page): Key => [p.source.no, p.position, p.pg];
 
-/** Page 0 of each source and chapter key, then its further overlapping pages, in window order. */
+type IndexEntry = [string, string, string, number, number];
+
+/**
+ * Page 0 of each source and chapter key, then its further overlapping pages,
+ * in window order; and the sources that may hold overlapping evidence: one
+ * with an overlapping page-0 entry or a further page whose verse span overlaps.
+ * A source with neither has no evidence for the request, which establishes
+ * absence; an overlapping directory span only bounds a page, so it does not.
+ */
 function pageList(
   rows: Row[][],
   keys: [string, VerseSpan[]][],
   kinds: Kind[],
-): Page[] {
+): {pages: Page[]; holding: Set<string>} {
   const pages: Page[] = [];
+  const holding = new Set<string>();
   rows.forEach((chapterRows, position) => {
     const [chapter, spans] = keys[position];
+    const hit = (low: string, high: string) =>
+      spans.some(span => overlaps(span, low, high));
     for (const row of chapterRows) {
       const source = sourceOf(row);
       if (!kinds.includes(source.kind as Kind)) continue;
       pages.push({source, row, position, chapter, pg: 0});
+      const entries = JSON.parse(String(row.v)) as IndexEntry[];
+      if (entries.some(([low, high]) => hit(low, high))) holding.add(source.id);
       const dir =
         row.dir === null
           ? []
           : (JSON.parse(String(row.dir)) as [string, string][]);
       dir.forEach(([low, high], pg) => {
-        if (pg > 0 && spans.some(span => overlaps(span, low, high)))
-          pages.push({source, row, position, chapter, pg});
+        if (pg === 0 || !hit(low, high)) return;
+        pages.push({source, row, position, chapter, pg});
+        holding.add(source.id);
       });
     }
   });
-  return pages.sort((a, b) => compareKeys(boundary(a), boundary(b)));
+  pages.sort((a, b) => compareKeys(boundary(a), boundary(b)));
+  return {pages, holding};
 }
 
 /** The window's pages from `start`: up to MAX_DIR_PAGES further pages. */
@@ -171,7 +187,7 @@ export const links: Op<LinksArgs> = async (call, args, w, k) => {
     keys.map(([chapter]) => ['L6', [ids, chapter]]),
   );
   const kinds = args.kinds ?? ['relation', 'support', 'aid'];
-  const pages = pageList(rows, keys, kinds);
+  const {pages, holding} = pageList(rows, keys, kinds);
   let win = windowPages(pages, start, call.bounds.MAX_DIR_PAGES);
   const last = win.result.at(-1);
   if (k && (!last || compareKeys(boundary(last), k.slice(0, 3)) < 0)) {
@@ -181,7 +197,6 @@ export const links: Op<LinksArgs> = async (call, args, w, k) => {
   }
   const further = await furtherPages(call, ids, win.result);
   const window = entriesOf(win.result, further, keys, ref);
-  const present = new Set(pages.map(p => p.source.id));
   return {
     start(draft, first) {
       draft.put(draft.root, 'ref', json(args.ref));
@@ -189,8 +204,8 @@ export const links: Op<LinksArgs> = async (call, args, w, k) => {
       if (first && !start)
         absence(
           draft,
-          pages.length ? [] : [[args.ref, 'none']],
-          (args.sources ?? []).filter(id => !present.has(id)),
+          holding.size ? [] : [[args.ref, 'none']],
+          (args.sources ?? []).filter(id => !holding.has(id)),
         );
     },
     items: addressed(new Reader(call), window, k),
@@ -244,13 +259,7 @@ function entriesOf(
       ? further.get(`${p.source.id}\u0000${p.chapter}\u0000${p.pg}`)
       : p.row;
     if (!row) continue;
-    const entries = JSON.parse(String(row.v)) as [
-      string,
-      string,
-      string,
-      number,
-      number,
-    ][];
+    const entries = JSON.parse(String(row.v)) as IndexEntry[];
     entries.forEach(([low, high, part, offset, length], i) => {
       if (!keys[p.position][1].some(span => overlaps(span, low, high))) return;
       const intro = !introduced.has(p.source.no);
@@ -272,6 +281,7 @@ function entriesOf(
         },
         place: (draft: Draft, node: Node, introduce: boolean) => {
           if (introduce && intro) putSource(draft, p.source);
+          if (node === SKIP) return;
           const link = new Obj();
           draft.put(link, 'src', json(p.source.id));
           draft.put(link, 'at', json(at));

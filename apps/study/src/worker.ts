@@ -36,15 +36,46 @@ export const deps = (env: Env): Deps => ({
   log,
 });
 
-/** The single JSON-RPC request of a check-identity call; a batch or invalid body has no method. */
-async function rpc(
+/** The request body, read up to MAX_BODY bytes; null when it is longer, whatever its declared length. */
+async function boundedBody(
   request: Request,
-): Promise<{method?: unknown; id?: unknown}> {
-  const body = (await request
-    .clone()
-    .json()
-    .catch(() => null)) as {method?: unknown; id?: unknown} | null;
-  return body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY)
+    return null;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_BODY) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  }
+  const body = new Uint8Array(new ArrayBuffer(size));
+  let at = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, at);
+    at += chunk.length;
+  }
+  return body;
+}
+
+/** The single JSON-RPC request of a check-identity call; a batch or invalid body has no method. */
+function rpc(body: Uint8Array): {method?: unknown; id?: unknown} {
+  try {
+    const value = JSON.parse(new TextDecoder().decode(body)) as unknown;
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as {method?: unknown; id?: unknown})
+      : {};
+  } catch {
+    return {};
+  }
 }
 
 const forbidden = (id: unknown) =>
@@ -68,13 +99,14 @@ export function createWorker(
         return new Response('Forbidden', {status: 403});
       }
       if (identity === 'check' && request.method === 'POST') {
-        if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY)
-          return forbidden(null);
-        const {method, id = null} = await rpc(request);
+        // The body is bounded before its method is read; the handler gets the same bytes.
+        const body = await boundedBody(request);
+        const {method, id = null} = body ? rpc(body) : {};
         if (typeof method !== 'string' || !permitsMethod(identity, method)) {
           log({component: 'study', stage: 'access', outcome: 'check refused'});
           return forbidden(id);
         }
+        request = new Request(request, {body: body!});
       }
       const handler = createMcpHandler(
         () => studyServer(make(env), pkg.version),

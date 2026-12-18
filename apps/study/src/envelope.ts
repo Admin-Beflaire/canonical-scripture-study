@@ -46,6 +46,9 @@ export type Node = Leaf | Arr | Obj;
 
 export const json = (value: unknown) => new Leaf(JSON.stringify(value));
 
+/** A value this response does not carry: put and push ignore it. */
+export const SKIP = new Leaf('null');
+
 function grow(node: Parent | undefined, delta: number) {
   for (let n = node; n; n = n.parent) n.size += delta;
 }
@@ -100,20 +103,44 @@ export class Draft {
     return this.root.size;
   }
 
+  /**
+   * While an item is delivered in parts, what this response carries of each
+   * value the item introduces, in the order it introduces them: the value,
+   * a slice of it, or SKIP.
+   */
+  parts?: (node: Node) => Node;
+
+  /**
+   * Put a value the item introduces (a citation, header, unit entry or key
+   * batch); a parent given as a function is created only when a value is put.
+   */
+  introduce(obj: Obj | (() => Obj), key: string, node: Node) {
+    const value = this.parts ? this.parts(node) : node;
+    if (value !== SKIP)
+      this.put(typeof obj === 'function' ? obj() : obj, key, value);
+  }
+
+  /** Push a value the item introduces. */
+  introducePush(arr: Arr, node: Node) {
+    this.push(arr, this.parts ? this.parts(node) : node);
+  }
+
   push(arr: Arr, node: Node) {
+    if (node === SKIP) return;
     const delta = node.size + (arr.items.length ? 1 : 0);
     arr.items.push(node);
     node.parent = arr;
     grow(arr, delta);
     this.journal.push(() => {
       arr.items.pop();
+      node.parent = undefined;
       grow(arr, -delta);
     });
   }
 
   /** Set a new field; an existing field is kept. */
   put(obj: Obj, key: string, node: Node) {
-    if (obj.fields.has(key)) return;
+    if (node === SKIP || obj.fields.has(key)) return;
     const delta =
       utf8(JSON.stringify(key)) + 1 + node.size + (obj.fields.size ? 1 : 0);
     obj.fields.set(key, node);
@@ -121,6 +148,7 @@ export class Draft {
     grow(obj, delta);
     this.journal.push(() => {
       obj.fields.delete(key);
+      node.parent = undefined;
       grow(obj, -delta);
     });
   }
@@ -323,8 +351,13 @@ export interface Reply {
   next: boolean;
 }
 
-/** Where a continued sliced item resumes: the offset of its next slice and that slice's number. */
+/**
+ * Where an item delivered in parts resumes: the part (each value the item
+ * introduces, in order, then its record), the offset of the part's next slice
+ * and that slice's number.
+ */
 export interface SliceAt {
+  part: number;
   from: number;
   index: number;
 }
@@ -333,57 +366,157 @@ interface Respond {
   call: Call;
   draft: Draft;
   reserve: (key: Key) => number;
+  window: Window;
+}
+
+const unfit = (reason: string) =>
+  new StudyError('changed', 'the cursor no longer fits the evidence', {
+    stage: 'cursor',
+    reason,
+  });
+
+/** The serialized parts of an item: what it introduces, in order, then its record. */
+function partsOf(draft: Draft, item: Item, content: string): string[] {
+  const parts: string[] = [];
+  const mark = draft.mark();
+  draft.parts = node => {
+    parts.push(serialize(node));
+    return node;
+  };
+  item.place(draft, SKIP, true);
+  draft.parts = undefined;
+  draft.rollback(mark);
+  return [...parts, content];
+}
+
+/** Place the item with `chosen` parts only (the others SKIP). */
+function placeParts(
+  draft: Draft,
+  item: Item,
+  chosen: Map<number, Node>,
+  last: number,
+) {
+  let n = 0;
+  draft.parts = () => chosen.get(n++) ?? SKIP;
+  item.place(draft, chosen.get(last) ?? SKIP, true);
+  draft.parts = undefined;
+}
+
+/** The bytes left for a slice of part `j` after `chosen` in `draft`. */
+function room(
+  r: Respond,
+  draft: Draft,
+  item: Item,
+  chosen: Map<number, Node>,
+  j: number,
+  last: number,
+) {
+  const mark = draft.mark();
+  placeParts(
+    draft,
+    item,
+    new Map([...chosen, [j, new Leaf(SLICE_PLACEHOLDER)]]),
+    last,
+  );
+  const left =
+    r.call.bounds.MAX_RESULT_BYTES - draft.size - r.reserve(item.key);
+  draft.rollback(mark);
+  return left;
+}
+
+/** Whether `chosen` fits the response. */
+function fits(r: Respond, item: Item, chosen: Map<number, Node>, last: number) {
+  const mark = r.draft.mark();
+  placeParts(r.draft, item, chosen, last);
+  const ok =
+    r.draft.size + r.reserve(item.key) <= r.call.bounds.MAX_RESULT_BYTES;
+  r.draft.rollback(mark);
+  return ok;
 }
 
 /**
- * Place the slice of `content` starting at `at`. The first slice fills the
- * space this response leaves after what the item introduces; every later cut
- * follows from the previous one alone, so a continuation slices identically.
+ * Deliver an item that does not fit whole in parts, from `at`: each part whole
+ * while it fits, a larger one in slices. A part's first slice fills the space
+ * this response leaves; every later cut follows from a response holding only
+ * that part, so a continuation cuts identically. Returns where the next
+ * response resumes, or undefined when the item is complete.
  */
-function placeSlice(
+function checkResume(texts: string[], at: SliceAt) {
+  if (
+    at.part >= texts.length ||
+    at.from < 0 ||
+    at.from >= texts[at.part].length ||
+    (at.from === 0) !== (at.index === 1)
+  )
+    throw unfit('slice boundary');
+}
+
+/** The cut and slice count of `text` from `from`: the first slice fills `left`, each later one `rest`. */
+function cut(
+  r: Respond,
+  text: string,
+  from: number,
+  left: number,
+  rest: number,
+) {
+  const {MIN_SLICE_BYTES} = r.call.bounds;
+  if (left < 1 || rest < 1)
+    throw new StudyError(
+      'internal',
+      'the response bound leaves no room for evidence',
+      {stage: 'respond', reason: 'response bound'},
+    );
+  const end = sliceEnd(text, from, left, Math.min(MIN_SLICE_BYTES, left));
+  let count = 0;
+  for (let at = end; at < text.length; count++)
+    at = sliceEnd(text, at, rest, Math.min(MIN_SLICE_BYTES, rest));
+  return {end, later: count};
+}
+
+function deliverParts(
   r: Respond,
   item: Item,
   content: string,
   at: SliceAt,
-  window: Window,
-) {
-  const {MAX_RESULT_BYTES, MIN_SLICE_BYTES} = r.call.bounds;
-  const space = (draft: Draft, intro: boolean) => {
-    const mark = draft.mark();
-    item.place(draft, new Leaf(SLICE_PLACEHOLDER), intro);
-    const left = MAX_RESULT_BYTES - draft.size - r.reserve(item.key);
-    draft.rollback(mark);
-    return Math.max(left, MIN_SLICE_BYTES);
-  };
-  const scratch = new Draft();
-  window.start(scratch, false);
-  const rest = space(scratch, false);
-  const first = at.from === 0;
-  if (at.from < 0 || at.from >= content.length || first !== (at.index === 1))
-    throw new StudyError('changed', 'the cursor no longer fits the evidence', {
-      stage: 'cursor',
-      reason: 'slice boundary',
-    });
-  const end = sliceEnd(
-    content,
-    at.from,
-    first ? space(r.draft, true) : rest,
-    MIN_SLICE_BYTES,
-  );
-  let count = at.index;
-  for (let cut = end; cut < content.length; count++)
-    cut = sliceEnd(content, cut, rest, MIN_SLICE_BYTES);
-  item.place(
-    r.draft,
-    json({slice: [at.index, count], t: content.slice(at.from, end)}),
-    first,
-  );
-  return end;
+): SliceAt | undefined {
+  const texts = partsOf(r.draft, item, content);
+  const last = texts.length - 1;
+  checkResume(texts, at);
+  const fresh = new Draft();
+  r.window.start(fresh, false);
+  const chosen = new Map<number, Node>();
+  for (let j = at.part; j <= last; j++) {
+    const text = texts[j];
+    const from = j === at.part ? at.from : 0;
+    const index = j === at.part ? at.index : 1;
+    const whole = new Map([...chosen, [j, new Leaf(text)]]);
+    if (from === 0 && fits(r, item, whole, last)) {
+      chosen.set(j, new Leaf(text));
+      continue;
+    }
+    const left = room(r, r.draft, item, chosen, j, last);
+    if (chosen.size && left < r.call.bounds.MIN_SLICE_BYTES) {
+      placeParts(r.draft, item, chosen, last);
+      return {part: j, from, index};
+    }
+    const rest = room(r, fresh, item, new Map(), j, last);
+    const {end, later} = cut(r, text, from, left, rest);
+    chosen.set(
+      j,
+      json({slice: [index, index + later], t: text.slice(from, end)}),
+    );
+    if (end < text.length) {
+      placeParts(r.draft, item, chosen, last);
+      return {part: j, from: end, index: index + 1};
+    }
+  }
+  placeParts(r.draft, item, chosen, last);
+  return undefined;
 }
 
 /**
- * Fill one response from the window's items: each whole while it fits, an
- * oversized item in slices, and `next` where the response or a bound ends.
+ * Fill one response from the window's items: each whole while it fits, one
+ * that does not in parts and slices, and `next` where the response or a bound ends.
  */
 export async function respond(
   call: Call,
@@ -403,15 +536,18 @@ export async function respond(
       ...(next ? {k: next} : {}),
     });
   const reserve = (key: Key) =>
-    utf8(`,"next":""`) + cursor([...key, 9_999_999, 99_999]).length + 64;
+    utf8(`,"next":""`) +
+    cursor([...key, 99_999, 9_999_999, 99_999]).length +
+    64;
   const draft = new Draft();
-  const r: Respond = {call, draft, reserve};
+  const r: Respond = {call, draft, reserve, window};
+  const done = (next: string | undefined) => finish(call, draft, next);
   window.start(draft, k === undefined);
   let pending = sliceAt;
   for await (const item of window.items) {
     const content = await item.load();
-    if (content === null) return finish(draft, cursor(item.key));
-    // A slice resumes only its own item; when that item is gone the next one starts whole.
+    if (content === null) return done(cursor(item.key));
+    // A part resumes only its own item; when that item is gone the next one starts whole.
     if (pending && k && compareKeys(item.key, k) !== 0) pending = undefined;
     if (!pending) {
       const mark = draft.mark();
@@ -421,20 +557,25 @@ export async function respond(
         continue;
       }
       draft.rollback(mark);
-      if (draft.items) return finish(draft, cursor(item.key));
+      if (draft.items) return done(cursor(item.key));
     }
-    const at = pending ?? {from: 0, index: 1};
-    const end = placeSlice(r, item, content, at, window);
+    const resume = deliverParts(
+      r,
+      item,
+      content,
+      pending ?? {part: 0, from: 0, index: 1},
+    );
     draft.items++;
-    if (end < content.length)
-      return finish(draft, cursor([...item.key, end, at.index + 1]));
-    // The last slice ends its response; the next item starts the following one.
+    if (resume)
+      return done(
+        cursor([...item.key, resume.part, resume.from, resume.index]),
+      );
+    // An item delivered in parts ends its response; the next item starts the following one.
     const following = await nextKey(window.items);
-    if (following) return finish(draft, cursor(following));
+    if (following) return done(cursor(following));
     break;
   }
-  return finish(
-    draft,
+  return done(
     window.following === undefined
       ? undefined
       : cursor(undefined, window.following),
@@ -446,7 +587,14 @@ async function nextKey(items: AsyncIterable<Item>): Promise<Key | undefined> {
   return undefined;
 }
 
-function finish(draft: Draft, next: string | undefined): Reply {
+/** The response, refused rather than sent beyond MAX_RESULT_BYTES. */
+function finish(call: Call, draft: Draft, next: string | undefined): Reply {
   if (next) draft.put(draft.root, 'next', json(next));
-  return {body: serialize(draft.root, true), next: next !== undefined};
+  const body = serialize(draft.root, true);
+  if (utf8(body) > call.bounds.MAX_RESULT_BYTES)
+    throw new StudyError('internal', 'the response exceeded its bound', {
+      stage: 'respond',
+      reason: 'response bound',
+    });
+  return {body, next: next !== undefined};
 }

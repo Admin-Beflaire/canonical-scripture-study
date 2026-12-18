@@ -26,10 +26,11 @@ import {tool, type Name} from '../src/tools.ts';
 /** A parsed tool result; its shape is what the assertions check. */
 export type Json = ReturnType<typeof JSON.parse>;
 
-/** Faults injected into the next D1 batches or R2 reads. */
+/** Faults injected into the next D1 batches, R2 requests or R2 bodies (which fail after their first bytes). */
 export interface Faults {
   d1: Error[];
   r2: Error[];
+  body: Error[];
 }
 
 export function d1(db: DatabaseSync, faults: Faults): D1Database {
@@ -65,15 +66,22 @@ export function r2(objects: Map<string, Uint8Array>, faults: Faults) {
       if (!bytes) return null;
       const offset = options?.range?.offset ?? 0;
       const length = options?.range?.length;
-      const part = bytes.slice(
+      let part = bytes.slice(
         offset,
         length === undefined ? undefined : offset + length,
       );
-      return {
-        size: bytes.length,
-        arrayBuffer: async () => part.buffer,
-        body: new Blob([part]).stream(),
-      };
+      const broken = faults.body.shift();
+      const body = broken
+        ? new ReadableStream<Uint8Array>({
+            pull(controller) {
+              if (part.length > 1) {
+                controller.enqueue(part.slice(0, part.length >> 1));
+                part = new Uint8Array(0);
+              } else controller.error(broken);
+            },
+          })
+        : new Blob([part]).stream();
+      return {size: bytes.length, body};
     },
   } as unknown as R2Bucket;
 }
@@ -98,6 +106,12 @@ export const UNITS = [
     u: 'heb-mt-1:Gen.4.1',
     name: 'Cain and Abel',
     r: [['Gen.4.1', 'Gen.4.16']],
+    // Sub-units larger than a response: the unit entry arrives in slices.
+    sub: Array.from({length: 340}, (_, i) => ({
+      name: `Part ${i + 1} of a synthetic outline long enough to make this unit entry larger than one response`,
+      r: [['Gen.4.1', 'Gen.4.16']],
+      by: 'CSS-AI',
+    })),
     by: 'CSS-AI',
   },
   {
@@ -284,7 +298,7 @@ async function prepareAll(t: Prepared) {
 export async function collection() {
   const t = instance(new Map([...MODULES, ['tahot', divided]]));
   await prepareAll(t);
-  const faults: Faults = {d1: [], r2: []};
+  const faults: Faults = {d1: [], r2: [], body: []};
   const logs: Record<string, unknown>[] = [];
   const deps = (bounds: Partial<Bounds> = {}): Deps => ({
     text: d1(t.text.db, faults),

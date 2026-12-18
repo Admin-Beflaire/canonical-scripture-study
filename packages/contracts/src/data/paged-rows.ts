@@ -53,7 +53,8 @@ function add<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   map.get(key)!.push(value);
 }
 
-function entryKey(key: string): string {
+/** The entry-index key of an identifier, lemma or subject key (D1 §2.6); Study normalizes host keys with it. */
+export function entryKey(key: string): string {
   const colon = key.indexOf(':');
   if (key.startsWith('subj:'))
     return indexKey(

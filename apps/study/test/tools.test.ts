@@ -1,0 +1,300 @@
+/** The evidence tools on the connected collection: resolution, context, keys, entries, links, occurrences, sources. */
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {collection} from './harness.ts';
+import type {Json} from './harness.ts';
+
+const c = await collection();
+const ok = async (name: Parameters<typeof c.call>[0], args: object) => {
+  const {body, error} = await c.call(name, args);
+  assert.ok(!error, JSON.stringify(body));
+  return body;
+};
+const texts = (body: Json, ref: string) =>
+  body.passages.find((p: Json) => p.ref === ref)?.texts ?? [];
+
+test('reader and native references resolve through the passage index and the scheme map', async () => {
+  const body = await ok('passage', {
+    refs: [
+      'Gen.31.55',
+      'Mark.12.15',
+      'heb-mt:Gen.32.1',
+      'heb-mt:Gen.32',
+      'Gen.1.40',
+      'Exod.1.1',
+      'heb-mt:Gen.31.55',
+    ],
+    context: 'none',
+  });
+  // Reader Gen 31:55 is Hebrew Gen 32:1 (an `r` row); the native reference reads the `n` row.
+  assert.deepEqual(texts(body, 'Gen.31.55')[0].req, [
+    ['Gen.32.1', [['Gen.31.55']], 'heb-mt-1:Gen.31.43'],
+  ]);
+  assert.deepEqual(texts(body, 'heb-mt:Gen.32.1')[0].req, [
+    ['Gen.32.1', [['Gen.31.55']], 'heb-mt-1:Gen.31.43'],
+  ]);
+  // NA Mark 12:14 ends inside NRSV 12:15: its word range, then the whole native 12:15, records in native order.
+  const mark = texts(body, 'Mark.12.15')[0];
+  assert.deepEqual(mark.req, [
+    ['Mark.12.14', [['Mark.12.15', 7, 11]], null],
+    ['Mark.12.15', [['Mark.12.15']], null],
+  ]);
+  assert.deepEqual(
+    mark.records.map((r: Json) => r.r),
+    ['Mark.12.14', 'Mark.12.15'],
+  );
+  // A native chapter lists the native verses no source holds as gaps.
+  assert.deepEqual(texts(body, 'heb-mt:Gen.32')[0].gaps, [
+    ['Gen.32.3', 'Gen.32.32'],
+  ]);
+  const native = body.passages.find((p: Json) => p.ref === 'heb-mt:Gen.31.55');
+  assert.deepEqual(
+    native.unmapped,
+    ['Gen.31.55'],
+    'a label the map does not know is not read through it',
+  );
+  assert.deepEqual(body.missing, [
+    ['Gen.1.40', 'not_reader'],
+    ['Exod.1.1', 'none'],
+    ['heb-mt:Gen.31.55', 'none'],
+  ]);
+  // A reader chapter reports the verses the source lacks.
+  const chapter = await ok('passage', {refs: ['Gen.31'], context: 'none'});
+  assert.deepEqual(texts(chapter, 'Gen.31')[0].gaps, [
+    ['Gen.31.1', 'Gen.31.54'],
+  ]);
+  for (const [refs, message] of [
+    [['Gen.51.1'], /not an NRSVA chapter/],
+    [['Foo.1.1'], /unknown book Foo; books are Gen Exod/],
+    [['Gen.2.1-1.1'], /ends before it starts/],
+    [['Gen.50.1-Exod.1.1'], /a reference is \[scheme:\]book/],
+    [['Gen.1.1-30.1'], /at most 12 chapters/],
+  ] as const) {
+    const {body: failed, error} = await c.call('passage', {refs});
+    assert.ok(error);
+    assert.equal(failed.error.code, 'invalid_input');
+    assert.match(failed.error.message, message);
+  }
+});
+
+test('context blocks carry their units; the text view keeps wording, witnesses and notes', async () => {
+  const body = await ok('passage', {refs: ['Gen.1.1', 'Gen.31.55']});
+  const unit = body.units['heb-mt-1:Gen.1.1'];
+  assert.deepEqual(unit.sub, [
+    {name: 'The first day', r: [['Gen.1.1', 'Gen.1.5']], by: 'CSS-AI'},
+  ]);
+  assert.deepEqual(
+    unit.links[0].refs,
+    [['Gen.4.1', 'Gen.4.16']],
+    'a link leads by reader references',
+  );
+  assert.ok(body.units['heb-mt-1:Gen.31.43'], 'a block spanning chapters');
+  const block = texts(body, 'Gen.31.55')[0].records;
+  assert.deepEqual(
+    block.map((r: Json) => r.r),
+    ['Gen.32.1', 'Gen.32.2'],
+    'the block gives the context verse',
+  );
+  assert.equal(body.view, 'context');
+  assert.ok(
+    block[0].w[0].lem && !block[1].w[0].lem,
+    'requested verse analysed, context verse in text view',
+  );
+  const all = await ok('passage', {refs: ['John.7.53'], detail: 'text'});
+  const word = texts(all, 'John.7.53')[0].records[0].w[0];
+  assert.equal(all.view, 'all');
+  assert.deepEqual(
+    Object.keys(word).filter((k: Json) =>
+      ['t', 'w', 'lem', 'l', 'm', 'g'].includes(k),
+    ),
+    ['t', 'w'],
+  );
+  const tagnt = await ok('passage', {refs: ['John.1.1']});
+  assert.equal(
+    texts(tagnt, 'John.1.1')[0].req[0][2],
+    null,
+    'a source without a division has no unit',
+  );
+  assert.equal(tagnt.units, undefined);
+});
+
+test('keys come from the requested words only and each batch is one valid entries call', async () => {
+  const body = await ok('passage', {
+    refs: ['Mark.12.15'],
+    keys: true,
+    context: 'none',
+  });
+  const [batch] = texts(body, 'Mark.12.15')[0].keys;
+  assert.ok(batch.includes('strong:G1325') && batch.includes('lemma:διδωμι'));
+  assert.ok(
+    !batch.includes('strong:G1321'),
+    'words of Mark 12:14 before the NRSV verse are not keys',
+  );
+  const sources = Array.from(
+    {length: 20},
+    (_, i) => `s${String(i).padStart(2, '0')}`,
+  );
+  assert.ok(!(await c.call('entries', {keys: batch, sources})).error);
+  const strong = await ok('passage', {
+    refs: ['Mark.12.15'],
+    keys: true,
+    ns: ['strong'],
+    context: 'none',
+  });
+  assert.ok(
+    texts(strong, 'Mark.12.15')[0]
+      .keys.flat()
+      .every((k: string) => k.startsWith('strong:')),
+  );
+});
+
+test('entries by identifier and lemma give an article once per window', async () => {
+  const body = await ok('entries', {
+    keys: ['strong:H0001', 'lemma:אָב', 'strong:G9999'],
+    sources: ['tbesh', 'tbesg'],
+  });
+  assert.deepEqual(body.keys, ['strong:H0001', 'lemma:אב', 'strong:G9999']);
+  const [byId, byLemma] = body.entries;
+  assert.equal(byId.c, 3);
+  assert.deepEqual(
+    byId.a.map((a: Json) => a.id),
+    ['strong:H0001G', 'strong:H0001H', 'strong:H0001I'],
+  );
+  assert.deepEqual(
+    byLemma.a,
+    ['strong:H0001G', 'strong:H0001H', 'strong:H0001I'],
+    'repeats as ids',
+  );
+  assert.deepEqual(body.missing, [['strong:G9999', 'none']]);
+  assert.deepEqual(body.none, ['tbesg']);
+  assert.equal(body.src.tbesh.kind, 'aid');
+  const {body: bad} = await c.call('entries', {keys: ['foo:1']});
+  assert.equal(bad.error.code, 'invalid_input');
+});
+
+test('links find a relation from both ends, by native reference through the map, and by kind', async () => {
+  const relation = 'John.1.1~John.10.30-John.10.33';
+  for (const ref of ['John.1.1', 'John.10.31']) {
+    const body = await ok('links', {ref, kinds: ['relation']});
+    assert.ok(
+      body.links.some((l: Json) => l.rec.id === relation),
+      ref,
+    );
+    assert.ok(body.links.every((l: Json) => l.src === 'openbible-xrefs'));
+  }
+  const native = await ok('links', {ref: 'eng-openbible:2Cor.13.14'});
+  assert.deepEqual(
+    native.links.map((l: Json) => [l.at, l.exact, l.rec.id]),
+    [[['2Cor.13.13', '2Cor.13.13'], true, '2Cor.13.14~2Cor.8.9']],
+  );
+  const notes = await ok('links', {ref: 'Gen.1.1', kinds: ['support']});
+  assert.ok(
+    notes.links.length && notes.links.every((l: Json) => l.src === 'uw-tn'),
+  );
+  // Absence comes from the overlapping evidence: syn-rel indexes Gen.1.1 only, in the same chapter row.
+  const absent = await ok('links', {ref: 'Gen.1.2', sources: ['syn-rel']});
+  assert.deepEqual(
+    [absent.links, absent.none, absent.missing],
+    [[], ['syn-rel'], [['Gen.1.2', 'none']]],
+  );
+  const {body: wide} = await c.call('links', {ref: 'Gen.1.1-50.26'});
+  assert.match(wide.error.message, /at most 12 chapters/);
+  // A further page whose directory span [3, 5] overlaps verse 4 but whose entries do not.
+  const gap = await ok('links', {ref: 'John.5.4', sources: ['syn-gap']});
+  assert.deepEqual(
+    [gap.links, gap.none, gap.missing],
+    [[], ['syn-gap'], [['John.5.4', 'none']]],
+  );
+  const near = await ok('links', {ref: 'John.5.3', sources: ['syn-gap']});
+  assert.deepEqual(
+    [near.links.map((l: Json) => l.rec.id), near.none],
+    [['gap:200'], undefined],
+  );
+});
+
+test('links bounds a native reference without a map by what can be counted', async () => {
+  const bare = await collection();
+  bare.t.evidence.objects.delete('schemes/grk-na/Mark.ndjson');
+  const message = async (ref: string) =>
+    (await bare.call('links', {ref})).body.error?.message;
+  assert.match(
+    (await message('grk-na:Mark.1.1-12.1'))!,
+    /no map, so the verses of a range across chapters cannot be bounded/,
+  );
+  assert.match((await message('grk-na:Mark.12.1-12.300'))!, /250 verses/);
+  assert.equal(await message('grk-na:Mark.12'), undefined);
+  assert.equal(await message('grk-na:Mark.12.1-12.40'), undefined);
+});
+
+test('a native range covers every chapter it names, and its verse bound counts the labels the lookup returns', async () => {
+  const bare = await collection();
+  bare.t.evidence.objects.delete('schemes/grk-na/Mark.ndjson');
+  bare.t.evidence.objects.delete('schemes/grk-na/EsthGr.ndjson');
+  // Without a map section the intervening chapter 12 is still read.
+  const {body} = await bare.call('passage', {
+    refs: ['grk-na:Mark.11.1-13.2'],
+    context: 'none',
+  });
+  const [tagnt] = texts(body, 'grk-na:Mark.11.1-13.2');
+  assert.ok(tagnt.req.some((r: Json) => r[0].startsWith('Mark.12.')));
+  const refused = async (args: object, bounds = {}) =>
+    (await bare.call('passage', args, bounds)).body.error.message;
+  assert.match(
+    await refused({refs: ['grk-na:EsthGr.A.1-C.1']}),
+    /chapters between A and C are not known/,
+  );
+  const held = tagnt.req.filter((r: Json) => r[0].startsWith('Mark.12.'));
+  assert.match(
+    await refused({refs: ['grk-na:Mark.12']}, {MAX_VERSES: held.length - 1}),
+    /at most 12 chapters and \d+ verses/,
+  );
+  // A later reference beyond the bound starts the next window instead.
+  const {body: first} = await bare.call(
+    'passage',
+    {refs: ['John.1.1', 'grk-na:Mark.12'], context: 'none'},
+    {MAX_VERSES: held.length},
+  );
+  assert.deepEqual(
+    first.passages.map((p: Json) => p.ref),
+    ['John.1.1'],
+  );
+  assert.ok(first.next);
+});
+
+test('occurrences filter by declared witness with matching counts', async () => {
+  const all = await ok('occurrences', {key: 'lemma:καί'});
+  assert.equal(all.key, 'l:lemma:και');
+  assert.equal(all.hits[0].c, 3);
+  const sbl = await ok('occurrences', {
+    key: 'lemma:καί',
+    witness: 'SBL',
+    sources: ['tagnt', 'tahot'],
+  });
+  const positions = sbl.hits[0].p.flatMap(([, list]: Json) => list);
+  assert.equal(sbl.hits[0].c, positions.length, 'John 7:53 is not in SBL');
+  assert.equal(sbl.hits[0].cw, undefined);
+  assert.deepEqual(sbl.none, ['tahot'], 'a source not declaring the siglum');
+  const counts = await ok('occurrences', {
+    key: 'lemma:καί',
+    witness: 'SBL',
+    counts: true,
+  });
+  assert.equal(counts.hits[0].c, positions.length);
+  assert.equal(counts.hits[0].p, undefined);
+  assert.equal(
+    (await ok('occurrences', {key: 'form:ἐν'})).hits[0].p[0][1][0][1],
+    0,
+  );
+});
+
+test('sources lists the catalogue and gives rights only on request', async () => {
+  const body = await ok('sources', {kinds: ['text']});
+  assert.deepEqual(
+    body.sources.map((s: Json) => s.id),
+    ['tahot', 'tagnt', 'syn-text'],
+  );
+  assert.ok(body.sources.every((s: Json) => !('rights' in s)));
+  const one = await ok('sources', {ids: ['tbesh', 'absent']});
+  assert.ok(one.sources[0].rights.license);
+  assert.deepEqual(one.none, ['absent']);
+});

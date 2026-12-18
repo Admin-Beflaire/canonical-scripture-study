@@ -6,11 +6,17 @@
   "dependencies": {
     "@css/contracts": "0.1.0",
     "@css/platform": "0.1.0",
-    "@modelcontextprotocol/server": "2.4.0"
+    "@modelcontextprotocol/server": "2.4.0",
+    "jose": "6.2.15",
+    "zod": "4.6.7"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test",
     "build": "tsc --noEmit -p tsconfig.json"
+  },
+  "exports": {
+    "./registry": "./src/registry.ts",
+    "./tasks": "./src/tasks.ts"
   }
 }

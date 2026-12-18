@@ -199,6 +199,31 @@ test('links find a relation from both ends, by native reference through the map,
   );
   const {body: wide} = await c.call('links', {ref: 'Gen.1.1-50.26'});
   assert.match(wide.error.message, /at most 12 chapters/);
+  // A further page whose directory span [3, 5] overlaps verse 4 but whose entries do not.
+  const gap = await ok('links', {ref: 'John.5.4', sources: ['syn-gap']});
+  assert.deepEqual(
+    [gap.links, gap.none, gap.missing],
+    [[], ['syn-gap'], [['John.5.4', 'none']]],
+  );
+  const near = await ok('links', {ref: 'John.5.3', sources: ['syn-gap']});
+  assert.deepEqual(
+    [near.links.map((l: Json) => l.rec.id), near.none],
+    [['gap:200'], undefined],
+  );
+});
+
+test('links bounds a native reference without a map by what can be counted', async () => {
+  const bare = await collection();
+  bare.t.evidence.objects.delete('schemes/grk-na/Mark.ndjson');
+  const message = async (ref: string) =>
+    (await bare.call('links', {ref})).body.error?.message;
+  assert.match(
+    (await message('grk-na:Mark.1.1-12.1'))!,
+    /no map, so the verses of a range across chapters cannot be bounded/,
+  );
+  assert.match((await message('grk-na:Mark.12.1-12.300'))!, /250 verses/);
+  assert.equal(await message('grk-na:Mark.12'), undefined);
+  assert.equal(await message('grk-na:Mark.12.1-12.40'), undefined);
 });
 
 test('a native range covers every chapter it names, and its verse bound counts the labels the lookup returns', async () => {

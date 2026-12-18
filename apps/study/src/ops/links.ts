@@ -69,6 +69,28 @@ const overlaps = ([from, to]: VerseSpan, low: string, high: string) =>
   (from === undefined || comparePart(high, from) >= 0) &&
   (to === undefined || comparePart(low, to) <= 0);
 
+/**
+ * The verse bound of a native reference without a map section, which links
+ * reads without text: a range within one chapter counts its numeric verses;
+ * one chapter is accepted as a chapter; a range across chapters, whose verses
+ * cannot be counted, is refused.
+ */
+function maplessBound(
+  ref: Ref,
+  chapters: string[],
+  bounds: {MAX_CHAPTERS: number; MAX_VERSES: number},
+) {
+  if (chapters.length > 1)
+    throw invalid(
+      `${JSON.stringify(ref.text)}: ${ref.scheme} has no map, so the verses of a range across chapters cannot be bounded; give one chapter at a time`,
+    );
+  const [from, to] = [verseOf(ref.from), verseOf(ref.to)].map(v =>
+    v === undefined ? NaN : parseInt(v, 10),
+  );
+  if (!ref.chapterOnly && Number.isFinite(from) && Number.isFinite(to))
+    checkSize(ref, 1, to - from + 1, bounds);
+}
+
 /** The chapter keys of the request with their verse spans, as indexing keyed the records. */
 async function chapterKeys(
   call: Call,
@@ -91,6 +113,7 @@ async function chapterKeys(
   const lines = bytes ? mapLines(bytes) : [];
   const natives = bytes ? resolveNative(lines, ref).map(r => r.native) : [];
   const chapters = nativeChapters(ref, natives, !!bytes, call.bounds);
+  if (!bytes) maplessBound(ref, chapters, call.bounds);
   if (bytes)
     for (const [ch, from, to] of nativeIntervals(ref.scheme, lines, ref))
       add(ch, [from, to]);
@@ -111,11 +134,9 @@ const boundary = (p: Page): Key => [p.source.no, p.position, p.pg];
 type IndexEntry = [string, string, string, number, number];
 
 /**
- * Page 0 of each source and chapter key, then its further overlapping pages,
- * in window order; and the sources that may hold overlapping evidence: one
- * with an overlapping page-0 entry or a further page whose verse span overlaps.
- * A source with neither has no evidence for the request, which establishes
- * absence; an overlapping directory span only bounds a page, so it does not.
+ * Page 0 of each source and chapter key, then its further pages whose verse
+ * span overlaps the request, in window order; and the sources with an
+ * overlapping page-0 entry.
  */
 function pageList(
   rows: Row[][],
@@ -141,7 +162,6 @@ function pageList(
       dir.forEach(([low, high], pg) => {
         if (pg === 0 || !hit(low, high)) return;
         pages.push({source, row, position, chapter, pg});
-        holding.add(source.id);
       });
     }
   });
@@ -197,6 +217,7 @@ export const links: Op<LinksArgs> = async (call, args, w, k) => {
   }
   const further = await furtherPages(call, ids, win.result);
   const window = entriesOf(win.result, further, keys, ref);
+  addHolding(holding, pages, win.result, further, keys);
   return {
     start(draft, first) {
       draft.put(draft.root, 'ref', json(args.ref));
@@ -212,6 +233,37 @@ export const links: Op<LinksArgs> = async (call, args, w, k) => {
     following: win.following,
   };
 };
+
+/**
+ * Add the sources whose further pages may hold overlapping evidence: a page
+ * read in this window with an overlapping entry, or a candidate page not read
+ * in it, whose directory span only bounds it. A source left out has no
+ * overlapping evidence, which establishes its absence.
+ */
+function addHolding(
+  holding: Set<string>,
+  pages: Page[],
+  read: Page[],
+  further: Map<string, Row>,
+  keys: [string, VerseSpan[]][],
+) {
+  const fetched = new Set(read);
+  for (const p of pages) {
+    if (p.pg === 0 || holding.has(p.source.id)) continue;
+    if (!fetched.has(p)) {
+      holding.add(p.source.id);
+      continue;
+    }
+    const row = further.get(`${p.source.id}\u0000${p.chapter}\u0000${p.pg}`);
+    const entries = row ? (JSON.parse(String(row.v)) as IndexEntry[]) : [];
+    if (
+      entries.some(([low, high]) =>
+        keys[p.position][1].some(span => overlaps(span, low, high)),
+      )
+    )
+      holding.add(p.source.id);
+  }
+}
 
 /** Read the window's further pages with L6p, one statement per source and chapter key. */
 async function furtherPages(call: Call, ids: string | null, pages: Page[]) {

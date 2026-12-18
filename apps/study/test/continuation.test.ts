@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BIG, collection, type Collection} from './harness.ts';
 import type {Json} from './harness.ts';
+import type {Key} from '../src/envelope.ts';
 
 const SMALL = {
   MAX_RESULT_BYTES: 3000,
@@ -353,4 +354,149 @@ test('sources made available before the cursor change nothing already delivered 
   const after = await later.follow('links', {cursor: part.next}, SMALL);
   assert.ok(!/"src":"(uw-tn|openbible-xrefs)"/.test(JSON.stringify(after)));
   assert.deepEqual(items([...seen, ...after], 'links'), items(before, 'links'));
+});
+
+/** Make catalogue rows available again. */
+function restore(db: Collection['t']['text']['db'], rows: Json[]) {
+  for (const row of rows) {
+    const names = Object.keys(row);
+    db.prepare(
+      `INSERT INTO source (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`,
+    ).run(...(Object.values(row) as (string | number | null)[]));
+  }
+}
+
+/** A second text in the same scheme and division: a copy of tahot as tahot-b, source 54. */
+function twin(coll: Collection) {
+  const db = coll.t.text.db;
+  const copy = (table: string, where: string, change: (row: Json) => Json) => {
+    for (const row of db
+      .prepare(`SELECT * FROM ${table} WHERE ${where}`)
+      .all()) {
+      const next = change({...row});
+      const names = Object.keys(next);
+      db.prepare(
+        `INSERT INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`,
+      ).run(...(Object.values(next) as (string | number | null)[]));
+    }
+  };
+  const no = (
+    db.prepare("SELECT source_no FROM source WHERE id = 'tahot'").get() as Json
+  ).source_no;
+  copy('source', "id = 'tahot'", row => ({
+    ...row,
+    id: 'tahot-b',
+    source_no: 54,
+  }));
+  copy('passage', `source_no = ${no}`, row => ({...row, source_no: 54}));
+  for (const [key, bytes] of [...coll.t.evidence.objects])
+    if (key.startsWith('text/tahot/'))
+      coll.t.evidence.objects.set(
+        key.replace('text/tahot/', 'text/tahot-b/'),
+        bytes,
+      );
+  const rows = db.prepare("SELECT * FROM source WHERE id = 'tahot'").all();
+  return {
+    withdraw: () => db.exec("DELETE FROM source WHERE id = 'tahot'"),
+    restore: () => restore(db, rows),
+  };
+}
+
+/** Follow until the cursor's key meets `stop`. */
+async function until(
+  coll: Collection,
+  tool: 'passage',
+  args: object,
+  bounds: object,
+  stop: (k: Key, body: Json) => boolean,
+) {
+  let part = (await coll.call(tool, args, bounds)).body;
+  const seen = [part];
+  while (!stop(decode(part.next).k ?? [], part)) {
+    part = (await coll.call(tool, {cursor: part.next}, bounds)).body;
+    seen.push(part);
+  }
+  return seen;
+}
+
+test('another text sharing a unit, withdrawn or made available, never shifts a slice of the surviving text', async () => {
+  const bounds = {MAX_RESULT_BYTES: 3000, MIN_SLICE_BYTES: 400};
+  const args = {refs: ['Gen.4.8']};
+  for (const change of ['withdraw', 'restore'] as const) {
+    const coll = await collection();
+    const t = twin(coll);
+    if (change === 'restore') t.withdraw();
+    const whole = await coll.follow('passage', args);
+    // Stop inside a slice of tahot-b's record.
+    const seen = await until(
+      coll,
+      'passage',
+      args,
+      bounds,
+      (k, body) =>
+        k[1] === 54 &&
+        k.length === 7 &&
+        body.passages.some((p: Json) =>
+          p.texts?.some(
+            (x: Json) => x.src === 'tahot-b' && x.records?.[0]?.slice,
+          ),
+        ),
+    );
+    t[change]();
+    const rest = await coll.follow(
+      'passage',
+      {cursor: seen.at(-1).next},
+      bounds,
+    );
+    const mine = (list: string[]) => list.filter(i => i.includes('|tahot-b|'));
+    assert.deepEqual(
+      mine(items([...seen, ...rest], 'passage')),
+      mine(items(whole, 'passage')),
+      change,
+    );
+    assert.ok(!JSON.stringify(rest).includes('"src":"tahot"'), change);
+  }
+});
+
+test('a passage window keeps its references when a source added before the cursor adds native labels', async () => {
+  const coll = await collection();
+  coll.t.evidence.objects.delete('schemes/heb-mt/Gen.ndjson');
+  const db = coll.t.text.db;
+  const rows = db.prepare("SELECT * FROM source WHERE id = 'tahot'").all();
+  db.exec("DELETE FROM source WHERE id = 'tahot'");
+  // Without tahot the native chapter adds no labels, so all three references fit four verses.
+  const args = {
+    refs: ['heb-mt:Gen.32', 'John.1.1', 'Mark.12.14-15'],
+    context: 'none',
+  };
+  const bounds = {MAX_RESULT_BYTES: 2600, MAX_VERSES: 4};
+  const before = await coll.follow('passage', args, bounds);
+  assert.equal(before.length > 1 && decode(before[0].next).w.length, 2);
+  // Stop after a whole record of the third reference, so a replay would repeat it.
+  const seen = await until(
+    coll,
+    'passage',
+    args,
+    bounds,
+    (k, body) =>
+      k[0] === 2 &&
+      k.length === 4 &&
+      body.passages.some(
+        (p: Json) =>
+          p.ref === 'Mark.12.14-15' &&
+          p.texts?.some((x: Json) => x.records?.some((r: Json) => !r.slice)),
+      ),
+  );
+  restore(db, rows);
+  // tahot now holds labels of heb-mt:Gen.32, beyond the bound, before the cursor's reference.
+  const after = await coll.follow(
+    'passage',
+    {cursor: seen.at(-1).next},
+    bounds,
+  );
+  assert.ok(!JSON.stringify(after).includes('"src":"tahot"'));
+  assert.deepEqual(
+    items([...seen, ...after], 'passage'),
+    items(before, 'passage'),
+  );
 });

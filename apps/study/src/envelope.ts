@@ -276,6 +276,8 @@ export interface Window {
   items: AsyncIterable<Item>;
   /** Window start of the following window, if there is one. */
   following?: unknown;
+  /** The window start that cursors inside this window carry, when it differs from the call's. */
+  at?: unknown;
 }
 
 const SLICE_PLACEHOLDER = '{"slice":[99999,99999],"t":""}';
@@ -527,7 +529,7 @@ export async function respond(
   sliceAt: SliceAt | undefined,
   window: Window,
 ): Promise<Reply> {
-  const cursor = (next: Cursor['k'], start = w) =>
+  const cursor = (next: Cursor['k'], start = window.at ?? w) =>
     encodeCursor({
       v: CURSOR_VERSION,
       t: tool,

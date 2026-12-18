@@ -164,6 +164,33 @@ export const BIG = Array.from(
   (_, i) => `Paragraph ${i}. ${'word '.repeat(200)}`,
 ).join('\n\n');
 
+/** A directory gap: page 0 holds John.5.1 only; page 1 spans John.5.3 to 5.5 without 5.4. */
+function gapSource(t: Prepared) {
+  const gap = serializeObject(
+    [...Array.from({length: 200}, () => 1), 3, 5].map((v, i) => ({
+      form: 'relation' as const,
+      record: {
+        id: `gap:${i}`,
+        a: {s: 'a', n: `John.5.${v}`},
+        b: {s: 'b', n: 'Gen.50.26'},
+        by: 'SYN',
+      },
+    })),
+  );
+  t.evidence.objects.set('rel/syn-gap/John.ndjson', gap);
+  insert(
+    t.saids.db,
+    'passage_ref',
+    buildAidRows(
+      {no: 53, id: 'syn-gap', kind: 'relation', refscheme: 'nrsva'},
+      [{part: 'John', bytes: gap}],
+      new Map(),
+      NRSVA,
+    ).passage_ref,
+  );
+  publish(t.saids.db, 53, 'syn-gap', 'relation', 'nrsva');
+}
+
 /**
  * Synthetic sources, built by the W4 builders, for what the short excerpts
  * cannot reach: further index pages of a dense chapter, a broad subject and a
@@ -192,6 +219,7 @@ function dense(t: Prepared) {
     ).passage_ref,
   );
   publish(t.saids.db, 50, 'syn-rel', 'relation', 'nrsva');
+  gapSource(t);
   const articles = [
     ...Array.from({length: 120}, (_, i) => ({
       form: 'article' as const,

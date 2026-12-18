@@ -90,14 +90,26 @@ async function planOne(call: Call, reader: Reader, ref: Ref): Promise<Planned> {
 }
 
 /**
- * The references of the window from `start` within the chapter, verse and read
- * bounds, by what is known before the lookups; `resolve` checks the verses again
- * against the native labels the lookups add. A reference beyond a bound is
- * refused when it starts the window and otherwise starts the next one.
+ * The references of a new window from `start` within the chapter, verse and
+ * read bounds, by what is known before the lookups; `resolve` checks the verses
+ * again against the native labels the lookups add. A reference beyond a bound
+ * is refused when it starts the window and otherwise starts the next one. A
+ * window already begun keeps its references (`end`), whatever is available now.
  */
-async function plan(call: Call, reader: Reader, refs: Ref[], start: number) {
+async function plan(
+  call: Call,
+  reader: Reader,
+  refs: Ref[],
+  start: number,
+  end: number | undefined,
+) {
   const {MAX_CHAPTERS, MAX_VERSES, MAX_READ_BYTES} = call.bounds;
   const planned: Planned[] = [];
+  if (end !== undefined) {
+    for (let i = start; i < end; i++)
+      planned.push(await planOne(call, reader, refs[i]));
+    return planned;
+  }
   let chapters = 0;
   let verses = 0;
   for (let i = start; i < refs.length; i++) {
@@ -203,7 +215,12 @@ function nativePassage(p: Planned, rows: Packed[], context: boolean) {
 }
 
 /** Resolve the window's references into passages: texts, gaps, map and absence. */
-async function resolve(call: Call, args: PassageArgs, planned: Planned[]) {
+async function resolve(
+  call: Call,
+  args: PassageArgs,
+  planned: Planned[],
+  fixed: boolean,
+) {
   const ids = idFilter(args.sources);
   const context = (args.context ?? 'block') === 'block';
   const {l2, l3} = await firstLookups(call, ids, planned);
@@ -219,8 +236,9 @@ async function resolve(call: Call, args: PassageArgs, planned: Planned[]) {
   const kept = resolved.findIndex(
     r => (total += Math.max(r.count, 1)) > call.bounds.MAX_VERSES,
   );
-  if (kept === 0) checkSize(planned[0].ref, 0, resolved[0].count, call.bounds);
-  if (kept > 0) resolved.length = kept;
+  if (!fixed && kept === 0)
+    checkSize(planned[0].ref, 0, resolved[0].count, call.bounds);
+  if (!fixed && kept > 0) resolved.length = kept;
   const missing: [string, string][] = [];
   for (const {passage} of resolved)
     if (!passage.ref.scheme && !readerVerses(passage.ref).length)
@@ -364,12 +382,16 @@ const same = (a: Key, b: Key | undefined) =>
 export const passage: Op<PassageArgs> = async (call, args, w, k) => {
   const refs = args.refs.map(parseRef);
   for (const ref of refs) if (!ref.scheme) readerChapters(ref);
-  const start = page(w);
-  if (start >= refs.length) throw invalid('cursor: malformed');
+  const {start, end: fixed} = windowOf(w, refs.length);
   checkKey(k, [true, true, false, true]);
   const reader = new Reader(call);
-  const planned = await plan(call, reader, refs, start);
-  const {passages, missing} = await resolve(call, args, planned);
+  const planned = await plan(call, reader, refs, start, fixed);
+  const {passages, missing} = await resolve(
+    call,
+    args,
+    planned,
+    fixed !== undefined,
+  );
   const unitRows = await units(
     call,
     passages,
@@ -386,12 +408,15 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
     e.span.chapter,
     at,
   ];
+  // What an item introduces depends on its own source only, so another
+  // source's availability never changes the parts of an item: a unit entry
+  // comes with the first record of its block in each text.
   const firsts = new Map<string, Key>();
   for (const e of order)
     for (const name of [
       `s:${e.text.source.no}`,
       `t:${e.ri}:${e.text.source.no}`,
-      ...e.span.units.map(u => `u:${u}`),
+      ...e.span.units.map(u => `u:${e.text.source.no}:${u}`),
     ])
       if (!firsts.has(name)) firsts.set(name, keyOf(e));
   if (k) resumable(order, k);
@@ -411,8 +436,33 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
     },
     items: records(ctx),
     following: end < refs.length ? end : undefined,
+    at: [start, end],
   };
 };
+
+/**
+ * The window of a call: a new one from a reference index, or one already
+ * begun, `[start, end]`, whose references stay fixed so that sources becoming
+ * available or withdrawn never move its end before or after the resume point.
+ */
+function windowOf(w: unknown, count: number) {
+  if (!Array.isArray(w)) {
+    const start = page(w);
+    if (start >= count) throw invalid('cursor: malformed');
+    return {start, end: undefined};
+  }
+  const [start, end] = w as unknown[];
+  if (
+    w.length !== 2 ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    (start as number) < 0 ||
+    (start as number) >= (end as number) ||
+    (end as number) > count
+  )
+    throw invalid('cursor: malformed');
+  return {start: start as number, end: end as number};
+}
 
 /** A resume point inside a present source must lie in one of its logical ranges. */
 function resumable(order: Entry[], k: Key) {
@@ -543,7 +593,10 @@ function place(
       if (e.text.part.length) draft.introduce(t, 'part', json(e.text.part));
     }
     for (const unit of e.span.units)
-      if (same(key, ctx.firsts.get(`u:${unit}`)) && ctx.unitRows.has(unit))
+      if (
+        same(key, ctx.firsts.get(`u:${source.no}:${unit}`)) &&
+        ctx.unitRows.has(unit)
+      )
         draft.introduce(
           () => draft.field('units', () => new Obj()),
           unit,

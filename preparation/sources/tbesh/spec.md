@@ -27,4 +27,4 @@ Exact equality of the prepared and stored articles; articles per part against th
 
 ## Attribution
 
-`cite.by.STEP`, CC BY 4.0 with the STEPBible.org and Tyndale House credit; licence: the `stepbible` record of `collection/licences/`; changes in `notices`.
+`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (scope `tbesh`); the change note is in `notices`.

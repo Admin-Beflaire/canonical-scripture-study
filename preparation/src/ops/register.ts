@@ -17,7 +17,7 @@ import {
   readManifest,
   writeManifest,
 } from '../common/manifest.ts';
-import {resolveRights} from '../common/licences.ts';
+import {admittedLicences} from '../common/licences.ts';
 import {putIfChanged} from '../common/objects.ts';
 import {contentId, readRecordFile} from '../common/records.ts';
 import {placeMaterial} from './placement.ts';
@@ -148,10 +148,7 @@ async function create(
     id,
     no: nextSourceNo(all),
     ...fields,
-    rights: {
-      ...resolveRights(module.source, ctx.licences),
-      admission: a.admission,
-    },
+    rights: {...sourceRights(ctx, module), admission: a.admission},
     schemes: [
       fields.kind === 'text'
         ? String(module.source.identity.scheme)
@@ -174,9 +171,14 @@ async function create(
   return {no: manifest.no, carried: lines.length};
 }
 
-/** The recorded licence basis: the resolved references with the licence name and link. */
-const basis = (rights: Rec) =>
-  JSON.stringify([rights.licences, rights.license, rights.url]);
+/** The manifest `rights` without `admission`: the admitted references and the source's own notices. */
+const sourceRights = (ctx: Context, module: SourceModule) => ({
+  licences: admittedLicences(module.source, ctx.licences),
+  notices: module.source.notices,
+});
+
+/** The licence basis admission covers: the references with their revisions and terms digests. */
+const basis = (rights: Rec) => JSON.stringify(rights.licences ?? null);
 
 /** What `register` refuses on an existing manifest (Preparation §2.6). */
 function refuseUpdate(
@@ -246,7 +248,7 @@ async function update(
   stored: SourceManifest,
   a: Args,
 ): Promise<Rec> {
-  const rights = resolveRights(module.source, ctx.licences);
+  const rights = sourceRights(ctx, module);
   refuseUpdate(module, stored, rights, a);
   let next = updated(module, stored, rights, a);
   if (!same(next.approved, stored.approved ?? undefined)) {

@@ -30,4 +30,4 @@ Exact equality of the prepared and stored relations; relations per part against 
 
 ## Attribution
 
-`cite.by.OB`: OpenBible.info Bible Cross References, CC BY 4.0, https://www.openbible.info/labs/cross-references/; licence: the `openbible` record of `collection/licences/` (scope `openbible-cross-references`); change notice in `notices`.
+`cite.by.OB` labels each record. Licence, attribution and provider notices come from the `openbible` record of `collection/licences/` (scope `openbible-cross-references`); the change note is in `notices`.

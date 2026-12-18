@@ -18,7 +18,7 @@
     "Changes: each pair is converted to a relation record with its votes; references are unchanged."
   ],
   "cite": {
-    "c": "OpenBible.info Bible Cross References, CC BY 4.0",
+    "c": "OpenBible.info Bible Cross References",
     "by": {
       "OB": "OpenBible.info Bible Cross References"
     }

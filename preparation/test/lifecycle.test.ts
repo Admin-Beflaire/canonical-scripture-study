@@ -6,7 +6,7 @@ import type {Rec, SourceModule} from '../src/context.ts';
 import {loadLicences} from '../src/common/licences.ts';
 import type {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
-import {ADMISSION, firstInput, instance} from './harness.ts';
+import {ADMISSION, LICENCES, firstInput, instance} from './harness.ts';
 
 const code = (expected: string) => (e: OpError) => e.code === expected;
 const tahot = MODULES.get('tahot')!;
@@ -136,19 +136,48 @@ test('register refuses another edition; a new edition carries active corrections
   assert.equal(t.ctx.counters.objects.put, 0);
 });
 
-test('register resolves rights from the provider licence records', async () => {
+test('rights: the manifest keeps the admitted references; index resolves them into the catalogue', async () => {
   const t = instance();
-  await t.step('register', 'tbesh', {admission: ADMISSION});
-  assert.deepEqual(t.manifest('tbesh')!.rights, {
+  await steps(
+    t,
+    'tbesh',
+    ['register', {admission: ADMISSION}],
+    ['acquire'],
+    ['prepare'],
+    ['check'],
+    ['index'],
+  );
+  const admitted = t.manifest('tbesh')!.rights as {
+    licences: {terms: string}[];
+  };
+  assert.deepEqual(admitted, {
     licences: [
-      {record: 'stepbible', input: 'tbesh', revision: 'test-a'},
+      {
+        record: 'stepbible',
+        input: 'tbesh',
+        revision: 'test-a',
+        terms: admitted.licences[0].terms,
+      },
       {
         record: 'stepbible-tbesh-online-bible',
         input: 'tbesh',
         excluded: 'the Meaning column (abridged BDB by Online Bible)',
         revision: 'test-b',
+        terms: admitted.licences[1].terms,
       },
     ],
+    notices: MODULES.get('tbesh')!.source.notices,
+    admission: ADMISSION,
+  });
+  const catalogue = () =>
+    JSON.parse(
+      String(
+        t.saids.db
+          .prepare("SELECT rights FROM source WHERE id = 'tbesh'")
+          .get()!.rights,
+      ),
+    ) as Rec;
+  assert.deepEqual(catalogue(), {
     license: 'CC BY 4.0',
     url: 'https://creativecommons.org/licenses/by/4.0/',
     attribution: 'Test attribution A',
@@ -157,8 +186,38 @@ test('register resolves rights from the provider licence records', async () => {
       ...MODULES.get('tbesh')!.source.notices,
       'Not included: the Meaning column (abridged BDB by Online Bible) (Test provider B: Separate permission required).',
     ],
-    admission: ADMISSION,
   });
+  // A corrected attribution reaches the catalogue on the next index, without admission.
+  const records = (change: Rec) =>
+    new Map([
+      ...LICENCES,
+      [
+        'stepbible',
+        {
+          ...LICENCES.get('stepbible')!,
+          scopes: [
+            {...LICENCES.get('stepbible')!.scopes[0], ...change},
+            LICENCES.get('stepbible')!.scopes[1],
+          ],
+        },
+      ],
+    ]);
+  t.ctx.licences = records({attribution: 'Corrected attribution A'});
+  assert.deepEqual(await t.step('index', 'tbesh'), {skipped: true});
+  assert.equal(catalogue().attribution, 'Corrected attribution A');
+  assert.deepEqual(t.manifest('tbesh')!.rights, admitted);
+  // Changed conditions stop indexing and registering until a new admission is recorded.
+  t.ctx.licences = records({conditions: ['A new condition']});
+  await assert.rejects(t.step('index', 'tbesh'), code('rights'));
+  await assert.rejects(t.step('register', 'tbesh'), code('rights'));
+  await t.step('register', 'tbesh', {admission: `${ADMISSION}c`});
+  await t.step('index', 'tbesh');
+  t.ctx.licences = LICENCES;
+});
+
+test('register: another scope needs a new admission; references must name one recorded scope', async () => {
+  const t = instance();
+  await t.step('register', 'tbesh', {admission: ADMISSION});
   // Another scope is another licence basis: refused without a new admission, recorded with one.
   const tbesh = MODULES.get('tbesh')!;
   const other = withModules([
@@ -178,7 +237,10 @@ test('register resolves rights from the provider licence records', async () => {
   await instanceWith(t, other).step('register', 'tbesh', {
     admission: `${ADMISSION}b`,
   });
-  assert.equal((t.manifest('tbesh')!.rights as Rec).license, 'Other');
+  assert.equal(
+    (t.manifest('tbesh')!.rights as {licences: Rec[]}).licences[0].revision,
+    'test-a2',
+  );
   // A reference that names no single recorded scope fails before any write.
   for (const licences of [
     [{record: 'missing'}],

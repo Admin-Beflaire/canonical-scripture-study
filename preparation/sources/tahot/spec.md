@@ -46,4 +46,4 @@ None as sigla. The text type records the base reading and variant sources; varia
 
 ## Attribution
 
-`cite.by.STEP`. Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0), with a link to STEPBible.github.io/STEPBible-Data. Licence: the `stepbible` record of `collection/licences/`; changes are stated in `notices`.
+`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (scope `tahot-gen-deu`); the change note is in `notices`.

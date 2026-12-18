@@ -1,10 +1,12 @@
 /**
- * Source rights from the provider licence records of `collection/licences/`: a source module
- * names the records and scopes that apply, and `register` resolves them into the manifest.
+ * Source rights from the provider licence records of `collection/licences/`. A source module
+ * names the records and scopes that apply; `register` records those references in the manifest
+ * with the admission, and `index` resolves them into the catalogue's `rights` projection.
  */
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import type {SourceJson} from '../context.ts';
 import {OpError} from '../errors.ts';
+import {sha256} from './keys.ts';
 
 /** One scope of a provider record: the inputs it covers and their recorded terms. */
 export interface LicenceScope {
@@ -13,6 +15,8 @@ export interface LicenceScope {
   licence: string;
   licence_url?: string;
   attribution: string;
+  conditions?: string[];
+  permissions?: string[];
   provider_requests?: string[];
   scope_note?: string;
 }
@@ -27,6 +31,12 @@ export interface LicenceRef {
   record: string;
   input?: string;
   excluded?: string;
+}
+
+/** A reference as admitted: with the scope's revision and the digest of its material terms. */
+export interface AdmittedRef extends LicenceRef {
+  revision: string;
+  terms: string;
 }
 
 /** The provider records under `dir`, none when it is absent; the legacy reference map is not a record. */
@@ -61,35 +71,66 @@ function scopeOf(
   return scopes[0];
 }
 
-const unique = (values: (string | undefined)[]) => [
-  ...new Set(values.filter((value): value is string => !!value)),
-];
-
 /**
- * The manifest `rights` without `admission`: the resolved references, and the catalogue fields
- * (`license`, `url`, `attribution`, `notices`) composed from the applicable scopes, the module's
- * own notices and a notice for each excluded part.
+ * Digest of what admission covers: the licence, its link, conditions and permissions. Attribution
+ * wording, provider requests, notes and evidence are factual metadata, corrected without admission.
  */
-export function resolveRights(
+const termsOf = (scope: LicenceScope) =>
+  sha256(
+    new TextEncoder().encode(
+      JSON.stringify([
+        scope.licence,
+        scope.licence_url ?? null,
+        scope.conditions ?? [],
+        scope.permissions ?? [],
+      ]),
+    ),
+  ).slice(0, 16);
+
+/** The references `register` records: each with its scope's revision and terms digest. */
+export function admittedLicences(
   source: SourceJson,
   records: ReadonlyMap<string, LicenceRecord>,
-) {
+): AdmittedRef[] {
   if (!source.licences.some(ref => !ref.excluded))
     throw new OpError(
       'input',
       `${source.id} names no applicable licence record`,
     );
-  const resolved = source.licences.map(ref => ({
-    ref,
-    scope: scopeOf(records, ref),
-  }));
+  return source.licences.map(ref => {
+    const scope = scopeOf(records, ref);
+    return {...ref, revision: scope.revision, terms: termsOf(scope)};
+  });
+}
+
+const unique = (values: (string | undefined)[]) => [
+  ...new Set(values.filter((value): value is string => !!value)),
+];
+
+/**
+ * The catalogue `rights` projection, resolved at index time from the admitted references: the
+ * applicable scopes' licences, first link, attributions, provider requests and scope notes, then
+ * the source's own notices and one notice per excluded part. A reference whose scope no longer
+ * resolves to the admitted revision and terms fails as `rights` until `register` records a new
+ * admission.
+ */
+export function catalogueRights(
+  id: string,
+  rights: {licences: AdmittedRef[]; notices: string[]},
+  records: ReadonlyMap<string, LicenceRecord>,
+) {
+  const resolved = rights.licences.map(ref => {
+    const scope = scopeOf(records, ref);
+    if (scope.revision !== ref.revision || termsOf(scope) !== ref.terms)
+      throw new OpError(
+        'rights',
+        `The ${ref.record} licence terms of ${id} changed since its admission; register it with a new admission`,
+      );
+    return {ref, scope};
+  });
   const applied = resolved.filter(({ref}) => !ref.excluded);
   const urls = unique(applied.map(({scope}) => scope.licence_url));
   return {
-    licences: resolved.map(({ref, scope}) => ({
-      ...ref,
-      revision: scope.revision,
-    })),
     license: unique(applied.map(({scope}) => scope.licence)).join('; '),
     url: urls[0] ?? '',
     attribution: unique(applied.map(({scope}) => scope.attribution)).join('; '),
@@ -101,7 +142,7 @@ export function resolveRights(
           scope.scope_note,
         ]),
       ),
-      ...source.notices,
+      ...rights.notices,
       ...resolved
         .filter(({ref}) => ref.excluded)
         .map(

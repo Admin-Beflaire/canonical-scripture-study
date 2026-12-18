@@ -39,10 +39,11 @@
       "supplements": [
         "stepbible-tbesh-online-bible",
         "teknia",
-        "perseus-lsj",
-        "apostolic-bible"
+        "perseus-lsj"
       ],
-      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "provenance": "Preserve the Greek lexicon header credits, including Abbott-Smith, Middle Liddell and LSJ, and Apostolic Bible Project AB-Strong identifiers. Provenance alone does not establish additional licence conditions.",
+      "scope_rule": "Use STEP's express published licence for the data it provides, except where STEP expressly flags applicable material as subject to other conditions. Do not recursively investigate provenance merely to discover possible additional conditions."
     },
     {
       "inputs": [
@@ -59,8 +60,7 @@
       "conditions": [
         "Retain copyright, conditions and disclaimer in source redistributions and in accompanying materials for binary redistributions; no endorsement using contributor names without permission."
       ],
-      "third_party": "NT letter structure credits Ware, Synopsis of Pauline Letters (Hendrickson, 2010). No explicit third-party licence found. Gospel harmony JSON has no separate licence or established separate provenance. Repository licence does not establish rights to third-party material.",
-      "open_question": "Confirm scope of rights to any non-STEP protected content before treating the structural datasets as unconditionally redistributable."
+      "provenance": "NT letter structure credits Ware, Synopsis of Pauline Letters (Hendrickson, 2010). Retain that credit. The JSON files have no separately declared licence, so use the published STEP repository licence."
     },
     {
       "inputs": [

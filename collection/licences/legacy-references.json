@@ -340,13 +340,11 @@
       "stepbible",
       "stepbible-tbesh-online-bible",
       "teknia",
-      "apostolic-bible",
       "perseus-lsj"
     ],
     "stepdata-tbesg-5de0a47f": [
       "stepbible",
-      "teknia",
-      "apostolic-bible"
+      "teknia"
     ],
     "stepdata-tbesh-5de0a47f": [
       "stepbible",
@@ -361,13 +359,11 @@
     "stepdata-tflsj-0-5624-5de0a47f": [
       "stepbible",
       "teknia",
-      "apostolic-bible",
       "perseus-lsj"
     ],
     "stepdata-tflsj-extra-5de0a47f": [
       "stepbible",
       "teknia",
-      "apostolic-bible",
       "perseus-lsj"
     ],
     "stepdata-tipnr-5de0a47f": [

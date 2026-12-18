@@ -16,8 +16,8 @@
       "conditions": [
         "Preserve attribution and licence, identify changes and observe ShareAlike when distributing covered adaptations. STEP's guide additionally states modifications must be offered to Perseus."
       ],
-      "open_question": "Confirm exact electronic edition identity and applicability to retained TFLSJ fields; STEP's blanket CC BY notice is not sufficient to remove inherited ShareAlike.",
-      "base": "stepbible"
+      "base": "stepbible",
+      "scope_note": "STEP expressly identifies its Perseus electronic LSJ as CC BY-SA 3.0 US. Apply to the applicable electronic LSJ content, not all Greek lexicon fields; no further upstream licence investigation required absent an explicit conflicting notice."
     }
   ]
 }

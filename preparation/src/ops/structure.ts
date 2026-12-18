@@ -153,6 +153,17 @@ interface SchemeArgs {
 
 const lineKey = (line: MapLine) => `${line.n}#${line.i ?? 0}`;
 
+/** A reader label of a map line; a malformed one fails as `division`. */
+function readerLabel(native: string, reader: string) {
+  try {
+    return parseLabel(reader);
+  } catch {
+    throw new OpError('division', 'Map line has a malformed reader label', [
+      {at: native, detail: 'reader label'},
+    ]);
+  }
+}
+
 function checkLine(ctx: Context, line: Rec): MapLine {
   const fragment = line.i !== undefined || line.nw !== undefined;
   const ok =
@@ -169,7 +180,7 @@ function checkLine(ctx: Context, line: Rec): MapLine {
   const map = line as unknown as MapLine;
   const reader = map.r;
   if (reader !== null) {
-    const {book, chapter, verse} = parseLabel(reader);
+    const {book, chapter, verse} = readerLabel(map.n, reader);
     if (
       !ctx.list[book]?.some(
         ([c, verses]) => c === chapter && verses.includes(verse ?? ''),

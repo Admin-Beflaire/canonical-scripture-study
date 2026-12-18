@@ -346,6 +346,19 @@ test('every pilot module resolves against the provider catalogue of collection/l
       source.licences.filter(ref => ref.excluded).length,
     );
   }
+  // A rolling dataset is credited without the date of the snapshot its licence was verified on.
+  const openbible = MODULES.get('openbible-xrefs')!.source;
+  assert.equal(
+    catalogueRights(
+      openbible.id,
+      {
+        licences: admittedLicences(openbible, records),
+        notices: openbible.notices,
+      },
+      records,
+    ).attribution,
+    'OpenBible.info, Bible Cross References, https://www.openbible.info/labs/cross-references/',
+  );
 });
 
 /** The same stores under other modules. */

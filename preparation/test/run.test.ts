@@ -160,10 +160,50 @@ test('step outputs share the task result bound in UTF-8 bytes', async () => {
   const result = JSON.parse(over.row.result!);
   assert.ok(Buffer.byteLength(over.row.result!) <= MAX_RESULT_BYTES);
   assert.equal(result.error.code, 'internal');
+  assert.deepEqual([over.outcome, over.row.done], ['failed', 0]);
   assert.deepEqual(
     result.steps.map((step: {outcome: string}) => step.outcome),
     ['ok', 'ok'],
   );
+});
+
+test('a task stops when its result has no room for another step', async () => {
+  const check = {op: 'check', source: 'tbesh', args: {}};
+  const many = await task(Array(4000).fill(check), 1, [], {
+    ...HANDLERS,
+    check: async () => ({}),
+  });
+  const result = JSON.parse(many.row.result!);
+  assert.deepEqual([many.outcome, many.row.done], ['failed', 0]);
+  assert.equal(result.error.code, 'input');
+  assert.ok(result.steps.length < 4000);
+  assert.equal(result.error.step, result.steps.length);
+  assert.ok(Buffer.byteLength(many.row.result!) <= MAX_RESULT_BYTES);
+});
+
+test('the public log quotes no task data, also for an unexpected error', async () => {
+  const label = 'Gen.1/src/private-label:123';
+  const scheme = {
+    op: 'scheme',
+    args: {
+      scheme: 'heb-x',
+      name: 'x',
+      basis: 'x',
+      tok: 'step-heb',
+      set: [{n: 'Gen.1.1', r: label}],
+    },
+  };
+  const invalid = await task([scheme]);
+  assert.equal(JSON.parse(invalid.row.result!).error.code, 'division');
+  const thrown = await task([scheme], 1, [], {
+    ...HANDLERS,
+    scheme: async () => {
+      throw new Error(`Invalid label: ${label}`);
+    },
+  });
+  assert.equal(JSON.parse(thrown.row.result!).error.code, 'internal');
+  for (const {log} of [invalid, thrown])
+    assert.ok(!log.join('\n').includes('private-label'), log.join('\n'));
 });
 
 test('compatibility requires equal version, applied and checkout heads and the registry digest', async () => {

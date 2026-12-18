@@ -32,17 +32,13 @@ export type Outcome = 'done' | 'failed' | 'not claimed';
 const iso = (date: Date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 /**
- * The public reason: never a message, which can quote task, record or source data. A step
- * failure names its code only; an unexpected error adds its class and code location.
+ * The public reason is fixed: a message or stack can quote task, record or source data, so
+ * the details stay in the private result.
  */
-function publicReason(error: unknown): string {
-  if (error instanceof OpError) return 'see the task result';
-  const where = /\/(src|sources)\/([^:)]+:\d+)/
-    .exec((error as Error)?.stack ?? '')
-    ?.slice(1)
-    .join('/');
-  return `${(error as Error)?.name ?? 'Error'}${where ? ' at ' + where : ''}`;
-}
+const publicReason = (error: unknown) =>
+  error instanceof OpError
+    ? 'see the task result'
+    : 'unexpected error; see the task result';
 
 /** Replace each secret value, so the private result never holds one. */
 const scrub = (text: string, secrets: readonly string[]) =>
@@ -75,34 +71,37 @@ function failure(
 
 const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 
+const COUNTS = ['i', 'op', 'source', 'outcome', 'ms', 'objects', 'r2', 'd1'];
+
 /**
- * The result within the registry bound in UTF-8 bytes: located items are cut first. A result
- * still over the bound keeps each step's outcome and counts without its output and records a
- * bounded `internal` failure, so it can always be written.
+ * Bring the result within the registry bound in UTF-8 bytes: cut located items first; if still
+ * over, keep each step's outcome and counts without its output and fail the task with a bounded
+ * `internal` error. A step starts only with `STEP_RESERVE_BYTES` free, so the compacted result
+ * fits.
  */
-function serialized(result: TaskResult): string {
+function fit(result: TaskResult): void {
   while (bytes(result) > MAX_RESULT_BYTES && result.error?.items?.length)
     result.error.items = result.error.items.slice(
       0,
       Math.floor(result.error.items.length / 2),
     );
-  if (bytes(result) <= MAX_RESULT_BYTES) return JSON.stringify(result);
-  const counts = ['i', 'op', 'source', 'outcome', 'ms', 'objects', 'r2', 'd1'];
-  const steps = result.steps.map(
+  if (bytes(result) <= MAX_RESULT_BYTES) return;
+  result.steps = result.steps.map(
     step =>
       Object.fromEntries(
-        Object.entries(step).filter(([key]) => counts.includes(key)),
+        Object.entries(step).filter(([key]) => COUNTS.includes(key)),
       ) as StepResult,
   );
-  return JSON.stringify({
-    ...result,
-    steps,
-    error: {
-      step: result.error?.step ?? steps.length - 1,
-      code: 'internal',
-      message: 'The step results exceeded the task result bound',
-    },
-  } satisfies TaskResult);
+  result.error = {
+    step: result.error?.step ?? result.steps.length - 1,
+    code: 'internal',
+    message: 'The step results exceeded the task result bound',
+  };
+}
+
+function serialized(result: TaskResult): string {
+  fit(result);
+  return JSON.stringify(result);
 }
 
 function stepLine(i: number, total: number, step: StepResult): string {
@@ -201,7 +200,19 @@ export async function executeTask(deps: RunDeps): Promise<Outcome> {
     return 'failed';
   }
   for (const [i, step] of steps.entries()) {
-    await runStep(deps, task.cutoff, step, i, steps.length, result);
+    // A step runs only while its result, counts and a failure can still be recorded.
+    if (MAX_RESULT_BYTES - bytes(result) < STEP_RESERVE_BYTES) {
+      result.error = {
+        step: i,
+        code: 'input',
+        message:
+          'The task result has no room for further steps; split the task',
+      };
+      deps.log(`${i + 1}/${steps.length} not run: the task result is full`);
+    } else {
+      await runStep(deps, task.cutoff, step, i, steps.length, result);
+      fit(result);
+    }
     if (result.error) result.finished = iso(deps.now());
     if (!(await write()) || result.error) {
       deps.log('failed');

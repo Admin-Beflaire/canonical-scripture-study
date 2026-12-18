@@ -278,6 +278,8 @@ export interface Window {
   following?: unknown;
   /** The window start that cursors inside this window carry, when it differs from the call's. */
   at?: unknown;
+  /** Where the window continues when this call's items end before it does. */
+  rest?: Key;
 }
 
 const SLICE_PLACEHOLDER = '{"slice":[99999,99999],"t":""}';
@@ -577,6 +579,7 @@ export async function respond(
     if (following) return done(cursor(following));
     break;
   }
+  if (window.rest) return done(cursor(window.rest));
   return done(
     window.following === undefined
       ? undefined

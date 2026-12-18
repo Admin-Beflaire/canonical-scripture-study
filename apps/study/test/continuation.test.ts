@@ -500,3 +500,65 @@ test('a passage window keeps its references when a source added before the curso
     items(before, 'passage'),
   );
 });
+
+test('a begun window is still planned within the per-call bounds, from an edited cursor too', async () => {
+  // Ps 119 (176 verses) and Num 7 (89) each fit, but not together.
+  const args = {refs: ['Ps.119', 'Num.7']};
+  const forged = encode({
+    v: 1,
+    t: 'passage',
+    a: args,
+    w: [0, 2],
+    k: [0, 0, '', 0],
+  });
+  const first = (await c.call('passage', {cursor: forged})).body;
+  assert.deepEqual(
+    first.passages.map((p: Json) => p.ref),
+    [],
+  );
+  assert.deepEqual(decode(first.next), {...decode(forged), k: [1, 0, '', 0]});
+  const second = (await c.call('passage', {cursor: first.next})).body;
+  assert.equal(second.next, undefined);
+  const windowOnly = encode({v: 1, t: 'passage', a: args, w: [0, 2]});
+  assert.equal(
+    (await c.call('passage', {cursor: windowOnly})).body.error.code,
+    'invalid_input',
+  );
+});
+
+test('sources made available at or after the cursor are delivered once, within the bounds of each call', async () => {
+  const coll = await collection();
+  coll.t.evidence.objects.delete('schemes/heb-mt/Gen.ndjson');
+  const db = coll.t.text.db;
+  const rows = db.prepare("SELECT * FROM source WHERE id = 'tahot'").all();
+  db.exec("DELETE FROM source WHERE id = 'tahot'");
+  // Without tahot the three references fit four verses; with it the native chapter adds two.
+  const args = {
+    refs: ['Mark.12.14-15', 'heb-mt:Gen.32', 'John.1.1'],
+    context: 'none',
+  };
+  const verses = {MAX_VERSES: 4};
+  // A small response stops after the first record; the rest follows at the default size.
+  const seen = await until(
+    coll,
+    'passage',
+    args,
+    {...verses, MAX_RESULT_BYTES: 2600},
+    k => k[0] === 0 && k.length === 4 && (k[3] as number) > 0,
+  );
+  restore(db, rows);
+  const after = await coll.follow(
+    'passage',
+    {cursor: seen.at(-1).next},
+    verses,
+  );
+  // From the first reference the resumed call would plan five verses: it stops before John.
+  assert.deepEqual(decode(after[0].next).k, [2, 0, '', 0]);
+  assert.equal(after.length, 2);
+  const whole = await coll.follow('passage', args, verses);
+  assert.deepEqual(
+    items([...seen, ...after], 'passage'),
+    items(whole, 'passage'),
+  );
+  assert.ok(JSON.stringify(after).includes('"src":"tahot"'));
+});

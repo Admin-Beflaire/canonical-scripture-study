@@ -90,29 +90,24 @@ async function planOne(call: Call, reader: Reader, ref: Ref): Promise<Planned> {
 }
 
 /**
- * The references of a new window from `start` within the chapter, verse and
- * read bounds, by what is known before the lookups; `resolve` checks the verses
- * again against the native labels the lookups add. A reference beyond a bound
- * is refused when it starts the window and otherwise starts the next one. A
- * window already begun keeps its references (`end`), whatever is available now.
+ * The references of this call from `start`, up to `end`, within the chapter,
+ * verse and read bounds, by what is known before the lookups; `resolve` checks
+ * the verses again against the native labels the lookups add. Every call plans
+ * this way, a resumed one too. A reference beyond a bound is refused when it is
+ * the first and otherwise left to the next call.
  */
 async function plan(
   call: Call,
   reader: Reader,
   refs: Ref[],
   start: number,
-  end: number | undefined,
+  end: number,
 ) {
   const {MAX_CHAPTERS, MAX_VERSES, MAX_READ_BYTES} = call.bounds;
   const planned: Planned[] = [];
-  if (end !== undefined) {
-    for (let i = start; i < end; i++)
-      planned.push(await planOne(call, reader, refs[i]));
-    return planned;
-  }
   let chapters = 0;
   let verses = 0;
-  for (let i = start; i < refs.length; i++) {
+  for (let i = start; i < end; i++) {
     let p: Planned;
     try {
       p = await planOne(call, reader, refs[i]);
@@ -219,7 +214,7 @@ async function resolve(
   call: Call,
   args: PassageArgs,
   planned: Planned[],
-  fixed: boolean,
+  resumed: boolean,
 ) {
   const ids = idFilter(args.sources);
   const context = (args.context ?? 'block') === 'block';
@@ -236,9 +231,10 @@ async function resolve(
   const kept = resolved.findIndex(
     r => (total += Math.max(r.count, 1)) > call.bounds.MAX_VERSES,
   );
-  if (!fixed && kept === 0)
-    checkSize(planned[0].ref, 0, resolved[0].count, call.bounds);
-  if (!fixed && kept > 0) resolved.length = kept;
+  // A resumed reference that no longer fits alone changed with the evidence.
+  if (kept === 0 && resumed) throw changed('reference bound');
+  if (kept === 0) checkSize(planned[0].ref, 0, resolved[0].count, call.bounds);
+  if (kept > 0) resolved.length = kept;
   const missing: [string, string][] = [];
   for (const {passage} of resolved)
     if (!passage.ref.scheme && !readerVerses(passage.ref).length)
@@ -382,15 +378,14 @@ const same = (a: Key, b: Key | undefined) =>
 export const passage: Op<PassageArgs> = async (call, args, w, k) => {
   const refs = args.refs.map(parseRef);
   for (const ref of refs) if (!ref.scheme) readerChapters(ref);
-  const {start, end: fixed} = windowOf(w, refs.length);
-  checkKey(k, [true, true, false, true]);
+  const {start, end: fixed, from, limit} = windowOf(w, k, refs.length);
   const reader = new Reader(call);
-  const planned = await plan(call, reader, refs, start, fixed);
+  const planned = await plan(call, reader, refs, from, limit);
   const {passages, missing} = await resolve(
     call,
     args,
     planned,
-    fixed !== undefined,
+    k !== undefined,
   );
   const unitRows = await units(
     call,
@@ -399,7 +394,7 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
   );
   const order: Entry[] = passages.flatMap((p, i) =>
     [...p.texts.values()].flatMap(text =>
-      text.spans.map(span => ({ri: start + i, text, span})),
+      text.spans.map(span => ({ri: from + i, text, span})),
     ),
   );
   const keyOf = (e: Entry, at = e.span.offset): Key => [
@@ -408,26 +403,28 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
     e.span.chapter,
     at,
   ];
-  // What an item introduces depends on its own source only, so another
-  // source's availability never changes the parts of an item: a unit entry
-  // comes with the first record of its block in each text.
+  // What an item introduces depends on its own source and reference only, so
+  // neither another source's availability nor where a call resumes changes
+  // it: a citation, header and unit entry come with the first record of each
+  // reference in each text.
   const firsts = new Map<string, Key>();
   for (const e of order)
     for (const name of [
-      `s:${e.text.source.no}`,
+      `s:${e.ri}:${e.text.source.no}`,
       `t:${e.ri}:${e.text.source.no}`,
-      ...e.span.units.map(u => `u:${e.text.source.no}:${u}`),
+      ...e.span.units.map(u => `u:${e.ri}:${e.text.source.no}:${u}`),
     ])
       if (!firsts.has(name)) firsts.set(name, keyOf(e));
   if (k) resumable(order, k);
-  const end = start + passages.length;
+  const end = from + passages.length;
+  const windowEnd = fixed ?? end;
   const ctx = {call, args, reader, order, keyOf, firsts, unitRows, k};
   return {
     start(draft, first) {
       const list_ = list(draft, 'passages');
       if (!first) return;
       passages.forEach((p, i) => {
-        const obj = passageObj(draft, list_, start + i, p.ref.text);
+        const obj = passageObj(draft, list_, from + i, p.ref.text);
         if (p.map) draft.put(obj, 'map', json(p.map));
         if (p.unmapped) draft.put(obj, 'unmapped', json(p.unmapped));
         if (p.none) draft.put(obj, 'none', json(p.none));
@@ -435,17 +432,31 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
       absence(draft, missing, []);
     },
     items: records(ctx),
-    following: end < refs.length ? end : undefined,
-    at: [start, end],
+    following: windowEnd < refs.length ? windowEnd : undefined,
+    at: [start, windowEnd],
+    // Bounds stopped this call before the window's end: its next reference follows within it.
+    rest: end < windowEnd ? [end, 0, '', 0] : undefined,
   };
 };
 
 /**
  * The window of a call: a new one from a reference index, or one already
- * begun, `[start, end]`, whose references stay fixed so that sources becoming
- * available or withdrawn never move its end before or after the resume point.
+ * begun, `[start, end]`, that keeps its references; the call starts at its
+ * key's reference and plans within the per-call bounds up to the window's end.
  */
-function windowOf(w: unknown, count: number) {
+function windowOf(w: unknown, k: Key | undefined, count: number) {
+  checkKey(k, [true, true, false, true]);
+  const {start, end} = bounds(w, count);
+  // A begun window resumes at its key's reference, bounded like any call.
+  const from = k ? (k[0] as number) : start;
+  const limit = end ?? count;
+  if ((end !== undefined && !k) || from < start || from >= limit)
+    throw invalid('cursor: malformed');
+  return {start, end, from, limit};
+}
+
+/** The window start and, for a begun window, its end. */
+function bounds(w: unknown, count: number) {
   if (!Array.isArray(w)) {
     const start = page(w);
     if (start >= count) throw invalid('cursor: malformed');
@@ -586,7 +597,8 @@ function place(
     return obj;
   });
   if (intro) {
-    if (same(key, ctx.firsts.get(`s:${source.no}`))) putSource(draft, source);
+    if (same(key, ctx.firsts.get(`s:${e.ri}:${source.no}`)))
+      putSource(draft, source);
     if (same(key, ctx.firsts.get(`t:${e.ri}:${source.no}`))) {
       draft.introduce(t, 'req', json(e.text.req));
       if (e.text.gaps.length) draft.introduce(t, 'gaps', json(e.text.gaps));
@@ -594,7 +606,7 @@ function place(
     }
     for (const unit of e.span.units)
       if (
-        same(key, ctx.firsts.get(`u:${source.no}:${unit}`)) &&
+        same(key, ctx.firsts.get(`u:${e.ri}:${source.no}:${unit}`)) &&
         ctx.unitRows.has(unit)
       )
         draft.introduce(

@@ -1,0 +1,24 @@
+{
+  "provider": "Codex Sinaiticus Project / University of Birmingham",
+  "scopes": [
+    {
+      "inputs": [
+        "Official XML transcription"
+      ],
+      "revision": "1.04 (2014-03-25)",
+      "evidence": [
+        "https://epapers.bham.ac.uk/id/eprint/1886/",
+        "https://www.codexsinaiticus.org/en/project/transcription_download.aspx",
+        "Retained acquisition source record"
+      ],
+      "licence": "CC BY-NC-SA 3.0",
+      "attribution": "Codex Sinaiticus Project and University of Birmingham",
+      "conditions": [
+        "Include the CC BY-NC-SA 3.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Non-commercial use only; distribute adaptations under same licence."
+      ],
+      "verification_note": "Previously verified retained Birmingham archive; deposit endpoint unavailable during this review.",
+      "licence_url": "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+    }
+  ]
+}

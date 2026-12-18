@@ -1,0 +1,20 @@
+{
+  "provider": "Google Books / Oriental Institute Library, Oxford",
+  "scopes": [
+    {
+      "inputs": [
+        "Lagarde 1883 printed edition scan; transcription/verse-note readings"
+      ],
+      "revision": "Librorum Veteris Testamenti canonicorum pars prior (1883)",
+      "evidence": [
+        "Google Books digitisation notice in the retained scan"
+      ],
+      "licence": "Public-domain printed edition; scan subject to provider's use notice",
+      "attribution": "Paul de Lagarde (editor); Google Books digitisation; Oriental Institute Library, Oxford.",
+      "provider_requests": [
+        "Personal/non-commercial use of the scan, no automated querying, retain attribution and follow applicable law."
+      ],
+      "scope_note": "Do not treat the scan notice as a new copyright in public-domain printed wording."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "provider": "Society of Biblical Literature / Logos Bible Software",
+  "scopes": [
+    {
+      "inputs": [
+        "sblgnt-d7f35adca9ec"
+      ],
+      "revision": "d7f35adca9ec410e1d1499c63b4dd989d76c8d4d",
+      "evidence": [
+        "Source README states CC BY 4.0: https://github.com/Faithlife/SBLGNT/blob/d7f35adca9ec410e1d1499c63b4dd989d76c8d4d/README.md"
+      ],
+      "licence": "CC BY 4.0",
+      "attribution": "SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software; https://github.com/Faithlife/SBLGNT",
+      "conditions": [
+        "Include the CC BY 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications."
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ]
+}

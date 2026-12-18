@@ -1,0 +1,22 @@
+{
+  "provider": "sleeptillseven",
+  "scopes": [
+    {
+      "inputs": [
+        "LXX.Alex partial Alexandrinus reconstruction"
+      ],
+      "revision": "2da6e8cd60d45bb483daa08879d7615cb572a42a",
+      "evidence": [
+        "https://github.com/sleeptillseven/LXX.Alex/blob/2da6e8cd60d45bb483daa08879d7615cb572a42a/LICENSE"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "attribution": "sleeptillseven, LXX.Alex; Swete editorial apparatus",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under same licence."
+      ],
+      "scope_note": "Seven retained text files; partial reconstruction, not direct manuscript transcription. Proprietary comparison texts not acquired.",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ]
+}

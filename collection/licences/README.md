@@ -1,0 +1,17 @@
+# Source licence records — initial provider catalogue
+
+One record per provider or separately applicable third-party rights source; distinct source releases and conditions are scoped within the record. These are source licence facts and evidence, not a storage policy. The complete authoritative upstream terms govern; summaries do not replace them. Unknown permission scope is recorded as unknown, not as a blanket prohibition or blanket consent.
+
+The existing acquisition manifests identify exact retained files, source revisions, bytes and checksums. Preparation manifests describe derived artifacts. Neither should duplicate provider licence conditions. `legacy-references.json` maps all 83 existing acquisition-manifest stems at the stated baseline to their applicable provider records; it is a handoff for W6, not a new long-term manifest or runtime schema. The six STEP tagged-text component recipes also refer to `stepbible`. LXX converted book streams reference CCAT, Wong and CenterBLC, with Lagarde additionally for the three affected book manifests. The other acquired LXX witnesses and DSS have provider records for use when their actual source components are referenced; do not attach their terms to a Rahlfs-only stream. 
+
+## W6 integration
+
+- Keep operational placement separate: private R2 or private repository placement is not a licence condition. Do not copy the existing blanket private-only and unresolved-public-redistribution wording into new licence declarations.
+- Preserve exact acquisition identifiers, checksums and sizes. Let the active W6 writer use the approved contract to replace duplicated rights summaries with provider references; do not change acquire-only admission comparisons, existing receipts or runtime preparation manifest schema in this metadata-only change. Resolve the design/contract delta before W6 acceptance.
+- For TBESH, check Online Bible permission; until established, exclude its affected abridged definitions from preparation. Full BDB is a separate Open Scriptures aid. Preserve allowable identifiers and unrelated data.
+- For CCAT, retain the complete original declaration version 050215 (linked in the provider record) and the existing retained original evidence. The owner proceeds following the failed good-faith submission, not a confirmed registration or waiver. No personal submission documents belong in this repository.
+- DSS: preserve ETCBC v2.0.1 CC BY-NC 4.0, attribution and provenance of enriched features. Correct the misleading blanket never-public wording in the source handoff; sharing is conditional on the actual licence, not a new decision to publish.
+
+## Outstanding source-specific checks
+
+The catalogue distinguishes established terms from unresolved scope: Online Bible permission; actual Mounce-derived entries and downstream permission; precise Perseus electronic LSJ lineage; any actual protected ABP content (as distinct from references); Ware-derived material; and the Sinaiticus deposit endpoint (previously retained verified archive, current endpoint unavailable). Lagarde's scan notice is distinct from the printed text and the retained scan should remain the authority for its complete wording. The older acquisition declarations still contain the discrepancies identified in the audit until W6 integration. No original data, storage change, public redistribution, or application code is introduced by this catalogue.

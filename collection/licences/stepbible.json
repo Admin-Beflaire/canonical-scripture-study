@@ -1,0 +1,81 @@
+{
+  "provider": "STEPBible.org / Tyndale House Cambridge",
+  "scopes": [
+    {
+      "inputs": [
+        "tahot-gen-deu",
+        "tahot-jos-est",
+        "tahot-job-sng",
+        "tahot-isa-mal",
+        "tagnt-mat-jhn",
+        "tagnt-act-rev",
+        "tvtms",
+        "tehmc",
+        "tegmc",
+        "tbesh",
+        "tbesg",
+        "tflsj-0-5624",
+        "tflsj-extra",
+        "tipnr"
+      ],
+      "revision": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+      "evidence": [
+        "https://github.com/STEPBible/STEPBible-Data/blob/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/README.md",
+        "Individual source file headers at the same commit",
+        "https://stepweb.atlassian.net/wiki/spaces/SUG/pages/12484619/Copyrights%2BLicences"
+      ],
+      "licence": "CC BY 4.0",
+      "attribution": "Tyndale House and STEPBible.org; https://stepbible.github.io/STEPBible-Data/",
+      "conditions": [
+        "Include the CC BY 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications."
+      ],
+      "provider_requests": [
+        "Link to the provider's source instead of hosting redundant original downloads; this is presented as a provider request, not an additional CC BY restriction.",
+        "STEP invites profitable projects to request an individual licence and asks for corrections and project contact; these invitations do not alter the CC BY 4.0 permissions."
+      ],
+      "permissions": [
+        "Share and adapt, including commercially, subject to attribution; software use and AI processing expressly supported by source headers."
+      ],
+      "supplements": [
+        "stepbible-tbesh-online-bible",
+        "teknia",
+        "perseus-lsj",
+        "apostolic-bible"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "inputs": [
+        "step-gospel-harmony-77ba516a",
+        "step-nt-letters-77ba516a"
+      ],
+      "revision": "77ba516a9c1995f3820a6b64a16b5d74c01298b0",
+      "evidence": [
+        "https://github.com/STEPBible/step/blob/77ba516a9c1995f3820a6b64a16b5d74c01298b0/LICENSE.md",
+        "https://github.com/STEPBible/step/blob/77ba516a9c1995f3820a6b64a16b5d74c01298b0/step-web/src/main/webapp/html/nt_letters.html"
+      ],
+      "licence": "BSD-3-Clause (repository licence)",
+      "attribution": "STEPBible.org; retain exact upstream copyright notice",
+      "conditions": [
+        "Retain copyright, conditions and disclaimer in source redistributions and in accompanying materials for binary redistributions; no endorsement using contributor names without permission."
+      ],
+      "third_party": "NT letter structure credits Ware, Synopsis of Pauline Letters (Hendrickson, 2010). No explicit third-party licence found. Gospel harmony JSON has no separate licence or established separate provenance. Repository licence does not establish rights to third-party material.",
+      "open_question": "Confirm scope of rights to any non-STEP protected content before treating the structural datasets as unconditionally redistributable."
+    },
+    {
+      "inputs": [
+        "StandardTable (W3 numbering inventory)"
+      ],
+      "revision": "W3 retained reference inventory",
+      "evidence": [
+        "Existing W3 attribution and admission record in packages/contracts/scripts/nrsva.mjs"
+      ],
+      "licence": "CC BY 4.0 (W3 recorded basis)",
+      "attribution": "STEPBible.org / Tyndale House; preserve W3 source citation",
+      "conditions": [
+        "Identify changes and link licence."
+      ],
+      "note": "Distinct acquisition identity from STEP data commit."
+    }
+  ]
+}

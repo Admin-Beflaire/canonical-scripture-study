@@ -1,0 +1,24 @@
+{
+  "provider": "Center for Computer Analysis of Texts (CCAT), University of Pennsylvania",
+  "scopes": [
+    {
+      "inputs": [
+        "Rahlfs 1935 CATSS/CCAT text and morphology"
+      ],
+      "revision": "User Agreement / Declaration version 050215",
+      "evidence": [
+        "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/lxxmorph/0-user-declaration.txt"
+      ],
+      "licence": "CCAT User Agreement / Declaration; complete original terms at the listed source, not replaced by this summary",
+      "attribution": "Acknowledge printed-text copyright holder as appropriate, encoder and machine-readable source; CCAT owns distributed software/documentation unless otherwise stated.",
+      "conditions": [
+        "Commercial use or making available for commercial purposes requires prior written consent from owners/encoders.",
+        "Observe special dataset restrictions in accompanying documentation.",
+        "Control access and require recipients of any portion to observe conditions and register a signed declaration with CCAT.",
+        "Credit as specified above for formal public reference.",
+        "Report discovered errors and software problems promptly to CCAT."
+      ],
+      "owner_decision": "Owner elected to proceed under the complete original terms following an unsuccessful good-faith attempt to submit the signed declaration. Submission was rejected; registration or waiver is not established."
+    }
+  ]
+}

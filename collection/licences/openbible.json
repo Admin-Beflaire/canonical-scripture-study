@@ -1,0 +1,37 @@
+{
+  "provider": "OpenBible.info",
+  "scopes": [
+    {
+      "inputs": [
+        "openbible-cross-references"
+      ],
+      "revision": "Snapshot downloaded 2026-11-20; file header dated 2026-11-16",
+      "evidence": [
+        "https://www.openbible.info/labs/cross-references/ links https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "licence": "CC BY 4.0",
+      "attribution": "OpenBible.info; dataset title and source page",
+      "conditions": [
+        "Include the CC BY 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications."
+      ],
+      "scope_note": "Dataset licence does not extend to independently copyrighted ESV wording.",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "inputs": [
+        "openbible-section-counts-202610"
+      ],
+      "revision": "Downloaded 2026-11-20",
+      "evidence": [
+        "https://www.openbible.info/blog/2024/10/explore-bible-sections-pericopes-with-sankey-diagrams/ and https://www.openbible.info/labs/bible-section-sankeys/"
+      ],
+      "licence": "CC BY 4.0",
+      "attribution": "OpenBible.info; dataset title and source page",
+      "conditions": [
+        "Include the CC BY 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications."
+      ],
+      "scope_note": "Dataset licence does not extend to independently copyrighted ESV wording.",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ]
+}

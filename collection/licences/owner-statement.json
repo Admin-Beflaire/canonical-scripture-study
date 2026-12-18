@@ -1,0 +1,19 @@
+{
+  "provider": "CSS owner",
+  "scopes": [
+    {
+      "inputs": [
+        "character-statement-0-2"
+      ],
+      "revision": "God's Character 0.2",
+      "evidence": [
+        "The application owner supplies this statement as an input file of the public application repository and permits its public placement there (owner decision, 27 November 2026)."
+      ],
+      "licence": "Owner authorization for public application repository placement; no broader content licence stated.",
+      "attribution": "God's Character, version 0.2, owner's statement",
+      "conditions": [
+        "Do not infer that the software licence licenses this content."
+      ]
+    }
+  ]
+}

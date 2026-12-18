@@ -1,0 +1,25 @@
+{
+  "provider": "Bill Mounce / Teknia",
+  "scopes": [
+    {
+      "inputs": [
+        "tbesg",
+        "tflsj-0-5624",
+        "tflsj-extra"
+      ],
+      "revision": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+      "evidence": [
+        "Exact STEP TBESG and TFLSJ file headers at 5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+        "https://www.billmounce.com/greek-dictionary",
+        "https://stepweb.atlassian.net/wiki/spaces/SUG/pages/12484619/Copyrights%2BLicences"
+      ],
+      "licence": "© 1995–2013 Teknia; STEP's permission is stated, but scope of downstream permission not established",
+      "attribution": "Bill Mounce / Teknia for marked definitions; Abbott-Smith, Middle Liddell and STEP scholars for other brief definitions",
+      "conditions": [
+        "Preserve distinct source credits. TFLSJ headers describe Mounce contributions to the brief lexicon as used with permission."
+      ],
+      "open_question": "Identify actual Mounce-derived entries, if any, in retained brief/full fields; do not infer inclusion in the full LSJ field from the shared header.",
+      "base": "stepbible"
+    }
+  ]
+}

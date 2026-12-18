@@ -1,0 +1,23 @@
+{
+  "provider": "CenterBLC",
+  "scopes": [
+    {
+      "inputs": [
+        "Rahlfs CenterBLC TF / selected word and tag features"
+      ],
+      "revision": "4829f3746c84d75576702498e75a68856358f289",
+      "evidence": [
+        "https://github.com/CenterBLC/LXX/blob/4829f3746c84d75576702498e75a68856358f289/LICENSE"
+      ],
+      "licence": "MIT (CenterBLC contribution only)",
+      "attribution": "Copyright 2021 CenterBLC; Rahlfs, Adrian Negrea and Oliver Glanz, CCAT and Eliran Wong",
+      "conditions": [
+        "Include copyright and permission notice in copies or substantial portions; upstream CCAT/Wong terms remain applicable."
+      ],
+      "supplements": [
+        "ccat",
+        "eliran-wong"
+      ]
+    }
+  ]
+}

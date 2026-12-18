@@ -1,0 +1,22 @@
+{
+  "provider": "Open Scriptures Hebrew Bible Project",
+  "scopes": [
+    {
+      "inputs": [
+        "oshb-bdb-21c9add1",
+        "oshb-index-21c9add1"
+      ],
+      "revision": "21c9add13bc727d3a951361778e97e3ff7afd1ce",
+      "evidence": [
+        "https://github.com/openscriptures/HebrewLexicon/blob/21c9add13bc727d3a951361778e97e3ff7afd1ce/readme.md"
+      ],
+      "licence": "CC BY 4.0",
+      "attribution": "Open Scriptures Hebrew Bible Project; HebrewLexicon; https://github.com/openscriptures/HebrewLexicon",
+      "conditions": [
+        "Include the CC BY 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications."
+      ],
+      "underlying": "BDB and Strong are public domain; digital files CC BY 4.0. TWOT numbers are references, not transcribed TWOT content.",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ]
+}

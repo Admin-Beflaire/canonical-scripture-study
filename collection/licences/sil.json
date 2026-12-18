@@ -1,0 +1,20 @@
+{
+  "provider": "SIL International",
+  "scopes": [
+    {
+      "inputs": [
+        "levinsohn-badd3a1043ae"
+      ],
+      "revision": "badd3a1043aebfa9907d0515069a4be1dd6eeb7a",
+      "evidence": [
+        "https://github.com/SIL-Translation-Resources/levinsohn/blob/badd3a1043aebfa9907d0515069a4be1dd6eeb7a/LICENSE.md"
+      ],
+      "licence": "LGNTDF End-User License Agreement",
+      "attribution": "For fewer than 50 references use © SIL International following the quotation. For 50 or more use the complete prescribed LGNTDF notice from LICENSE.md; electronic quotations link LGNTDF to https://github.com/biblicalhumanities/levinsohn and SIL International to http://sil.org. Greek text referenced: NA27/UBS4.",
+      "conditions": [
+        "Free distribution permitted; no standalone sale. Sale as part of a larger work allowed below 25% LGNTDF content. Above 25% seek licence before publication. Giving for use with a commercial product or selling a work exceeding 25% requires licence and annual reporting."
+      ],
+      "open_question": "Exactly 25% is not explicitly resolved by agreement wording."
+    }
+  ]
+}

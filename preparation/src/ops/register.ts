@@ -182,6 +182,22 @@ const sourceRights = (ctx: Context, module: SourceModule) => ({
 /** The licence basis admission covers: the references with their revisions and terms digests. */
 const basis = (rights: Rec) => JSON.stringify(rights.licences ?? null);
 
+/**
+ * The evidence scope of the admitted references: which records, scopes, releases and exclusions
+ * apply, without the terms digests. A change here can change what the evidence may contain.
+ */
+const evidenceScope = (rights: Rec) =>
+  JSON.stringify(
+    ((rights.licences ?? []) as Rec[]).map(
+      ({record, input, excluded, revision}) => [
+        record,
+        input,
+        excluded,
+        revision,
+      ],
+    ),
+  );
+
 /** What `register` refuses on an existing manifest (Preparation §2.6). */
 function refuseUpdate(
   module: SourceModule,
@@ -253,7 +269,12 @@ async function update(
   const rights = sourceRights(ctx, module);
   refuseUpdate(module, stored, rights, a);
   let next = updated(module, stored, rights, a);
-  if (!same(next.approved, stored.approved ?? undefined)) {
+  // A new approved version or evidence scope makes the source absent with acceptance cleared,
+  // so its evidence is prepared and checked again before publication under the new admission.
+  if (
+    !same(next.approved, stored.approved ?? undefined) ||
+    evidenceScope(next.rights) !== evidenceScope(stored.rights)
+  ) {
     next = await makeAbsent(ctx, stored, true, next);
   } else if (
     schemeOf(next) !== schemeOf(stored) ||

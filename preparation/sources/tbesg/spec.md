@@ -26,4 +26,4 @@ Exact equality of the prepared and stored articles; articles per part against th
 
 ## Attribution
 
-`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (scope `tbesg`); the change note is in `notices`.
+`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (scope `tbesg`); the change note and the definition provenance (AS, ML, STEPBible additions, Apostolic Bible Project numbers) are in `notices`. No definition at the pinned commit is marked as Teknia/Mounce, so the `teknia` record does not apply and nothing is excluded.

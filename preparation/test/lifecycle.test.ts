@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
 import type {Step} from '@css/control/registry';
 import type {Rec, SourceModule} from '../src/context.ts';
-import {loadLicences} from '../src/common/licences.ts';
+import {
+  admittedLicences,
+  catalogueRights,
+  loadLicences,
+} from '../src/common/licences.ts';
 import type {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
 import {ADMISSION, LICENCES, firstInput, instance} from './harness.ts';
@@ -232,6 +236,54 @@ test('rights: the manifest keeps the admitted references; index resolves them in
   t.ctx.licences = LICENCES;
 });
 
+test('a changed evidence scope withdraws the source until it is prepared and checked again', async () => {
+  const t = instance();
+  const pipeline = [
+    ['register', {admission: ADMISSION}],
+    ['acquire'],
+    ['prepare'],
+    ['check'],
+    ['index'],
+  ] as [string, object?][];
+  await steps(t, 'tbesh', ...pipeline);
+  // Changed terms with a new admission keep the accepted evidence and the catalogue row.
+  t.ctx.licences = new Map([
+    ...LICENCES,
+    [
+      'stepbible-tbesh-online-bible',
+      {
+        ...LICENCES.get('stepbible-tbesh-online-bible')!,
+        scopes: [
+          {
+            ...LICENCES.get('stepbible-tbesh-online-bible')!.scopes[0],
+            conditions: ['Permission granted'],
+          },
+        ],
+      },
+    ],
+  ]);
+  await t.step('register', 'tbesh', {admission: `${ADMISSION}b`});
+  assert.ok(t.present('tbesh', t.saids.db));
+  assert.equal((t.manifest('tbesh')!.acceptance as Rec).result, 'passed');
+  // Dropping the exclusion changes what the evidence may contain: withdrawn, acceptance cleared.
+  const tbesh = MODULES.get('tbesh')!;
+  const wider = withModules([
+    'tbesh',
+    {
+      source: {...tbesh.source, licences: [tbesh.source.licences[0]]},
+      adapter: tbesh.adapter,
+    },
+  ]);
+  const run = instanceWith(t, wider);
+  await run.step('register', 'tbesh', {admission: `${ADMISSION}c`});
+  assert.equal(t.present('tbesh', t.saids.db), false);
+  assert.equal(t.manifest('tbesh')!.acceptance, null);
+  await assert.rejects(run.step('index', 'tbesh', {}), code('check'));
+  for (const op of ['prepare', 'check', 'index'])
+    await run.step(op as Step['op'], 'tbesh', {});
+  assert.ok(t.present('tbesh', t.saids.db));
+});
+
 test('register: another scope needs a new admission; references must name one recorded scope', async () => {
   const t = instance();
   await t.step('register', 'tbesh', {admission: ADMISSION});
@@ -275,6 +327,25 @@ test('register: another scope needs a new admission; references must name one re
   }
   assert.equal(t.manifest('bad'), null);
   assert.equal(loadLicences(new URL('missing/', import.meta.url)).size, 0);
+});
+
+test('every pilot module resolves against the provider catalogue of collection/licences', () => {
+  const records = loadLicences(
+    new URL('../../collection/licences/', import.meta.url),
+  );
+  for (const {source} of MODULES.values()) {
+    const licences = admittedLicences(source, records);
+    const rights = catalogueRights(
+      source.id,
+      {licences, notices: source.notices},
+      records,
+    );
+    assert.ok(rights.license && rights.url && rights.attribution, source.id);
+    assert.equal(
+      rights.notices.filter(n => n.startsWith('Not included:')).length,
+      source.licences.filter(ref => ref.excluded).length,
+    );
+  }
 });
 
 /** The same stores under other modules. */

@@ -243,7 +243,7 @@ test('compatibility requires equal version, applied and checkout heads and the r
   assert.equal(mismatches.length, 2);
   assert.match(
     mismatches.join('\n'),
-    /text: version 0002_next\.sql, applied 0001/,
+    /text: version 0002_next\.sql, applied 0002_note_namespace\.sql/,
   );
   assert.match(mismatches.join('\n'), /control registry/);
 });

@@ -1,0 +1,39 @@
+{
+  "id": "uw-tn",
+  "kind": "support",
+  "identity": {
+    "name": "Translation Notes (original work by unfoldingWord)",
+    "author": "unfoldingWord and the Door43 World Missions Community",
+    "edition": "Translation Notes, English, release v93",
+    "origin": "https://git.door43.org/unfoldingWord/en_tn",
+    "language": [
+      "en"
+    ]
+  },
+  "licences": [
+    {
+      "record": "unfoldingword",
+      "input": "unfoldingword-tn-v93"
+    }
+  ],
+  "notices": [
+    "Changes: each note row of the Genesis and John files is reformatted into a Canonical Scripture Study support article as stated in the source's preparation specification; escaped line breaks are decoded and the wording is otherwise unchanged. This modified form does not use the unfoldingWord® trademark."
+  ],
+  "cite": {
+    "c": "Translation Notes, English release v93, original work by unfoldingWord available from https://www.unfoldingword.org/utn",
+    "by": {
+      "uW": "Translation Notes, original work by unfoldingWord"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tn_GEN.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_GEN.tsv"
+    },
+    {
+      "name": "tn_JHN.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JHN.tsv"
+    }
+  ]
+}

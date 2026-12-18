@@ -35,6 +35,26 @@
       ],
       "underlying": "A Translation For Translators (CC BY-SA 4.0)",
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "inputs": [
+        "unfoldingword-tn-v93"
+      ],
+      "revision": "v93 (2026-12-08), commit bbe78dee31a50730b73b6401733243e554a8402e",
+      "evidence": [
+        "https://git.door43.org/unfoldingWord/en_tn/src/commit/bbe78dee31a50730b73b6401733243e554a8402e/LICENSE.md",
+        "https://git.door43.org/unfoldingWord/en_tn/src/commit/bbe78dee31a50730b73b6401733243e554a8402e/manifest.yaml"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "attribution": "The original work by unfoldingWord is available from https://www.unfoldingword.org/utn",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Indicate the changes made.",
+        "Distribute adaptations under the same licence. Keep the unfoldingWord® trademark intact only on unmodified copies; remove it from modified works."
+      ],
+      "provider_requests": [
+        "unfoldingWord asks to be notified of translations of the work at https://www.unfoldingword.org/contact/."
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
     }
   ]
 }

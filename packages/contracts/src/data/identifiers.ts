@@ -9,6 +9,7 @@ export const NAMESPACES = [
   'bdb',
   'lemma',
   'character',
+  'note',
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

@@ -334,3 +334,40 @@ test('a word row outside the declared reference form fails with its line, not sk
     (e: OpError) => e.code === 'spec',
   );
 });
+
+test('a support source is published by passage and by topic', async () => {
+  const t = instance();
+  for (const op of ['register', 'acquire', 'prepare', 'check', 'index'])
+    await t.step(
+      op as never,
+      'uw-tn',
+      (op === 'register' ? {admission: ADMISSION} : {}) as never,
+    );
+  const passage = (ch: string) =>
+    t.saids.db.prepare(LOOKUPS.L6).all('["uw-tn"]', ch) as {v: string}[];
+  // Verse notes, a verse range and the chapter and book introductions are found by passage.
+  assert.ok(passage('John.1').length && passage('Gen.1').length);
+  assert.ok(passage('Gen.50').length, 'the book introduction covers Genesis');
+  assert.equal(passage('John.2').length, 0);
+  const topic = t.saids.db
+    .prepare(LOOKUPS.L5)
+    .all('["uw-tn"]', '["subj:translate/figs-explicit"]', 0) as unknown[];
+  assert.equal(topic.length, 1);
+  const stored = records(t.evidence.objects.get('art/uw-tn/Gen.0.ndjson')!);
+  assert.equal(stored[0].id, 'note:Gen.d9wn');
+  assert.ok(String(stored[0].b).includes('\n\n'), 'escaped breaks decoded');
+  assert.ok(!String(stored[0].b).includes('\\n'));
+});
+
+test('a note row outside the declared layout fails with its line', () => {
+  const tn = MODULES.get('uw-tn')!.adapter;
+  const lines = text.decode(fixture('tn-jhn-excerpt.tsv')).split('\n');
+  lines[2] = lines[2].replace(/^1:1\t/, '1.1\t');
+  assert.throws(
+    () =>
+      tn.read(
+        new Map([['tn_JHN.tsv', new TextEncoder().encode(lines.join('\n'))]]),
+      ),
+    (e: OpError) => e.code === 'spec' && e.items[0].at === 'tn_JHN.tsv:3',
+  );
+});

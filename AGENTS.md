@@ -4,4 +4,4 @@ This public repository holds the Canonical Scripture Study application. For assi
 
 - Study is read-only and imports neither Maintenance nor preparation. Maintenance and preparation do not import Study. Shared imports no application.
 - Keep shared Data contracts in `packages/contracts/src/data/` and forward migrations in their owning database directory under `migrations/`. Keep generated indexes outside Git.
-- Use synthetic fixtures. Commit no restricted source material; software licensing does not grant source redistribution rights.
+- Fixtures may be short excerpts of real inputs whose source licence permits it, with the source's attribution and a note of changes; otherwise use synthetic fixtures. Commit no restricted source material or field; software licensing does not grant source redistribution rights.

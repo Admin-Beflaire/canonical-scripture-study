@@ -1,0 +1,27 @@
+/** The source modules of `preparation/sources/` (Preparation §2.4), bundled into `run.js`. */
+import type {Adapter, SourceJson, SourceModule} from './context.ts';
+import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
+import openbibleXrefsSource from '../sources/openbible-xrefs/source.json' with {type: 'json'};
+import {adapter as tagnt} from '../sources/tagnt/adapter.ts';
+import tagntSource from '../sources/tagnt/source.json' with {type: 'json'};
+import {adapter as tahot} from '../sources/tahot/adapter.ts';
+import tahotSource from '../sources/tahot/source.json' with {type: 'json'};
+import {adapter as tbesg} from '../sources/tbesg/adapter.ts';
+import tbesgSource from '../sources/tbesg/source.json' with {type: 'json'};
+import {adapter as tbesh} from '../sources/tbesh/adapter.ts';
+import tbeshSource from '../sources/tbesh/source.json' with {type: 'json'};
+
+const modules: [unknown, Adapter][] = [
+  [openbibleXrefsSource, openbibleXrefs],
+  [tagntSource, tagnt],
+  [tahotSource, tahot],
+  [tbesgSource, tbesg],
+  [tbeshSource, tbesh],
+];
+
+export const MODULES: ReadonlyMap<string, SourceModule> = new Map(
+  modules.map(([source, adapter]) => [
+    (source as SourceJson).id,
+    {source: source as SourceJson, adapter},
+  ]),
+);

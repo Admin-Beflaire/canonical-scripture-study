@@ -1,0 +1,371 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {LOOKUPS} from '@css/contracts/src/data/index.ts';
+import type {Step} from '@css/control/registry';
+import type {Rec, SourceModule} from '../src/context.ts';
+import type {OpError} from '../src/errors.ts';
+import {MODULES} from '../src/modules.ts';
+import {ADMISSION, firstInput, instance} from './harness.ts';
+
+const code = (expected: string) => (e: OpError) => e.code === expected;
+const tahot = MODULES.get('tahot')!;
+/** A module variant for tests: another edition, a division or an approved version. */
+const variant = (
+  id: string,
+  change: Partial<SourceModule['source']>,
+): [string, SourceModule] => [
+  id,
+  {source: {...tahot.source, id, ...change}, adapter: tahot.adapter},
+];
+const withModules = (...extra: [string, SourceModule][]) =>
+  new Map([...MODULES, ...extra]);
+const steps = async (
+  t: ReturnType<typeof instance>,
+  id: string,
+  ...ops: [string, object?][]
+) => {
+  for (const [op, args] of ops) await t.step(op as never, id, args as never);
+};
+
+test('aids and relations are published to the entry and passage-reference indexes', async () => {
+  const t = instance();
+  for (const id of ['tbesh', 'tbesg'])
+    await steps(
+      t,
+      id,
+      ['register', {admission: ADMISSION}],
+      ['acquire'],
+      ['prepare'],
+      ['check'],
+      ['index'],
+    );
+  const entries = t.saids.db
+    .prepare(LOOKUPS.L5)
+    .all('["tbesh"]', '["strong:H0430"]', 0) as unknown[];
+  assert.equal(
+    entries.length,
+    1,
+    'eStrong H0430 leads to its dStrong articles',
+  );
+  await t.step('register', 'openbible-xrefs', {admission: ADMISSION});
+  await t.step('acquire', 'openbible-xrefs');
+  await t.step('scheme', undefined, {
+    scheme: 'eng-openbible',
+    name: 'OpenBible.info English numbering',
+    basis: 'OpenBible labels against NRSVA',
+    tok: 'none',
+    set: [
+      {n: '2Cor.13.12', r: '2Cor.13.12', by: 'CSS-AI'},
+      {n: '2Cor.13.13', r: '2Cor.13.12', by: 'CSS-AI'},
+      {n: '2Cor.13.14', r: '2Cor.13.13', by: 'CSS-AI'},
+    ],
+  });
+  await steps(t, 'openbible-xrefs', ['prepare'], ['check'], ['index']);
+  const both = (ch: string) =>
+    (t.saids.db.prepare(LOOKUPS.L6).all('["openbible-xrefs"]', ch) as unknown[])
+      .length;
+  assert.ok(
+    both('John.1') && both('John.10'),
+    'a relation is found from both ends',
+  );
+  assert.ok(both('2Cor.13'), 'English 2 Cor 13:14 resolves through the map');
+  assert.deepEqual(t.manifest('openbible-xrefs')!.schemes, ['eng-openbible']);
+});
+
+test('register refuses another edition; a new edition carries active corrections and their labels', async () => {
+  const t = instance(
+    withModules(
+      variant('tahot-b', {
+        identity: {...tahot.source.identity, edition: 'later edition'},
+        cite: {c: 'B', by: {}},
+      }),
+    ),
+  );
+  await steps(
+    t,
+    'tahot',
+    ['register', {admission: ADMISSION}],
+    ['acquire', firstInput('tahot')],
+  );
+  await t.step('scheme', undefined, {
+    scheme: 'heb-mt',
+    name: 'h',
+    basis: 'b',
+    tok: 'step-heb',
+    from: 'tahot',
+  });
+  await t.step('prepare', 'tahot');
+  const word = (
+    JSON.parse(
+      new TextDecoder()
+        .decode(t.evidence.objects.get('text/tahot/Gen.1.ndjson')!)
+        .split('\n')[0],
+    ) as {w: {t: string}[]}
+  ).w[0].t;
+  await t.step('record', 'tahot', {
+    file: 'corrections',
+    lines: [{at: 'Gen.1.1.0', field: 't', reads: word, note: 'n', by: 'STEP'}],
+  });
+  const changed = withModules(
+    variant('tahot', {identity: {...tahot.source.identity, edition: 'other'}}),
+  );
+  await assert.rejects(
+    instanceWith(t, changed).step('register', 'tahot', {}),
+    code('input'),
+  );
+  await t.step('register', 'tahot-b', {
+    admission: ADMISSION,
+    replaces: 'tahot',
+  });
+  const carried = new TextDecoder().decode(
+    t.maintenance.objects.get(
+      'backup/sources/tahot-b/records/corrections.ndjson',
+    )!,
+  );
+  assert.match(carried, /"evidence":"tahot\/c-/);
+  assert.equal(
+    (t.manifest('tahot-b')!.cite as {by: Record<string, string>}).by.STEP,
+    tahot.source.cite.by!.STEP,
+  );
+  // Replay of the completed step writes nothing; a correction that does not apply stops prepare.
+  await t.step('register', 'tahot-b', {
+    admission: ADMISSION,
+    replaces: 'tahot',
+  });
+  assert.equal(t.ctx.counters.objects.put, 0);
+});
+
+/** The same stores under other modules. */
+function instanceWith(
+  t: ReturnType<typeof instance>,
+  modules: ReturnType<typeof withModules>,
+) {
+  return {
+    step: (op: Step['op'], id: string, args: Rec) => {
+      const saved = t.ctx.modules;
+      t.ctx.modules = modules;
+      return t.step(op, id, args).finally(() => (t.ctx.modules = saved));
+    },
+  };
+}
+
+test('acquisition: pins, origins, redirects and reuse of committed inputs', async () => {
+  const approved = variant('approved', {approved_version: true});
+  const t = instance(withModules(approved));
+  const url = tahot.source.inputs[0].url!;
+  await t.step('register', 'approved', {
+    admission: ADMISSION,
+    version: '1',
+    pins: tahot.source.inputs.map(i => ({
+      name: i.name,
+      sha256: '0'.repeat(64),
+    })),
+  });
+  await assert.rejects(
+    t.step('acquire', 'approved', firstInput('tahot')),
+    code('upstream'),
+  );
+  assert.equal(t.maintenance.objects.size, 1, 'only the manifest');
+  // With the pinned bytes, acquisition succeeds; a check before prepare fails on the approved version.
+  const pinned = new Map(t.web.routes);
+  const bytes = new Uint8Array(await pinned.get(url)!().arrayBuffer());
+  const {createHash} = await import('node:crypto');
+  const pins = tahot.source.inputs.map(i => ({
+    name: i.name,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+  }));
+  await t.step('register', 'approved', {
+    admission: ADMISSION,
+    version: '2',
+    pins,
+  });
+  await t.step('acquire', 'approved', firstInput('tahot'));
+  await assert.rejects(t.step('check', 'approved'), code('input'));
+  await t.step('register', 'tahot', {admission: ADMISSION});
+  // A second input that fails leaves nothing written.
+  await assert.rejects(t.step('acquire', 'tahot'), code('upstream'));
+  assert.deepEqual(t.manifest('tahot')!.inputs, []);
+  // Redirects: relative locations resolve against the response; other origins fail before the body.
+  t.web.routes.set(
+    'https://raw.githubusercontent.com/moved',
+    () => new Response(null, {status: 302, headers: {location: '/elsewhere'}}),
+  );
+  t.web.routes.set(
+    'https://raw.githubusercontent.com/elsewhere',
+    () =>
+      new Response(null, {
+        status: 302,
+        headers: {location: 'https://evil.example/x'},
+      }),
+  );
+  await assert.rejects(
+    t.step('acquire', 'tahot', {
+      files: [{name: 'x.txt', url: 'https://raw.githubusercontent.com/moved'}],
+    }),
+    (e: OpError) => /evil.example is not an admitted/.test(e.message),
+  );
+  assert.ok(!t.web.requested.includes('https://evil.example/x'));
+  await t.step('acquire', 'tahot', firstInput('tahot'));
+  const requests = t.web.requested.filter(u => u === url).length;
+  await t.step('acquire', 'tahot', firstInput('tahot'));
+  assert.equal(
+    t.web.requested.filter(u => u === url).length,
+    requests,
+    'a committed input is reused',
+  );
+  const key = (t.manifest('tahot')!.inputs as {key: string}[])[0].key;
+  t.maintenance.objects.set(key, new Uint8Array([1]));
+  await assert.rejects(
+    t.step('acquire', 'tahot', firstInput('tahot')),
+    code('upstream'),
+  );
+});
+
+test('valuable sources keep their accepted copy; restore and a forced check bring it back', async () => {
+  const t = instance();
+  await steps(
+    t,
+    'tbesh',
+    ['register', {admission: ADMISSION}],
+    ['acquire'],
+    ['prepare'],
+    ['check'],
+  );
+  await t.step('register', 'tbesh', {valuable: true, reason: 'test'});
+  const m = t.manifest('tbesh')!;
+  assert.match(
+    String((m.inputs as {key: string}[])[0].key),
+    /^backup\/sources\/tbesh\/inputs\//,
+  );
+  assert.match(
+    String((m.accepted as {prepared: string}).prepared),
+    /^[0-9a-f]{64}$/,
+  );
+  assert.equal(
+    [...t.maintenance.objects.keys()].filter(k => k.startsWith('work/')).length,
+    0,
+  );
+  // Simulate a restore instance: evidence lost and acceptance not trusted.
+  for (const key of [...t.evidence.objects.keys()])
+    t.evidence.objects.delete(key);
+  await t.step('restore', 'tbesh');
+  assert.equal(t.manifest('tbesh')!.acceptance, null);
+  await steps(t, 'tbesh', ['check', {force: true}], ['index']);
+  assert.ok(t.present('tbesh', t.saids.db));
+  // A prepare of a valuable source never writes prepared/.
+  const prepared = [...t.maintenance.objects.keys()].filter(k =>
+    k.includes('/prepared/'),
+  ).length;
+  await t.step('record', 'tbesh', {
+    file: 'enrichments',
+    lines: [{at: 'strong:H0001G', e: {k: 1}, by: 'CSS-AI'}],
+  });
+  await t.step('prepare', 'tbesh');
+  assert.equal(
+    [...t.maintenance.objects.keys()].filter(k => k.includes('/prepared/'))
+      .length,
+    prepared,
+  );
+  // Demotion and promotion of a source whose accepted evidence was replaced.
+  await t.step('register', 'tbesh', {valuable: false, reason: 'test'});
+  await assert.rejects(
+    t.step('register', 'tbesh', {valuable: true, reason: 'again'}),
+    code('input'),
+  );
+});
+
+test('supersede, removal, cleanup and purge', async () => {
+  const t = instance();
+  await steps(
+    t,
+    'tbesg',
+    ['register', {admission: ADMISSION}],
+    ['acquire'],
+    ['prepare'],
+  );
+  const id = 'strong:G0746G';
+  await t.step('record', 'tbesg', {
+    file: 'corrections',
+    lines: [
+      {at: id, field: 'gloss', reads: 'beginning', note: 'n', by: 'CSS-AI'},
+    ],
+  });
+  const c = String(
+    JSON.parse(
+      new TextDecoder().decode(
+        t.maintenance.objects.get(
+          'backup/sources/tbesg/records/corrections.ndjson',
+        )!,
+      ),
+    ).id,
+  );
+  const decision = 'https://example.org/decisions/2';
+  await t.step('supersede', 'tbesg', {correction: c, by: null, decision});
+  await t.step('supersede', 'tbesg', {correction: c, by: null, decision});
+  assert.equal((t.manifest('tbesg')!.superseded as unknown[]).length, 1);
+  await steps(t, 'tbesg', ['prepare'], ['check'], ['index']);
+  await t.step('remove', 'tbesg', {decision});
+  await t.step('remove', 'tbesg', {decision});
+  assert.equal(t.present('tbesg', t.saids.db), false);
+  assert.equal(
+    t.saids.db.prepare('SELECT count(*) AS n FROM entry').get()!.n,
+    0,
+  );
+  await assert.rejects(t.step('prepare', 'tbesg'), code('rights'));
+  await t.step('cleanup', 'tbesg', {purge: true, decision});
+  const m = t.manifest('tbesg')!;
+  assert.deepEqual(
+    [m.inputs, m.basis, (m.removed as {purged?: object}).purged !== undefined],
+    [[], [], true],
+  );
+  assert.deepEqual([...t.evidence.objects.keys()], []);
+  assert.deepEqual(
+    [...t.maintenance.objects.keys()],
+    ['backup/sources/tbesg/manifest.json'],
+  );
+});
+
+test('a division change of blocks withdraws its texts until their index steps run', async () => {
+  const t = instance(withModules(variant('tahot', {division: 'heb-mt-1'})));
+  const unit = (to: string) => ({
+    u: 'heb-mt-1:Gen.1.1',
+    name: 'Opening',
+    r: [['Gen.1.1', to]],
+    by: 'CSS-AI',
+  });
+  await steps(
+    t,
+    'tahot',
+    ['register', {admission: ADMISSION}],
+    ['acquire', firstInput('tahot')],
+  );
+  await t.step('scheme', undefined, {
+    scheme: 'heb-mt',
+    name: 'h',
+    basis: 'b',
+    tok: 'step-heb',
+    from: 'tahot',
+  });
+  await t.step('division', undefined, {
+    division: 'heb-mt-1',
+    units: [unit('Gen.2.3')],
+    scheme: 'heb-mt',
+    basis: 'b',
+    books: ['Gen'],
+  });
+  await steps(t, 'tahot', ['prepare'], ['check'], ['index']);
+  assert.ok(t.present('tahot'));
+  assert.deepEqual(
+    await t.step('division', undefined, {
+      division: 'heb-mt-1',
+      units: [unit('Gen.1.5')],
+      scheme: 'heb-mt',
+      basis: 'b',
+      books: ['Gen'],
+    }),
+    {affected: ['tahot']},
+  );
+  assert.equal(t.present('tahot'), false);
+  await t.step('index', 'tahot');
+  assert.ok(t.present('tahot'));
+});

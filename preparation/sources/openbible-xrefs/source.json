@@ -1,0 +1,32 @@
+{
+  "id": "openbible-xrefs",
+  "kind": "relation",
+  "identity": {
+    "name": "OpenBible.info Bible Cross References",
+    "author": "OpenBible.info",
+    "edition": "Cross references with votes (rolling snapshot)",
+    "origin": "https://www.openbible.info/labs/cross-references/",
+    "language": []
+  },
+  "rights": {
+    "license": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "OpenBible.info, Bible Cross References, https://www.openbible.info/labs/cross-references/",
+    "notices": [
+      "Changes: each pair is converted to a relation record with its votes; references are unchanged."
+    ]
+  },
+  "cite": {
+    "c": "OpenBible.info Bible Cross References, CC BY 4.0",
+    "by": {
+      "OB": "OpenBible.info Bible Cross References"
+    }
+  },
+  "refscheme": "eng-openbible",
+  "inputs": [
+    {
+      "name": "cross-references.zip",
+      "url": "https://a.openbible.info/data/cross-references.zip"
+    }
+  ]
+}

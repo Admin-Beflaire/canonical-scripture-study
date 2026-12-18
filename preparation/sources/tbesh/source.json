@@ -1,0 +1,37 @@
+{
+  "id": "tbesh",
+  "kind": "aid",
+  "identity": {
+    "name": "Translators Brief lexicon of Extended Strongs for Hebrew (TBESH)",
+    "author": "STEPBible.org / Tyndale House Cambridge",
+    "edition": "TBESH, STEPBible-Data",
+    "origin": "https://github.com/STEPBible/STEPBible-Data",
+    "language": [
+      "hbo",
+      "arc",
+      "en"
+    ]
+  },
+  "rights": {
+    "license": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0); source: https://STEPBible.github.io/STEPBible-Data",
+    "notices": [
+      "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; supplied wording and values are unchanged.",
+      "The Meaning column (Abridged BDB by Online Bible) needs Online Bible's permission and is not included."
+    ]
+  },
+  "cite": {
+    "c": "Translators Brief lexicon of Extended Strongs for Hebrew (TBESH), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data, CC BY 4.0",
+    "by": {
+      "STEP": "STEPBible.org, based on work at Tyndale House Cambridge"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tbesh.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt"
+    }
+  ]
+}

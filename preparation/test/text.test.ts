@@ -1,0 +1,272 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {LOOKUPS} from '@css/contracts/src/data/index.ts';
+import {OpError} from '../src/errors.ts';
+import {MODULES} from '../src/modules.ts';
+import {ADMISSION, firstInput, fixture, instance} from './harness.ts';
+
+const text = new TextDecoder();
+const tahot = MODULES.get('tahot')!.adapter;
+const tagnt = MODULES.get('tagnt')!.adapter;
+const records = (bytes: Uint8Array) =>
+  text
+    .decode(bytes)
+    .trim()
+    .split('\n')
+    .map(line => JSON.parse(line));
+
+/** Register, acquire, map the scheme, prepare, check and index TAHOT from its excerpt. */
+async function loaded() {
+  const t = instance();
+  await t.step('register', 'tahot', {admission: ADMISSION});
+  await t.step('acquire', 'tahot', firstInput('tahot'));
+  await t.step('scheme', undefined, {
+    scheme: 'heb-mt',
+    name: 'Hebrew (TAHOT)',
+    basis: 'TAHOT Heb references',
+    tok: 'step-heb',
+    from: 'tahot',
+  });
+  await t.step('prepare', 'tahot');
+  await t.step('check', 'tahot');
+  await t.step('index', 'tahot');
+  return t;
+}
+
+test('TAHOT and TAGNT map real rows without changing supplied values', () => {
+  const rows = tahot.read(
+    new Map([['tahot-gen-deu.txt', fixture('tahot-excerpt.txt')]]),
+  );
+  const objects = tahot.map(rows);
+  const verse = (label: string) =>
+    objects.flatMap(o => o.records).find(r => r.record.r === label)!.record as {
+      w: Record<string, unknown>[];
+    };
+  const first = rows[0] as unknown as {cells: string[]};
+  const word = verse('Gen.1.1').w[0];
+  assert.equal(
+    word.t,
+    first.cells[0],
+    'Hebrew cell byte for byte, separators included',
+  );
+  assert.ok(first.cells[10].includes(`=${String(word.lem)}=`));
+  assert.deepEqual(
+    {l: word.l, m: word.m},
+    {l: ['strong:H9003', 'strong:H7225G'], m: 'morph-heb:HR/Ncfsa'},
+  );
+  // Gen.31.55(32.1): the Hebrew reference is the native verse; X words are reconstructions.
+  assert.equal(verse('Gen.32.1').w[0].ref, 'Gen.31.55(32.1)#01=L');
+  assert.ok(verse('Gen.4.8').w.some(w => w.rc === 1 && w.type === 'X'));
+  assert.deepEqual(tahot.correspondences!(rows).slice(0, 2), [
+    {n: 'Gen.32.1', r: 'Gen.31.55', by: 'STEP'},
+    {n: 'Gen.32.2', r: 'Gen.32.1', by: 'STEP'},
+  ]);
+  const greek = tagnt.read(
+    new Map([['tagnt-mat-jhn.txt', fixture('tagnt-excerpt.txt')]]),
+  );
+  const words = tagnt
+    .map(greek)
+    .flatMap(o => o.records)
+    .map(r => r.record as {r: string; w: Record<string, unknown>[]});
+  assert.equal(words.find(v => v.r === 'John.1.1')!.w[0].t, 'Ἐν');
+  assert.deepEqual(words.find(v => v.r === 'John.7.53')!.w[0].w, [
+    'NA28',
+    'NA27',
+    'Tyn',
+    'WH',
+    'TR',
+    'Byz',
+  ]);
+  // NA's Mark 12:14 ends inside NRSV 12:15: two fragments with their word spans.
+  assert.deepEqual(
+    tagnt.correspondences!(greek)
+      .filter(line => line.n === 'Mark.12.14')
+      .map(({i, nw, r}) => ({i, nw, r})),
+    [
+      {i: 1, nw: [0, 7], r: 'Mark.12.14'},
+      {i: 2, nw: [7, 11], r: 'Mark.12.15'},
+    ],
+  );
+});
+
+test('a text source is prepared, checked and published; Study finds it by reader chapter', async () => {
+  const t = await loaded();
+  const m = t.manifest('tahot')!;
+  assert.equal((m.acceptance as {result: string}).result, 'passed');
+  assert.ok(t.present('tahot'));
+  assert.deepEqual(m.schemes, ['heb-mt']);
+  const rows = t.text.db.prepare(LOOKUPS.L2).all('["tahot"]', '["Gen.31"]') as {
+    passage_kind: string;
+  }[];
+  assert.ok(
+    rows.some(row => row.passage_kind === 'r'),
+    'reader chapter Gen.31 reaches native Gen.32.1',
+  );
+  assert.ok(t.evidence.objects.has('schemes/heb-mt/Gen.ndjson'));
+});
+
+test('preparing and indexing again write nothing and keep acceptance', async () => {
+  const t = await loaded();
+  await t.step('prepare', 'tahot');
+  assert.equal(t.ctx.counters.objects.put, 0);
+  assert.equal(
+    (t.manifest('tahot')!.acceptance as {result: string}).result,
+    'passed',
+  );
+  assert.deepEqual(await t.step('check', 'tahot'), {skipped: true});
+  assert.deepEqual(await t.step('index', 'tahot'), {skipped: true});
+  assert.equal(t.ctx.counters.objects.put, 0);
+  // An index interrupted after publication left `indexed` unset; its replay only repairs it.
+  const key = 'backup/sources/tahot/manifest.json';
+  t.maintenance.objects.set(
+    key,
+    new TextEncoder().encode(
+      JSON.stringify({...t.manifest('tahot'), indexed: null}),
+    ),
+  );
+  assert.deepEqual(await t.step('index', 'tahot'), {skipped: true});
+  assert.equal(t.manifest('tahot')!.indexed, '2026-12-18');
+  await t.step('index', 'tahot', {force: true});
+  assert.equal(t.ctx.counters.d1.rows_written, 0);
+  assert.ok(t.present('tahot'));
+});
+
+test('an interrupted preparation leaves the source absent until its rerun is checked and indexed', async () => {
+  const t = await loaded();
+  await t.step('record', 'tahot', {
+    file: 'enrichments',
+    lines: [{at: 'Gen.1.1.0', e: {k: 'note'}, by: 'CSS-AI'}],
+  });
+  t.evidence.failPut(1);
+  await assert.rejects(t.step('prepare', 'tahot'), /interrupted/);
+  assert.equal(t.manifest('tahot')!.acceptance, null);
+  assert.equal(t.present('tahot'), false);
+  await t.step('prepare', 'tahot');
+  await assert.rejects(
+    t.step('index', 'tahot'),
+    (e: OpError) => e.code === 'check',
+  );
+  await t.step('check', 'tahot');
+  await t.step('index', 'tahot');
+  assert.ok(t.present('tahot'));
+});
+
+test('a correction is attached as a note, survives fresh acquisition, and gates indexing', async () => {
+  const t = await loaded();
+  const supplied = records(
+    t.evidence.objects.get('text/tahot/Gen.1.ndjson')!,
+  )[0].w[1].t;
+  const line = {
+    at: 'Gen.1.1.1',
+    field: 't',
+    reads: supplied,
+    proposes: 'x',
+    note: 'Test note.',
+    by: 'CSS-AI',
+  };
+  await t.step('record', 'tahot', {file: 'corrections', lines: [line]});
+  await assert.rejects(
+    t.step('index', 'tahot'),
+    (e: OpError) => e.code === 'check',
+  );
+  await t.step('prepare', 'tahot');
+  assert.equal(t.ctx.counters.objects.put, 1);
+  const gen1 = records(t.evidence.objects.get('text/tahot/Gen.1.ndjson')!)[0];
+  assert.equal(gen1.w[1].t, supplied);
+  assert.deepEqual(gen1.n, [
+    {
+      t: 'cor',
+      b: 'Test note.',
+      at: 1,
+      f: 't',
+      x: 'x',
+      c: gen1.n[0].c,
+      by: 'CSS-AI',
+    },
+  ]);
+  // Adding the same line again adds nothing; a re-target may change only at and reads.
+  assert.deepEqual(
+    await t.step('record', 'tahot', {file: 'corrections', lines: [line]}),
+    {lines: 1, changed: false},
+  );
+  await assert.rejects(
+    t.step('record', 'tahot', {
+      file: 'corrections',
+      lines: [{...line, id: gen1.n[0].c, note: 'Other.'}],
+    }),
+    (e: OpError) => e.code === 'input',
+  );
+  t.nextDay();
+  t.ctx.cutoff = '2026-12-20T00:00:00Z';
+  await t.step('acquire', 'tahot', {...firstInput('tahot'), fresh: true});
+  await t.step('prepare', 'tahot');
+  await t.step('check', 'tahot');
+  await t.step('index', 'tahot');
+  assert.ok(t.present('tahot'));
+  // A correction that no longer applies stops preparation before any write.
+  await t.step('record', 'tahot', {
+    file: 'corrections',
+    lines: [{id: gen1.n[0].c, at: 'Gen.1.1.2', reads: 'other'}],
+  });
+  const before = new Map(t.evidence.objects);
+  await assert.rejects(
+    t.step('prepare', 'tahot'),
+    (e: OpError) => e.code === 'correction' && e.items[0].at === 'Gen.1.1.2',
+  );
+  assert.deepEqual(t.evidence.objects, before);
+});
+
+test('a check reports an altered stored word with its location and withdraws on a forced recheck', async () => {
+  const t = await loaded();
+  const key = 'text/tahot/Gen.1.ndjson';
+  const stored = text.decode(t.evidence.objects.get(key)!);
+  const altered = stored.replace(
+    records(t.evidence.objects.get(key)!)[0].w[1].t,
+    'ברא',
+  );
+  t.evidence.objects.set(key, new TextEncoder().encode(altered));
+  await assert.rejects(
+    t.step('check', 'tahot', {force: true}),
+    (e: OpError) =>
+      e.code === 'check' && e.items.some(item => item.at === 'Gen.1.1.1'),
+  );
+  assert.equal(t.present('tahot'), false);
+  assert.equal(
+    (t.manifest('tahot')!.acceptance as {result: string}).result,
+    'failed',
+  );
+});
+
+test('literary divisions exist before texts; a metadata-only change keeps sources available', async () => {
+  const t = await loaded();
+  const unit = (name: string, to: string) => ({
+    u: 'heb-mt-1:Gen.1.1',
+    name,
+    r: [['Gen.1.1', to]],
+    by: 'CSS-AI',
+  });
+  const division = (units: object[]) => ({
+    division: 'heb-mt-1',
+    units,
+    scheme: 'heb-mt',
+    basis: 'test',
+    books: ['Gen'],
+  });
+  await t.step('division', undefined, division([unit('Creation', 'Gen.2.3')]));
+  assert.equal(
+    t.text.db.prepare('SELECT count(*) AS n FROM literary_unit').get()!.n,
+    1,
+  );
+  assert.deepEqual(
+    await t.step(
+      'division',
+      undefined,
+      division([unit('In the beginning', 'Gen.2.3')]),
+    ),
+    {affected: []},
+  );
+  assert.ok(t.present('tahot'));
+  // Reloading the stored units writes nothing further.
+  await t.step('division', undefined, {division: 'heb-mt-1'});
+  assert.equal(t.ctx.counters.objects.put, 0);
+});

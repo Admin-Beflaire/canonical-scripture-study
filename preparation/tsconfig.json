@@ -9,10 +9,12 @@
     ],
     "types": [
       "node"
-    ]
+    ],
+    "resolveJsonModule": true
   },
   "include": [
     "src/**/*.ts",
+    "sources/**/*.ts",
     "test/**/*.ts"
   ]
 }

@@ -1,0 +1,23 @@
+{
+  "provider": "Bill Mounce / Teknia",
+  "scopes": [
+    {
+      "inputs": [
+        "STEP brief Greek definitions expressly identified as Teknia/Mounce (MT)"
+      ],
+      "revision": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+      "evidence": [
+        "Exact STEP TBESG and TFLSJ file headers at 5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+        "https://www.billmounce.com/greek-dictionary",
+        "https://stepweb.atlassian.net/wiki/spaces/SUG/pages/12484619/Copyrights%2BLicences"
+      ],
+      "licence": "© 1995–2013 Teknia; STEP explicitly identifies this contribution as used with permission",
+      "attribution": "Bill Mounce / Teknia for marked definitions; Abbott-Smith, Middle Liddell and STEP scholars for other brief definitions",
+      "conditions": [
+        "Preserve distinct source credits. TFLSJ headers describe Mounce contributions to the brief lexicon as used with permission."
+      ],
+      "base": "stepbible",
+      "scope_note": "Apply only to entries expressly marked as Teknia-derived; do not extend to other Greek definitions or full LSJ fields on the basis of provenance or a shared header."
+    }
+  ]
+}

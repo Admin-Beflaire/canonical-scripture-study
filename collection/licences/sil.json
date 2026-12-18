@@ -1,0 +1,23 @@
+{
+  "provider": "SIL International",
+  "scopes": [
+    {
+      "inputs": [
+        "levinsohn-badd3a1043ae"
+      ],
+      "revision": "badd3a1043aebfa9907d0515069a4be1dd6eeb7a",
+      "evidence": [
+        "https://github.com/SIL-Translation-Resources/levinsohn/blob/badd3a1043aebfa9907d0515069a4be1dd6eeb7a/LICENSE.md"
+      ],
+      "licence": "LGNTDF End-User License Agreement",
+      "attribution": "LGNTDF references marked “LGNTDF” are from Levinsohn Greek New Testament Discourse Features, Copyright 2016 SIL International®.",
+      "conditions": [
+        "Free distribution permitted; no standalone sale. Sale as part of a larger work allowed below 25% LGNTDF content. For sale above 25%, secure a licence before publication. Giving for use with a commercial product or selling a work exceeding 25% requires licence and annual reporting.",
+        "Attribute every quotation: fewer than 50 references may use © SIL International following the quotation; use the prescribed full statement for 50 or more references. For online or electronic quotations link LGNTDF and SIL International® to their respective sites given in the notice."
+      ],
+      "open_question": "Exactly 25% is not explicitly resolved by agreement wording.",
+      "scope_note": "LGNTDF: https://github.com/biblicalhumanities/levinsohn; SIL International®: http://sil.org. Greek text referenced is from the Greek New Testament NA27/UBS4.",
+      "licence_url": "https://github.com/SIL-Translation-Resources/levinsohn/blob/badd3a1043aebfa9907d0515069a4be1dd6eeb7a/LICENSE.md"
+    }
+  ]
+}

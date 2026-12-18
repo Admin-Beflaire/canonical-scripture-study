@@ -1,0 +1,27 @@
+{
+  "provider": "ETCBC",
+  "scopes": [
+    {
+      "inputs": [
+        "DSS v2.0.1 Text-Fabric source and derivatives using it"
+      ],
+      "revision": "v2.0.1",
+      "evidence": [
+        "https://github.com/ETCBC/dss/blob/v2.0.1/LICENSE",
+        "https://github.com/ETCBC/dss/blob/v2.0.1/README.md",
+        "https://github.com/ETCBC/dss/blob/v2.0.1/tf/2.0.1/otype.tf"
+      ],
+      "licence": "CC BY-NC 4.0",
+      "attribution": "Martin G. Abegg, Jr., James E. Bowley, Edward M. Cook (original data); Jarod Jacobs, Martijn Naaijer, Dirk Roorda (Text-Fabric conversion); ETCBC",
+      "conditions": [
+        "Include the CC BY-NC 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Non-commercial use only."
+      ],
+      "permissions": [
+        "Non-commercial sharing and adaptation with required attribution; no blanket ban on public sharing."
+      ],
+      "scope_note": "Enriched data must credit original and conversion, mark changes, distinguish additional derived features and preserve underlying provenance. No additional permission for unrelated features is inferred.",
+      "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/"
+    }
+  ]
+}

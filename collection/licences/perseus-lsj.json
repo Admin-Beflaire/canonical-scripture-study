@@ -1,0 +1,24 @@
+{
+  "provider": "Perseus Project / Tufts University",
+  "scopes": [
+    {
+      "inputs": [
+        "tflsj-0-5624",
+        "tflsj-extra"
+      ],
+      "revision": "STEP retained data commit 5de0a47f35f0fc13dfe1430d104e5db8a4285f9c; inherited electronic edition revision not identified",
+      "evidence": [
+        "https://stepweb.atlassian.net/wiki/spaces/SUG/pages/12484619/Copyrights%2BLicences",
+        "https://creativecommons.org/licenses/by-sa/3.0/us/"
+      ],
+      "licence": "CC BY-SA 3.0 US (STEP's copyright guide for Perseus electronic LSJ)",
+      "attribution": "Liddell, Scott, Jones, 9th edition; electronic edition Perseus Project, Tufts University; STEP/Tyndale formatting",
+      "conditions": [
+        "Preserve attribution and licence, identify changes and observe ShareAlike when distributing covered adaptations. STEP's guide additionally states modifications must be offered to Perseus."
+      ],
+      "base": "stepbible",
+      "scope_note": "The Perseus electronic edition of LSJ is licensed under CC BY-SA 3.0 US for the applicable LSJ content. STEP’s copyright guide states that modifications must be offered to Perseus.",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/us/"
+    }
+  ]
+}

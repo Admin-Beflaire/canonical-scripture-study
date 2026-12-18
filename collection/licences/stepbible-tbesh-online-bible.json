@@ -1,0 +1,23 @@
+{
+  "provider": "Online Bible (additional terms for STEP TBESH)",
+  "scopes": [
+    {
+      "inputs": [
+        "tbesh"
+      ],
+      "revision": "5de0a47f35f0fc13dfe1430d104e5db8a4285f9c",
+      "evidence": [
+        "https://github.com/STEPBible/STEPBible-Data/blob/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt",
+        "https://stepweb.atlassian.net/wiki/spaces/SUG/pages/12484619/Copyrights%2BLicences",
+        "https://bible-app.appspot.com/p/olb.bdb"
+      ],
+      "licence": "Separate permission required by source header for Online Bible abridged BDB definitions",
+      "attribution": "Larry Pierce / Online Bible, abridged Brown-Driver-Briggs; STEP and Open Scriptures identifiers/provenance remain credited",
+      "conditions": [
+        "The source header requires permission from Online Bible for application use of its abridged BDB definitions."
+      ],
+      "base": "stepbible",
+      "scope_note": "These separate terms cover the Online Bible abridged BDB definitions, not the unrelated STEP glosses or identifier data."
+    }
+  ]
+}

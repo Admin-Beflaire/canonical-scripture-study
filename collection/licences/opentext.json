@@ -1,0 +1,21 @@
+{
+  "provider": "OpenText.org",
+  "scopes": [
+    {
+      "inputs": [
+        "opentext-context-d9f159c7"
+      ],
+      "revision": "d9f159c7baafaa168e499a8ea7603150cbfe5bcb (2024-05-28)",
+      "evidence": [
+        "https://github.com/OpenText-org/context-annotation/blob/d9f159c7baafaa168e499a8ea7603150cbfe5bcb/LICENSE"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "attribution": "OpenText.org context-annotation; https://github.com/OpenText-org/context-annotation",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under the same licence."
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ]
+}

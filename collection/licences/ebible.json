@@ -1,0 +1,19 @@
+{
+  "provider": "eBible.org",
+  "scopes": [
+    {
+      "inputs": [
+        "web-usfm-2020"
+      ],
+      "revision": "2020 stable WEB Protestant Edition (official distribution updated 2026-10-30; mutable ZIP)",
+      "evidence": [
+        "https://ebible.org/find/details.php?id=engwebp"
+      ],
+      "licence": "Public domain",
+      "attribution": "World English Bible (WEB), eBible.org, 2020 Protestant Edition; https://ebible.org/find/details.php?id=engwebp",
+      "conditions": [
+        "World English Bible is a trademark; altered wording must not be identified by that trademark."
+      ]
+    }
+  ]
+}

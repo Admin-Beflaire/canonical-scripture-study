@@ -1,0 +1,39 @@
+{
+  "provider": "Eliran Wong",
+  "scopes": [
+    {
+      "inputs": [
+        "Rahlfs 1935 digital data underlying CenterBLC Text-Fabric"
+      ],
+      "revision": "2017 upstream dataset; retained CenterBLC conversion is pinned separately",
+      "evidence": [
+        "https://github.com/eliranwong/LXX-Rahlfs-1935"
+      ],
+      "licence": "CC BY-NC-SA 4.0",
+      "attribution": "Eliran Wong, LXX-Rahlfs-1935; TLG, Robert Kraft/CATSS/CCAT, UBS, James Tauber, David Troidl/Open Scriptures",
+      "conditions": [
+        "Include the CC BY-NC-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Non-commercial use only; distribute adaptations under the same licence."
+      ],
+      "supplements": [
+        "ccat"
+      ],
+      "licence_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+    },
+    {
+      "inputs": [
+        "Swete running word and versification CSVs"
+      ],
+      "revision": "1d3efc3c63bd384a4f3f07ed37eef54b0d45ac33",
+      "evidence": [
+        "https://github.com/eliranwong/lxx-swete-1930/blob/1d3efc3c63bd384a4f3f07ed37eef54b0d45ac33/LICENSE",
+        "https://github.com/eliranwong/lxx-swete-1930/blob/1d3efc3c63bd384a4f3f07ed37eef54b0d45ac33/README.md"
+      ],
+      "licence": "GNU GPL 3.0",
+      "attribution": "Eliran Wong, Pasquale Amicarelli, H. B. Swete",
+      "conditions": [
+        "On conveying covered material preserve copyright, licence and notices; provide corresponding source in the manner required by GPLv3, mark modifications and preserve GPL terms for covered adaptations. Underlying printed edition is public domain."
+      ]
+    }
+  ]
+}

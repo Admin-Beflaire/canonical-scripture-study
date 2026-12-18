@@ -5,12 +5,12 @@
       "inputs": [
         "openbible-cross-references"
       ],
-      "revision": "Snapshot downloaded 2026-11-20; file header dated 2026-11-16",
+      "revision": "Rolling dataset; licence verified on the snapshot downloaded 2026-11-20 (file header dated 2026-11-16)",
       "evidence": [
         "https://www.openbible.info/labs/cross-references/ links https://creativecommons.org/licenses/by/4.0/"
       ],
       "licence": "CC BY 4.0",
-      "attribution": "OpenBible.info, Bible Cross References (data snapshot of 16 November 2026), https://www.openbible.info/labs/cross-references/",
+      "attribution": "OpenBible.info, Bible Cross References, https://www.openbible.info/labs/cross-references/",
       "conditions": [
         "Include the CC BY 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications."
       ],

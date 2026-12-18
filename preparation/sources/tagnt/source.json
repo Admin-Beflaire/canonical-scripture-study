@@ -1,0 +1,62 @@
+{
+  "id": "tagnt",
+  "kind": "text",
+  "identity": {
+    "name": "Translators Amalgamated Greek NT (TAGNT)",
+    "author": "STEPBible.org / Tyndale House Cambridge",
+    "edition": "TAGNT amalgamated Greek New Testament of eight editions",
+    "origin": "https://github.com/STEPBible/STEPBible-Data",
+    "language": [
+      "grc"
+    ],
+    "scheme": "grk-na"
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "tagnt-mat-jhn"
+    }
+  ],
+  "notices": [
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; supplied wording and values are unchanged."
+  ],
+  "cite": {
+    "c": "Translators Amalgamated Greek NT (TAGNT), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data; a word without w is in all eight editions NA28, NA27, Tyn, SBL, WH, Treg, TR and Byz",
+    "by": {
+      "STEP": "STEPBible.org, based on work at Tyndale House Cambridge"
+    },
+    "w": {
+      "NA28": "Nestle-Aland 28th edition",
+      "NA27": "Nestle-Aland 27th edition",
+      "Tyn": "Tyndale House Greek New Testament",
+      "SBL": "SBL Greek New Testament",
+      "WH": "Westcott and Hort",
+      "Treg": "Tregelles",
+      "TR": "Textus Receptus",
+      "Byz": "Byzantine text",
+      "KJV": "King James Version, as recorded by TAGNT",
+      "NIV": "New International Version, as recorded by TAGNT",
+      "01": "Codex Sinaiticus (01)",
+      "02": "Codex Alexandrinus (02)",
+      "03": "Codex Vaticanus (03)",
+      "05": "Codex Bezae (05)",
+      "032": "Codex Washingtonianus (032)",
+      "P66": "Papyrus 66",
+      "P66*": "Papyrus 66, first hand",
+      "Syriac": "Syriac versions",
+      "Latin": "Latin versions",
+      "Coptic": "Coptic versions"
+    }
+  },
+  "tok": "step-grk",
+  "inputs": [
+    {
+      "name": "tagnt-mat-jhn.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Mat-Jhn%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt"
+    },
+    {
+      "name": "tagnt-act-rev.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Act-Rev%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+﻿TAGNT Mat-Jhn - Translators Amalgamated Greek NT -  STEPBible.org CC BY 4.0																
+TAGNT Act-Rev - Translators Amalgamated Greek NT -  STEPBible.org CC BY 4.0																
+(This is saved as 2  files because a single file too large for Hithub)																
+=================================================																
+All the words from standard Greek editions (NA27/28, TR, SBL, TH, Byz, WH, Treg) with translations, grammar, sources & variants that affect translation																
+=================================================================================================																
+Introduction & Abbreviations at: 	TinyURL.com/TAGNT-Intro															
+Spreadsheet version at: 	https://docs.google.com/spreadsheets/d/1Uri4ehqXnzUa97uvH-1-C022708HhLQ1a541Hsnlt70/edit															
+																
+	==============================================================															
+	Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0)															
+	==============================================================												
+	This licence allows you to:												
+	* Include any part of this data in software or publications and send it to AI servers  without requesting permission 												
+	* Download the data and reformat it for your application												
+	* Send any proposed corrections to STEPBible@Gmail.com to be verified 												
+	  (You MAY make changes yourself, but you should include a note of changes that can be viewed by those who use your new data)												
+	* Attribute the data to Tyndale House and STEPBible.org, and include a link to STEPBible.github.io/STEPBible-Data as the source of this data. 												
+	 Please do not post copies of this data file elsewhere, so that this remains the single up-to-date source"												
+	* We'd love to hear about your project and add it to our Partners Page when you make it available. Email us at STEPBible@Gmail.com.												
+Word & Type	Greek	English translation	dStrongs = Grammar	Dictionary form =  Gloss	editions	Meaning variants	Spelling variants	Spanish translation	Sub-meaning	Conjoin word	sStrong+Instance	Alt Strongs				
+Jhn.1.1#01=NKO	Ἐν (En)	In [the]	G1722=PREP	ἐν=in/on/among	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			En	in	#01	G1722					
+Jhn.1.1#02=NKO	ἀρχῇ (archē)	beginning	G0746=N-DSF	ἀρχή=beginning	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			principio	beginning	#02	G0746					
+Jhn.1.1#03=NKO	ἦν (ēn)	was	G1510=V-IAI-3S	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estaba siendo	to be	#03	G1510_A	G2258				
+Jhn.1.1#04=NKO	ὁ (ho)	the	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			la	the	#04»05:G3056	G3588_A					
+Jhn.1.1#05=NKO	λόγος, (logos)	Word,	G3056=N-NSM	λόγος=word	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Palabra	word	#05	G3056_A					
+Jhn.1.1#06=NKO	καὶ (kai)	and	G2532=CONJ	καί=and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			y	and	#06	G2532_A					
+Jhn.1.1#07=NKO	ὁ (ho)	the	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			la	the	#07»08:G3056	G3588_B					
+Jhn.1.1#08=NKO	λόγος (logos)	Word	G3056=N-NSM	λόγος=word	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Palabra	word	#08	G3056_B					
+Jhn.1.1#09=NKO	ἦν (ēn)	was	G1510=V-IAI-3S	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estaba siendo	to be	#09	G1510_B	G2258				
+Jhn.1.1#10=NKO	πρὸς (pros)	with	G4314=PREP	πρός=to/with	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			hacia	with	#10	G4314					
+Jhn.1.1#11=NKO	τὸν (ton)	<the>	G3588=T-ASM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			el	the	#11»12:G2316	G3588_C					
+Jhn.1.1#12=NKO	θεόν, (theon)	God,	G2316=N-ASM-T	θεός=God	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Dios	God	#12	G2316_A					
+Jhn.1.1#13=NKO	καὶ (kai)	and	G2532=CONJ	καί=and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			y	and	#13	G2532_B					
+Jhn.1.1#14=NKO	θεὸς (theos)	God	G2316=N-NSM-T	θεός=God	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			dios	God	#14	G2316_B					
+Jhn.1.1#15=NKO	ἦν (ēn)	was	G1510=V-IAI-3S	εἰμί=to be	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estaba siendo	to be	#15	G1510_C	G2258				
+Jhn.1.1#16=NKO	ὁ (ho)	the	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			la	the	#16»17:G3056	G3588_D					
+Jhn.1.1#17=NKO	λόγος. (logos)	Word.	G3056=N-NSM	λόγος=word	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			Palabra	word	#17	G3056_C					
+Jhn.7.53{8.1}#01=KO	[[Καὶ (Kai)	{8.1} And	G2532=CONJ	καί=and	NA28+NA27+Tyn+WH+TR+Byz			[[Y	and	#01	G2532		^ 			
+Jhn.7.53{8.1}#02=K(o)	ἐπορεύθη (eporeuthē)	he went	G4198=V-AOI-3S	πορεύω=to travel	Tyn+TR+Byz	ἐπορεύθησαν (o=eporeuthēsan) they went - G4198=V-AOI-3P in: NA28+NA27+WH		vino en camino	to go	#02	G4198		^ 			
+Jhn.7.53{8.1}#03=KO	ἕκαστος (hekastos)	each	G1538=A-NSM	ἕκαστος=each	NA28+NA27+Tyn+WH+TR+Byz			cada uno	each	#03	G1538		^ 			
+Jhn.7.53{8.1}#04=KO	εἰς (eis)	to	G1519=PREP	εἰς=toward	NA28+NA27+Tyn+WH+TR+Byz			hacia dentro	to	#04	G1519		^ 			
+Jhn.7.53{8.1}#05=KO	τὸν (ton)	the	G3588=T-ASM	ὁ=the/this/who	NA28+NA27+Tyn+WH+TR+Byz			a la	the	#05»06:G3624	G3588		^ 			
+Jhn.7.53{8.1}#06=KO	οἶκον (oikon)	home	G3624G=N-ASM	οἶκος=house	NA28+NA27+Tyn+WH+TR+Byz			casa	: home»home|1_home/temple/building	#06	G3624		^ 			
+Jhn.7.53{8.1}#07=KO	αὐτοῦ, (autou)	of him,	G0846=P-GSM	αὐτός=he/she/it/self	NA28+NA27+Tyn+WH+TR+Byz			de él]]	his	#07«06:G3624	G0846	G3778	^ [[Καὶ   ἐπορεύθη    ἕκαστος    εἰς    τὸν    οἶκον    αὐτοῦ,   (<i>Kai eporeuthē hekastos eis ton oikon autou</i>) '{8.1} And he went each to the home of him,' is only in traditional manuscripts 			
+Mrk.12.14#30=NKO	διδάσκεις. (didaskeis)	teach.	G1321=V-PAI-2S	διδάσκω=to teach	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			estás enseñando	to teach	#30	G1321					
+Mrk.12.14#31=NKO	ἔξεστιν (exestin)	Is it lawful	G1832=V-PAI-3S	ἔξεστι, ἐξόν=it is permitted	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			¿Está siendo permitido	it is permitted	#31	G1832					
+Mrk.12.14#32=NKO	δοῦναι (dounai)	to give	G1325=V-2AAN	δίδωμι=to give	NA28+NA27+Tyn+SBL+WH+Treg+TR»2+Byz»2			dar	to give	#32	G1325					
+Mrk.12.14#33=NKO	κῆνσον (kēnson)	tribute	G2778=N-ASM	κῆνσος=tax	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			tributo	taxes	#33	G2778					
+Mrk.12.14#34=NKO	Καίσαρι (Kaisari)	to Caesar	G2541J=N-DSM-T	Καῖσαρ=Caesar	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			a César	Caesar»Caesar|Tiberius@Mat.22.17	#34	G2541					
+Mrk.12.14#35=NKO	ἢ (ē)	or	G2228=CONJ	ἤ=or/than	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			o	or	#35	G2228					
+Mrk.12.14#36=NKO	οὔ; (ou)	not?	G3756=PRT-N	οὐ=no	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			no?	no	#36	G3756_C					
+Mrk.12.15(12.14)#01=NKO	δῶμεν (dōmen)	shall we pay	G1325=V-2AAS-1P	δίδωμι=to give	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			¿Demos	to give	#01	G1325_A					
+Mrk.12.15(12.14)#02=NKO	ἢ (ē)	or	G2228=CONJ	ἤ=or/than	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			o	or	#02	G2228					
+Mrk.12.15(12.14)#03=NKO	μὴ (mē)	not	G3361=PRT-N	μή=not	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			no	not	#03»40:G1325	G3361					
+Mrk.12.15(12.14)#04=NKO	δῶμεν;¶ (dōmen)	shall we pay?	G1325=V-2AAS-1P	δίδωμι=to give	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			demos?	to give	#04	G1325_B					
+Mrk.12.15#05=NKO	Ὁ (Ho)	(15) <the>	G3588=T-NSM	ὁ=the/this/who	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			El	[that] which	#05»03:G6063	G3588_A					
+Mrk.12.15#06=NKO	δὲ (de)	And	G1161=CONJ	δέ=but/and	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			pero	but	#06	G1161					
+Mrk.12.15#07=NKO	εἰδὼς (eidōs)	knowing	G6063=V-RAP-NSM	εἴδω=to perceive	NA28+NA27+Tyn+SBL+WH+Treg+TR+Byz			ha sabido	: know»to perceive|1_know/understand	#07	G6063					

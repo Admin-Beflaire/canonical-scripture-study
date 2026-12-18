@@ -1,0 +1,37 @@
+{
+  "id": "tbesg",
+  "kind": "aid",
+  "identity": {
+    "name": "Translators Brief lexicon of Extended Strongs for Greek (TBESG)",
+    "author": "STEPBible.org / Tyndale House Cambridge",
+    "edition": "TBESG, STEPBible-Data",
+    "origin": "https://github.com/STEPBible/STEPBible-Data",
+    "language": [
+      "grc",
+      "en"
+    ]
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "tbesg"
+    }
+  ],
+  "notices": [
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; supplied wording and values are unchanged.",
+    "Definitions marked (AS) are Abbott-Smith, from translatable-exegetical-tools/Abbott-Smith with corrections by Tyndale House scholars; those marked (ML) are Middle Liddell from Perseus, used where Abbott-Smith has no entry; unmarked definitions were added by STEPBible. Numbers G6100–G9979 are extra Greek from the Apostolic Bible Project."
+  ],
+  "cite": {
+    "c": "Translators Brief lexicon of Extended Strongs for Greek (TBESG), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data",
+    "by": {
+      "STEP": "STEPBible.org, based on work at Tyndale House Cambridge"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tbesg.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TBESG%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Greek%20-%20STEPBible.org%20CC%20BY.txt"
+    }
+  ]
+}

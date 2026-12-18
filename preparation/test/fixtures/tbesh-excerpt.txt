@@ -1,0 +1,27 @@
+﻿TBESH - Translators Brief lexicon of Extended Strongs for Hebrew - STEPBible.org CC BY
+See also
+TFBDB - Translators Formatted full BDB lexicon - STEPBible.org CC BY (not yet available)
+========================================================
+Extended Strongs for Hebrew is backward compatible with original Strong and extended to include all entries in BDB (compatible with OpenScriptures) and all prefixes, suffixes, personal pronoun endings and punctuation (as tagged in Tyndale House texts) 
+The Brief lexicon is based on Abridged BDB by Online Bible, and edited to conform with the extended Strongs. This is provided  for guidence only. Permission should be gained from Online Bible before these definitions are applied in any project. 
+The Full lexicon is edited from the Full BDB by Tyndale House, formatted to make it easy to read, with expansion of abbreviations and revealing bibliographic details on hover. 
+
+	==============================================================												
+	Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0)												
+	==============================================================												
+	This licence allows you to:												
+	* Include any part of this data in software or publications and send it to AI servers  without requesting permission 												
+	* Download the data and reformat it for your application												
+	* Send any proposed corrections to STEPBible@Gmail.com to be verified 												
+	  (You MAY make changes yourself, but you should include a note of changes that can be viewed by those who use your new data)												
+	* Attribute the data to Tyndale House and STEPBible.org, and include a link to STEPBible.github.io/STEPBible-Data as the source of this data. 												
+	 Please do not post copies of this data file elsewhere, so that this remains the single up-to-date source"												
+	* We'd love to hear about your project and add it to our Partners Page when you make it available. Email us at STEPBible@Gmail.com.												
+	==============================================================												
+eStrong#	dStrong	uStrong	Hebrew	Transliteration	Morph	Gloss	Meaning
+H0001	H0001G =	H0001G	אָב	av	H:N-M	father	
+H0001	H0001H = a Part of	H2438H, 	אָב	av	H:N-M	(Huram)-abi	
+H0001	H0001I = a Part of	H0022G	אָב	av	N:N-M-P	father of	
+H0430	H0430G = a Name of	H3068G	אֱלֹהִים	e.lo.him	H:N-M	God	
+H0430	H0430H = a Part of	H3068G	אֱלֹהִים	e.lo.him	H:N-M	(LORD)-Elohe	
+H0430	H0430I = a Part of	H1389G	אֱלֹהִים	e.lo.him	H:N-M	(Gibeath)-elohim	

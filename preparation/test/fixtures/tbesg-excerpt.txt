@@ -1,0 +1,23 @@
+﻿TBESG - Translators Brief lexicon of Extended Strongs for Greek - STEPBible.org CC BY
+See also:
+TFLSJ - Translators Formatted full LSJ Bible lexicon 0-5624 - STEPBible.org CC BY	
+TFLSJ - Translators Formatted full LSJ Bible lexicon extra - STEPBible.org CC BY
+=======================================================
+Lexicons for the tagged texts used by STEPBible, based on BHS for OT and LSJ for NT, backwardly compatible for any tagging based on Strong numbers. 
+Extended Strongs for Greek is backwardly compatible with original Strong and NASB, and extended to include all NT variants and LXX + variants.
+The Brief lexicon is based on the Abbott-Smith definitions, and is edited to conform with the extended Strongs. For a few words where Abbott-Smith lacks a definition, one is supplied  from MiddleLiddel (MD) or STEPBible scholars
+The Full lexicon is edited from the Full LSJ by Tyndale House scholars, formatted to make it easy to read, with expansion of abbreviations and revealing examples from Greek literature on hover over dates of the earliest source (added by Tyndale House)
+
+	==============================================================												
+	Data created by www.STEPBible.org based on work at  Tyndale House Cambridge (CC BY 4.0)												
+	==============================================================												
+	This licence allows you to:												
+	* Include any part of this data in software or publications and send it to AI servers  without requesting permission 												
+	* Download the data and reformat it for your application												
+	* Send any proposed corrections to STEPBible@Gmail.com to be verified 												
+	  (You MAY make changes yourself, but you should include a note of changes that can be viewed by those who use your new data)												
+	* Attribute the data to Tyndale House and STEPBible.org, and include a link to STEPBible.github.io/STEPBible-Data as the source of this data. 												
+	 Please do not post copies of this data file elsewhere, so that this remains the single up-to-date source"												
+eStrong	dStrong	uStrong	Greek	Transliteration	Morph	Gloss	Abbott-Smith lexicon (AS), with gaps occationally filled from edited versions of  Middle LSJ 
+G0746	G0746 =	G0746	ἀρχή	archē	G:N-F	beginning	 <b>ἀρχή</b>, -ῆς, ἡ <BR /> [in LXX for קֶדֶם, רֹאשׁ, רֹאשׁ, etc. ;] <BR />__1. <b>beginning, origin</b>; <BR /> __(a) absol., of the beginning of all things: of God as the Eternal, the First Cause, <ref='Rev.21.6'>Rev.21:6</ref> (cf. 18); similarly, of Christ, <ref='Rev.22.13'>Rev.22:13;</ref> of Christ as the uncreated principle, the active cause of creation, <ref='Rev.3.14'>Rev.3:14;</ref> in h
+G3056	G3056 =	G3056	λόγος	logos	G:N-M	word	 <b>λόγος</b>, -ου, ὁ (λέγω) <BR />  [in LXX chiefly for  דָּבָר, also for מִלָּה ,אֵמֶר, etc. ;] <BR /> __I. Of that by which the inward thought is expressed, Lat. oratio, sermo, vox, verbum. <BR />__1. <b>a word</b>, not in the grammatical sense of a mere name (ἔπος, ὄνομα, ῥῆμα), but a word as  embodying a conception or idea: <ref='Mat.8.8'>Mat.8:8</ref>, <ref='Luk.7.7'>Luk.7:7</ref>, <ref='1Co

@@ -1,0 +1,49 @@
+{
+  "id": "tahot",
+  "kind": "text",
+  "identity": {
+    "name": "Translators Amalgamated Hebrew OT (TAHOT)",
+    "author": "STEPBible.org / Tyndale House Cambridge",
+    "edition": "TAHOT translators' text: Leningrad codex following the Qere, with restored and LXX-based words marked",
+    "origin": "https://github.com/STEPBible/STEPBible-Data",
+    "language": [
+      "hbo",
+      "arc"
+    ],
+    "scheme": "heb-mt"
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "tahot-gen-deu"
+    }
+  ],
+  "notices": [
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; supplied wording and values are unchanged."
+  ],
+  "cite": {
+    "c": "Translators Amalgamated Hebrew OT (TAHOT), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data",
+    "by": {
+      "STEP": "STEPBible.org, based on work at Tyndale House Cambridge"
+    }
+  },
+  "tok": "step-heb",
+  "inputs": [
+    {
+      "name": "tahot-gen-deu.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Gen-Deu%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-jos-est.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Jos-Est%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-job-sng.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Job-Sng%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-isa-mal.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Isa-Mal%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    }
+  ]
+}

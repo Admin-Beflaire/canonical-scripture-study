@@ -14,6 +14,7 @@ import type {JWTVerifyGetKey} from 'jose';
 import pkg from '../package.json' with {type: 'json'};
 import type {Deps} from './context.ts';
 import {errorCategory} from './db.ts';
+import type {Guidance} from './guidance.ts';
 import {studyServer} from './tools.ts';
 
 export interface Env extends AccessSettings {
@@ -85,7 +86,9 @@ const forbidden = (id: unknown) =>
     error: {code: FORBIDDEN_RPC, message: 'Forbidden'},
   });
 
+/** The Worker serving `guidance`, the bundled guidance texts. */
 export function createWorker(
+  guidance: Guidance,
   options: {keys?: JWTVerifyGetKey; deps?: (env: Env) => Deps} = {},
 ) {
   const make = options.deps ?? deps;
@@ -109,7 +112,7 @@ export function createWorker(
         request = new Request(request, {body: body!});
       }
       const handler = createMcpHandler(
-        () => studyServer(make(env), pkg.version),
+        () => studyServer(make(env), pkg.version, guidance),
         {
           legacy: 'stateless',
           maxRequestBodySize: MAX_BODY,

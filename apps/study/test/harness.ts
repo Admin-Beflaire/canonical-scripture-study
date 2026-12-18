@@ -4,6 +4,7 @@
  * division, read through local SQLite as D1 and an in-memory bucket as R2.
  */
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import type {DatabaseSync, SQLInputValue} from 'node:sqlite';
 import {
   ADMISSION,
@@ -22,6 +23,17 @@ import {BOUNDS, type Bounds} from '../src/config.ts';
 import {NRSVA} from '../src/refs.ts';
 import type {Deps} from '../src/context.ts';
 import {tool, type Name} from '../src/tools.ts';
+import {TOPICS, type Guidance} from '../src/guidance.ts';
+
+/** The guidance files as the Worker bundles them: `study.md` and `methods/<topic>.md`. */
+export const GUIDANCE: Guidance = Object.fromEntries(
+  [['study', 'study.md'], ...TOPICS.map(t => [t, `methods/${t}.md`])].map(
+    ([name, file]) => [
+      name,
+      readFileSync(new URL(`../guidance/${file}`, import.meta.url), 'utf8'),
+    ],
+  ),
+) as Guidance;
 
 /** A parsed tool result; its shape is what the assertions check. */
 export type Json = ReturnType<typeof JSON.parse>;

@@ -1,0 +1,18 @@
+# Method: translation
+
+Use this method when the reader asks for a translation of a passage, or when understanding a passage depends on how its wording is rendered.
+
+## Procedure
+
+1. Read the requested verses in their context with the original-language text: `passage {"refs": ["Ps.51.1-2"]}`, with `sources` naming the Hebrew or Greek text you chose. The requested verses come fully analysed; the context comes in the text view.
+2. Translate from the stored original wording (`t`). Use the lemma (`lem`), identifiers (`l`), morphology (`m`) and glosses (`g`) as aids, not as the meaning. Where a word needs more, read its lexicon articles with `entries`, using the keys of the verse from `passage` with `keys`.
+3. Produce your own translation. Give the meaningful alternatives that grammar, vocabulary, syntax or textual variants allow, with the reasons for each and your preferred rendering. Mark genuine uncertainty.
+4. Where witnesses or editions differ in a way that affects the translation, name the readings with their witnesses and translate those that matter. Read other witnesses and editions with `passage` and their `sources` when the question or the evidence calls for it.
+5. Keep superscriptions as text: a Psalm title is part of the text (`sup`, reader verse `0`, for example `Ps.51.0`), even where a source numbers it as verse 1 or 2. Treat headings (`k: "h"`) as editorial matter, not as the text.
+6. Where reader and native numbering differ, give the NRSVA reference and the native location in the source (`req` shows both).
+
+## Presentation
+
+- Explain the choices that matter for understanding, in proportion to the depth: at Concise only those that would otherwise mislead; at Standard the main choices and alternatives; at Full the analysis behind each significant choice.
+- Present the translation as your own. Evaluate other translations' choices only as identified outside material.
+- State which text, witnesses and editions you translated from.

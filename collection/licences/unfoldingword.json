@@ -1,0 +1,40 @@
+{
+  "provider": "unfoldingWord",
+  "scopes": [
+    {
+      "inputs": [
+        "unfoldingword-ult-v91"
+      ],
+      "revision": "v91 (2026-09-26)",
+      "evidence": [
+        "https://git.door43.org/unfoldingWord/en_ult/releases/download/v91/en_ult_v91.pdf (page 2)"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "attribution": "© 2022 unfoldingWord; original work available at https://unfoldingword.org/ult",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under the same licence. Retain trademark for unchanged distribution; remove it from modified translations."
+      ],
+      "underlying": "American Standard Version (public domain)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "inputs": [
+        "unfoldingword-ust-v91"
+      ],
+      "revision": "v91 (2026-09-26)",
+      "evidence": [
+        "https://git.door43.org/unfoldingWord/en_ust/releases/download/v91/en_ust_01-GEN_v91_LETTER.pdf (page 2)",
+        "https://git.door43.org/Door43/T4T"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "attribution": "© 2022 unfoldingWord; original work available at https://unfoldingword.org/ust; Ellis W. Deibler Jr., A Translation For Translators",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under the same licence. Retain trademark for unchanged distribution; remove it from modified translations."
+      ],
+      "underlying": "A Translation For Translators (CC BY-SA 4.0)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ]
+}

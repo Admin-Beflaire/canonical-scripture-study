@@ -1,0 +1,385 @@
+{
+  "baseline": "0891760f62eb82cca825e2a327f45038402ddaf1",
+  "note": "Transition cross-reference only; keys are existing acquisition-manifest stems, values reference provider record stems. Scope within a provider record determines applicability. Not a runtime or storage contract.",
+  "references": {
+    "berean-bsb-v5-24": [
+      "berean"
+    ],
+    "bing-nt-outlines-2024": [
+      "gracelife"
+    ],
+    "character-statement-0-2": [
+      "owner-statement"
+    ],
+    "levinsohn-badd3a1043ae": [
+      "sil"
+    ],
+    "lxx-1ch": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-1es": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-1ki": [
+      "ccat",
+      "eliran-wong",
+      "centerblc",
+      "lagarde-google"
+    ],
+    "lxx-1ma": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-1sa": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-2ch": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-2ki": [
+      "ccat",
+      "eliran-wong",
+      "centerblc",
+      "lagarde-google"
+    ],
+    "lxx-2ma": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-2sa": [
+      "ccat",
+      "eliran-wong",
+      "centerblc",
+      "lagarde-google"
+    ],
+    "lxx-3ma": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-4ma": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-amo": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-bar": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-bel": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-dan": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-deu": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-ecc": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-esg": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-exo": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-ezk": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-ezr": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-gen": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-hab": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-hag": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-hos": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-isa": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-jdg": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-jdt": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-jer": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-job": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-jol": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-jon": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-jos": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-lam": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-lev": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-lje": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-mal": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-man": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-mic": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-nam": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-neh": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-num": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-oba": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-ode": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-pro": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-ps2": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-psa": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-rahlfs-1sam": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-rahlfs-2sam": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-rut": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-s3y": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-sir": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-sng": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-sol": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-sus": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-tob": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-wis": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-zec": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "lxx-zep": [
+      "ccat",
+      "eliran-wong",
+      "centerblc"
+    ],
+    "openbible-cross-references": [
+      "openbible"
+    ],
+    "openbible-section-counts-202610": [
+      "openbible"
+    ],
+    "opentext-context-d9f159c7": [
+      "opentext"
+    ],
+    "oshb-bdb-21c9add1": [
+      "openscriptures"
+    ],
+    "oshb-index-21c9add1": [
+      "openscriptures"
+    ],
+    "sblgnt-d7f35adca9ec": [
+      "sbl-logos"
+    ],
+    "step-gospel-harmony-77ba516a": [
+      "stepbible"
+    ],
+    "step-nt-letters-77ba516a": [
+      "stepbible"
+    ],
+    "stepbible-data-5de0a47f35f0": [
+      "stepbible",
+      "stepbible-tbesh-online-bible",
+      "teknia",
+      "perseus-lsj"
+    ],
+    "stepdata-tbesg-5de0a47f": [
+      "stepbible",
+      "teknia"
+    ],
+    "stepdata-tbesh-5de0a47f": [
+      "stepbible",
+      "stepbible-tbesh-online-bible"
+    ],
+    "stepdata-tegmc-5de0a47f": [
+      "stepbible"
+    ],
+    "stepdata-tehmc-5de0a47f": [
+      "stepbible"
+    ],
+    "stepdata-tflsj-0-5624-5de0a47f": [
+      "stepbible",
+      "teknia",
+      "perseus-lsj"
+    ],
+    "stepdata-tflsj-extra-5de0a47f": [
+      "stepbible",
+      "teknia",
+      "perseus-lsj"
+    ],
+    "stepdata-tipnr-5de0a47f": [
+      "stepbible"
+    ],
+    "stepdata-tvtms-5de0a47f": [
+      "stepbible"
+    ],
+    "unfoldingword-ult-v91": [
+      "unfoldingword"
+    ],
+    "unfoldingword-ust-v91": [
+      "unfoldingword"
+    ],
+    "web-usfm-2020": [
+      "ebible"
+    ]
+  }
+}

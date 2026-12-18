@@ -1,0 +1,23 @@
+{
+  "provider": "Open Greek and Latin / First1KGreek",
+  "scopes": [
+    {
+      "inputs": [
+        "Swete TEI, Hart Sirach, Ottley Isaiah"
+      ],
+      "revision": "ed91552c52530c8f5a3ddf2dd767e899372a804c",
+      "evidence": [
+        "https://github.com/OpenGreekAndLatin/First1KGreek/tree/ed91552c52530c8f5a3ddf2dd767e899372a804c/data/tlg0527",
+        "Retained root license.md and edition TEI availability notices"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "attribution": "First1KGreek; credit individual edition editor and named digital contributors in TEI header, including Harvard College Library or University of Leipzig, Digital Divide Data and Perseus staff.",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under same licence."
+      ],
+      "scope_note": "Separate from Wong's GPL Swete running text.",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ]
+}

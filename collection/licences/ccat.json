@@ -10,7 +10,7 @@
         "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/lxxmorph/0-user-declaration.txt"
       ],
       "licence": "CCAT User Agreement / Declaration; complete original terms at the listed source, not replaced by this summary",
-      "attribution": "Acknowledge printed-text copyright holder as appropriate, encoder and machine-readable source; CCAT owns distributed software/documentation unless otherwise stated.",
+      "attribution": "Rahlfs 1935 Septuagint; CATSS/CCAT machine-readable text and morphology, Center for Computer Analysis of Texts, University of Pennsylvania.",
       "conditions": [
         "Commercial use or making available for commercial purposes requires prior written consent from owners/encoders.",
         "Observe special dataset restrictions in accompanying documentation.",
@@ -18,7 +18,8 @@
         "Credit as specified above for formal public reference.",
         "Report discovered errors and software problems promptly to CCAT."
       ],
-      "owner_decision": "Owner elected to proceed under the complete original terms following an unsuccessful good-faith attempt to submit the signed declaration. Submission was rejected; registration or waiver is not established."
+      "licence_url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/lxxmorph/0-user-declaration.txt",
+      "scope_note": "The original CCAT declaration, including recipient registration, access and use conditions, applies in full. No registration waiver is implied."
     }
   ]
 }

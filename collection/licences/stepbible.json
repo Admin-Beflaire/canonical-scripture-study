@@ -30,8 +30,8 @@
         "Include the CC BY 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications."
       ],
       "provider_requests": [
-        "Link to the provider's source instead of hosting redundant original downloads; this is presented as a provider request, not an additional CC BY restriction.",
-        "STEP invites profitable projects to request an individual licence and asks for corrections and project contact; these invitations do not alter the CC BY 4.0 permissions."
+        "STEPBible requests linking to its source rather than hosting redundant original downloads.",
+        "STEPBible invites profitable projects to request an individual licence, welcomes corrections, and asks projects to get in touch."
       ],
       "permissions": [
         "Share and adapt, including commercially, subject to attribution; software use and AI processing expressly supported by source headers."
@@ -56,11 +56,12 @@
         "https://github.com/STEPBible/step/blob/77ba516a9c1995f3820a6b64a16b5d74c01298b0/step-web/src/main/webapp/html/nt_letters.html"
       ],
       "licence": "BSD-3-Clause (repository licence)",
-      "attribution": "STEPBible.org; retain exact upstream copyright notice",
+      "attribution": "Copyright (c) 2012, STEPBible. All rights reserved.",
       "conditions": [
         "Retain copyright, conditions and disclaimer in source redistributions and in accompanying materials for binary redistributions; no endorsement using contributor names without permission."
       ],
-      "provenance": "NT letter structure credits Ware, Synopsis of Pauline Letters (Hendrickson, 2010). Retain that credit. The JSON files have no separately declared licence, so use the published STEP repository licence."
+      "provenance": "NT letter structure credits Ware, Synopsis of Pauline Letters (Hendrickson, 2010). Retain that credit. The JSON files have no separately declared licence, so use the published STEP repository licence.",
+      "licence_url": "https://github.com/STEPBible/step/blob/77ba516a9c1995f3820a6b64a16b5d74c01298b0/LICENSE.md"
     },
     {
       "inputs": [

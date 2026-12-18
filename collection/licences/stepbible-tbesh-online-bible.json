@@ -14,10 +14,10 @@
       "licence": "Separate permission required by source header for Online Bible abridged BDB definitions",
       "attribution": "Larry Pierce / Online Bible, abridged Brown-Driver-Briggs; STEP and Open Scriptures identifiers/provenance remain credited",
       "conditions": [
-        "Permission from Online Bible must cover application use of its abridged definitions; such permission has not been established."
+        "The source header requires permission from Online Bible for application use of its abridged BDB definitions."
       ],
-      "preparation_decision": "Check permission. Until established, do not prepare the affected abridged BDB definitions for application use. Retain unaffected approved linking data; provide full BDB separately through Open Scriptures.",
-      "base": "stepbible"
+      "base": "stepbible",
+      "scope_note": "These separate terms cover the Online Bible abridged BDB definitions, not the unrelated STEP glosses or identifier data."
     }
   ]
 }

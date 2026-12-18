@@ -17,7 +17,8 @@
         "Preserve attribution and licence, identify changes and observe ShareAlike when distributing covered adaptations. STEP's guide additionally states modifications must be offered to Perseus."
       ],
       "base": "stepbible",
-      "scope_note": "STEP expressly identifies its Perseus electronic LSJ as CC BY-SA 3.0 US. Apply to the applicable electronic LSJ content, not all Greek lexicon fields; no further upstream licence investigation required absent an explicit conflicting notice."
+      "scope_note": "The Perseus electronic edition of LSJ is licensed under CC BY-SA 3.0 US for the applicable LSJ content. STEP’s copyright guide states that modifications must be offered to Perseus.",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/us/"
     }
   ]
 }

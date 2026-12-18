@@ -241,9 +241,11 @@ test('compatibility requires equal version, applied and checkout heads and the r
   assert.deepEqual(await compatibility(deps()), []);
   const mismatches = await compatibility(deps('0'.repeat(16), '0002_next.sql'));
   assert.equal(mismatches.length, 2);
-  assert.match(
+  assert.ok(
+    mismatches.includes(
+      `text: version 0002_next.sql, applied ${heads.text}, checkout ${heads.text}`,
+    ),
     mismatches.join('\n'),
-    /text: version 0002_next\.sql, applied 0002_note_namespace\.sql/,
   );
   assert.match(mismatches.join('\n'), /control registry/);
 });

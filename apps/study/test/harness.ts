@@ -1,0 +1,338 @@
+/**
+ * The connected Study test collection: the pilot sources prepared, checked and
+ * indexed by preparation from its real input excerpts, with a literary
+ * division, read through local SQLite as D1 and an in-memory bucket as R2.
+ */
+import assert from 'node:assert/strict';
+import type {DatabaseSync, SQLInputValue} from 'node:sqlite';
+import {
+  ADMISSION,
+  firstInput,
+  instance,
+} from '../../../preparation/test/harness.ts';
+import {MODULES} from '../../../preparation/src/modules.ts';
+import type {SourceModule} from '../../../preparation/src/context.ts';
+import {
+  PUBLISH,
+  buildAidRows,
+  buildSearchRows,
+  serializeObject,
+} from '@css/contracts/src/data/index.ts';
+import {BOUNDS, type Bounds} from '../src/config.ts';
+import {NRSVA} from '../src/refs.ts';
+import type {Deps} from '../src/context.ts';
+import {tool, type Name} from '../src/tools.ts';
+
+/** A parsed tool result; its shape is what the assertions check. */
+export type Json = ReturnType<typeof JSON.parse>;
+
+/** Faults injected into the next D1 batches or R2 reads. */
+export interface Faults {
+  d1: Error[];
+  r2: Error[];
+}
+
+export function d1(db: DatabaseSync, faults: Faults): D1Database {
+  const prepare = (sql: string) => ({
+    sql,
+    params: [] as unknown[],
+    bind(...params: unknown[]) {
+      return {...this, params};
+    },
+  });
+  return {
+    prepare,
+    async batch(statements: ReturnType<typeof prepare>[]) {
+      const fault = faults.d1.shift();
+      if (fault) throw fault;
+      return statements.map(s => {
+        const results = db.prepare(s.sql).all(...(s.params as SQLInputValue[]));
+        return {results, meta: {rows_read: results.length}};
+      });
+    },
+  } as unknown as D1Database;
+}
+
+export function r2(objects: Map<string, Uint8Array>, faults: Faults) {
+  return {
+    async get(
+      key: string,
+      options?: {range?: {offset?: number; length?: number}},
+    ) {
+      const fault = faults.r2.shift();
+      if (fault) throw fault;
+      const bytes = objects.get(key);
+      if (!bytes) return null;
+      const offset = options?.range?.offset ?? 0;
+      const length = options?.range?.length;
+      const part = bytes.slice(
+        offset,
+        length === undefined ? undefined : offset + length,
+      );
+      return {
+        size: bytes.length,
+        arrayBuffer: async () => part.buffer,
+        body: new Blob([part]).stream(),
+      };
+    },
+  } as unknown as R2Bucket;
+}
+
+const tahot = MODULES.get('tahot')!;
+const divided: SourceModule = {
+  source: {...tahot.source, division: 'heb-mt-1'},
+  adapter: tahot.adapter,
+};
+
+/** Units of the Hebrew division: nested, linked and spanning chapters. */
+export const UNITS = [
+  {
+    u: 'heb-mt-1:Gen.1.1',
+    name: 'Creation',
+    r: [['Gen.1.1', 'Gen.2.3']],
+    sub: [{name: 'The first day', r: [['Gen.1.1', 'Gen.1.5']], by: 'CSS-AI'}],
+    links: [{u: 'heb-mt-1:Gen.4.1', name: 'Cain and Abel', by: 'CSS-AI'}],
+    by: 'CSS-AI',
+  },
+  {
+    u: 'heb-mt-1:Gen.4.1',
+    name: 'Cain and Abel',
+    r: [['Gen.4.1', 'Gen.4.16']],
+    by: 'CSS-AI',
+  },
+  {
+    u: 'heb-mt-1:Gen.31.43',
+    name: 'Covenant at Mizpah',
+    r: [['Gen.31.43', 'Gen.32.3']],
+    by: 'CSS-AI',
+  },
+];
+
+type Prepared = ReturnType<typeof instance>;
+
+function insert(db: DatabaseSync, table: string, rows: object[]) {
+  for (const row of rows) {
+    const columns = Object.keys(row);
+    db.prepare(
+      `INSERT INTO ${table} (${columns}) VALUES (${columns.map(() => '?')})`,
+    ).run(...(Object.values(row) as SQLInputValue[]));
+  }
+}
+
+function publish(
+  db: DatabaseSync,
+  no: number,
+  id: string,
+  kind: string,
+  scheme: string,
+) {
+  const cite = JSON.stringify({
+    c: `Synthetic ${kind} source`,
+    by: {SYN: 'Synthetic test data'},
+    w: {A: 'Witness A', B: 'Witness B'},
+  });
+  db.prepare(PUBLISH).run(
+    no,
+    id,
+    kind,
+    scheme,
+    null,
+    cite,
+    '{"name":"synthetic"}',
+    '{}',
+    '2026-12-18',
+  );
+}
+
+/** An oversized article: paragraphs of 1 KB, about 60 KB in all. */
+export const BIG = Array.from(
+  {length: 60},
+  (_, i) => `Paragraph ${i}. ${'word '.repeat(200)}`,
+).join('\n\n');
+
+/**
+ * Synthetic sources, built by the W4 builders, for what the short excerpts
+ * cannot reach: further index pages of a dense chapter, a broad subject and a
+ * frequent word, and a record larger than a response.
+ */
+function dense(t: Prepared) {
+  const relations = Array.from({length: 450}, (_, i) => ({
+    form: 'relation' as const,
+    record: {
+      id: `syn:${i}`,
+      a: {s: 'a', n: `John.3.${(i % 36) + 1}`},
+      b: {s: 'b', n: 'Gen.1.1'},
+      by: 'SYN',
+    },
+  }));
+  const rel = serializeObject(relations);
+  t.evidence.objects.set('rel/syn-rel/John.ndjson', rel);
+  insert(
+    t.saids.db,
+    'passage_ref',
+    buildAidRows(
+      {no: 50, id: 'syn-rel', kind: 'relation', refscheme: 'nrsva'},
+      [{part: 'John', bytes: rel}],
+      new Map(),
+      NRSVA,
+    ).passage_ref,
+  );
+  publish(t.saids.db, 50, 'syn-rel', 'relation', 'nrsva');
+  const articles = [
+    ...Array.from({length: 120}, (_, i) => ({
+      form: 'article' as const,
+      record: {
+        id: `note:syn-${i}`,
+        k: ['subj:dense'],
+        b: `Article ${i}.`,
+        by: 'SYN',
+      },
+    })),
+    {
+      form: 'article' as const,
+      record: {id: 'note:big', k: ['subj:big'], b: BIG, by: 'SYN'},
+    },
+  ];
+  const art = serializeObject(articles);
+  t.evidence.objects.set('art/syn-aid/p0001.ndjson', art);
+  insert(
+    t.saids.db,
+    'entry',
+    buildAidRows(
+      {no: 51, id: 'syn-aid', kind: 'aid', refscheme: 'nrsva'},
+      [{part: 'p0001', bytes: art}],
+      new Map(),
+      NRSVA,
+    ).entry,
+  );
+  publish(t.saids.db, 51, 'syn-aid', 'aid', 'nrsva');
+  const word = (i: number) => ({
+    t: 'λόγος',
+    lem: 'λόγος',
+    ...(i % 3 ? {} : {w: ['A']}),
+  });
+  const text = serializeObject([
+    {
+      form: 'verse',
+      record: {r: 'John.3.1', w: Array.from({length: 1100}, (_, i) => word(i))},
+    },
+  ]);
+  insert(
+    t.text.db,
+    'search',
+    buildSearchRows(52, [{chapter: 'John.3', bytes: text}], ['A', 'B']),
+  );
+  publish(t.text.db, 52, 'syn-text', 'text', 'syn');
+}
+
+/** Prepare, check and index every pilot source as Maintenance does. */
+async function prepareAll(t: Prepared) {
+  const steps = async (id: string, ...ops: string[]) => {
+    for (const op of ops)
+      await t.step(
+        op as never,
+        id,
+        (op === 'register' ? {admission: ADMISSION} : {}) as never,
+      );
+  };
+  await t.step('register', 'tahot', {admission: ADMISSION});
+  await t.step('acquire', 'tahot', firstInput('tahot'));
+  await t.step('scheme', undefined, {
+    scheme: 'heb-mt',
+    name: 'Hebrew (TAHOT)',
+    basis: 'TAHOT',
+    tok: 'step-heb',
+    from: 'tahot',
+  });
+  await t.step('division', undefined, {
+    division: 'heb-mt-1',
+    units: UNITS,
+    scheme: 'heb-mt',
+    basis: 'test',
+    books: ['Gen'],
+  });
+  await steps('tahot', 'prepare', 'check', 'index');
+  await t.step('register', 'tagnt', {admission: ADMISSION});
+  await t.step('acquire', 'tagnt', firstInput('tagnt'));
+  await t.step('scheme', undefined, {
+    scheme: 'grk-na',
+    name: 'Greek (TAGNT)',
+    basis: 'TAGNT',
+    tok: 'step-grk',
+    from: 'tagnt',
+  });
+  await steps('tagnt', 'prepare', 'check', 'index');
+  for (const id of ['tbesh', 'tbesg', 'uw-tn'])
+    await steps(id, 'register', 'acquire', 'prepare', 'check', 'index');
+  await steps('openbible-xrefs', 'register', 'acquire');
+  await t.step('scheme', undefined, {
+    scheme: 'eng-openbible',
+    name: 'OpenBible.info English numbering',
+    basis: 'OpenBible labels against NRSVA',
+    tok: 'none',
+    set: [
+      {n: '2Cor.13.12', r: '2Cor.13.12', by: 'CSS-AI'},
+      {n: '2Cor.13.13', r: '2Cor.13.12', by: 'CSS-AI'},
+      {n: '2Cor.13.14', r: '2Cor.13.13', by: 'CSS-AI'},
+    ],
+  });
+  await steps('openbible-xrefs', 'prepare', 'check', 'index');
+  dense(t);
+}
+
+/** The collection prepared and indexed, with tool calls over local D1 and R2. */
+export async function collection() {
+  const t = instance(new Map([...MODULES, ['tahot', divided]]));
+  await prepareAll(t);
+  const faults: Faults = {d1: [], r2: []};
+  const logs: Record<string, unknown>[] = [];
+  const deps = (bounds: Partial<Bounds> = {}): Deps => ({
+    text: d1(t.text.db, faults),
+    saids: d1(t.saids.db, faults),
+    evidence: r2(t.evidence.objects, faults),
+    bounds,
+    log: line => logs.push(line),
+  });
+  /** One tool call: the parsed result, whether it failed, and its size. */
+  const call = async (
+    name: Name,
+    args: unknown,
+    bounds: Partial<Bounds> = {},
+  ) => {
+    const result = (await tool(deps(bounds), name)(args)) as {
+      content: {text: string}[];
+      isError?: boolean;
+    };
+    const text = result.content[0].text;
+    const max = {...BOUNDS, ...bounds}.MAX_RESULT_BYTES;
+    assert.ok(
+      Buffer.byteLength(text) <= max,
+      `response of ${Buffer.byteLength(text)} bytes exceeds ${max}`,
+    );
+    return {
+      body: JSON.parse(text) as Json,
+      error: result.isError === true,
+      text,
+    };
+  };
+  /** Follow `next` to the end; every response must succeed. */
+  const follow = async (
+    name: Name,
+    args: unknown,
+    bounds: Partial<Bounds> = {},
+  ) => {
+    const responses: Json[] = [];
+    let next: unknown = args;
+    for (let i = 0; i < 500; i++) {
+      const {body, error} = await call(name, next, bounds);
+      assert.ok(!error, JSON.stringify(body));
+      responses.push(body);
+      if (!body.next) return responses;
+      next = {cursor: body.next};
+    }
+    throw new Error('next did not end');
+  };
+  return {t, faults, logs, deps, call, follow};
+}
+
+export type Collection = Awaited<ReturnType<typeof collection>>;

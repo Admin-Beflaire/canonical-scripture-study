@@ -135,6 +135,67 @@ test('register refuses another edition; a new edition carries active corrections
   assert.equal(t.ctx.counters.objects.put, 0);
 });
 
+test('register resolves rights from the provider licence records', async () => {
+  const t = instance();
+  await t.step('register', 'tbesh', {admission: ADMISSION});
+  assert.deepEqual(t.manifest('tbesh')!.rights, {
+    licences: [
+      {record: 'stepbible', input: 'tbesh', revision: 'test-a'},
+      {
+        record: 'stepbible-tbesh-online-bible',
+        input: 'tbesh',
+        excluded: 'the Meaning column (abridged BDB by Online Bible)',
+        revision: 'test-b',
+      },
+    ],
+    license: 'CC BY 4.0',
+    url: 'https://creativecommons.org/licenses/by/4.0/',
+    attribution: 'Test attribution A',
+    notices: [
+      'Test request A',
+      ...MODULES.get('tbesh')!.source.notices,
+      'Not included: the Meaning column (abridged BDB by Online Bible) (Test provider B: Separate permission required).',
+    ],
+    admission: ADMISSION,
+  });
+  // Another scope is another licence basis: refused without a new admission, recorded with one.
+  const tbesh = MODULES.get('tbesh')!;
+  const other = withModules([
+    'tbesh',
+    {
+      source: {
+        ...tbesh.source,
+        licences: [{record: 'stepbible', input: 'other-a'}],
+      },
+      adapter: tbesh.adapter,
+    },
+  ]);
+  await assert.rejects(
+    instanceWith(t, other).step('register', 'tbesh', {}),
+    code('rights'),
+  );
+  await instanceWith(t, other).step('register', 'tbesh', {
+    admission: `${ADMISSION}b`,
+  });
+  assert.equal((t.manifest('tbesh')!.rights as Rec).license, 'Other');
+  // A reference that names no single recorded scope fails before any write.
+  for (const licences of [
+    [{record: 'missing'}],
+    [{record: 'stepbible'}],
+    [{record: 'stepbible', input: 'tbesh', excluded: 'all'}],
+  ]) {
+    const bad = withModules([
+      'bad',
+      {source: {...tbesh.source, id: 'bad', licences}, adapter: tbesh.adapter},
+    ]);
+    await assert.rejects(
+      instanceWith(t, bad).step('register', 'bad', {admission: ADMISSION}),
+      code('input'),
+    );
+  }
+  assert.equal(t.manifest('bad'), null);
+});
+
 /** The same stores under other modules. */
 function instanceWith(
   t: ReturnType<typeof instance>,

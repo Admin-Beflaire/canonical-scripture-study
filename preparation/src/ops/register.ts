@@ -17,6 +17,7 @@ import {
   readManifest,
   writeManifest,
 } from '../common/manifest.ts';
+import {resolveRights} from '../common/licences.ts';
 import {putIfChanged} from '../common/objects.ts';
 import {contentId, readRecordFile} from '../common/records.ts';
 import {placeMaterial} from './placement.ts';
@@ -147,7 +148,10 @@ async function create(
     id,
     no: nextSourceNo(all),
     ...fields,
-    rights: {...module.source.rights, admission: a.admission},
+    rights: {
+      ...resolveRights(module.source, ctx.licences),
+      admission: a.admission,
+    },
     schemes: [
       fields.kind === 'text'
         ? String(module.source.identity.scheme)
@@ -170,14 +174,18 @@ async function create(
   return {no: manifest.no, carried: lines.length};
 }
 
+/** The recorded licence basis: the resolved references with the licence name and link. */
+const basis = (rights: Rec) =>
+  JSON.stringify([rights.licences, rights.license, rights.url]);
+
 /** What `register` refuses on an existing manifest (Preparation §2.6). */
 function refuseUpdate(
   module: SourceModule,
   stored: SourceManifest,
+  rights: Rec,
   a: Args,
 ): void {
   const {source} = module;
-  const rights = stored.rights as {license?: string; url?: string};
   if (a.replaces !== undefined && a.replaces !== stored.replaces)
     throw new OpError(
       'input',
@@ -193,10 +201,7 @@ function refuseUpdate(
       'rights',
       `${stored.id} is removed; a new admission is required`,
     );
-  const licence =
-    rights.license !== source.rights.license ||
-    rights.url !== source.rights.url;
-  if (licence && !a.admission)
+  if (basis(rights) !== basis(stored.rights) && !a.admission)
     throw new OpError(
       'rights',
       'A changed licence basis needs a new admission',
@@ -204,7 +209,12 @@ function refuseUpdate(
 }
 
 /** The module's metadata over the stored manifest, keeping carried labels and `version`. */
-function updated(module: SourceModule, stored: SourceManifest, a: Args) {
+function updated(
+  module: SourceModule,
+  stored: SourceManifest,
+  rights: Rec,
+  a: Args,
+) {
   const {source} = module;
   const newBy = source.cite.by ?? {};
   const keptBy = Object.fromEntries(
@@ -218,7 +228,7 @@ function updated(module: SourceModule, stored: SourceManifest, a: Args) {
   return {
     ...stored,
     ...fromModule(module, stored, {...source.cite, by: {...keptBy, ...newBy}}),
-    rights: {...source.rights, admission},
+    rights: {...rights, admission},
     removed: a.admission ? null : stored.removed,
     ...(approved ? {approved} : {}),
     ...(a.valuable === true && stored.valuable
@@ -236,8 +246,9 @@ async function update(
   stored: SourceManifest,
   a: Args,
 ): Promise<Rec> {
-  refuseUpdate(module, stored, a);
-  let next = updated(module, stored, a);
+  const rights = resolveRights(module.source, ctx.licences);
+  refuseUpdate(module, stored, rights, a);
+  let next = updated(module, stored, rights, a);
   if (!same(next.approved, stored.approved ?? undefined)) {
     next = await makeAbsent(ctx, stored, true, next);
   } else if (

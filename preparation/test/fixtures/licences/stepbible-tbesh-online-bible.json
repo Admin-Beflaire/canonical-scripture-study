@@ -1,0 +1,11 @@
+{
+  "provider": "Test provider B",
+  "scopes": [
+    {
+      "inputs": ["tbesh"],
+      "revision": "test-b",
+      "licence": "Separate permission required",
+      "attribution": "Test attribution B"
+    }
+  ]
+}

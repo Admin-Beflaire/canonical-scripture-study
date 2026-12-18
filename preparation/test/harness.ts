@@ -6,6 +6,7 @@ import type {Step} from '@css/control/registry';
 import type {Sql} from '@css/control/tasks';
 import {upstream} from '../src/clients/http.ts';
 import {md5} from '../src/common/keys.ts';
+import {loadLicences} from '../src/common/licences.ts';
 import {NRSVA} from '../src/common/nrsva.ts';
 import {newCounters} from '../src/context.ts';
 import type {Bucket, Context, Rec, SourceModule} from '../src/context.ts';
@@ -110,6 +111,11 @@ export const firstInput = (id: string) => {
   return {files: [{name: input.name, url: input.url!}]};
 };
 
+/** Synthetic provider records under the stems the pilot modules name. */
+export const LICENCES = loadLicences(
+  new URL('preparation/test/fixtures/licences/', root),
+);
+
 export function instance(modules: ReadonlyMap<string, SourceModule> = MODULES) {
   const evidence = memBucket();
   const maintenance = memBucket();
@@ -129,6 +135,7 @@ export function instance(modules: ReadonlyMap<string, SourceModule> = MODULES) {
     saids: saids.index,
     fetch: web.fetch,
     modules,
+    licences: LICENCES,
     list: NRSVA,
     counters: newCounters(),
   };

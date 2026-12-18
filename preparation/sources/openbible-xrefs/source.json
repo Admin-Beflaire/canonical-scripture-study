@@ -8,14 +8,15 @@
     "origin": "https://www.openbible.info/labs/cross-references/",
     "language": []
   },
-  "rights": {
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0/",
-    "attribution": "OpenBible.info, Bible Cross References, https://www.openbible.info/labs/cross-references/",
-    "notices": [
-      "Changes: each pair is converted to a relation record with its votes; references are unchanged."
-    ]
-  },
+  "licences": [
+    {
+      "record": "openbible",
+      "input": "openbible-cross-references"
+    }
+  ],
+  "notices": [
+    "Changes: each pair is converted to a relation record with its votes; references are unchanged."
+  ],
   "cite": {
     "c": "OpenBible.info Bible Cross References, CC BY 4.0",
     "by": {

@@ -11,14 +11,15 @@
     ],
     "scheme": "grk-na"
   },
-  "rights": {
-    "license": "CC BY 4.0",
-    "url": "https://creativecommons.org/licenses/by/4.0/",
-    "attribution": "Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0); source: https://STEPBible.github.io/STEPBible-Data",
-    "notices": [
-      "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; supplied wording and values are unchanged."
-    ]
-  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "tagnt-mat-jhn"
+    }
+  ],
+  "notices": [
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; supplied wording and values are unchanged."
+  ],
   "cite": {
     "c": "Translators Amalgamated Greek NT (TAGNT), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data, CC BY 4.0; a word without w is in all eight editions NA28, NA27, Tyn, SBL, WH, Treg, TR and Byz",
     "by": {

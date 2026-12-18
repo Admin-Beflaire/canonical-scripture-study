@@ -10,6 +10,8 @@ Short excerpts of real preparation inputs, used as test fixtures under their lic
 | `tbesg-excerpt.txt` | TBESG, same commit | The first 20 lines, the column heading and the G0746 and G3056 entries, each definition cut to its first 400 characters. |
 | `cross-references.zip` | OpenBible.info Bible Cross References, snapshot dated 2026-12-14 | Re-zipped with the header and seven rows. |
 
+`licences/` holds synthetic provider records under the stems the pilot modules name; their terms are test values, not the providers' terms.
+
 STEPBible data: Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0), https://STEPBible.github.io/STEPBible-Data.
 
 OpenBible.info Bible Cross References, https://www.openbible.info/labs/cross-references/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.

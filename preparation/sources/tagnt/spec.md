@@ -45,4 +45,4 @@ As for TAHOT: exact equality of the prepared and stored evidence; words per nati
 
 ## Attribution
 
-`cite.by.STEP`. Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0), with a link to STEPBible.github.io/STEPBible-Data. Changes are stated in `rights.notices`.
+`cite.by.STEP`. Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0), with a link to STEPBible.github.io/STEPBible-Data. Licence: the `stepbible` record of `collection/licences/`; changes are stated in `notices`.

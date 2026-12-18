@@ -1,0 +1,19 @@
+{
+  "provider": "Test provider A",
+  "scopes": [
+    {
+      "inputs": ["tahot-gen-deu", "tagnt-mat-jhn", "tbesh", "tbesg"],
+      "revision": "test-a",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Test attribution A",
+      "provider_requests": ["Test request A"]
+    },
+    {
+      "inputs": ["other-a"],
+      "revision": "test-a2",
+      "licence": "Other",
+      "attribution": "Test attribution A2"
+    }
+  ]
+}

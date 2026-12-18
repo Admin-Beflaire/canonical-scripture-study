@@ -14,7 +14,7 @@ The dStrong cell is split into its identifier and relation note.
 
 ## Omission
 
-- The `Meaning` column, Abridged BDB by Online Bible: its notice requires Online Bible's permission before use in any project, so it is excluded.
+- The `Meaning` column, Abridged BDB by Online Bible: its notice requires Online Bible's permission before use in any project, so it is excluded; `source.json` names it with the `stepbible-tbesh-online-bible` record as excluded material.
 - Header text, notices and blank or `===` lines.
 
 ## Enrichment, references and witnesses
@@ -27,4 +27,4 @@ Exact equality of the prepared and stored articles; articles per part against th
 
 ## Attribution
 
-`cite.by.STEP`, CC BY 4.0 with the STEPBible.org and Tyndale House credit; changes in `rights.notices`.
+`cite.by.STEP`, CC BY 4.0 with the STEPBible.org and Tyndale House credit; licence: the `stepbible` record of `collection/licences/`; changes in `notices`.

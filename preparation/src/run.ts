@@ -2,6 +2,7 @@
 import {database} from './clients/d1.ts';
 import {upstream} from './clients/http.ts';
 import {r2Bucket, r2Client} from './clients/r2.ts';
+import {loadLicences} from './common/licences.ts';
 import {counted} from './common/objects.ts';
 import {NRSVA} from './common/nrsva.ts';
 import {newCounters} from './context.ts';
@@ -55,6 +56,10 @@ async function main(): Promise<number> {
     saids: database(cf, env.SAIDS_DB_ID, current),
     fetch: upstream(),
     modules: MODULES,
+    // `dist/run.js` and `src/run.ts` both sit two levels below the checkout root.
+    licences: loadLicences(
+      new URL('../../collection/licences/', import.meta.url),
+    ),
     list: NRSVA,
   };
   const outcome = await executeTask({

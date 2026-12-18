@@ -5,6 +5,7 @@ import type {
   SourceKind,
   VerseList,
 } from '@css/contracts/src/data/index.ts';
+import type {LicenceRecord, LicenceRef} from './common/licences.ts';
 import type {Item} from './errors.ts';
 
 export type Rec = Record<string, unknown>;
@@ -61,12 +62,10 @@ export interface SourceJson {
   id: string;
   kind: SourceKind;
   identity: Record<string, unknown> & {origin?: string; scheme?: string};
-  rights: {
-    license: string;
-    url: string;
-    attribution: string;
-    notices: string[];
-  };
+  /** The provider licence records that apply, or name excluded material. */
+  licences: LicenceRef[];
+  /** Source-specific notices, such as the change note. */
+  notices: string[];
   cite: {c: string; by?: Record<string, string>; w?: Record<string, string>};
   division?: string;
   refscheme?: string;
@@ -117,6 +116,8 @@ export interface Context {
   saids: IndexDatabase;
   fetch: Fetcher;
   modules: ReadonlyMap<string, SourceModule>;
+  /** Provider licence records by file stem. */
+  licences: ReadonlyMap<string, LicenceRecord>;
   list: VerseList;
   counters: Counters;
 }

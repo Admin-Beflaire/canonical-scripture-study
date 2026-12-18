@@ -2,7 +2,7 @@
  * Source rights from the provider licence records of `collection/licences/`: a source module
  * names the records and scopes that apply, and `register` resolves them into the manifest.
  */
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import type {SourceJson} from '../context.ts';
 import {OpError} from '../errors.ts';
 
@@ -29,8 +29,9 @@ export interface LicenceRef {
   excluded?: string;
 }
 
-/** The provider records under `dir`; the legacy reference map is not a record. */
+/** The provider records under `dir`, none when it is absent; the legacy reference map is not a record. */
 export function loadLicences(dir: URL): ReadonlyMap<string, LicenceRecord> {
+  if (!existsSync(dir)) return new Map();
   return new Map(
     readdirSync(dir)
       .filter(

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
 import type {Step} from '@css/control/registry';
 import type {Rec, SourceModule} from '../src/context.ts';
+import {loadLicences} from '../src/common/licences.ts';
 import type {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
 import {ADMISSION, firstInput, instance} from './harness.ts';
@@ -194,6 +195,7 @@ test('register resolves rights from the provider licence records', async () => {
     );
   }
   assert.equal(t.manifest('bad'), null);
+  assert.equal(loadLicences(new URL('missing/', import.meta.url)).size, 0);
 });
 
 /** The same stores under other modules. */

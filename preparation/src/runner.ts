@@ -8,7 +8,7 @@ import type {
 } from '@css/control/registry';
 import {claimTask, readTask, writeResult} from '@css/control/tasks';
 import type {RunIdentity, Sql} from '@css/control/tasks';
-import {MAX_ITEMS} from './config.ts';
+import {MAX_ITEMS, STEP_RESERVE_BYTES} from './config.ts';
 import {newCounters} from './context.ts';
 import type {Context, Counters} from './context.ts';
 import {OpError} from './errors.ts';
@@ -19,20 +19,24 @@ export interface RunDeps {
   run: RunIdentity;
   commit: string;
   handlers: Handlers;
-  /** The step context for this task, counting into `counters`. */
-  context(cutoff: string, counters: Counters): Context;
+  /** The step context for this task, counting into `counters`, with the result `room` left. */
+  context(cutoff: string, counters: Counters, room: number): Context;
   now(): Date;
   log(line: string): void;
+  /** Secret values that must not appear even in the private result. */
+  secrets: readonly string[];
 }
 
 export type Outcome = 'done' | 'failed' | 'not claimed';
 
 const iso = (date: Date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-/** A safe public reason: authored messages only, otherwise the error's class and place. */
+/**
+ * The public reason: never a message, which can quote task, record or source data. A step
+ * failure names its code only; an unexpected error adds its class and code location.
+ */
 function publicReason(error: unknown): string {
-  if (error instanceof OpError)
-    return error.authored ? error.message : 'see the task result for details';
+  if (error instanceof OpError) return 'see the task result';
   const where = /\/(src|sources)\/([^:)]+:\d+)/
     .exec((error as Error)?.stack ?? '')
     ?.slice(1)
@@ -40,34 +44,65 @@ function publicReason(error: unknown): string {
   return `${(error as Error)?.name ?? 'Error'}${where ? ' at ' + where : ''}`;
 }
 
+/** Replace each secret value, so the private result never holds one. */
+const scrub = (text: string, secrets: readonly string[]) =>
+  secrets.reduce(
+    (out, secret) => (secret ? out.split(secret).join('[redacted]') : out),
+    text,
+  );
+
 function failure(
   error: unknown,
   step: number,
+  secrets: readonly string[],
 ): NonNullable<TaskResult['error']> {
   const code: ErrorCode = error instanceof OpError ? error.code : 'internal';
   const message = error instanceof Error ? error.message : String(error);
-  const items = error instanceof OpError ? error.items : [];
+  const items = (error instanceof OpError ? error.items : []).map(item => ({
+    ...item,
+    ...(item.at ? {at: scrub(item.at, secrets)} : {}),
+    detail: scrub(item.detail, secrets),
+  }));
   return {
     step,
     code,
-    message: message.slice(0, 2000),
+    message: scrub(message, secrets).slice(0, 2000),
     ...(items.length
       ? {items: items.slice(0, MAX_ITEMS), total: items.length}
       : {}),
   };
 }
 
-/** Keep the result within the registry bound by cutting located items first. */
+const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
+
+/**
+ * The result within the registry bound in UTF-8 bytes: located items are cut first. A result
+ * still over the bound keeps each step's outcome and counts without its output and records a
+ * bounded `internal` failure, so it can always be written.
+ */
 function serialized(result: TaskResult): string {
-  let json = JSON.stringify(result);
-  while (json.length > MAX_RESULT_BYTES && result.error?.items?.length) {
+  while (bytes(result) > MAX_RESULT_BYTES && result.error?.items?.length)
     result.error.items = result.error.items.slice(
       0,
       Math.floor(result.error.items.length / 2),
     );
-    json = JSON.stringify(result);
-  }
-  return json;
+  if (bytes(result) <= MAX_RESULT_BYTES) return JSON.stringify(result);
+  const counts = ['i', 'op', 'source', 'outcome', 'ms', 'objects', 'r2', 'd1'];
+  const steps = result.steps.map(
+    step =>
+      Object.fromEntries(
+        Object.entries(step).filter(([key]) => counts.includes(key)),
+      ) as StepResult,
+  );
+  return JSON.stringify({
+    ...result,
+    steps,
+    error: {
+      step: result.error?.step ?? steps.length - 1,
+      code: 'internal',
+      message: 'The step results exceeded the task result bound',
+    },
+  } satisfies TaskResult);
 }
 
 function stepLine(i: number, total: number, step: StepResult): string {
@@ -98,15 +133,21 @@ async function runStep(
   try {
     Object.assign(
       entry,
-      (await deps.handlers[step.op](deps.context(cutoff, counters), step)) ??
-        {},
+      (await deps.handlers[step.op](
+        deps.context(
+          cutoff,
+          counters,
+          MAX_RESULT_BYTES - bytes(result) - STEP_RESERVE_BYTES,
+        ),
+        step,
+      )) ?? {},
     );
     entry.outcome = 'ok';
   } catch (error) {
     entry.outcome = 'failed';
-    result.error = failure(error, i);
+    result.error = failure(error, i, deps.secrets);
     deps.log(
-      `${i + 1}/${total} failed ${result.error.code}: ${publicReason(error)}`,
+      `${i + 1}/${total} ${step.op} failed ${result.error.code}: ${publicReason(error)}`,
     );
   }
   Object.assign(entry, {
@@ -146,7 +187,11 @@ export async function executeTask(deps: RunDeps): Promise<Outcome> {
   try {
     steps = validateSteps(JSON.parse(task.steps), task.note);
   } catch (error) {
-    result.error = failure(new OpError('input', (error as Error).message), 0);
+    result.error = failure(
+      new OpError('input', (error as Error).message),
+      0,
+      deps.secrets,
+    );
     result.finished = iso(deps.now());
     await write();
     // The validation message can quote task arguments, which stay private in the result.

@@ -5,23 +5,18 @@ export interface Item {
   detail: string;
 }
 
-/** A located, safe failure of a step (Source Preparation §2.2, §3.4). */
+/**
+ * A located failure of a step (Source Preparation §2.2, §3.4). Its message and items can quote
+ * task and record data, so they go only to the private task result, never to the public log.
+ */
 export class OpError extends Error {
   readonly code: ErrorCode;
   readonly items: readonly Item[];
-  /** False when the message comes from another error and may quote private content. */
-  readonly authored: boolean;
-  constructor(
-    code: ErrorCode,
-    message: string,
-    items: readonly Item[] = [],
-    authored = true,
-  ) {
+  constructor(code: ErrorCode, message: string, items: readonly Item[] = []) {
     super(message);
     this.name = 'OpError';
     this.code = code;
     this.items = items;
-    this.authored = authored;
   }
 }
 
@@ -34,11 +29,6 @@ export async function as<T>(
     return await work();
   } catch (error) {
     if (error instanceof OpError) throw error;
-    throw new OpError(
-      code,
-      error instanceof Error ? error.message : 'failed',
-      [],
-      false,
-    );
+    throw new OpError(code, error instanceof Error ? error.message : 'failed');
   }
 }

@@ -1,9 +1,9 @@
 /** `register` (Source Preparation §2.6): create or update the manifest from the module. */
-import {nextSourceNo} from '@css/contracts/src/data/index.ts';
+import {nextSourceNo, validateManifest} from '@css/contracts/src/data/index.ts';
 import type {SourceManifest} from '@css/contracts/src/data/index.ts';
 import {today} from '../context.ts';
 import type {Context, Rec, SourceModule} from '../context.ts';
-import {OpError} from '../errors.ts';
+import {OpError, as} from '../errors.ts';
 import {
   deriveSchemes,
   requireModule,
@@ -132,16 +132,6 @@ async function create(
   }
   const all = await readAllManifests(ctx);
   const approved = approval(module, a);
-  if (lines.length) {
-    const own = await readRecordFile(ctx, id, 'corrections');
-    const known = new Set(own.map(line => line.id));
-    await putIfChanged(
-      ctx,
-      ctx.maintenance,
-      recordsKey(id, 'corrections'),
-      ndjson([...own, ...lines.filter(line => !known.has(line.id))]),
-    );
-  }
   const fields = fromModule(module, {}, cite);
   const manifest = {
     format: 1,
@@ -167,6 +157,18 @@ async function create(
     superseded: [],
     ...(approved ? {approved} : {}),
   } as unknown as SourceManifest;
+  // Every check of the new manifest runs before the first write.
+  await as('input', () => validateManifest(manifest));
+  if (lines.length) {
+    const own = await readRecordFile(ctx, id, 'corrections');
+    const known = new Set(own.map(line => line.id));
+    await putIfChanged(
+      ctx,
+      ctx.maintenance,
+      recordsKey(id, 'corrections'),
+      ndjson([...own, ...lines.filter(line => !known.has(line.id))]),
+    );
+  }
   await writeManifest(ctx, manifest, null);
   return {no: manifest.no, carried: lines.length};
 }

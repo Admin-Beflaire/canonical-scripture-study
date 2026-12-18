@@ -6,7 +6,11 @@ import type {
 import {instant} from '../context.ts';
 import type {Context, SourceModule} from '../context.ts';
 import {OpError} from '../errors.ts';
-import {approvedPins, requireModule} from '../common/evidence.ts';
+import {
+  approvedPins,
+  requireApprovedSet,
+  requireModule,
+} from '../common/evidence.ts';
 import {
   inputFile,
   inputName,
@@ -143,6 +147,10 @@ export const acquire: Handler = async (ctx, step) => {
   const a = args<Args>(step);
   const wanted: Wanted[] =
     a.files ?? module.source.inputs.map(({name, url}) => ({name, url}));
+  requireApprovedSet(
+    manifest,
+    wanted.map(item => item.name),
+  );
   const obtained: Obtained[] = [];
   for (const item of wanted)
     obtained.push(await obtain(ctx, manifest, module, item, a));

@@ -2,7 +2,7 @@
 import {readRecords, removeSourceRows} from '@css/contracts/src/data/index.ts';
 import type {SourceManifest} from '@css/contracts/src/data/index.ts';
 import {today} from '../context.ts';
-import type {Rec} from '../context.ts';
+import type {Context, Rec} from '../context.ts';
 import {EXTRACT_BYTES} from '../config.ts';
 import {OpError} from '../errors.ts';
 import {
@@ -34,21 +34,35 @@ interface ExtractArgs {
   start?: number;
 }
 
-/** Take items from `first` while they fit the bound; `next` is where the following call starts. */
+/** The output's own JSON beyond its items: field names, brackets and `next`. */
+const WRAPPER_BYTES = 64;
+
+/**
+ * Take items from `first` while their JSON, with separators and wrapper, fits the smaller of
+ * `EXTRACT_BYTES` and the result room; `next` is where the following call starts. An item that
+ * does not fit alone fails without output.
+ */
 function bounded<T>(
+  ctx: Context,
   items: readonly T[],
   first: number,
   position: (i: number) => number,
 ) {
+  const limit = Math.min(EXTRACT_BYTES, ctx.room) - WRAPPER_BYTES;
   const taken: T[] = [];
   let size = 0;
   let i = first;
   for (; i < items.length; i++) {
-    const bytes = Buffer.byteLength(JSON.stringify(items[i]));
-    if (taken.length && size + bytes > EXTRACT_BYTES) break;
+    const bytes = Buffer.byteLength(JSON.stringify(items[i])) + 1;
+    if (size + bytes > limit) break;
     taken.push(items[i]);
     size += bytes;
   }
+  if (!taken.length && first < items.length)
+    throw new OpError(
+      'input',
+      'The next item does not fit the task result; extract it in a task of its own',
+    );
   return {taken, ...(i < items.length ? {next: position(i)} : {})};
 }
 
@@ -76,7 +90,7 @@ export const extract: Handler = async (ctx, step) => {
           ? 'start is not a record start'
           : `No record ${a.from}`,
       );
-    const {taken, next} = bounded(lines, first, i => lines[i].offset);
+    const {taken, next} = bounded(ctx, lines, first, i => lines[i].offset);
     return {
       records: taken.map(line => line.record),
       ...(next === undefined ? {} : {next}),
@@ -93,7 +107,7 @@ export const extract: Handler = async (ctx, step) => {
       : 0);
   if (first < 0 || first > elements.length)
     throw new OpError('input', 'No such element');
-  const {taken, next} = bounded(elements, first, i => i);
+  const {taken, next} = bounded(ctx, elements, first, i => i);
   return {elements: taken, ...(next === undefined ? {} : {next})};
 };
 

@@ -114,6 +114,23 @@ test('register refuses another edition; a new edition carries active corrections
     instanceWith(t, changed).step('register', 'tahot', {}),
     code('input'),
   );
+  // A replacement whose licence reference does not resolve fails before writing anything.
+  const unresolved = withModules(
+    variant('tahot-c', {
+      identity: {...tahot.source.identity, edition: 'c'},
+      licences: [{record: 'missing'}],
+    }),
+  );
+  await assert.rejects(
+    instanceWith(t, unresolved).step('register', 'tahot-c', {
+      admission: ADMISSION,
+      replaces: 'tahot',
+    }),
+    code('input'),
+  );
+  assert.ok(
+    ![...t.maintenance.objects.keys()].some(key => key.includes('/tahot-c/')),
+  );
   await t.step('register', 'tahot-b', {
     admission: ADMISSION,
     replaces: 'tahot',
@@ -274,38 +291,61 @@ function instanceWith(
   };
 }
 
-test('acquisition: pins, origins, redirects and reuse of committed inputs', async () => {
-  const approved = variant('approved', {approved_version: true});
+test('an approved version is acquired and prepared only as exactly its pinned files', async () => {
+  // An approved version of two declared inputs, both served with the fixture bytes.
+  const declared = tahot.source.inputs.slice(0, 2);
+  const approved = variant('approved', {
+    approved_version: true,
+    inputs: declared,
+  });
   const t = instance(withModules(approved));
-  const url = tahot.source.inputs[0].url!;
+  const url = declared[0].url!;
+  t.web.routes.set(declared[1].url!, t.web.routes.get(url)!);
   await t.step('register', 'approved', {
     admission: ADMISSION,
     version: '1',
-    pins: tahot.source.inputs.map(i => ({
-      name: i.name,
-      sha256: '0'.repeat(64),
-    })),
+    pins: declared.map(i => ({name: i.name, sha256: '0'.repeat(64)})),
   });
-  await assert.rejects(
-    t.step('acquire', 'approved', firstInput('tahot')),
-    code('upstream'),
-  );
+  await assert.rejects(t.step('acquire', 'approved'), code('upstream'));
   assert.equal(t.maintenance.objects.size, 1, 'only the manifest');
   // With the pinned bytes, acquisition succeeds; a check before prepare fails on the approved version.
-  const pinned = new Map(t.web.routes);
-  const bytes = new Uint8Array(await pinned.get(url)!().arrayBuffer());
+  const bytes = new Uint8Array(await t.web.routes.get(url)!().arrayBuffer());
   const {createHash} = await import('node:crypto');
-  const pins = tahot.source.inputs.map(i => ({
-    name: i.name,
-    sha256: createHash('sha256').update(bytes).digest('hex'),
-  }));
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
   await t.step('register', 'approved', {
     admission: ADMISSION,
     version: '2',
-    pins,
+    pins: declared.map(i => ({name: i.name, sha256})),
   });
-  await t.step('acquire', 'approved', firstInput('tahot'));
+  // Only exactly the approved files are acquired: an omitted pin, another name or a repeat fails first.
+  const file = (name: string) => ({name, url});
+  for (const files of [
+    [file(declared[0].name)],
+    [file(declared[0].name), file('other.txt')],
+    [file(declared[0].name), file(declared[0].name)],
+  ])
+    await assert.rejects(t.step('acquire', 'approved', {files}), code('input'));
+  assert.equal(t.web.requested.length, 1, 'nothing fetched for those');
+  await t.step('acquire', 'approved');
   await assert.rejects(t.step('check', 'approved'), code('input'));
+  // Stored inputs that are not the approved set are not prepared.
+  const manifestKey = 'backup/sources/approved/manifest.json';
+  const stored = t.manifest('approved')!;
+  t.maintenance.objects.set(
+    manifestKey,
+    new TextEncoder().encode(
+      JSON.stringify({
+        ...stored,
+        inputs: (stored.inputs as Rec[]).slice(0, 1),
+      }),
+    ),
+  );
+  await assert.rejects(t.step('prepare', 'approved'), code('input'));
+});
+
+test('acquisition: origins, redirects and reuse of committed inputs', async () => {
+  const t = instance();
+  const url = tahot.source.inputs[0].url!;
   await t.step('register', 'tahot', {admission: ADMISSION});
   // A second input that fails leaves nothing written.
   await assert.rejects(t.step('acquire', 'tahot'), code('upstream'));

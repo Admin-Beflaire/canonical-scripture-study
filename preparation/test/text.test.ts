@@ -270,3 +270,67 @@ test('literary divisions exist before texts; a metadata-only change keeps source
   await t.step('division', undefined, {division: 'heb-mt-1'});
   assert.equal(t.ctx.counters.objects.put, 0);
 });
+
+test('extract returns stored records and supplied elements within the result room', async () => {
+  const t = await loaded();
+  const records = (await t.step('extract', 'tahot', {
+    object: 'Gen.1',
+    what: 'records',
+  })) as {records: {r: string}[]; next?: number};
+  assert.deepEqual(
+    [records.records.map(r => r.r), records.next],
+    [['Gen.1.1'], undefined],
+  );
+  const all = (await t.step('extract', 'tahot', {
+    object: 'Gen.1',
+    what: 'elements',
+  })) as {elements: {object: string}[]};
+  assert.ok(all.elements.length > 2);
+  assert.ok(all.elements.every(e => e.object === 'Gen.1'));
+  // A smaller room returns fewer items, counted in UTF-8 bytes, and the position to continue.
+  const size = (i: number) =>
+    Buffer.byteLength(JSON.stringify(all.elements[i]));
+  t.ctx.room = size(0) + size(1) + 100;
+  const part = (await t.step('extract', 'tahot', {
+    object: 'Gen.1',
+    what: 'elements',
+  })) as {elements: unknown[]; next: number};
+  assert.equal(part.elements.length, 2);
+  assert.ok(Buffer.byteLength(JSON.stringify(part)) <= t.ctx.room);
+  const rest = (await t.step('extract', 'tahot', {
+    object: 'Gen.1',
+    what: 'elements',
+    start: part.next,
+  })) as {elements: unknown[]};
+  assert.deepEqual(rest.elements[0], all.elements[2]);
+  // An item that does not fit alone fails without output.
+  t.ctx.room = size(0);
+  await assert.rejects(
+    t.step('extract', 'tahot', {object: 'Gen.1', what: 'elements'}),
+    (e: OpError) => e.code === 'input',
+  );
+});
+
+test('a word row outside the declared reference form fails with its line, not skipped', () => {
+  const lines = text.decode(fixture('tahot-excerpt.txt')).split('\n');
+  const row = lines.findIndex(line => line.startsWith('Gen.1.1#01'));
+  // Before the change this row fell outside the reader's line filter and was dropped.
+  lines[row] = lines[row].replace('Gen.1.1#01', 'Gn1.1#01');
+  const altered = new TextEncoder().encode(lines.join('\n'));
+  assert.throws(
+    () => tahot.read(new Map([['tahot-gen-deu.txt', altered]])),
+    (e: OpError) =>
+      e.code === 'spec' && e.items[0].at === `tahot-gen-deu.txt:${row + 1}`,
+  );
+  // Without its column heading, an input is not read as data at all.
+  const headless = lines.filter(line => !line.startsWith('Eng (Heb) Ref'));
+  assert.throws(
+    () =>
+      tahot.read(
+        new Map([
+          ['tahot-gen-deu.txt', new TextEncoder().encode(headless.join('\n'))],
+        ]),
+      ),
+    (e: OpError) => e.code === 'spec',
+  );
+});

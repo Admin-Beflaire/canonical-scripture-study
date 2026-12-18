@@ -25,7 +25,7 @@ The Greek cell is split at its last ` (…)` into wording and transliteration, a
 
 - The English translation cell, based on the Berean Study Bible, and the Spanish translation cell are supplied Bible translations.
 - Interlinear summary lines restate word-row cells. All 226 `#_Significant variant` entries of Mat–Jhn at the pinned commit recur in the Meaning variants cell of a word row of the same verse.
-- File headings, field descriptions and repeated column headings. The three trailing columns are empty; a value there fails as `spec`.
+- File headings and field descriptions before the first column heading (`Word & Type`), blank lines and repeated column headings. After the first column heading, any other line that is not a word row of the declared layout fails as `spec` with its line. The three trailing columns are empty; a value there fails as `spec`.
 
 ## Enrichment
 

@@ -8,12 +8,19 @@ import {
 } from '../src/compatibility.ts';
 import type {CompatDeps, WorkerVersion} from '../src/compatibility.ts';
 import {HANDLERS} from '../src/handlers.ts';
+import type {Handlers} from '../src/ops/types.ts';
 import {executeTask} from '../src/runner.ts';
+import {MAX_RESULT_BYTES} from '@css/control/registry';
 import {ADMISSION, database, instance} from './harness.ts';
 
 const root = new URL('../../', import.meta.url).pathname;
 
-async function task(steps: object[], attempt = 1) {
+async function task(
+  steps: object[],
+  attempt = 1,
+  secrets: string[] = [],
+  handlers: Handlers = HANDLERS,
+) {
   const t = instance();
   const control = database('control');
   await createTask(control.index, {
@@ -29,10 +36,12 @@ async function task(steps: object[], attempt = 1) {
     control: control.index,
     run: {task: 't-1', instance: 'test', runId: 7, attempt},
     commit: t.ctx.commit,
-    handlers: HANDLERS,
-    context: (cutoff, counters) => Object.assign(t.ctx, {cutoff, counters}),
+    handlers,
+    context: (cutoff, counters, room) =>
+      Object.assign(t.ctx, {cutoff, counters, room}),
     now: () => new Date('2026-12-18T12:00:00Z'),
     log: line => log.push(line),
+    secrets,
   });
   return {outcome, log, row: (await readTask(control.index, 't-1'))!, t};
 }
@@ -86,6 +95,31 @@ test('a failing step stops the run with its code; invalid steps fail as input be
     [0, 'rights', 1],
   );
   assert.equal(failed.row.done, 0);
+  // Messages and items quote task and record data: they stay in the private result.
+  const quoted = await task(
+    [
+      {op: 'register', source: 'tbesh', args: {admission: ADMISSION}},
+      {
+        op: 'record',
+        source: 'tbesh',
+        args: {
+          file: 'corrections',
+          lines: [{at: 'private-at-SECRET', note: 'private'}],
+        },
+      },
+    ],
+    1,
+    ['SECRET'],
+  );
+  const stored = JSON.parse(quoted.row.result!);
+  assert.equal(stored.error.code, 'input');
+  assert.match(JSON.stringify(stored.error), /private-at-\[redacted\]/);
+  assert.match(
+    quoted.log.join('\n'),
+    /2\/2 record failed input: see the task result/,
+  );
+  assert.ok(!quoted.log.join('\n').includes('private'));
+  assert.ok(!quoted.row.result!.includes('SECRET'));
   const invalid = await task([
     {op: 'prepare', source: 'tbesh', args: {}},
     {op: 'unknown', args: {}},
@@ -98,6 +132,38 @@ test('a failing step stops the run with its code; invalid steps fail as input be
     ['input', []],
   );
   assert.equal(invalid.t.maintenance.objects.size, 0);
+});
+
+test('step outputs share the task result bound in UTF-8 bytes', async () => {
+  const extract = {
+    op: 'extract',
+    source: 'tbesh',
+    args: {object: 'x', what: 'records'},
+  };
+  // Each step fills half the room it is given with two-byte characters; the room shrinks.
+  const rooms: number[] = [];
+  const filling = await task([extract, extract, extract], 1, [], {
+    ...HANDLERS,
+    extract: async ctx => {
+      rooms.push(ctx.room);
+      return {records: ['א'.repeat(Math.floor(ctx.room / 4))]};
+    },
+  });
+  assert.equal(filling.outcome, 'done');
+  assert.ok(rooms[0] > rooms[1] && rooms[1] > rooms[2] && rooms[2] > 0);
+  assert.ok(Buffer.byteLength(filling.row.result!) <= MAX_RESULT_BYTES);
+  // Output that ignores the room still leaves a result within the bound, with a bounded failure.
+  const over = await task([extract, extract], 1, [], {
+    ...HANDLERS,
+    extract: async () => ({records: ['א'.repeat(200 * 1024)]}),
+  });
+  const result = JSON.parse(over.row.result!);
+  assert.ok(Buffer.byteLength(over.row.result!) <= MAX_RESULT_BYTES);
+  assert.equal(result.error.code, 'internal');
+  assert.deepEqual(
+    result.steps.map((step: {outcome: string}) => step.outcome),
+    ['ok', 'ok'],
+  );
 });
 
 test('compatibility requires equal version, applied and checkout heads and the registry digest', async () => {

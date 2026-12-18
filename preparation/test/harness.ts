@@ -5,6 +5,7 @@ import type {IndexDatabase} from '@css/contracts/src/data/index.ts';
 import type {Step} from '@css/control/registry';
 import type {Sql} from '@css/control/tasks';
 import {upstream} from '../src/clients/http.ts';
+import {EXTRACT_BYTES} from '../src/config.ts';
 import {md5} from '../src/common/keys.ts';
 import {loadLicences} from '../src/common/licences.ts';
 import {NRSVA} from '../src/common/nrsva.ts';
@@ -138,6 +139,7 @@ export function instance(modules: ReadonlyMap<string, SourceModule> = MODULES) {
     licences: LICENCES,
     list: NRSVA,
     counters: newCounters(),
+    room: EXTRACT_BYTES,
   };
   /** Run one step as the runner does, with fresh counters; returns its extra result fields. */
   const step = async (op: Step['op'], source?: string, args: Rec = {}) => {

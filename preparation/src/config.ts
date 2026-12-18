@@ -10,5 +10,7 @@ export const RETRY_DELAYS_MS = [2000, 4000, 8000];
 export const MAX_REDIRECTS = 5;
 /** Bytes of records or elements one `extract` step returns before `next`. */
 export const EXTRACT_BYTES = 256 * 1024;
+/** Result bytes kept free for a step's own fields, counts and a failure. */
+export const STEP_RESERVE_BYTES = 16 * 1024;
 /** Located error items kept in a result; `total` gives the full count. */
 export const MAX_ITEMS = 200;

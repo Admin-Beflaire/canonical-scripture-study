@@ -27,6 +27,10 @@ export async function verifiedInputs(
   entries: readonly InputEntry[],
 ): Promise<Map<string, Uint8Array>> {
   const pins = approvedPins(manifest);
+  requireApprovedSet(
+    manifest,
+    entries.map(entry => inputName(entry.key)),
+  );
   const result = new Map<string, Uint8Array>();
   for (const entry of entries) {
     const name = inputName(entry.key);
@@ -51,6 +55,27 @@ export async function verifiedInputs(
       `${manifest.id} has no inputs to verify; acquire and prepare it first`,
     );
   return result;
+}
+
+/**
+ * For an approved version, the inputs must be exactly the approved files: each pinned name once,
+ * none omitted and no other. Their digests are compared where the bytes are read.
+ */
+export function requireApprovedSet(
+  manifest: SourceManifest,
+  names: readonly string[],
+): void {
+  if (!manifest.approved) return;
+  const pinned = [...approvedPins(manifest).keys()].sort();
+  const given = [...names].sort();
+  if (
+    new Set(names).size !== names.length ||
+    given.join('\n') !== pinned.join('\n')
+  )
+    throw new OpError(
+      'input',
+      `${manifest.id} inputs are not exactly the files of its approved version`,
+    );
 }
 
 export function approvedPins(manifest: SourceManifest): Map<string, string> {

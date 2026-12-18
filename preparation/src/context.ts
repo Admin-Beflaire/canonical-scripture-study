@@ -120,6 +120,8 @@ export interface Context {
   licences: ReadonlyMap<string, LicenceRecord>;
   list: VerseList;
   counters: Counters;
+  /** UTF-8 bytes this step's output may add to the task result. */
+  room: number;
 }
 
 export const today = (ctx: Context) => ctx.now().toISOString().slice(0, 10);

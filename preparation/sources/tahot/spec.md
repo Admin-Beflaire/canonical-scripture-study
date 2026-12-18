@@ -24,7 +24,7 @@ The reference cell is split into native label, NRSV label, word number and text 
 ## Omission
 
 - Interlinear summary lines (`# <verse>`, `#_Translation`, `#_Word+Grammar`, `#_Significant variant`) restate word-row cells. Every one of the 62 `#_Significant variant` entries of Gen–Deu at the pinned commit recurs in the Meaning Variants cell of a word row of the same verse.
-- File headings, field descriptions and repeated column headings.
+- File headings and field descriptions before the first column heading (`Eng (Heb) Ref & Type`), blank lines and repeated column headings. After the first column heading, any other line that is not a word row of the declared layout fails as `spec` with its line.
 - The five trailing columns are empty; a value there fails as `spec`.
 
 ## Enrichment

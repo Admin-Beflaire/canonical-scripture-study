@@ -1,7 +1,9 @@
 /**
  * Reader of STEPBible's tagged word-per-line text (TAHOT, TAGNT and their
  * kin): one element per word row, in file order, with its input location.
- * Interlinear summary lines (`# …`, `#_…`), headings and notices are not data.
+ * The file's title, notices and field descriptions precede its first column
+ * heading. After it, only word rows, interlinear summary lines (`# …`, `#_…`),
+ * blank lines and repeated column headings occur; any other line fails.
  */
 import {compareLabels} from '@css/contracts/src/data/index.ts';
 import type {Element} from '../context.ts';
@@ -23,7 +25,6 @@ export const STEP_BOOKS: Record<string, string> = Object.fromEntries(
 );
 
 export const COLUMNS = 17;
-const ROW = /^[1-3]?[A-Z][a-z]{1,2}\.\d/;
 const REF =
   /^([1-3]?[A-Z][a-z]{1,2})\.(\d{1,3})\.(\d{1,3})(?:\((\d{1,3})\.(\d{1,3})\))?(?:\[(\d{1,3}\.\d{1,3})\])?(?:\{(\d{1,3}\.\d{1,3})\})?#(\d{1,4})=([A-Za-z()+]{1,24})$/;
 
@@ -37,24 +38,40 @@ export interface WordRow extends Element {
   cells: string[];
 }
 
+/** A line after the first column heading that carries no word: blank, a summary or a heading. */
+const notData = (line: string, cells: string[], heading: string) =>
+  line.trim() === '' || line.startsWith('#') || cells[0] === heading;
+
 /**
- * Read the word rows of one input. The native verse is the reference in round
- * brackets where it differs, otherwise the NRSV reference (TAHOT Hebrew,
- * TAGNT Nestle-Aland). A malformed word row fails as `spec` with its line.
+ * Read the word rows of one input, whose column heading starts with `heading`.
+ * The native verse is the reference in round brackets where it differs,
+ * otherwise the NRSV reference (TAHOT Hebrew, TAGNT Nestle-Aland). A line that
+ * is neither a word row of the declared layout nor a permitted non-data line
+ * fails as `spec` with its location, so no word row is skipped silently.
  */
-export function readTagged(name: string, bytes: Uint8Array): WordRow[] {
+export function readTagged(
+  name: string,
+  bytes: Uint8Array,
+  heading: string,
+): WordRow[] {
   const rows: WordRow[] = [];
   const lines = text(bytes)
     .replace(/^\uFEFF/, '')
-    .split('\n');
-  for (const [i, raw] of lines.entries()) {
-    const line = raw.replace(/\r$/, '');
-    if (!ROW.test(line)) continue;
+    .split('\n')
+    .map(raw => raw.replace(/\r$/, ''));
+  const start = lines.findIndex(line => line.split('\t')[0] === heading);
+  if (start < 0)
+    throw new OpError('spec', 'Input has no declared column heading', [
+      {at: name, detail: heading},
+    ]);
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i];
     const cells = line.split('\t');
+    if (notData(line, cells, heading)) continue;
     const match = REF.exec(cells[0]);
     const book = match && STEP_BOOKS[match[1]];
     if (!match || !book || cells.length !== COLUMNS)
-      throw new OpError('spec', 'Word row outside the declared layout', [
+      throw new OpError('spec', 'Line outside the declared layout', [
         {at: `${name}:${i + 1}`, detail: 'reference or column count'},
       ]);
     const eng = `${book}.${Number(match[2])}.${Number(match[3])}`;

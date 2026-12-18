@@ -120,7 +120,9 @@ function word(row: WordRow): Rec {
 
 export const adapter: Adapter = {
   read: inputs =>
-    [...inputs].flatMap(([name, bytes]) => readTagged(name, bytes)),
+    [...inputs].flatMap(([name, bytes]) =>
+      readTagged(name, bytes, 'Word & Type'),
+    ),
   map: elements => textObjects('tagnt', elements as WordRow[], word),
   check: (elements, stored) =>
     checkWords(elements, stored, row => greek(row as WordRow)[0]),

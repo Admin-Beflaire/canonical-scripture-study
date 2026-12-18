@@ -3,6 +3,7 @@ import {database} from './clients/d1.ts';
 import {upstream} from './clients/http.ts';
 import {r2Bucket, r2Client} from './clients/r2.ts';
 import {loadLicences} from './common/licences.ts';
+import {sha256} from './common/keys.ts';
 import {counted} from './common/objects.ts';
 import {NRSVA} from './common/nrsva.ts';
 import {newCounters} from './context.ts';
@@ -72,12 +73,17 @@ async function main(): Promise<number> {
     },
     commit: env.GITHUB_SHA,
     handlers: HANDLERS,
-    context(cutoff, stepCounters): Context {
+    context(cutoff, stepCounters, room): Context {
       counters = stepCounters;
-      return {...shared, cutoff, counters: stepCounters};
+      return {...shared, cutoff, counters: stepCounters, room};
     },
     now: () => new Date(),
     log: line => console.log(line),
+    // The API token, and the R2 secret derived from it.
+    secrets: [
+      env.CLOUDFLARE_API_TOKEN,
+      sha256(new TextEncoder().encode(env.CLOUDFLARE_API_TOKEN)),
+    ],
   });
   return outcome === 'done' ? 0 : 1;
 }

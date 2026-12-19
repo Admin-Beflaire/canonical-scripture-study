@@ -25,8 +25,6 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Install encryption tool
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
       - name: Create and verify backup
         env:
           MILESTONE: ${{ inputs.milestone }}
@@ -37,7 +35,6 @@ jobs:
           DESIGN_REPOSITORY: ${{ secrets.DESIGN_REPOSITORY }}
           BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
           BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
-          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
           BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
           BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
         run: node scripts/backup.mjs

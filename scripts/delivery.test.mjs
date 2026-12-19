@@ -83,11 +83,21 @@ test('private configuration is masked by environment secrets from step startup',
       assert.ok(!tf.includes(name));
     }
   }
-  assert.ok(
-    readFileSync('.github/workflows/backup.yml', 'utf8').includes(
-      'BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}',
-    ),
-  );
+});
+
+test('backups are plain tar archives with one archive key format', () => {
+  const backup = readFileSync('scripts/backup.mjs', 'utf8');
+  const restore = readFileSync('.github/workflows/restore.yml', 'utf8');
+  for (const text of [
+    backup,
+    restore,
+    readFileSync('.github/workflows/backup.yml', 'utf8'),
+    readFileSync('infra/terraform/github/main.tf', 'utf8'),
+  ])
+    assert.doesNotMatch(text, /\bage\b|AGE_|age_recipient/);
+  assert.ok(backup.includes("'.tar';"));
+  assert.ok(backup.includes(String.raw`-\d+-\d+\.tar$/`));
+  assert.equal(restore.split(String.raw`[0-9]+-[0-9]+\.tar$`).length - 1, 2);
 });
 
 test('each Access application admits only its own login', () => {

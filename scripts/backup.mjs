@@ -31,14 +31,12 @@ try {
     'DESIGN_REPOSITORY',
     'BACKUP_S3_ENDPOINT',
     'BACKUP_BUCKET',
-    'BACKUP_AGE_RECIPIENT',
     'BACKUP_S3_KEY_ID',
     'BACKUP_S3_SECRET',
   ]) {
     if (!env[key])
       throw new DiagnosticError('Missing required backup setting: ' + key);
-    if (!['CLOUDFLARE_ACCOUNT_ID', 'BACKUP_AGE_RECIPIENT'].includes(key))
-      console.log('::add-mask::' + env[key]);
+    if (key !== 'CLOUDFLARE_ACCOUNT_ID') console.log('::add-mask::' + env[key]);
   }
   if (
     !/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(env.DESIGN_REPOSITORY) ||
@@ -138,14 +136,12 @@ try {
       .map(p => sha(p) + '  ' + relative(content, p))
       .join('\n') + '\n',
   );
-  stage = 'encrypt';
+  stage = 'archive';
   const key =
     [date, env.MILESTONE, env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT].join('-') +
-    '.tar.age';
+    '.tar';
   const archive = join(temp, key);
-  const tar = join(temp, 'backup.tar');
-  run('tar', ['-C', content, '-cf', tar, '.']);
-  run('age', ['-r', env.BACKUP_AGE_RECIPIENT, '-o', archive, tar]);
+  run('tar', ['-C', content, '-cf', archive, '.']);
   const digest = sha(archive);
   const b2Env = {
     ...env,
@@ -179,7 +175,7 @@ try {
   b2('s3', 'cp', bucket + key, downloaded, '--only-show-errors');
   if (sha(downloaded) !== digest)
     throw new DiagnosticError('Readback mismatch');
-  // The restoration workflow of the backed-up commit is stored unencrypted beside the archives,
+  // The restoration workflow of the backed-up commit is stored beside the archives,
   // so it survives the loss of both repositories; its pair is verified before the checksum object.
   stage = 'store restoration workflow';
   const restoreWorkflow = '.github/workflows/restore.yml';
@@ -195,7 +191,7 @@ try {
   stage = 'retention';
   const all = list();
   const keys = new Set(all.map(x => x.Key));
-  const pattern = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,40}-\d+-\d+\.tar\.age$/;
+  const pattern = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,40}-\d+-\d+\.tar$/;
   const pairs = all
     .filter(
       x =>

@@ -16,7 +16,6 @@ locals {
   }
   backup_variables = {
     CLOUDFLARE_ACCOUNT_ID = var.config.cloudflare_account_id
-    BACKUP_AGE_RECIPIENT  = var.config.backup.age_recipient
   }
 }
 

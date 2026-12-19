@@ -15,9 +15,8 @@ variable "config" {
       bot_login       = string
     })
     backup = object({
-      s3_endpoint   = string
-      bucket        = string
-      age_recipient = string
+      s3_endpoint = string
+      bucket      = string
     })
     instances = map(object({
       study_hostname   = string

@@ -25,10 +25,10 @@ performs provider operations.
 
 Restoration runs in hosted tools only: `restore.yml` on a GitHub-hosted runner,
 dispatched by the owner's authorized session. `backup.yml` stores the current
-`restore.yml` unencrypted beside the verified archives, so the workflow survives
-the loss of both repositories. The run takes the newest complete verified pair
-(or the named archive), checks its checksum, decrypts it with the owner-held
-age identity entered once for the restoration, and verifies `SHA256SUMS`.
+`restore.yml` beside the verified archives, so the workflow survives the loss
+of both repositories. Archives are plain tar files in the private backup
+bucket. The run takes the newest complete verified pair (or the named
+archive), checks its checksum, unpacks it and verifies `SHA256SUMS`.
 It writes only into clean targets: an empty repository (`git ls-remote` shows
 nothing) or an empty `css-<instance>-maintenance` bucket, then reads back the
 refs or the key set and digests. It stops without writing when a target is not
@@ -89,6 +89,5 @@ and `CONTROL_HOSTNAME` in each instance's deployment environment. Store
 these during authorized bootstrap using secure configuration storage and
 verify the destination metadata. Reconcile them with the authoritative
 configuration before an affected run if inputs change. Terraform manages
-only non-private Actions variables (including the public age recipient);
-it never writes secrets. A missing protected value stops the affected
-workflow before provider operations.
+only non-private Actions variables; it never writes secrets. A missing
+protected value stops the affected workflow before provider operations.

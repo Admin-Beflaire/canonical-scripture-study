@@ -85,6 +85,25 @@ test('private configuration is masked by environment secrets from step startup',
   }
 });
 
+test('Actions variable names avoid the reserved GITHUB_ prefix', () => {
+  for (const root of ['github', 'instance'])
+    assert.doesNotMatch(
+      readFileSync('infra/terraform/' + root + '/main.tf', 'utf8'),
+      /^\s+GITHUB_\w*\s*=/m,
+    );
+  for (const workflow of [
+    'provision',
+    'deploy',
+    'prepare',
+    'backup',
+    'restore',
+  ])
+    assert.doesNotMatch(
+      readFileSync('.github/workflows/' + workflow + '.yml', 'utf8'),
+      /vars\.GITHUB_/,
+    );
+});
+
 test('backups are plain tar archives with one archive key format', () => {
   const backup = readFileSync('scripts/backup.mjs', 'utf8');
   const restore = readFileSync('.github/workflows/restore.yml', 'utf8');

@@ -31,8 +31,8 @@ try {
       ...(app === 'control'
         ? {
             GITHUB_REPOSITORY: required('GITHUB_REPOSITORY'),
-            GITHUB_APP_ID: required('GITHUB_APP_ID'),
-            GITHUB_APP_INSTALLATION_ID: required('GITHUB_APP_INSTALLATION_ID'),
+            GITHUB_APP_ID: required('CONTROL_APP_ID'),
+            GITHUB_APP_INSTALLATION_ID: required('CONTROL_APP_INSTALLATION_ID'),
           }
         : {}),
     },

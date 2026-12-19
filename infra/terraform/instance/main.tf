@@ -32,10 +32,10 @@ locals {
     CONTROL_DB_ID         = cloudflare_d1_database.db["control"].id
   }
   deploy_variables = merge(local.common_variables, {
-    STUDY_ACCESS_AUD           = cloudflare_zero_trust_access_application.app["study"].aud
-    CONTROL_ACCESS_AUD         = cloudflare_zero_trust_access_application.app["control"].aud
-    GITHUB_APP_ID              = tostring(var.config.control_app.id)
-    GITHUB_APP_INSTALLATION_ID = tostring(var.config.control_app.installation_id)
+    STUDY_ACCESS_AUD            = cloudflare_zero_trust_access_application.app["study"].aud
+    CONTROL_ACCESS_AUD          = cloudflare_zero_trust_access_application.app["control"].aud
+    CONTROL_APP_ID              = tostring(var.config.control_app.id)
+    CONTROL_APP_INSTALLATION_ID = tostring(var.config.control_app.installation_id)
   })
 }
 

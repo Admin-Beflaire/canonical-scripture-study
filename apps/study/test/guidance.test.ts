@@ -145,7 +145,12 @@ test('every example call names an existing tool and runs as written on the test 
         const result = await guidance(parsed);
         assert.ok(!result.isError, `${file}: \`${span}\``);
       } else if ('cursor' in parsed) {
+        // A cursor example is a placeholder: its shape is checked, it is not run.
         assert.deepEqual(Object.keys(parsed), ['cursor'], `${file}: ${span}`);
+        assert.ok(
+          typeof parsed.cursor === 'string' && parsed.cursor.length > 0,
+          `${file}: \`${span}\` needs a nonempty string cursor`,
+        );
       } else {
         const {body, error} = await c.call(
           name as Parameters<typeof c.call>[0],

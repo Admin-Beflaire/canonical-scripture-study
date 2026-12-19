@@ -84,7 +84,7 @@ Answer in English by default, and in Dutch or another language when the reader a
 
 Which tool for which need:
 
-- **Sources, their languages and rights:** `sources`. Optional, never a prerequisite.
+- **Sources, their languages and rights:** `sources` lists the catalogue; with `ids` it adds their rights and notices. Optional, never a prerequisite.
 - **A passage with its literary context:** `passage` with `refs` such as `John.3.16`, `Rom.3.21-26`, `Ps.23` or `Ps.51.0`, and `sources` to choose texts. Begin with the original-language text of the passage; add witnesses and editions when comparing.
 - **Without context, or wording only:** `context: "none"` when the context is already in the conversation; `detail: "text"` for many passages read for their wording; `detail: "full"` to analyse the context's words.
 - **A source's own numbering:** a native reference `<scheme>:<label>` with the source's `scheme` from `src`, for example `passage {"refs": ["heb-mt:Ps.51.3"]}`.
@@ -96,7 +96,7 @@ Which tool for which need:
 
 Reading results:
 
-- `src` gives, with a source's first item, its `kind`, `scheme` and citation: `cite.c` the citation, `cite.by` the full text of attribution labels, `cite.w` the names of witness sigla. A text source's `scheme` is its native numbering; for an aid, supporting or relation source it is the scheme of the references in its records.
+- `src` gives, with a source's first item (in `passage`, its first record for each reference), its `kind`, `scheme` and citation: `cite.c` the citation, `cite.by` the full text of attribution labels, `cite.w` the names of witness sigla. A text source's `scheme` is its native numbering; for an aid, supporting or relation source it is the scheme of the references in its records.
 - In `passage`, `req` lists each source's requested verses as `[native label, reader correspondence, unit key]`. Correspondence `null` means the identical reader verse, `[]` none, and a word range marks a partial verse. The unit key names the context block in `units`, `null` where no literary unit is recorded. All other records are context.
 - `gaps` lists the parts of the request a source does not hold; `part` lists reader verses of which it holds only some contributions, naming those missing. With `keys`, `keys` gives the requested verses' keys as batches for `entries`.
 - Native verses that no text in their scheme holds are read from other texts through the scheme's map, under those texts' own labels. `map` gives each such reader verse with all the native verses it contains, so wording beyond the request is visible; `unmapped` lists requested verses with no reader verse.
@@ -110,13 +110,13 @@ Reading results:
 
 Working efficiently: request only the evidence the study needs; combine adjacent verses into one range; when not comparing, choose sources rather than reading every text; reuse evidence already in the conversation instead of fetching it again.
 
-Continuation: when `next` is present and you need the rest, call the same tool with only `cursor`, for example `passage {"cursor": "<next>"}`. Within a window, later responses do not repeat entries and headers already given (in `passage`, a citation comes with each reference); the next window gives them again and may repeat a record found there too. Do not fetch remaining parts the study does not need, and say what was not read when it matters. After `changed`, repeat the original request without `cursor`.
+Continuation: when `next` is present and you need the rest, call the same tool with only `cursor`, for example `passage {"cursor": "<next>"}`. Within a window, later responses do not repeat what was already given, except that in `passage` a source's citation, text header (`req`, `gaps`, `part`) and unit entries come again with its first record for each reference and belong to that reference. The next window gives them again and may repeat a record found there too. Do not fetch remaining parts the study does not need, and say what was not read when it matters. After `changed`, repeat the original request without `cursor`.
 
-Example, "What does John 3:16 mean?" at Standard depth (add `sources` with the Greek text you chose from `src`):
+Example, "What does John 3:16 mean?" at Standard depth (add `sources` with a Greek text's identifier from `sources` or from a `src` already in the conversation):
 
 1. `passage {"refs": ["John.3.16"]}`: the requested verse analysed, its block in the text view, its unit key.
 2. `passage {"refs": ["John.3.16"], "context": "none", "keys": true, "ns": ["strong"]}`: the verse's keys in batches.
-3. `entries {"keys": ["strong:G0025", "strong:G2889"]}`, with one batch as `keys`: lexicon articles for the verse's words.
+3. `entries {"keys": ["strong:G0025", "strong:G2889"]}` (illustrative keys: copy one batch from step 2's `keys`): lexicon articles for the verse's words.
 4. `links {"ref": "John.3.16", "kinds": ["relation"]}`: attributed relations.
 5. `entries {"keys": ["character:reference"]}`: the concise reference, once per conversation.
 6. Translate, interpret in context, check and cite.

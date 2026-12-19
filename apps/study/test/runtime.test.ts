@@ -1,44 +1,38 @@
 /**
- * The Worker in the Workers runtime: the bundle Wrangler builds runs in
+ * The Worker in the Workers runtime: the bundle Wrangler builds from the
+ * Study configuration, with the guidance as text modules, runs in
  * workerd with local D1 and R2 holding the same prepared collection, and every
  * tool, followed through `next`, returns exactly what the Node path returns.
  */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readdirSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import type {DatabaseSync} from 'node:sqlite';
 import {exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
-import {collection, type Json} from './harness.ts';
+import {GUIDANCE, collection, type Json} from './harness.ts';
 
 const c = await collection();
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'css-study-runtime-'));
-const config = join(dir, 'wrangler.json');
-writeFileSync(
-  config,
-  JSON.stringify({
-    name: 'css-study-runtime',
-    main: fileURLToPath(new URL('runtime/entry.ts', import.meta.url)),
-    compatibility_date: '2026-11-05',
-    compatibility_flags: ['nodejs_compat'],
-  }),
-);
 execFileSync(
   'npx',
   [
     '--no-install',
     'wrangler',
     'deploy',
+    fileURLToPath(new URL('runtime/entry.ts', import.meta.url)),
     '--dry-run',
     '--outdir',
     dir,
     '--config',
-    config,
+    fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)),
+    '--name',
+    'css-study-runtime',
   ],
   {
     cwd: root,
@@ -52,8 +46,14 @@ const pair = await generateKeyPair('RS256', {extractable: true});
 const jwk = {...(await exportJWK(pair.publicKey)), kid: 'k', alg: 'RS256'};
 const mf = new Miniflare(
   convertV4MiniflareOptions({
-    modules: true,
-    scriptPath: join(dir, script),
+    // The bundle and the guidance text modules Wrangler wrote beside it.
+    modules: readdirSync(dir)
+      .filter(f => f === script || /^[0-9a-f]{40}-.+\.md$/.test(f))
+      .sort((a, b) => Number(b === script) - Number(a === script))
+      .map(f => ({
+        type: f.endsWith('.js') ? ('ESModule' as const) : ('Text' as const),
+        path: join(dir, f),
+      })),
     modulesRoot: dir,
     compatibilityDate: '2026-11-05',
     compatibilityFlags: ['nodejs_compat'],
@@ -173,6 +173,20 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
       await c.follow(name, args),
       `${name} ${JSON.stringify(args)}`,
     );
+  // The bundle delivers the guidance files' bytes as instructions and through the tool.
+  const init = await rpc('initialize', {
+    protocolVersion: '2025-11-25',
+    capabilities: {},
+    clientInfo: {name: 't', version: '1'},
+  });
+  assert.equal(init.result.instructions, GUIDANCE.study);
+  for (const topic of ['word-study', undefined] as const) {
+    const {result} = await rpc('tools/call', {
+      name: 'guidance',
+      arguments: topic ? {topic} : {},
+    });
+    assert.equal(result.content[0].text, GUIDANCE[topic ?? 'study']);
+  }
   const refused = await rpc(
     'tools/call',
     {name: 'sources', arguments: {}},

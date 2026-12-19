@@ -6,7 +6,7 @@ import {createLocalJWKSet, exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
 import {STATEMENTS} from '../src/db.ts';
 import {createWorker, type Env} from '../src/worker.ts';
-import {collection} from './harness.ts';
+import {GUIDANCE, collection} from './harness.ts';
 
 const c = await collection();
 const src = new URL('../src/', import.meta.url);
@@ -58,7 +58,7 @@ const sign = (claims: Record<string, string>) =>
     .sign(pair.privateKey);
 
 test('the Worker serves /mcp after the assertion check; the check identity cannot call tools', async () => {
-  const worker = createWorker({keys, deps: () => c.deps()});
+  const worker = createWorker(GUIDANCE, {keys, deps: () => c.deps()});
   const rpc = async (
     method: string,
     params: object,
@@ -106,7 +106,7 @@ test('the Worker serves /mcp after the assertion check; the check identity canno
   }[];
   assert.deepEqual(
     tools.map(t => t.name),
-    ['sources', 'passage', 'entries', 'links', 'occurrences'],
+    ['guidance', 'sources', 'passage', 'entries', 'links', 'occurrences'],
   );
   for (const tool of tools)
     assert.deepEqual(tool.annotations, {
@@ -135,7 +135,7 @@ test('the Worker serves /mcp after the assertion check; the check identity canno
 });
 
 test('a check-identity body is bounded before its method is read, also without a declared length', async () => {
-  const worker = createWorker({keys, deps: () => c.deps()});
+  const worker = createWorker(GUIDANCE, {keys, deps: () => c.deps()});
   const check = await sign({common_name: 'check.access'});
   const padded = JSON.stringify({
     jsonrpc: '2.0',

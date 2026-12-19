@@ -1,6 +1,7 @@
 /**
- * The five evidence tools (Study MCP §2.2–§2.3): names, descriptions, strict
- * input schemas, read-only annotations, cursors and one log line per call.
+ * The Study tools (Study MCP §2.2–§2.3): `guidance` and the five evidence
+ * tools with their names, descriptions, strict input schemas, read-only
+ * annotations, cursors and one log line per call.
  */
 import {
   McpServer,
@@ -11,6 +12,13 @@ import {NAMESPACES} from '@css/contracts/src/data/index.ts';
 import type {Bounds} from './config.ts';
 import {StudyError, invalid, newCall, type Call, type Deps} from './context.ts';
 import {errorCategory} from './db.ts';
+import {
+  GUIDANCE_DESCRIPTION,
+  POINTER,
+  guidanceResult,
+  guidanceSchema,
+  type Guidance,
+} from './guidance.ts';
 import {
   decodeCursor,
   respond,
@@ -221,12 +229,15 @@ function advertised(schema: z.ZodType): StandardSchemaWithJSON {
   return {'~standard': {...standard, validate: value => ({value})}};
 }
 
-/** Register the evidence tools; `preface` begins every description. */
-export function registerEvidenceTools(
-  server: McpServer,
-  deps: Deps,
-  preface = '',
-) {
+const READ_ONLY = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
+/** Register the evidence tools; each description begins with the guidance pointer. */
+function registerEvidenceTools(server: McpServer, deps: Deps) {
   const shapes = schemas({...newCall(deps).bounds});
   for (const name of Object.keys(OPS) as Name[]) {
     const schema = (shapes[name] as z.ZodType).or(
@@ -235,26 +246,55 @@ export function registerEvidenceTools(
     server.registerTool(
       name,
       {
-        description: `${preface}${DESCRIPTIONS[name]}`,
+        description: `${POINTER}${DESCRIPTIONS[name]}`,
         inputSchema: advertised(schema),
-        annotations: {
-          readOnlyHint: true,
-          destructiveHint: false,
-          idempotentHint: true,
-          openWorldHint: false,
-        },
+        annotations: READ_ONLY,
       },
       tool(deps, name),
     );
   }
 }
 
-/** The Study MCP server for one request. */
-export function studyServer(deps: Deps, version: string): McpServer {
+/**
+ * Register `guidance` (Study Guidance §2.2). Each call logs one line, so the
+ * order of guidance and evidence calls in a conversation is visible.
+ */
+function registerGuidance(server: McpServer, deps: Deps, guidance: Guidance) {
+  server.registerTool(
+    'guidance',
+    {
+      description: GUIDANCE_DESCRIPTION,
+      inputSchema: advertised(guidanceSchema),
+      annotations: READ_ONLY,
+    },
+    async (raw: unknown) => {
+      const result = guidanceResult(guidance, raw);
+      deps.log?.({
+        component: 'study',
+        tool: 'guidance',
+        outcome: result.isError ? 'error' : 'ok',
+        ...(result.isError ? {code: 'invalid_input'} : {}),
+        bytes: utf8(result.content[0].text),
+      });
+      return result;
+    },
+  );
+}
+
+/**
+ * The Study MCP server for one request: the core guidance as `instructions`,
+ * `guidance`, and the evidence tools whose descriptions begin with the pointer.
+ */
+export function studyServer(
+  deps: Deps,
+  version: string,
+  guidance: Guidance,
+): McpServer {
   const server = new McpServer(
     {name: 'css-study', version},
-    {capabilities: {tools: {}}},
+    {capabilities: {tools: {}}, instructions: guidance.study},
   );
+  registerGuidance(server, deps, guidance);
   registerEvidenceTools(server, deps);
   return server;
 }

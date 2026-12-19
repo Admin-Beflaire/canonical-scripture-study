@@ -100,7 +100,6 @@ resource "cloudflare_zero_trust_access_application" "app" {
   account_id       = local.account_id
   name             = "${local.prefix}-${each.key}"
   type             = "mcp"
-  domain           = local.hostnames[each.key]
   destinations     = [{ type = "public", uri = local.hostnames[each.key] }]
   allowed_idps     = [var.otp_id]
   session_duration = "24h"

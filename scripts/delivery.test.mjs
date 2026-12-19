@@ -137,6 +137,15 @@ test('each Access application admits only its own login', () => {
   assert.match(main, /policy\.login\[each\.key\]\.id/);
 });
 
+test('Access applications name their hostname only as a destination', () => {
+  const main = readFileSync('infra/terraform/instance/main.tf', 'utf8');
+  const app = main.match(
+    /resource "cloudflare_zero_trust_access_application" "app" \{.*?\n\}/s,
+  )[0];
+  assert.match(app, /destinations\s*=\s*\[\{ type = "public"/);
+  assert.doesNotMatch(app, /^\s+domain\s*=/m);
+});
+
 test('backup scope check stops on a prepared set that differs from its accepted digest', () => {
   const root = mkdtempSync(join(tmpdir(), 'scope-'));
   try {

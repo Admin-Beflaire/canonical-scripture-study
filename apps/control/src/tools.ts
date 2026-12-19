@@ -172,7 +172,7 @@ async function planOnly(deps: Deps, input: PlanInput) {
 
 async function startTask(deps: Deps, input: PlanInput & {plan: string}) {
   await compatible(deps.sql);
-  const {plan: planned, admission} = await plan(deps, input);
+  const {plan: planned, mark} = await plan(deps, input);
   if (planned.plan !== input.plan)
     throw new ToolFailure(
       'plan',
@@ -194,7 +194,7 @@ async function startTask(deps: Deps, input: PlanInput & {plan: string}) {
       created,
       cutoff: planned.cutoff ?? created,
     },
-    admission,
+    mark,
   );
   if (!admitted)
     throw new ToolFailure(

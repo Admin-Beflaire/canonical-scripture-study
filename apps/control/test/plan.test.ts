@@ -454,30 +454,24 @@ test('reissues inherits the cutoff and is refused for unfinished, done or missin
 test('start_task starts only the plan shown: a changed state or another plan is refused', async () => {
   const objects: Record<string, unknown> = sources(manifest('src-a', 1));
   const c = await control({objects});
-  const input = {note: 'n', steps: [step('index', 'src-a')]};
-  const {plan} = await c.call('plan_task', input);
+  const task = {note: 'n', steps: [step('index', 'src-a')]};
+  const {plan} = await c.call('plan_task', task);
   assert.equal(
-    (await c.call('plan_task', input)).plan,
+    (await c.call('plan_task', task)).plan,
     plan,
     'the hash is stable',
   );
-  assert.notEqual(
-    (await c.call('plan_task', {...input, note: 'm'})).plan,
-    plan,
-  );
+  assert.notEqual((await c.call('plan_task', {...task, note: 'm'})).plan, plan);
   objects[key('src-a')] = manifest('src-a', 1, {
     changed: '2026-12-18',
     acceptance: {result: 'passed', date: '2026-12-18', by: 'd'},
     indexed: null,
   });
-  const stale = await c.call('start_task', {...input, plan});
+  const stale = await c.call('start_task', {...task, plan});
   assert.equal(stale.code, 'plan');
   assert.match(stale.message as string, /call `plan_task` again/);
-  assert.equal(
-    (await c.call('start_task', {...input, plan: 'x'})).code,
-    'plan',
-  );
-  const shown = (await c.call('plan_task', input)).plan;
+  assert.equal((await c.call('start_task', {...task, plan: 'x'})).code, 'plan');
+  const shown = (await c.call('plan_task', task)).plan;
   objects[key('src-a')] = manifest('src-a', 1, {
     changed: '2026-12-18',
     acceptance: {result: 'passed', date: '2026-12-18', by: 'd'},
@@ -486,11 +480,11 @@ test('start_task starts only the plan shown: a changed state or another plan is 
     inputs: [{...input, sha256: '1'.repeat(64)}],
   });
   assert.equal(
-    (await c.call('start_task', {...input, plan: shown})).code,
+    (await c.call('start_task', {...task, plan: shown})).code,
     'plan',
     'a new revision with the same state shape needs a new plan',
   );
-  assert.equal((await c.call('start_task', input)).code, undefined);
+  assert.equal((await c.call('start_task', task)).code, undefined);
   objects[key('src-a')] = manifest('src-a', 1, {acceptance: null});
   assert.equal(
     (
@@ -593,18 +587,19 @@ test('next gives the action for each status and the remaining steps from the fai
   );
 });
 
-test('admission is atomic: a task started while another was planned is refused', async () => {
-  let inject: ((sql: Sql) => Promise<void>) | undefined;
+/** A Control whose next admission first runs `inject`, as if another start won the race. */
+async function racing() {
+  const race = {inject: undefined as ((sql: Sql) => Promise<void>) | undefined};
   const wrapSql = (sql: Sql): Sql => ({
     all: (text, params) => sql.all(text, params),
     async run(text, params) {
       if (
-        inject &&
+        race.inject &&
         text.startsWith('INSERT INTO task') &&
         text.includes('NOT EXISTS')
       ) {
-        const once = inject;
-        inject = undefined;
+        const once = race.inject;
+        race.inject = undefined;
         await once(sql);
       }
       return sql.run(text, params);
@@ -614,17 +609,24 @@ test('admission is atomic: a task started while another was planned is refused',
     objects: sources(manifest('src-a', 1), manifest('src-b', 2)),
     wrapSql,
   });
-  const other = (id: string, steps: object[]) => async (sql: Sql) =>
-    createTask(sql, {
-      id,
-      instance: 'test',
-      note: 'n',
-      steps: JSON.stringify(steps),
-      created: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      cutoff: T,
-    });
+  return {c, race};
+}
 
-  inject = other('t-structure', [step('division', undefined, {division: 'd'})]);
+const other = (id: string, steps: object[]) => async (sql: Sql) =>
+  createTask(sql, {
+    id,
+    instance: 'test',
+    note: 'n',
+    steps: JSON.stringify(steps),
+    created: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    cutoff: T,
+  });
+
+test('admission is atomic: a task admitted while another was planned refuses it, finished or not', async () => {
+  const {c, race} = await racing();
+  race.inject = other('t-structure', [
+    step('division', undefined, {division: 'd'}),
+  ]);
   const raced = await c.call('start_task', {
     note: 'n',
     steps: [step('index', 'src-a')],
@@ -647,6 +649,25 @@ test('admission is atomic: a task started while another was planned is refused',
     .prepare("UPDATE task SET dispatch = 'refused' WHERE id = 't-structure'")
     .run();
 
+  race.inject = async sql => {
+    await other('t-finished', [step('index', 'src-a')])(sql);
+    await sql.run("UPDATE task SET done = 1 WHERE id = 't-finished'", []);
+  };
+  const overtaken = await c.call('start_task', {
+    note: 'n',
+    steps: [step('index', 'src-a')],
+  });
+  assert.equal(
+    overtaken.code,
+    'plan',
+    'a task admitted and finished meanwhile still refuses the start',
+  );
+  assert.equal(c.github.dispatched.length, 0);
+});
+
+test('of two concurrent overlapping starts one is admitted; a later task without overlap is admitted', async () => {
+  const {c} = await racing();
+  c.github.runs.set(101, {status: 'queued'});
   const both = await Promise.all(
     [0, 1].map(() =>
       c.call('start_task', {note: 'n', steps: [step('index', 'src-a')]}),

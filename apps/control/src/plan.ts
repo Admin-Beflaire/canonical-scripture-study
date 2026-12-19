@@ -8,9 +8,9 @@ import {guidanceCode} from '@css/platform/src/index.ts';
 import {validateSteps, type Step, type TaskResult} from './registry.ts';
 import {allManifests, readManifest, type ManifestBucket} from './sources.ts';
 import {
+  admissionMark,
   openCandidates,
   readTask,
-  type Admission,
   type Sql,
   type Status,
   type TaskRow,
@@ -137,16 +137,13 @@ async function reissued(ctx: PlanContext, id: string) {
   return row;
 }
 
-/** Refuse a task that overlaps an unfinished one (§2.8, step 3); returns the candidates judged. */
-async function checkOverlap(
-  ctx: PlanContext,
-  steps: Step[],
-): Promise<Admission> {
+/** Refuse a task that overlaps an unfinished one (§2.8, step 3); returns the admission mark read first. */
+async function checkOverlap(ctx: PlanContext, steps: Step[]): Promise<number> {
   const ids = new Set(steps.flatMap(named));
   const structure = steps.some(structural);
   const since = iso(new Date(ctx.now.getTime() - OPEN_WINDOW_MS));
-  const candidates = await openCandidates(ctx.sql, since);
-  for (const row of candidates) {
+  const mark = await admissionMark(ctx.sql);
+  for (const row of await openCandidates(ctx.sql, since)) {
     const other = JSON.parse(row.steps) as Step[];
     const shared = other.flatMap(named).find(id => ids.has(id));
     const viaStructure =
@@ -161,7 +158,7 @@ async function checkOverlap(
       `task ${row.id} is ${status} and ${shared ? `also names ${shared}` : 'changes or depends on the shared structure'}; plan this task after it is done${status === 'unconfirmed' ? ', or cancel it' : ''}`,
     );
   }
-  return {since, known: candidates.map(row => row.id)};
+  return mark;
 }
 
 /** Read the manifests planning needs: the named sources, or all with a structure change. */
@@ -354,7 +351,7 @@ function snapshot(read: Map<string, SourceManifest | null>) {
 export async function planTask(
   ctx: PlanContext,
   input: PlanInput,
-): Promise<{plan: Plan; admission: Admission}> {
+): Promise<{plan: Plan; mark: number}> {
   let steps: Step[];
   try {
     steps = validateSteps(input.steps, input.note);
@@ -363,7 +360,7 @@ export async function planTask(
   }
   const reissues = input.reissues ?? null;
   const cutoff = reissues ? (await reissued(ctx, reissues)).cutoff : null;
-  const admission = await checkOverlap(ctx, steps);
+  const mark = await checkOverlap(ctx, steps);
   const read = await manifests(ctx.bucket, steps);
   const states = new Map(
     [...read].map(([id, m]) => [id, stateOf(m)] as [string, State]),
@@ -382,7 +379,7 @@ export async function planTask(
   );
   return {
     plan: {plan, note: input.note, steps, derived, reissues, cutoff},
-    admission,
+    mark,
   };
 }
 

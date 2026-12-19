@@ -57,6 +57,29 @@ export const gateShape = {
   code: z.string(),
 };
 
+/**
+ * The tool guidance for the given kinds of work: the introduction of
+ * `tools.md` and each section whose `Kinds:` line names one of them or `all`,
+ * in file order and without the `Kinds:` lines. Throws on a section without a
+ * valid `Kinds:` line, so a malformed file fails every test.
+ */
+export function toolsFor(guidance: Guidance, work: readonly Topic[]) {
+  const [intro, ...sections] = guidance.tools.split(/^(?=## )/m);
+  const kept = sections.flatMap(section => {
+    const [heading, kinds, ...body] = section.split('\n');
+    const names = (kinds ?? '').match(/^Kinds: (.+)$/)?.[1].split(', ') ?? [];
+    if (!names.length || !names.every(n => n === 'all' || isTopic(n)))
+      throw new Error(`tools.md: ${heading} needs a valid Kinds line`);
+    return names.includes('all') || work.some(t => names.includes(t))
+      ? [[heading, ...body].join('\n')]
+      : [];
+  });
+  return intro + kept.join('');
+}
+
+const isTopic = (name: string): name is Topic =>
+  (TOPICS as readonly string[]).includes(name);
+
 const codes = new WeakMap<Guidance, Promise<Record<Topic, string>>>();
 
 /** The code of each kind of work, computed once per guidance object. */
@@ -64,7 +87,7 @@ export function guidanceCodes(guidance: Guidance) {
   let found = codes.get(guidance);
   if (!found) {
     found = Promise.all(
-      TOPICS.map(t => guidanceCode(t, guidance.tools, guidance[t])),
+      TOPICS.map(t => guidanceCode(t, toolsFor(guidance, [t]), guidance[t])),
     ).then(
       values =>
         Object.fromEntries(TOPICS.map((t, i) => [t, values[i]])) as Record<
@@ -96,7 +119,7 @@ export async function guidanceResult(guidance: Guidance, raw: unknown) {
   const work = TOPICS.filter(t => parsed.data.work.includes(t));
   const text = [
     ...(parsed.data.core ? [guidance.study.trimEnd()] : []),
-    guidance.tools.trimEnd(),
+    toolsFor(guidance, work).trimEnd(),
     ...work.map(t => guidance[t].trimEnd()),
     '## Guidance codes\n\n' +
       'Pass `work` and its `code` with every evidence call. Keep a code only together with this guidance; if it is no longer in your context, request that kind of work again.\n\n' +

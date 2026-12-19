@@ -15,7 +15,8 @@ import type {DatabaseSync} from 'node:sqlite';
 import {exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
 import {GUIDANCE, collection, type Json} from './harness.ts';
-import {INSTRUCTIONS, guidanceCodes} from '../src/guidance.ts';
+import {INSTRUCTIONS, guidanceCodes, toolsFor} from '../src/guidance.ts';
+import {BOUNDS} from '../src/config.ts';
 
 const c = await collection();
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -175,7 +176,18 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
   for (const [name, args] of calls)
     assert.deepEqual(
       await follow(name, args),
-      await c.follow(name, args),
+      // `entries` runs at the bound that leaves room for the character rules.
+      await c.follow(
+        name,
+        args,
+        name === 'entries'
+          ? {
+              MAX_RESULT_BYTES:
+                BOUNDS.MAX_RESULT_BYTES -
+                Buffer.byteLength(GUIDANCE.characterUse),
+            }
+          : {},
+      ),
       `${name} ${JSON.stringify(args)}`,
     );
   // The bundle sends the pointer as instructions and the guidance files' bytes through the tool.
@@ -191,7 +203,7 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
   });
   const text = result.content[0].text as string;
   assert.ok(text.startsWith(GUIDANCE.study.trimEnd()));
-  assert.ok(text.includes(GUIDANCE.tools.trimEnd()));
+  assert.ok(text.includes(toolsFor(GUIDANCE, ['word-study']).trimEnd()));
   assert.ok(text.includes(GUIDANCE['word-study'].trimEnd()));
   assert.ok(
     text.endsWith(

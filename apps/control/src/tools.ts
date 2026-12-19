@@ -460,7 +460,7 @@ const DESCRIPTIONS: Record<Name, string> = {
 /** The Control MCP server for one request: the pointer as `instructions`; `guidance` is the bundled Maintenance guidance. */
 export function controlServer(deps: Deps, guidance: string): McpServer {
   const server = new McpServer(
-    {name: 'css-control', version: '1.0.0'},
+    {name: 'css-control', version: '1.1.0'},
     {instructions: INSTRUCTIONS},
   );
   const operations = {operations: describeOperations()};

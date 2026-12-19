@@ -255,17 +255,19 @@ function registerEvidenceTools(
     const schema = z
       .strictObject({...gateShape, ...own})
       .or(z.strictObject({...gateShape, cursor: z.string()}));
-    const run = tool(deps, name);
-    // The character rules item comes first; the result JSON's bound leaves room for it.
-    const rules = utf8(guidance.characterUse);
-    const bounded = tool(
-      {
-        ...deps,
-        bounds: {
-          ...deps.bounds,
-          MAX_RESULT_BYTES: newCall(deps).bounds.MAX_RESULT_BYTES - rules,
-        },
-      },
+    // Every `entries` call, its continuations included, runs at one bound that
+    // leaves room for the character rules item, so slice counts stay stable.
+    const cap = newCall(deps).bounds.MAX_RESULT_BYTES;
+    const run = tool(
+      name === 'entries'
+        ? {
+            ...deps,
+            bounds: {
+              ...deps.bounds,
+              MAX_RESULT_BYTES: cap - utf8(guidance.characterUse),
+            },
+          }
+        : deps,
       name,
     );
     server.registerTool(
@@ -278,8 +280,8 @@ function registerEvidenceTools(
       async (raw: unknown) => {
         const checked = await gate(guidance, raw);
         if ('args' in checked) {
-          if (!namesCharacter(name, checked.args)) return run(checked.args);
-          const result = await bounded(checked.args);
+          const result = await run(checked.args);
+          if (!namesCharacter(name, checked.args)) return result;
           if ('isError' in result && result.isError) return result;
           return {
             ...result,

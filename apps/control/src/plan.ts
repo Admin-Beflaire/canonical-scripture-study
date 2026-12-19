@@ -10,6 +10,7 @@ import {allManifests, readManifest, type ManifestBucket} from './sources.ts';
 import {
   openCandidates,
   readTask,
+  type Admission,
   type Sql,
   type Status,
   type TaskRow,
@@ -63,6 +64,7 @@ interface State {
   prepared: boolean;
   indexed: boolean;
   restored: boolean;
+  replaces: string | null;
 }
 
 const OPEN: readonly Status[] = ['waiting', 'running', 'unconfirmed'];
@@ -92,17 +94,32 @@ function named(step: Step): string[] {
 }
 
 function stateOf(m: SourceManifest | null): State {
-  return {
-    exists: m !== null,
-    removed: Boolean(m?.removed),
-    inputs: (m?.inputs.length ?? 0) > 0,
-    basis: (m?.basis.length ?? 0) > 0,
-    passed: m?.acceptance?.result === 'passed',
-    valuable: m?.valuable ?? false,
-    accepted: Boolean(m?.accepted),
-    prepared: Boolean(m?.accepted?.prepared),
-    indexed: Boolean(m?.indexed),
+  const state: State = {
+    exists: false,
+    removed: false,
+    inputs: false,
+    basis: false,
+    passed: false,
+    valuable: false,
+    accepted: false,
+    prepared: false,
+    indexed: false,
     restored: false,
+    replaces: null,
+  };
+  if (!m) return state;
+  return {
+    ...state,
+    exists: true,
+    removed: Boolean(m.removed),
+    inputs: m.inputs.length > 0,
+    basis: m.basis.length > 0,
+    passed: m.acceptance?.result === 'passed',
+    valuable: m.valuable,
+    accepted: Boolean(m.accepted),
+    prepared: Boolean(m.accepted?.prepared),
+    indexed: Boolean(m.indexed),
+    replaces: typeof m.replaces === 'string' ? m.replaces : null,
   };
 }
 
@@ -120,12 +137,16 @@ async function reissued(ctx: PlanContext, id: string) {
   return row;
 }
 
-/** Refuse a task that overlaps an unfinished one (§2.8, step 3). */
-async function checkOverlap(ctx: PlanContext, steps: Step[]) {
+/** Refuse a task that overlaps an unfinished one (§2.8, step 3); returns the candidates judged. */
+async function checkOverlap(
+  ctx: PlanContext,
+  steps: Step[],
+): Promise<Admission> {
   const ids = new Set(steps.flatMap(named));
   const structure = steps.some(structural);
   const since = iso(new Date(ctx.now.getTime() - OPEN_WINDOW_MS));
-  for (const row of await openCandidates(ctx.sql, since)) {
+  const candidates = await openCandidates(ctx.sql, since);
+  for (const row of candidates) {
     const other = JSON.parse(row.steps) as Step[];
     const shared = other.flatMap(named).find(id => ids.has(id));
     const viaStructure =
@@ -140,6 +161,7 @@ async function checkOverlap(ctx: PlanContext, steps: Step[]) {
       `task ${row.id} is ${status} and ${shared ? `also names ${shared}` : 'changes or depends on the shared structure'}; plan this task after it is done${status === 'unconfirmed' ? ', or cancel it' : ''}`,
     );
   }
+  return {since, known: candidates.map(row => row.id)};
 }
 
 /** Read the manifests planning needs: the named sources, or all with a structure change. */
@@ -166,8 +188,10 @@ function registerRefusal(s: State, args: Args, state: Lookup) {
     return 'admitting a removed source again needs admission';
   const replaces = args.replaces;
   if (typeof replaces === 'string') {
-    if (s.exists) return 'replaces is only for a new source';
-    if (unavailable(state(replaces)))
+    // An existing manifest accepts only its own `replaces` again: the replay of a lost result.
+    if (s.exists && s.replaces !== replaces)
+      return 'replaces is only for a new source';
+    if (!s.exists && unavailable(state(replaces)))
       return `replaces: ${replaces} has no manifest or is removed`;
   }
   if (args.valuable === true && !s.valuable && s.accepted && !s.passed)
@@ -178,10 +202,13 @@ function registerRefusal(s: State, args: Args, state: Lookup) {
 function register(s: State, args: Args, state: Lookup) {
   const refusal = registerRefusal(s, args, state);
   if (refusal) return refusal;
+  if (!s.exists && typeof args.replaces === 'string')
+    s.replaces = args.replaces;
   s.exists = true;
   s.removed = false;
   if (typeof args.valuable === 'boolean') {
-    s.prepared = args.valuable && (s.prepared || s.passed);
+    // Placement copies the accepted evidence when a source becomes valuable.
+    s.prepared = args.valuable && (s.prepared || s.accepted);
     s.valuable = args.valuable;
   }
   if (args.pins) s.passed = false;
@@ -218,7 +245,13 @@ const RULES: Partial<Record<Step['op'], Rule>> = {
   check: (s, args) => {
     if (!s.basis) return 'nothing is prepared; prepare first';
     if (s.restored && !args.force) return 'after restore, check needs force';
-    Object.assign(s, {passed: true, restored: false});
+    // A pass records `accepted`, with the prepared copy of a valuable source.
+    Object.assign(s, {
+      passed: true,
+      restored: false,
+      accepted: true,
+      prepared: s.valuable,
+    });
     return undefined;
   },
   index: s =>
@@ -312,25 +345,16 @@ function derive(
   return derived;
 }
 
-/** The fields planning read, by source in ID order, for the plan hash. */
+/** Every manifest planning read, whole, by source in ID order, for the plan hash. */
 function snapshot(read: Map<string, SourceManifest | null>) {
-  return [...read.keys()].sort().map(id => {
-    const m = read.get(id)!;
-    return [
-      id,
-      stateOf(m),
-      m?.division ?? null,
-      m?.schemes ?? null,
-      m?.no ?? null,
-    ];
-  });
+  return [...read.keys()].sort().map(id => [id, read.get(id) ?? null]);
 }
 
 /** Plan a task (§2.8): validate, check reissue and overlap, walk, derive, hash. */
 export async function planTask(
   ctx: PlanContext,
   input: PlanInput,
-): Promise<Plan> {
+): Promise<{plan: Plan; admission: Admission}> {
   let steps: Step[];
   try {
     steps = validateSteps(input.steps, input.note);
@@ -339,7 +363,7 @@ export async function planTask(
   }
   const reissues = input.reissues ?? null;
   const cutoff = reissues ? (await reissued(ctx, reissues)).cutoff : null;
-  await checkOverlap(ctx, steps);
+  const admission = await checkOverlap(ctx, steps);
   const read = await manifests(ctx.bucket, steps);
   const states = new Map(
     [...read].map(([id, m]) => [id, stateOf(m)] as [string, State]),
@@ -356,7 +380,10 @@ export async function planTask(
     'plan',
     JSON.stringify([ctx.instance, input.note, steps, reissues, cutoff, start]),
   );
-  return {plan, note: input.note, steps, derived, reissues, cutoff};
+  return {
+    plan: {plan, note: input.note, steps, derived, reissues, cutoff},
+    admission,
+  };
 }
 
 export type Next =

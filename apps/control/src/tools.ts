@@ -23,7 +23,7 @@ import {
   TASK_ID,
   appliedHead,
   cancelTask,
-  createTask,
+  admitTask,
   linkRun,
   listTasks,
   needsRun,
@@ -167,12 +167,12 @@ function plan(deps: Deps, input: PlanInput) {
 
 async function planOnly(deps: Deps, input: PlanInput) {
   await compatible(deps.sql);
-  return {...(await plan(deps, input))};
+  return {...(await plan(deps, input)).plan};
 }
 
 async function startTask(deps: Deps, input: PlanInput & {plan: string}) {
   await compatible(deps.sql);
-  const planned = await plan(deps, input);
+  const {plan: planned, admission} = await plan(deps, input);
   if (planned.plan !== input.plan)
     throw new ToolFailure(
       'plan',
@@ -184,14 +184,24 @@ async function startTask(deps: Deps, input: PlanInput & {plan: string}) {
   const now = deps.now?.() ?? new Date();
   const id = newTaskId(now);
   const created = iso(now);
-  await createTask(deps.sql, {
-    id,
-    instance: deps.instance,
-    note: input.note,
-    steps: JSON.stringify(planned.steps),
-    created,
-    cutoff: planned.cutoff ?? created,
-  });
+  const admitted = await admitTask(
+    deps.sql,
+    {
+      id,
+      instance: deps.instance,
+      note: input.note,
+      steps: JSON.stringify(planned.steps),
+      created,
+      cutoff: planned.cutoff ?? created,
+    },
+    admission,
+  );
+  if (!admitted)
+    throw new ToolFailure(
+      'plan',
+      'Another task was started while this one was planned; call `plan_task` again and start with its plan.',
+      {reason: 'admission refused'},
+    );
   const dispatched = await github
     .dispatch(deps.instance, id)
     .catch(() => ({outcome: 'unknown' as const, status: undefined}));

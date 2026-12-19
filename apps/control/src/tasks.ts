@@ -64,24 +64,60 @@ export function listTasks(sql: Sql, limit = 10): Promise<TaskRow[]> {
   );
 }
 
+/** The candidate condition, with `since` as the given parameter. */
+const candidate = (since: string) =>
+  `done = 0 AND void = 0 AND (dispatch IS NULL OR dispatch <> 'refused') AND created >= ${since}`;
+
 /** Tasks that may still be unfinished: neither done nor cancelled, dispatch not refused, created since `since`. */
 export function openCandidates(sql: Sql, since: string): Promise<TaskRow[]> {
   return sql.all<TaskRow>(
-    "SELECT * FROM task WHERE done = 0 AND void = 0 AND (dispatch IS NULL OR dispatch <> 'refused') AND created >= ?1 ORDER BY created, id",
+    `SELECT * FROM task WHERE ${candidate('?1')} ORDER BY created, id`,
     [since],
   );
 }
 
-export async function createTask(
-  sql: Sql,
-  task: Pick<
-    TaskRow,
-    'id' | 'instance' | 'note' | 'steps' | 'created' | 'cutoff'
-  >,
-): Promise<void> {
+/** The candidates a plan judged (Control §2.8): admission is refused if any other has appeared since. */
+export interface Admission {
+  since: string;
+  known: string[];
+}
+
+type NewTask = Pick<
+  TaskRow,
+  'id' | 'instance' | 'note' | 'steps' | 'created' | 'cutoff'
+>;
+
+export async function createTask(sql: Sql, task: NewTask): Promise<void> {
   await sql.run(
     'INSERT INTO task (id, instance, note, steps, created, cutoff, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5)',
     [task.id, task.instance, task.note, task.steps, task.created, task.cutoff],
+  );
+}
+
+/**
+ * Insert a planned task in one conditional statement: only while no candidate
+ * exists that its plan did not judge, so two concurrent starts cannot both be
+ * admitted on the same unfinished-task reading. False when refused.
+ */
+export async function admitTask(
+  sql: Sql,
+  task: NewTask,
+  admission: Admission,
+): Promise<boolean> {
+  return (
+    (await sql.run(
+      `INSERT INTO task (id, instance, note, steps, created, cutoff, updated) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?5 WHERE NOT EXISTS (SELECT 1 FROM task WHERE ${candidate('?7')} AND id NOT IN (SELECT value FROM json_each(?8)))`,
+      [
+        task.id,
+        task.instance,
+        task.note,
+        task.steps,
+        task.created,
+        task.cutoff,
+        admission.since,
+        JSON.stringify(admission.known),
+      ],
+    )) === 1
   );
 }
 

@@ -2,7 +2,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {nextAction} from '../src/plan.ts';
-import {writeResult, claimTask, readTask, type TaskRow} from '../src/tasks.ts';
+import {
+  claimTask,
+  createTask,
+  readTask,
+  writeResult,
+  type Sql,
+  type TaskRow,
+} from '../src/tasks.ts';
 import {control} from './harness.ts';
 
 const T = '2026-12-17T10:00:00Z';
@@ -90,10 +97,30 @@ const fixtures = () =>
         },
       }),
       manifest('changed', 6, {acceptance: null}),
+      manifest('edition', 7, {replaces: 'ready'}),
     ),
   });
 
+const NEW_PREPARED = [
+  step('acquire', 'new-one'),
+  step('prepare', 'new-one'),
+  step('check', 'new-one'),
+];
+
 const refusals: [object[], RegExp][] = [
+  [
+    [step('register', 'edition', {admission: ADMISSION, replaces: 'failed'})],
+    /replaces is only for a new source/,
+  ],
+  [
+    [
+      step('register', 'new-one', {admission: ADMISSION}),
+      ...NEW_PREPARED,
+      step('prepare', 'new-one'),
+      step('register', 'new-one', {valuable: true, reason: 'r'}),
+    ],
+    /step 5 \(register new-one\): acceptance is not passed/,
+  ],
   [
     [step('prepare', 'new-one')],
     /step 0 \(prepare new-one\): the source has no manifest/,
@@ -153,13 +180,34 @@ test('each prerequisite refuses the step at its place', async () => {
   const c = await fixtures();
   for (const [steps, message] of refusals) {
     const refused = await c.call('plan_task', {note: 'n', steps});
-    assert.equal(refused.code, 'prerequisite', JSON.stringify(steps));
+    assert.equal(
+      refused.code,
+      'prerequisite',
+      JSON.stringify([steps, refused]),
+    );
     assert.match(refused.message as string, message);
   }
   assert.equal(count(c.db), 0, 'planning writes nothing');
 });
 
 const plans: object[][] = [
+  [
+    step('register', 'new-one', {
+      admission: ADMISSION,
+      valuable: true,
+      reason: 'r',
+    }),
+    ...NEW_PREPARED,
+    step('restore', 'new-one'),
+    step('check', 'new-one', {force: true}),
+  ],
+  [
+    step('register', 'new-one', {admission: ADMISSION}),
+    ...NEW_PREPARED,
+    step('register', 'new-one', {valuable: true, reason: 'r'}),
+    step('restore', 'new-one'),
+  ],
+  [step('register', 'edition', {admission: ADMISSION, replaces: 'ready'})],
   [
     step('register', 'new-one', {admission: ADMISSION}),
     step('acquire', 'new-one'),
@@ -429,6 +477,19 @@ test('start_task starts only the plan shown: a changed state or another plan is 
     (await c.call('start_task', {...input, plan: 'x'})).code,
     'plan',
   );
+  const shown = (await c.call('plan_task', input)).plan;
+  objects[key('src-a')] = manifest('src-a', 1, {
+    changed: '2026-12-18',
+    acceptance: {result: 'passed', date: '2026-12-18', by: 'd'},
+    indexed: null,
+    identity: {name: 'src-a', edition: 'e', version: 'v2', scheme: 'nrsva'},
+    inputs: [{...input, sha256: '1'.repeat(64)}],
+  });
+  assert.equal(
+    (await c.call('start_task', {...input, plan: shown})).code,
+    'plan',
+    'a new revision with the same state shape needs a new plan',
+  );
   assert.equal((await c.call('start_task', input)).code, undefined);
   objects[key('src-a')] = manifest('src-a', 1, {acceptance: null});
   assert.equal(
@@ -530,4 +591,82 @@ test('next gives the action for each status and the remaining steps from the fai
     ['not started', {action: 'none'}],
     'no steps remain',
   );
+});
+
+test('admission is atomic: a task started while another was planned is refused', async () => {
+  let inject: ((sql: Sql) => Promise<void>) | undefined;
+  const wrapSql = (sql: Sql): Sql => ({
+    all: (text, params) => sql.all(text, params),
+    async run(text, params) {
+      if (
+        inject &&
+        text.startsWith('INSERT INTO task') &&
+        text.includes('NOT EXISTS')
+      ) {
+        const once = inject;
+        inject = undefined;
+        await once(sql);
+      }
+      return sql.run(text, params);
+    },
+  });
+  const c = await control({
+    objects: sources(manifest('src-a', 1), manifest('src-b', 2)),
+    wrapSql,
+  });
+  const other = (id: string, steps: object[]) => async (sql: Sql) =>
+    createTask(sql, {
+      id,
+      instance: 'test',
+      note: 'n',
+      steps: JSON.stringify(steps),
+      created: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      cutoff: T,
+    });
+
+  inject = other('t-structure', [step('division', undefined, {division: 'd'})]);
+  const raced = await c.call('start_task', {
+    note: 'n',
+    steps: [step('index', 'src-a')],
+  });
+  assert.equal(raced.code, 'plan');
+  assert.match(raced.message as string, /started while this one was planned/);
+  assert.equal(
+    c.github.dispatched.length,
+    0,
+    'nothing dispatched on contention',
+  );
+  c.github.runs.set(101, {status: 'queued'});
+  assert.equal(
+    (await c.call('plan_task', {note: 'n', steps: [step('index', 'src-a')]}))
+      .code,
+    'busy',
+    'the replan sees the structure task',
+  );
+  c.db
+    .prepare("UPDATE task SET dispatch = 'refused' WHERE id = 't-structure'")
+    .run();
+
+  const both = await Promise.all(
+    [0, 1].map(() =>
+      c.call('start_task', {note: 'n', steps: [step('index', 'src-a')]}),
+    ),
+  );
+  assert.equal(
+    both.filter(r => typeof r.task === 'string').length,
+    1,
+    'one of two overlapping starts',
+  );
+  assert.ok(['busy', 'plan'].includes(String(both.find(r => r.isError)?.code)));
+
+  const separate = await c.call('start_task', {
+    note: 'n',
+    steps: [step('index', 'src-b')],
+  });
+  assert.equal(
+    separate.isError,
+    false,
+    'a later task without overlap is admitted',
+  );
+  assert.equal(c.github.dispatched.length, 2);
 });

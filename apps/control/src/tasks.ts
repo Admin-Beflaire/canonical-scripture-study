@@ -64,16 +64,64 @@ export function listTasks(sql: Sql, limit = 10): Promise<TaskRow[]> {
   );
 }
 
-export async function createTask(
-  sql: Sql,
-  task: Pick<
-    TaskRow,
-    'id' | 'instance' | 'note' | 'steps' | 'created' | 'cutoff'
-  >,
-): Promise<void> {
+/** Tasks that may still be unfinished: neither done nor cancelled, dispatch not refused, created since `since`. */
+export function openCandidates(sql: Sql, since: string): Promise<TaskRow[]> {
+  return sql.all<TaskRow>(
+    "SELECT * FROM task WHERE done = 0 AND void = 0 AND (dispatch IS NULL OR dispatch <> 'refused') AND created >= ?1 ORDER BY created, id",
+    [since],
+  );
+}
+
+/**
+ * The admission mark (Control §2.2): the highest rowid of any task. Rows are
+ * never deleted and SQLite gives a new row a rowid above the current maximum,
+ * so every task inserted after the mark is read has a higher rowid, whatever
+ * its later state.
+ */
+export async function admissionMark(sql: Sql): Promise<number> {
+  const [row] = await sql.all<{mark: number}>(
+    'SELECT coalesce(max(rowid), 0) AS mark FROM task',
+    [],
+  );
+  return row?.mark ?? 0;
+}
+
+type NewTask = Pick<
+  TaskRow,
+  'id' | 'instance' | 'note' | 'steps' | 'created' | 'cutoff'
+>;
+
+export async function createTask(sql: Sql, task: NewTask): Promise<void> {
   await sql.run(
     'INSERT INTO task (id, instance, note, steps, created, cutoff, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5)',
     [task.id, task.instance, task.note, task.steps, task.created, task.cutoff],
+  );
+}
+
+/**
+ * Insert a planned task in one conditional statement, only while no task has
+ * been inserted since its plan read `mark`, so a start never rests on a
+ * reading another admission has overtaken, even one already finished. False
+ * when refused.
+ */
+export async function admitTask(
+  sql: Sql,
+  task: NewTask,
+  mark: number,
+): Promise<boolean> {
+  return (
+    (await sql.run(
+      'INSERT INTO task (id, instance, note, steps, created, cutoff, updated) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?5 WHERE NOT EXISTS (SELECT 1 FROM task WHERE rowid > ?7)',
+      [
+        task.id,
+        task.instance,
+        task.note,
+        task.steps,
+        task.created,
+        task.cutoff,
+        mark,
+      ],
+    )) === 1
   );
 }
 

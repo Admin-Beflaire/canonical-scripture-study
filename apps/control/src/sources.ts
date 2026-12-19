@@ -66,7 +66,7 @@ export function sourceView(m: SourceManifest) {
   };
 }
 
-async function readManifest(bucket: ManifestBucket, id: string) {
+export async function readManifest(bucket: ManifestBucket, id: string) {
   const object = await bucket.get(manifestKey(id));
   return object ? (JSON.parse(await object.text()) as SourceManifest) : null;
 }
@@ -77,20 +77,42 @@ export async function sourceStatus(bucket: ManifestBucket, id: string) {
   return manifest && sourceView(manifest);
 }
 
-/** Up to PAGE sources in id order, with a cursor for the rest. */
-export async function sourceList(bucket: ManifestBucket, cursor?: string) {
-  const page = await bucket.list({
+async function page(bucket: ManifestBucket, cursor?: string) {
+  const listed = await bucket.list({
     prefix: PREFIX,
     delimiter: '/',
     limit: PAGE,
     ...(cursor ? {cursor} : {}),
   });
-  const ids = page.delimitedPrefixes
+  const ids = listed.delimitedPrefixes
     .map(prefix => prefix.slice(PREFIX.length, -1))
     .filter(id => SOURCE_ID.test(id));
   const manifests = await Promise.all(ids.map(id => readManifest(bucket, id)));
   return {
-    sources: manifests.flatMap(m => (m ? [sourceView(m)] : [])),
-    ...(page.truncated && page.cursor ? {cursor: page.cursor} : {}),
+    manifests: manifests.filter(m => m !== null),
+    cursor: listed.truncated ? listed.cursor : undefined,
+  };
+}
+
+/** Every manifest, for task planning (Control §2.8). */
+export async function allManifests(
+  bucket: ManifestBucket,
+): Promise<SourceManifest[]> {
+  const all: SourceManifest[] = [];
+  let cursor: string | undefined;
+  do {
+    const next = await page(bucket, cursor);
+    all.push(...next.manifests);
+    cursor = next.cursor;
+  } while (cursor);
+  return all;
+}
+
+/** Up to PAGE sources in id order, with a cursor for the rest. */
+export async function sourceList(bucket: ManifestBucket, cursor?: string) {
+  const {manifests, cursor: rest} = await page(bucket, cursor);
+  return {
+    sources: manifests.map(sourceView),
+    ...(rest ? {cursor: rest} : {}),
   };
 }

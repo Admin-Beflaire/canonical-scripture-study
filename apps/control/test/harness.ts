@@ -202,9 +202,15 @@ export async function control(
     // State-changing tools carry the current guidance code unless the test supplies its own.
     const gated =
       ['start_task', 'cancel_task'].includes(name) && !('code' in args);
-    const supplied = gated
-      ? {...args, code: await controlCode(guidance)}
-      : args;
+    let supplied = gated ? {...args, code: await controlCode(guidance)} : args;
+    // A start confirms the current plan of its input unless the test supplies one.
+    if (name === 'start_task' && !('plan' in args)) {
+      const input: Record<string, unknown> = {...args};
+      delete input.code;
+      const planned = await call('plan_task', input);
+      if (typeof planned.plan === 'string')
+        supplied = {...supplied, plan: planned.plan};
+    }
     const {body} = await rpc('tools/call', {name, arguments: supplied});
     const message = JSON.parse(
       body.startsWith('{') ? body : body.split('data: ')[1],

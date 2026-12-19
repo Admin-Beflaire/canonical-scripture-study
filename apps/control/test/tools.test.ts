@@ -252,6 +252,7 @@ test('invalid input, a missing App key and a differing control head fail before 
       })
     ).code,
     'invalid_input',
+    'the cutoff comes from reissues, never from the host',
   );
   assert.equal(
     (await c.call('task_status', {task: '../x'})).code,
@@ -281,7 +282,11 @@ test('invalid input, a missing App key and a differing control head fail before 
 
   const ahead = await control({head: '0002_later.sql'});
   assert.equal(
-    (await ahead.call('start_task', {note: 'n', steps: []})).code,
+    (await ahead.call('plan_task', {note: 'n', steps: []})).code,
+    'incompatible',
+  );
+  assert.equal(
+    (await ahead.call('start_task', {note: 'n', steps: [], plan: 'x'})).code,
     'incompatible',
   );
   assert.equal(
@@ -420,9 +425,14 @@ test('an unconfirmed task is cancelled and reissued: the late run cannot claim, 
   const reissued = await c.call('start_task', {
     note: 'n',
     steps: [],
-    cutoff: (await readTask(c.sql, lost))!.cutoff,
+    reissues: lost,
   });
   const id = reissued.task as string;
+  assert.equal(
+    (await readTask(c.sql, id))!.cutoff,
+    (await readTask(c.sql, lost))!.cutoff,
+    'the reissue keeps the original cutoff',
+  );
   assert.ok(
     await claimTask(
       c.sql,

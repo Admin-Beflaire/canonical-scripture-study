@@ -1,6 +1,7 @@
 /**
- * The six Control tools (Control MCP and Task Execution §2.4). Status reads
- * only read; start dispatches each task once; cancel fences the record first.
+ * The seven Control tools (Control MCP and Task Execution §2.4). Status reads
+ * and planning only read; start dispatches each confirmed plan once; cancel
+ * fences the record first.
  */
 import {
   McpServer,
@@ -9,12 +10,12 @@ import {
 import {z} from 'zod';
 import {guidanceCode} from '@css/platform/src/index.ts';
 import {GitHub, GitHubError, type Run} from './github.ts';
+import {PlanError, nextAction, planTask, type PlanInput} from './plan.ts';
 import {
   MAX_NOTE_CHARS,
   OPERATION_NAMES,
   SOURCE_ID,
   describeOperations,
-  validateSteps,
 } from './registry.ts';
 import {sourceList, sourceStatus, type ManifestBucket} from './sources.ts';
 import {
@@ -22,7 +23,7 @@ import {
   TASK_ID,
   appliedHead,
   cancelTask,
-  createTask,
+  admitTask,
   linkRun,
   listTasks,
   needsRun,
@@ -47,6 +48,9 @@ export interface Deps {
 type Code =
   | 'guidance'
   | 'invalid_input'
+  | 'prerequisite'
+  | 'busy'
+  | 'plan'
   | 'not_found'
   | 'running'
   | 'configuration'
@@ -106,7 +110,6 @@ async function guidanceText(guidance: string) {
   );
 }
 const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
-const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
 const reply = (value: Record<string, unknown>) => ({
   content: [{type: 'text' as const, text: JSON.stringify(value)}],
@@ -127,6 +130,8 @@ export function errorCategory(error: unknown): string {
 /** Map any failure to a safe `{code, message}`, keeping the provider status. */
 export function failure(error: unknown): ToolFailure {
   if (error instanceof ToolFailure) return error;
+  if (error instanceof PlanError)
+    return new ToolFailure(error.code, error.message);
   if (error instanceof GitHubError)
     return new ToolFailure(error.code, error.message, {
       status: error.status,
@@ -146,42 +151,57 @@ async function compatible(sql: Sql) {
     );
 }
 
-function parseCutoff(cutoff: string | undefined, now: Date): string {
-  if (cutoff === undefined) return iso(now);
-  const time = Date.parse(cutoff);
-  if (!UTC.test(cutoff) || Number.isNaN(time) || time > now.getTime())
-    throw new ToolFailure(
-      'invalid_input',
-      'cutoff must be an ISO 8601 UTC time not after now',
-    );
-  return iso(new Date(time));
+/** The planning context over this request's stores (§2.8). */
+function plan(deps: Deps, input: PlanInput) {
+  return planTask(
+    {
+      instance: deps.instance,
+      sql: deps.sql,
+      bucket: deps.bucket,
+      now: deps.now?.() ?? new Date(),
+      statusOf: row => currentStatus(deps, row),
+    },
+    input,
+  );
 }
 
-async function startTask(
-  deps: Deps,
-  input: {note: string; steps: unknown[]; cutoff?: string},
-) {
-  const now = deps.now?.() ?? new Date();
-  const cutoff = parseCutoff(input.cutoff, now);
-  let steps;
-  try {
-    steps = validateSteps(input.steps, input.note);
-  } catch (error) {
-    throw new ToolFailure('invalid_input', (error as Error).message);
-  }
+async function planOnly(deps: Deps, input: PlanInput) {
+  await compatible(deps.sql);
+  return {...(await plan(deps, input)).plan};
+}
+
+async function startTask(deps: Deps, input: PlanInput & {plan: string}) {
+  await compatible(deps.sql);
+  const {plan: planned, mark} = await plan(deps, input);
+  if (planned.plan !== input.plan)
+    throw new ToolFailure(
+      'plan',
+      'The plan no longer matches the current state; call `plan_task` again and start with its plan.',
+      {reason: 'plan differs'},
+    );
   const github = deps.github();
   await github.token();
-  await compatible(deps.sql);
+  const now = deps.now?.() ?? new Date();
   const id = newTaskId(now);
   const created = iso(now);
-  await createTask(deps.sql, {
-    id,
-    instance: deps.instance,
-    note: input.note,
-    steps: JSON.stringify(steps),
-    created,
-    cutoff,
-  });
+  const admitted = await admitTask(
+    deps.sql,
+    {
+      id,
+      instance: deps.instance,
+      note: input.note,
+      steps: JSON.stringify(planned.steps),
+      created,
+      cutoff: planned.cutoff ?? created,
+    },
+    mark,
+  );
+  if (!admitted)
+    throw new ToolFailure(
+      'plan',
+      'Another task was started while this one was planned; call `plan_task` again and start with its plan.',
+      {reason: 'admission refused'},
+    );
   const dispatched = await github
     .dispatch(deps.instance, id)
     .catch(() => ({outcome: 'unknown' as const, status: undefined}));
@@ -257,20 +277,29 @@ async function observe(deps: Deps, row: TaskRow) {
 const runStatus = (run: Awaited<ReturnType<typeof linkedRun>>) =>
   run && 'status' in run ? run.status : null;
 
+/** A task's status, reading its run only when the status depends on it. */
+async function currentStatus(deps: Deps, first: TaskRow) {
+  if (!needsRun(first)) return taskStatus(first);
+  const {row, run} = await observe(deps, first);
+  return taskStatus(row, runStatus(run));
+}
+
 async function oneTask(deps: Deps, id: string) {
   await compatible(deps.sql);
   const first = await readTask(deps.sql, id);
   if (!first) throw new ToolFailure('not_found', `no task ${id}`);
   const {row, run} = await observe(deps, first);
+  const status = taskStatus(row, runStatus(run));
   return {
     task: row.id,
     note: row.note,
     steps: JSON.parse(row.steps) as unknown,
     created: row.created,
     cutoff: row.cutoff,
-    status: taskStatus(row, runStatus(run)),
+    status,
     run,
     result: row.result ? (JSON.parse(row.result) as unknown) : null,
+    next: nextAction(row, status),
   };
 }
 
@@ -344,16 +373,23 @@ const step = z.strictObject({
   args: z.record(z.string(), z.unknown()).optional(),
 });
 
+const task = {
+  note: z.string().min(1).max(MAX_NOTE_CHARS),
+  steps: z.array(step),
+  reissues: taskId
+    .optional()
+    .describe('The task whose unfinished work this is; its cutoff is kept'),
+};
+
 const SCHEMAS = {
   guidance: z.strictObject({}),
   operations: z.strictObject({}),
+  plan_task: z.strictObject(task),
   start_task: z.strictObject({
-    note: z.string().min(1).max(MAX_NOTE_CHARS),
-    steps: z.array(step),
-    cutoff: z
+    ...task,
+    plan: z
       .string()
-      .optional()
-      .describe('ISO 8601 UTC time of the original task, for reissued work'),
+      .describe('The `plan` returned by `plan_task` for this input'),
   }),
   task_status: z.strictObject({task: taskId.optional()}),
   cancel_task: z.strictObject({task: taskId}),
@@ -447,10 +483,12 @@ const DESCRIPTIONS: Record<Name, string> = {
   guidance: 'Returns the Maintenance guidance.',
   operations:
     'Lists the registered operations with their purpose, target and argument schema.',
+  plan_task:
+    "Plans one task from the administrator's instruction (note) and its ordered steps against the current source state: checks order and prerequisites, refuses overlap with unfinished tasks and adds derived steps. Returns the plan and its `plan` hash. Changes nothing.",
   start_task:
-    "Starts one task from the administrator's instruction (note) and its ordered steps. Needs the code from `guidance`. Dispatched once; returns the task, its run ID and status.",
+    'Starts the task planned by `plan_task`, given the same input and its `plan`; refused when the plan no longer matches. Needs the code from `guidance`. Dispatched once; returns the task, its run ID and status.',
   task_status:
-    'Reads one task with its run and result, or without task the ten newest tasks. Changes nothing.',
+    'Reads one task with its run, result and next action, or without task the ten newest tasks. Changes nothing.',
   cancel_task:
     "Cancels a task that no run has claimed and asks GitHub to cancel its run; repeat to request the run's cancellation again. Needs the code from `guidance`.",
   source_status:
@@ -460,7 +498,7 @@ const DESCRIPTIONS: Record<Name, string> = {
 /** The Control MCP server for one request: the pointer as `instructions`; `guidance` is the bundled Maintenance guidance. */
 export function controlServer(deps: Deps, guidance: string): McpServer {
   const server = new McpServer(
-    {name: 'css-control', version: '1.1.0'},
+    {name: 'css-control', version: '1.2.0'},
     {instructions: INSTRUCTIONS},
   );
   const operations = {operations: describeOperations()};
@@ -469,6 +507,7 @@ export function controlServer(deps: Deps, guidance: string): McpServer {
   } = {
     guidance: async () => ({guidance: await guidanceText(guidance)}),
     operations: async () => operations,
+    plan_task: args => planOnly(deps, args),
     start_task: args => startTask(deps, args),
     task_status: ({task}) => (task ? oneTask(deps, task) : taskList(deps)),
     cancel_task: ({task}) => cancel(deps, task),

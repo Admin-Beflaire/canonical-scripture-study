@@ -33,7 +33,7 @@ try {
   const heads = dbs.map(db =>
     filesUnder('migrations/' + db)
       .filter(p => p.endsWith('.sql'))
-      .map(basename)
+      .map(file => basename(file))
       .at(-1),
   );
   if (heads.some(h => !h)) throw new DiagnosticError('Migrations missing');

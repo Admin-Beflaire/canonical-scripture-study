@@ -18,7 +18,6 @@ import {
   toolsFor,
 } from '../src/guidance.ts';
 import {DESCRIPTIONS} from '../src/tools.ts';
-import {BOUNDS} from '../src/config.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, collection, type Json} from './harness.ts';
 

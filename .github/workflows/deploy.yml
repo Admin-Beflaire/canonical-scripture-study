@@ -64,8 +64,8 @@ jobs:
           CONTROL_DB_ID: ${{ vars.CONTROL_DB_ID }}
           STUDY_ACCESS_AUD: ${{ vars.STUDY_ACCESS_AUD }}
           CONTROL_ACCESS_AUD: ${{ vars.CONTROL_ACCESS_AUD }}
-          GITHUB_APP_ID: ${{ vars.GITHUB_APP_ID }}
-          GITHUB_APP_INSTALLATION_ID: ${{ vars.GITHUB_APP_INSTALLATION_ID }}
+          CONTROL_APP_ID: ${{ vars.CONTROL_APP_ID }}
+          CONTROL_APP_INSTALLATION_ID: ${{ vars.CONTROL_APP_INSTALLATION_ID }}
           ACCESS_TEAM_DOMAIN: ${{ secrets.ACCESS_TEAM_DOMAIN }}
           STUDY_HOSTNAME: ${{ secrets.STUDY_HOSTNAME }}
           CONTROL_HOSTNAME: ${{ secrets.CONTROL_HOSTNAME }}

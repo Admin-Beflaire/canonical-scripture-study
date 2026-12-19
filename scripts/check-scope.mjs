@@ -32,8 +32,8 @@ for (const path of scopes.workspaces) {
       TEXT_DB_ID: '00000000-0000-0000-0000-000000000001',
       SAIDS_DB_ID: '00000000-0000-0000-0000-000000000002',
       CONTROL_DB_ID: '00000000-0000-0000-0000-000000000003',
-      GITHUB_APP_ID: '1',
-      GITHUB_APP_INSTALLATION_ID: '1',
+      CONTROL_APP_ID: '1',
+      CONTROL_APP_INSTALLATION_ID: '1',
     };
     run('node', ['scripts/render-wrangler.mjs', app, 'test'], env);
     run('npx', [

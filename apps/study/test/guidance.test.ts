@@ -8,7 +8,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
 import {createLocalJWKSet, exportJWK, generateKeyPair, SignJWT} from 'jose';
-import {GUIDANCE_DESCRIPTION, POINTER, TOPICS} from '../src/guidance.ts';
+import {guidanceCode} from '@css/platform/src/index.ts';
+import {
+  GUIDANCE_DESCRIPTION,
+  INSTRUCTIONS,
+  POINTER,
+  TOPICS,
+  guidanceCodes,
+} from '../src/guidance.ts';
 import {DESCRIPTIONS} from '../src/tools.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, collection, type Json} from './harness.ts';
@@ -56,20 +63,47 @@ const guidance = async (args: object) =>
     isError?: boolean;
   };
 
-test('initialize delivers the core guidance; guidance returns the core and each topic', async () => {
+test('initialize sends the pointer; guidance returns the core, the requested methods and their codes last', async () => {
   const init = await rpc('initialize', {
     protocolVersion: '2025-11-25',
     capabilities: {},
     clientInfo: {name: 't', version: '1'},
   });
-  assert.equal(init.result.instructions, GUIDANCE.study);
-  assert.equal((await guidance({})).content[0].text, GUIDANCE.study);
+  assert.equal(init.result.instructions, INSTRUCTIONS);
+  assert.ok(!init.result.instructions.includes(GUIDANCE.study.slice(0, 200)));
   for (const topic of TOPICS) {
-    const result = await guidance({topic});
+    const result = await guidance({work: [topic]});
     assert.equal(result.content.length, 1);
-    assert.equal(result.content[0].text, GUIDANCE[topic], topic);
+    const text = result.content[0].text;
+    const code = await guidanceCode(topic, GUIDANCE.study, GUIDANCE[topic]);
+    assert.ok(text.startsWith(GUIDANCE.study.trimEnd()), topic);
+    assert.ok(text.includes(GUIDANCE[topic].trimEnd()), topic);
+    assert.ok(text.endsWith(`- ${topic}: \`${code}\`\n`), topic);
+    assert.equal(text.indexOf(code), text.lastIndexOf(code), 'code once');
+    assert.ok(
+      text.indexOf('## Guidance codes') >
+        text.indexOf(GUIDANCE[topic].trimEnd()),
+    );
   }
-  for (const args of [{topic: 'prayer'}, {topic: 'translation', depth: 1}]) {
+  const two = (await guidance({work: ['tensions', 'exegesis']})).content[0]
+    .text;
+  assert.ok(
+    two.indexOf(GUIDANCE.exegesis.trimEnd()) <
+      two.indexOf(GUIDANCE.tensions.trimEnd()),
+    'methods in the order of the kinds of work',
+  );
+  assert.match(
+    two,
+    /- exegesis: `[0-9a-f]{12}`\n- tensions: `[0-9a-f]{12}`\n$/,
+  );
+  for (const args of [
+    {},
+    {work: []},
+    {work: ['prayer']},
+    {work: ['theme', 'theme']},
+    {topic: 'translation'},
+    {work: ['theme'], depth: 1},
+  ]) {
     const refused = await guidance(args);
     assert.equal(refused.isError, true);
     assert.equal(
@@ -78,27 +112,115 @@ test('initialize delivers the core guidance; guidance returns the core and each 
     );
   }
   const lines = c.logs.filter(l => l.tool === 'guidance');
-  assert.deepEqual(
-    lines.slice(0, 2).map(l => [l.outcome, l.bytes]),
-    [
-      ['ok', Buffer.byteLength(GUIDANCE.study)],
-      ['ok', Buffer.byteLength(GUIDANCE.translation)],
-    ],
+  assert.ok(lines.length >= TOPICS.length);
+  assert.ok(
+    lines.every(
+      l =>
+        !('work' in l) &&
+        [undefined, 'invalid_input'].includes(l.code as string),
+    ),
     'each guidance call logs one line, without its arguments',
   );
-  assert.ok(lines.every(l => !('topic' in l)));
 });
 
-test('tools/list offers guidance first; every evidence tool description begins with the pointer', async () => {
+test('a change to the core or a method changes exactly the affected codes', async () => {
+  const base = await guidanceCodes(GUIDANCE);
+  const core = await guidanceCodes({...GUIDANCE, study: GUIDANCE.study + ' '});
+  const method = await guidanceCodes({
+    ...GUIDANCE,
+    theme: GUIDANCE.theme + ' ',
+  });
+  for (const topic of TOPICS) {
+    assert.match(base[topic], /^[0-9a-f]{12}$/);
+    assert.notEqual(core[topic], base[topic], topic);
+    assert.equal(method[topic] === base[topic], topic !== 'theme', topic);
+  }
+  assert.equal(new Set(Object.values(base)).size, TOPICS.length);
+});
+
+const evidence = async (name: string, args: object) =>
+  (await rpc('tools/call', {name, arguments: args})).result as {
+    content: {text: string}[];
+    isError?: boolean;
+  };
+
+test('every evidence call needs work and its current code, checked before any read', async () => {
+  const codes = await guidanceCodes(GUIDANCE);
+  const own = {
+    sources: {},
+    passage: {refs: ['John.3.16']},
+    entries: {keys: ['character:reference']},
+    links: {ref: 'John.3.16'},
+    occurrences: {key: 'lemma:λόγος', counts: true},
+  };
+  for (const [name, args] of Object.entries(own)) {
+    for (const wrong of [
+      {},
+      {code: codes.exegesis},
+      {work: 'prayer', code: codes.exegesis},
+      {work: 'exegesis'},
+      {work: 'exegesis', code: codes.theme},
+      {work: 'exegesis', code: codes.exegesis.toUpperCase()},
+    ]) {
+      const before = c.logs.length;
+      const refused = await evidence(name, {...args, ...wrong});
+      assert.equal(refused.isError, true, `${name} ${JSON.stringify(wrong)}`);
+      const {error} = JSON.parse(refused.content[0].text);
+      assert.equal(error.code, 'guidance');
+      assert.match(error.message, /Call `guidance`/);
+      for (const code of Object.values(codes))
+        assert.ok(!error.message.includes(code), 'no code in the refusal');
+      const logged = c.logs.slice(before);
+      assert.deepEqual(
+        logged.map(l => [l.tool, l.code, l.d1, l.r2]),
+        [[name, 'guidance', undefined, undefined]],
+        'one line, no read',
+      );
+    }
+    const ok = await evidence(name, {
+      ...args,
+      work: 'exegesis',
+      code: codes.exegesis,
+    });
+    assert.ok(!ok.isError, `${name}: ${ok.content[0].text}`);
+  }
+});
+
+test('a continuation carries cursor, work and code', async () => {
+  const codes = await guidanceCodes(GUIDANCE);
+  const gated = {work: 'word-study', code: codes['word-study']};
+  const first = await evidence('passage', {
+    refs: ['Gen.1'],
+    detail: 'full',
+    ...gated,
+  });
+  assert.ok(!first.isError, first.content[0].text);
+  const {next} = JSON.parse(first.content[0].text);
+  if (!next) return;
+  const resumed = await evidence('passage', {cursor: next, ...gated});
+  assert.ok(!resumed.isError, resumed.content[0].text);
+  const refused = await evidence('passage', {cursor: next});
+  assert.equal(JSON.parse(refused.content[0].text).error.code, 'guidance');
+});
+
+test('tools/list offers guidance first; every evidence tool requires work and code and begins with the pointer', async () => {
   const {tools} = (await rpc('tools/list', {})).result as {
     tools: {name: string; description: string; inputSchema: Json}[];
   };
   assert.equal(tools[0].name, 'guidance');
   assert.equal(tools[0].description, GUIDANCE_DESCRIPTION);
-  assert.deepEqual(tools[0].inputSchema.properties.topic.enum, [...TOPICS]);
+  assert.deepEqual(tools[0].inputSchema.properties.work.items.enum, [
+    ...TOPICS,
+  ]);
   for (const tool of tools.slice(1)) {
     assert.ok(tool.name in DESCRIPTIONS, tool.name);
     assert.ok(tool.description.startsWith(POINTER), tool.name);
+    for (const branch of tool.inputSchema.anyOf as Json[])
+      assert.deepEqual(
+        ['code', 'work'].filter(k => branch.required?.includes(k)),
+        ['code', 'work'],
+        tool.name,
+      );
   }
 });
 
@@ -117,7 +239,7 @@ test('the guidance files are exactly the core and the topics, within their sizes
     'every file has a topic and every topic a file',
   );
   for (const [file, text] of FILES) {
-    const limit = file === 'study.md' ? 16 * 1024 : 6 * 1024;
+    const limit = file === 'study.md' ? 14 * 1024 : 6 * 1024;
     assert.ok(Buffer.byteLength(text) <= limit, `${file} exceeds ${limit}`);
     assert.doesNotMatch(text, /[a-z][a-z0-9+.-]*:\/\/|\bwww\./i, file);
   }
@@ -162,10 +284,10 @@ test('every example call names an existing tool and runs as written on the test 
   assert.ok(examples >= 20, `${examples} example calls`);
 });
 
-test('the core guidance names every method topic', () => {
+test('the core guidance names every kind of work', () => {
   for (const topic of TOPICS)
     assert.ok(
-      GUIDANCE.study.includes(`guidance {"topic": "${topic}"}`),
+      GUIDANCE.study.includes(`- \`${topic}\`: `),
       `study.md names ${topic}`,
     );
 });

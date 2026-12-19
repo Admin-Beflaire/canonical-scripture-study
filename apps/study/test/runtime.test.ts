@@ -15,6 +15,7 @@ import type {DatabaseSync} from 'node:sqlite';
 import {exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
 import {GUIDANCE, collection, type Json} from './harness.ts';
+import {INSTRUCTIONS, guidanceCodes} from '../src/guidance.ts';
 
 const c = await collection();
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -129,14 +130,18 @@ async function rpc(
 /** Follow a tool through `next` in the runtime. */
 async function follow(name: string, args: object): Promise<Json[]> {
   const bodies: Json[] = [];
-  let next: object = args;
+  const gated = {
+    work: 'exegesis',
+    code: (await guidanceCodes(GUIDANCE)).exegesis,
+  };
+  let next: object = {...args, ...gated};
   for (;;) {
     const {result} = await rpc('tools/call', {name, arguments: next});
     const body = JSON.parse(result.content[0].text);
     assert.ok(!result.isError, JSON.stringify(body));
     bodies.push(body);
     if (!body.next) return bodies;
-    next = {cursor: body.next};
+    next = {cursor: body.next, ...gated};
   }
 }
 
@@ -173,20 +178,25 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
       await c.follow(name, args),
       `${name} ${JSON.stringify(args)}`,
     );
-  // The bundle delivers the guidance files' bytes as instructions and through the tool.
+  // The bundle sends the pointer as instructions and the guidance files' bytes through the tool.
   const init = await rpc('initialize', {
     protocolVersion: '2025-11-25',
     capabilities: {},
     clientInfo: {name: 't', version: '1'},
   });
-  assert.equal(init.result.instructions, GUIDANCE.study);
-  for (const topic of ['word-study', undefined] as const) {
-    const {result} = await rpc('tools/call', {
-      name: 'guidance',
-      arguments: topic ? {topic} : {},
-    });
-    assert.equal(result.content[0].text, GUIDANCE[topic ?? 'study']);
-  }
+  assert.equal(init.result.instructions, INSTRUCTIONS);
+  const {result} = await rpc('tools/call', {
+    name: 'guidance',
+    arguments: {work: ['word-study']},
+  });
+  const text = result.content[0].text as string;
+  assert.ok(text.startsWith(GUIDANCE.study.trimEnd()));
+  assert.ok(text.includes(GUIDANCE['word-study'].trimEnd()));
+  assert.ok(
+    text.endsWith(
+      `- word-study: \`${(await guidanceCodes(GUIDANCE))['word-study']}\`\n`,
+    ),
+  );
   const refused = await rpc(
     'tools/call',
     {name: 'sources', arguments: {}},

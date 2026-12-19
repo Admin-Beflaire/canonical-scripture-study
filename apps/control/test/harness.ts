@@ -11,7 +11,7 @@ import {
 import {clearTokenCache, GitHub} from '../src/github.ts';
 import type {ManifestBucket} from '../src/sources.ts';
 import type {Sql} from '../src/tasks.ts';
-import type {Deps} from '../src/tools.ts';
+import {controlCode, type Deps} from '../src/tools.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 
 const root = new URL('../../../', import.meta.url);
@@ -199,7 +199,13 @@ export async function control(
     name: string,
     args: object = {},
   ): Promise<Record<string, unknown>> {
-    const {body} = await rpc('tools/call', {name, arguments: args});
+    // State-changing tools carry the current guidance code unless the test supplies its own.
+    const gated =
+      ['start_task', 'cancel_task'].includes(name) && !('code' in args);
+    const supplied = gated
+      ? {...args, code: await controlCode(guidance)}
+      : args;
+    const {body} = await rpc('tools/call', {name, arguments: supplied});
     const message = JSON.parse(
       body.startsWith('{') ? body : body.split('data: ')[1],
     ) as {

@@ -5,8 +5,14 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {createLocalJWKSet, exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
 import {STATEMENTS} from '../src/db.ts';
+import {guidanceCodes} from '../src/guidance.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, collection} from './harness.ts';
+
+const gated = {
+  work: 'exegesis',
+  code: (await guidanceCodes(GUIDANCE)).exegesis,
+};
 
 const c = await collection();
 const src = new URL('../src/', import.meta.url);
@@ -122,7 +128,7 @@ test('the Worker serves /mcp after the assertion check; the check identity canno
   );
   const called = await rpc(
     'tools/call',
-    {name: 'passage', arguments: {refs: ['John.1.1']}},
+    {name: 'passage', arguments: {refs: ['John.1.1'], ...gated}},
     owner,
   );
   assert.equal(

@@ -7,6 +7,7 @@ import {
   type StandardSchemaWithJSON,
 } from '@modelcontextprotocol/server';
 import {z} from 'zod';
+import {guidanceCode} from '@css/platform/src/index.ts';
 import {GitHub, GitHubError, type Run} from './github.ts';
 import {
   MAX_NOTE_CHARS,
@@ -44,6 +45,7 @@ export interface Deps {
 }
 
 type Code =
+  | 'guidance'
   | 'invalid_input'
   | 'not_found'
   | 'running'
@@ -72,8 +74,37 @@ export class ToolFailure extends Error {
   }
 }
 
+export const INSTRUCTIONS =
+  'Canonical Scripture Study Control: maintenance of the study sources. ' +
+  'Before any other tool, call `guidance` and follow the guidance it returns. ' +
+  '`start_task` and `cancel_task` need the `code` given at the end of that result. ' +
+  'If that guidance is no longer in this conversation, call `guidance` again.';
 const PREFACE =
-  'Read the `guidance` tool once per conversation before using Control.';
+  'Call `guidance` first if its result is not in this conversation.';
+
+/** The tools that change state and so require the guidance code (Control §2.6). */
+const GATED = new Set(['start_task', 'cancel_task']);
+const codes = new Map<string, Promise<string>>();
+
+/** The guidance code: computed once per guidance text and stored nowhere else. */
+export function controlCode(guidance: string): Promise<string> {
+  let code = codes.get(guidance);
+  if (!code) {
+    code = guidanceCode('maintenance', guidance);
+    codes.set(guidance, code);
+  }
+  return code;
+}
+
+/** The `guidance` result: the file, then the generated code section. */
+async function guidanceText(guidance: string) {
+  return (
+    `${guidance.trimEnd()}\n\n## Guidance code\n\n` +
+    'Pass this `code` to `start_task` and `cancel_task`. Keep it only together with this guidance; ' +
+    'if this guidance is no longer in your context, call `guidance` again.\n\n' +
+    `code: \`${await controlCode(guidance)}\`\n`
+  );
+}
 const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
@@ -348,11 +379,25 @@ function tool<N extends Name>(
   deps: Deps,
   name: N,
   handler: (args: Args<N>) => Promise<Record<string, unknown>>,
+  guidance: string,
 ) {
   return async (raw: unknown) => {
     const started = Date.now();
     try {
-      const parsed = SCHEMAS[name].safeParse(raw ?? {});
+      let input = raw ?? {};
+      if (GATED.has(name)) {
+        const {code, ...rest} = (
+          typeof input === 'object' ? input : {}
+        ) as Record<string, unknown>;
+        if (code !== (await controlCode(guidance)))
+          throw new ToolFailure(
+            'guidance',
+            'Call `guidance`, follow it and repeat this call with the `code` given at the end of its result.',
+            {reason: 'guidance code missing or wrong'},
+          );
+        input = rest;
+      }
+      const parsed = SCHEMAS[name].safeParse(input);
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
         throw new ToolFailure(
@@ -403,26 +448,26 @@ const DESCRIPTIONS: Record<Name, string> = {
   operations:
     'Lists the registered operations with their purpose, target and argument schema.',
   start_task:
-    "Starts one task from the administrator's instruction (note) and its ordered steps. Dispatched once; returns the task, its run ID and status.",
+    "Starts one task from the administrator's instruction (note) and its ordered steps. Needs the code from `guidance`. Dispatched once; returns the task, its run ID and status.",
   task_status:
     'Reads one task with its run and result, or without task the ten newest tasks. Changes nothing.',
   cancel_task:
-    "Cancels a task that no run has claimed and asks GitHub to cancel its run; repeat to request the run's cancellation again.",
+    "Cancels a task that no run has claimed and asks GitHub to cancel its run; repeat to request the run's cancellation again. Needs the code from `guidance`.",
   source_status:
     "Reads one source manifest's status, or without source up to 40 sources in id order with a cursor for the rest.",
 };
 
-/** The Control MCP server for one request; `guidance` is the bundled Maintenance guidance. */
+/** The Control MCP server for one request: the pointer as `instructions`; `guidance` is the bundled Maintenance guidance. */
 export function controlServer(deps: Deps, guidance: string): McpServer {
   const server = new McpServer(
     {name: 'css-control', version: '1.0.0'},
-    {instructions: guidance},
+    {instructions: INSTRUCTIONS},
   );
   const operations = {operations: describeOperations()};
   const handlers: {
     [N in Name]: (args: Args<N>) => Promise<Record<string, unknown>>;
   } = {
-    guidance: async () => ({guidance}),
+    guidance: async () => ({guidance: await guidanceText(guidance)}),
     operations: async () => operations,
     start_task: args => startTask(deps, args),
     task_status: ({task}) => (task ? oneTask(deps, task) : taskList(deps)),
@@ -434,7 +479,11 @@ export function controlServer(deps: Deps, guidance: string): McpServer {
       name,
       {
         description: `${PREFACE} ${DESCRIPTIONS[name]}`,
-        inputSchema: advertised(SCHEMAS[name]),
+        inputSchema: advertised(
+          GATED.has(name)
+            ? (SCHEMAS[name] as z.ZodObject).extend({code: z.string()})
+            : SCHEMAS[name],
+        ),
         annotations: {
           readOnlyHint: name !== 'start_task' && name !== 'cancel_task',
         },
@@ -445,6 +494,7 @@ export function controlServer(deps: Deps, guidance: string): McpServer {
         handlers[name] as (
           args: Args<Name>,
         ) => Promise<Record<string, unknown>>,
+        guidance,
       ),
     );
   return server;

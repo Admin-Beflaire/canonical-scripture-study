@@ -4,6 +4,8 @@
  */
 import type {Guidance} from './guidance.ts';
 import study from '../guidance/study.md';
+import tools from '../guidance/tools.md';
+import characterUse from '../guidance/character-use.md';
 import translation from '../guidance/methods/translation.md';
 import wordStudy from '../guidance/methods/word-study.md';
 import exegesis from '../guidance/methods/exegesis.md';
@@ -15,6 +17,8 @@ import tensions from '../guidance/methods/tensions.md';
 
 export const GUIDANCE: Guidance = {
   study,
+  tools,
+  characterUse,
   translation,
   'word-study': wordStudy,
   exegesis,

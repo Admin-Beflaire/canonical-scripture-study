@@ -11,7 +11,7 @@ Use this method when the question asks what a passage means, how it fits its con
 5. **Speech and teaching.** Distinguish recorded speech, including the words of people the text does not endorse, from what the passage teaches.
 6. **Words and text.** Where the meaning turns on a word, a form or a textual variant, apply the word-study, translation or comparison method.
 7. **Existing views.** Research at least the minimum the core Depth section sets, and more where the passage's significance or a contested reading requires it. The reader's explicit scope overrides this default.
-8. **Check.** Check the reading against God's revealed character and the core rules for examining interpretations before presenting it.
+8. **Check.** Check the reading against God's revealed character, by the rules that come with the character reference, and the core rules for examining interpretations before presenting it.
 
 ## Presentation by depth
 

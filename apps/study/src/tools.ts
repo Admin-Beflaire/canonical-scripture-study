@@ -19,6 +19,7 @@ import {
   gate,
   gateShape,
   guidanceResult,
+  namesCharacter,
   guidanceSchema,
   type Guidance,
 } from './guidance.ts';
@@ -255,6 +256,18 @@ function registerEvidenceTools(
       .strictObject({...gateShape, ...own})
       .or(z.strictObject({...gateShape, cursor: z.string()}));
     const run = tool(deps, name);
+    // The character rules item comes first; the result JSON's bound leaves room for it.
+    const rules = utf8(guidance.characterUse);
+    const bounded = tool(
+      {
+        ...deps,
+        bounds: {
+          ...deps.bounds,
+          MAX_RESULT_BYTES: newCall(deps).bounds.MAX_RESULT_BYTES - rules,
+        },
+      },
+      name,
+    );
     server.registerTool(
       name,
       {
@@ -264,7 +277,18 @@ function registerEvidenceTools(
       },
       async (raw: unknown) => {
         const checked = await gate(guidance, raw);
-        if ('args' in checked) return run(checked.args);
+        if ('args' in checked) {
+          if (!namesCharacter(name, checked.args)) return run(checked.args);
+          const result = await bounded(checked.args);
+          if ('isError' in result && result.isError) return result;
+          return {
+            ...result,
+            content: [
+              {type: 'text' as const, text: guidance.characterUse},
+              ...result.content,
+            ],
+          };
+        }
         deps.log?.({
           component: 'study',
           tool: name,

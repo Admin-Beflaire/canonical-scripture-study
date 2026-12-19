@@ -22,20 +22,25 @@ export const TOPICS = [
 ] as const;
 export type Topic = (typeof TOPICS)[number];
 
-/** The guidance texts: `study` is `study.md`, each topic `methods/<topic>.md`. */
-export type Guidance = Readonly<Record<'study' | Topic, string>>;
+/**
+ * The guidance texts: `study` is `study.md`, `tools` is `tools.md`,
+ * `characterUse` is `character-use.md`, each topic `methods/<topic>.md`.
+ */
+export type Guidance = Readonly<
+  Record<'study' | 'tools' | 'characterUse' | Topic, string>
+>;
 
 export const INSTRUCTIONS =
   'Canonical Scripture Study: evidence from Scripture in its original languages, with study aids. ' +
-  'Before any evidence call, call `guidance` with the kinds of work the question involves and follow the guidance it returns. ' +
+  'Before the first evidence call, call `guidance` with `core: true` and the kinds of work the question involves, and follow the guidance it returns. ' +
   'Every evidence call carries `work` and the `code` that result gives for it. ' +
-  'If that guidance is no longer in this conversation, call `guidance` again.';
+  'If the guidance of a kind of work is no longer in this conversation, call `guidance` for that kind again.';
 
 export const POINTER =
   'Needs `work` and its `code` from `guidance`; call `guidance` first if its result is not in this conversation. ';
 
 export const GUIDANCE_DESCRIPTION =
-  'Study guidance: how to study Scripture with these tools. Returns the core guidance, the method for each requested kind of work, and the code that evidence calls for that kind need.';
+  'Study guidance: how to study Scripture with these tools. Returns the core guidance with core: true (first call of a study), the guidance for each requested kind of work, and the code that evidence calls for that kind need.';
 
 export const guidanceSchema = z.strictObject({
   work: z
@@ -43,6 +48,7 @@ export const guidanceSchema = z.strictObject({
     .min(1)
     .max(TOPICS.length)
     .refine(work => new Set(work).size === work.length, 'distinct kinds'),
+  core: z.boolean().optional(),
 });
 
 /** The evidence-call arguments the gate checks and removes. */
@@ -58,7 +64,7 @@ export function guidanceCodes(guidance: Guidance) {
   let found = codes.get(guidance);
   if (!found) {
     found = Promise.all(
-      TOPICS.map(t => guidanceCode(t, guidance.study, guidance[t])),
+      TOPICS.map(t => guidanceCode(t, guidance.tools, guidance[t])),
     ).then(
       values =>
         Object.fromEntries(TOPICS.map((t, i) => [t, values[i]])) as Record<
@@ -84,15 +90,16 @@ export async function guidanceResult(guidance: Guidance, raw: unknown) {
   if (!parsed.success)
     return failure(
       'invalid_input',
-      `work: a list of distinct kinds of work from ${TOPICS.join(', ')}`,
+      `work: a list of distinct kinds of work from ${TOPICS.join(', ')}; core: true for the core guidance`,
     );
   const all = await guidanceCodes(guidance);
   const work = TOPICS.filter(t => parsed.data.work.includes(t));
   const text = [
-    guidance.study.trimEnd(),
+    ...(parsed.data.core ? [guidance.study.trimEnd()] : []),
+    guidance.tools.trimEnd(),
     ...work.map(t => guidance[t].trimEnd()),
     '## Guidance codes\n\n' +
-      'Pass `work` and its `code` with every evidence call. Keep a code only together with this guidance; if this guidance is no longer in your context, call `guidance` again.\n\n' +
+      'Pass `work` and its `code` with every evidence call. Keep a code only together with this guidance; if it is no longer in your context, request that kind of work again.\n\n' +
       work.map(t => `- ${t}: \`${all[t]}\``).join('\n'),
   ].join('\n\n');
   return {
@@ -117,12 +124,21 @@ export async function gate(
   const kind = TOPICS.find(t => t === work);
   if (kind && code === (await guidanceCodes(guidance))[kind]) return {args};
   const request = kind
-    ? `\`work\` ["${kind}"], or the kinds of work of this question,`
-    : `\`work\` naming the kinds of work of this question (${TOPICS.join(', ')}),`;
+    ? `\`work\` ["${kind}"]`
+    : `\`work\` naming the kinds of work of this question (${TOPICS.join(', ')})`;
   return {
     refused: failure(
       'guidance',
       `Call \`guidance\` with ${request} and repeat this call with \`work\` and the \`code\` given at the end of its result.`,
     ),
   };
+}
+
+/** True when an `entries` call names a key of the study of God's character. */
+export function namesCharacter(name: string, args: Record<string, unknown>) {
+  return (
+    name === 'entries' &&
+    Array.isArray(args.keys) &&
+    args.keys.some(k => typeof k === 'string' && k.startsWith('character:'))
+  );
 }

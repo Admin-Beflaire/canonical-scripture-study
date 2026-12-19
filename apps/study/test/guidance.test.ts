@@ -17,6 +17,7 @@ import {
   guidanceCodes,
 } from '../src/guidance.ts';
 import {DESCRIPTIONS} from '../src/tools.ts';
+import {BOUNDS} from '../src/config.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, collection, type Json} from './harness.ts';
 
@@ -63,7 +64,7 @@ const guidance = async (args: object) =>
     isError?: boolean;
   };
 
-test('initialize sends the pointer; guidance returns the core, the requested methods and their codes last', async () => {
+test('initialize sends the pointer; guidance returns the core on request, the tool guidance, the methods and their codes last', async () => {
   const init = await rpc('initialize', {
     protocolVersion: '2025-11-25',
     capabilities: {},
@@ -75,8 +76,11 @@ test('initialize sends the pointer; guidance returns the core, the requested met
     const result = await guidance({work: [topic]});
     assert.equal(result.content.length, 1);
     const text = result.content[0].text;
-    const code = await guidanceCode(topic, GUIDANCE.study, GUIDANCE[topic]);
-    assert.ok(text.startsWith(GUIDANCE.study.trimEnd()), topic);
+    const code = await guidanceCode(topic, GUIDANCE.tools, GUIDANCE[topic]);
+    assert.ok(text.startsWith(GUIDANCE.tools.trimEnd()), topic);
+    assert.ok(!text.includes(GUIDANCE.study.trimEnd()), 'no core by default');
+    const first = (await guidance({work: [topic], core: true})).content[0].text;
+    assert.equal(first, `${GUIDANCE.study.trimEnd()}\n\n${text}`, topic);
     assert.ok(text.includes(GUIDANCE[topic].trimEnd()), topic);
     assert.ok(text.endsWith(`- ${topic}: \`${code}\`\n`), topic);
     assert.equal(text.indexOf(code), text.lastIndexOf(code), 'code once');
@@ -103,6 +107,7 @@ test('initialize sends the pointer; guidance returns the core, the requested met
     {work: ['theme', 'theme']},
     {topic: 'translation'},
     {work: ['theme'], depth: 1},
+    {work: ['theme'], core: 'yes'},
   ]) {
     const refused = await guidance(args);
     assert.equal(refused.isError, true);
@@ -123,16 +128,18 @@ test('initialize sends the pointer; guidance returns the core, the requested met
   );
 });
 
-test('a change to the core or a method changes exactly the affected codes', async () => {
+test('a change to the tool guidance or a method changes exactly the affected codes; the core changes none', async () => {
   const base = await guidanceCodes(GUIDANCE);
   const core = await guidanceCodes({...GUIDANCE, study: GUIDANCE.study + ' '});
+  const tools = await guidanceCodes({...GUIDANCE, tools: GUIDANCE.tools + ' '});
   const method = await guidanceCodes({
     ...GUIDANCE,
     theme: GUIDANCE.theme + ' ',
   });
   for (const topic of TOPICS) {
     assert.match(base[topic], /^[0-9a-f]{12}$/);
-    assert.notEqual(core[topic], base[topic], topic);
+    assert.equal(core[topic], base[topic], topic);
+    assert.notEqual(tools[topic], base[topic], topic);
     assert.equal(method[topic] === base[topic], topic !== 'theme', topic);
   }
   assert.equal(new Set(Object.values(base)).size, TOPICS.length);
@@ -227,10 +234,12 @@ test('tools/list offers guidance first; every evidence tool requires work and co
 const dir = new URL('../guidance/', import.meta.url);
 const FILES: [string, string][] = [
   ['study.md', GUIDANCE.study],
+  ['tools.md', GUIDANCE.tools],
+  ['character-use.md', GUIDANCE.characterUse],
   ...TOPICS.map(t => [`methods/${t}.md`, GUIDANCE[t]] as [string, string]),
 ];
 
-test('the guidance files are exactly the core and the topics, within their sizes and without URLs', () => {
+test('the guidance files are exactly the core, tools, character rules and topics, within their sizes and without URLs', () => {
   assert.deepEqual(
     readdirSync(dir, {recursive: true, encoding: 'utf8'})
       .filter(f => f.endsWith('.md'))
@@ -239,8 +248,12 @@ test('the guidance files are exactly the core and the topics, within their sizes
     'every file has a topic and every topic a file',
   );
   for (const [file, text] of FILES) {
-    const limit = file === 'study.md' ? 14 * 1024 : 6 * 1024;
-    assert.ok(Buffer.byteLength(text) <= limit, `${file} exceeds ${limit}`);
+    const limit =
+      {'study.md': 8, 'tools.md': 8, 'character-use.md': 3}[file] ?? 6;
+    assert.ok(
+      Buffer.byteLength(text) <= limit * 1024,
+      `${file} exceeds ${limit} KiB`,
+    );
     assert.doesNotMatch(text, /[a-z][a-z0-9+.-]*:\/\/|\bwww\./i, file);
   }
 });
@@ -290,4 +303,27 @@ test('the core guidance names every kind of work', () => {
       GUIDANCE.study.includes(`- \`${topic}\`: `),
       `study.md names ${topic}`,
     );
+});
+
+test('entries for the character study returns the character rules first, within the bound', async () => {
+  const codes = await guidanceCodes(GUIDANCE);
+  const gated = {work: 'doctrine', code: codes.doctrine};
+  for (const keys of [['character:reference'], ['character:study']]) {
+    const result = await evidence('entries', {keys, ...gated});
+    assert.ok(!result.isError, result.content.at(-1)!.text);
+    assert.equal(result.content.length, 2, keys[0]);
+    assert.equal(result.content[0].text, GUIDANCE.characterUse);
+    assert.ok(
+      Buffer.byteLength(result.content[0].text) +
+        Buffer.byteLength(result.content[1].text) <=
+        BOUNDS.MAX_RESULT_BYTES,
+    );
+    const {next} = JSON.parse(result.content[1].text);
+    if (next) {
+      const more = await evidence('entries', {cursor: next, ...gated});
+      assert.equal(more.content.length, 1, 'no rules on continuation');
+    }
+  }
+  const plain = await evidence('entries', {keys: ['strong:H0001'], ...gated});
+  assert.equal(plain.content.length, 1);
 });

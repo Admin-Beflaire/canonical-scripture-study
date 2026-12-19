@@ -187,10 +187,11 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
   assert.equal(init.result.instructions, INSTRUCTIONS);
   const {result} = await rpc('tools/call', {
     name: 'guidance',
-    arguments: {work: ['word-study']},
+    arguments: {work: ['word-study'], core: true},
   });
   const text = result.content[0].text as string;
   assert.ok(text.startsWith(GUIDANCE.study.trimEnd()));
+  assert.ok(text.includes(GUIDANCE.tools.trimEnd()));
   assert.ok(text.includes(GUIDANCE['word-study'].trimEnd()));
   assert.ok(
     text.endsWith(

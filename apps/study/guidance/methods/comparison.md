@@ -17,7 +17,7 @@ Use this method when the question compares the witnesses or editions of one pass
 1. Read each passage in its own context, with its own literary unit.
 2. Keep each account's contribution and its meaningful differences. Explain how the passages illuminate one another without forcing them to say the same thing.
 3. For an Old Testament quotation in the New, compare the Hebrew, the Greek witnesses of the Old Testament and the New Testament wording, and say which the New Testament wording is closest to and where it differs.
-4. Find relationships from both ends: `links {"ref": "Matt.1.23", "kinds": ["relation"]}` and the same for the other passage. Follow a record's reference in its scheme, as the core guidance describes.
+4. Find relationships from both ends: `links {"ref": "Matt.1.23", "kinds": ["relation"]}` and the same for the other passage. Follow a record's reference in its scheme, as the tool guidance describes.
 5. Supplied relationships are attributed leads; assess their significance. Shared wording alone does not establish a relationship.
 
 ## Order

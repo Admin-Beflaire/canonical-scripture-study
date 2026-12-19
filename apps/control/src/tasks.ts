@@ -64,6 +64,14 @@ export function listTasks(sql: Sql, limit = 10): Promise<TaskRow[]> {
   );
 }
 
+/** Tasks that may still be unfinished: neither done nor cancelled, dispatch not refused, created since `since`. */
+export function openCandidates(sql: Sql, since: string): Promise<TaskRow[]> {
+  return sql.all<TaskRow>(
+    "SELECT * FROM task WHERE done = 0 AND void = 0 AND (dispatch IS NULL OR dispatch <> 'refused') AND created >= ?1 ORDER BY created, id",
+    [since],
+  );
+}
+
 export async function createTask(
   sql: Sql,
   task: Pick<

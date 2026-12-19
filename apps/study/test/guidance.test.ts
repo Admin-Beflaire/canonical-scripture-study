@@ -389,7 +389,8 @@ test('character rules come once, first, and a long entries sequence keeps one sl
 test('each kind gets the tool sections it needs, and every section names valid kinds', () => {
   const word = toolsFor(GUIDANCE, ['word-study']);
   assert.match(word, /## Language aids/);
-  assert.doesNotMatch(word, /## Native numbering|## Related passages/);
+  assert.match(word, /## Native numbering/);
+  assert.doesNotMatch(word, /## Related passages/);
   const all = toolsFor(GUIDANCE, [...TOPICS]);
   assert.equal(
     all,

@@ -23,7 +23,7 @@ Kinds: all
 - Anything larger than one response arrives as consecutive `slice` items `[i, n]`: join their `t` values in order, continuing with `cursor` until slice `n`. An article or relation repeated within a result appears again only as its `id`. `none` (filtered sources without evidence), `missing` (with its reason) and `gaps` say what was not found.
 
 ## Native numbering and maps
-Kinds: translation, exegesis, comparison, theme, doctrine, tensions
+Kinds: all
 
 - **A source's own numbering:** `<scheme>:<label>` with the source's `scheme` from `src`, for example `passage {"refs": ["heb-mt:Ps.51.3"]}`.
 - Native verses that no text in their scheme holds are read from other texts through the scheme's map, under their own labels: `map` gives each such reader verse with all its native verses, so wording beyond the request is visible; `unmapped` lists requested verses with no reader verse. In `links`, `exact: false` marks a record found only through a shared reader verse.

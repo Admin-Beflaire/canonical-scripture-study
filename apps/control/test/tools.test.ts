@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {claimTask, readTask, writeResult} from '../src/tasks.ts';
+import {guidanceCode} from '@css/platform/src/index.ts';
+import {INSTRUCTIONS, controlCode} from '../src/tools.ts';
 import {assertion, control, guidance} from './harness.ts';
 
 const T = '2026-12-17T10:00:00Z';
@@ -41,7 +43,7 @@ test('only the owner calls tools; the check identity reaches connection methods;
   assert.equal(other.status, 404);
 });
 
-test('initialize and the guidance tool deliver the bytes of the guidance file', async () => {
+test('initialize sends the pointer; guidance returns the file with its code last', async () => {
   const c = await control();
   const init = await c.rpc('initialize', {
     protocolVersion: '2025-11-25',
@@ -49,8 +51,50 @@ test('initialize and the guidance tool deliver the bytes of the guidance file', 
     clientInfo: {name: 'test', version: '1'},
   });
   const result = JSON.parse(init.body.split('data: ')[1]).result;
-  assert.equal(result.instructions, guidance);
-  assert.equal((await c.call('guidance')).guidance, guidance);
+  assert.equal(result.instructions, INSTRUCTIONS);
+  const code = await guidanceCode('maintenance', guidance);
+  assert.equal(await controlCode(guidance), code);
+  assert.match(code, /^[0-9a-f]{12}$/);
+  const text = (await c.call('guidance')).guidance as string;
+  assert.ok(text.startsWith(guidance.trimEnd()));
+  assert.ok(text.endsWith(`code: \`${code}\`\n`));
+  assert.equal(text.indexOf(code), text.lastIndexOf(code));
+  assert.notEqual(await controlCode(guidance + ' '), code);
+});
+
+test('start_task and cancel_task refuse a missing or wrong code before any read or dispatch', async () => {
+  const c = await control();
+  const code = await controlCode(guidance);
+  for (const [name, args] of [
+    ['start_task', {note: 'n', steps: []}],
+    ['cancel_task', {task: 't-20261217-00000000'}],
+  ] as const)
+    // `code: undefined` is sent without a code: the harness adds none when `code` is given.
+    for (const wrong of [
+      {code: undefined},
+      {code: 'x'},
+      {code: code.toUpperCase()},
+    ]) {
+      const refused = await c.call(name, {...args, ...wrong});
+      assert.equal(refused.isError, true);
+      assert.equal(
+        refused.code,
+        'guidance',
+        `${name} ${JSON.stringify(wrong)}`,
+      );
+      assert.match(refused.message as string, /Call `guidance`/);
+      assert.ok(!(refused.message as string).includes(code));
+    }
+  assert.equal(c.github.dispatched.length, 0, 'nothing dispatched');
+  assert.equal(
+    (c.db.prepare('SELECT count(*) AS n FROM task').get() as {n: number}).n,
+    0,
+    'nothing recorded',
+  );
+  for (const name of ['operations', 'task_status', 'source_status', 'guidance'])
+    assert.notEqual((await c.call(name)).code, 'guidance', name);
+  const started = await c.call('start_task', {note: 'n', steps: [], code});
+  assert.equal(started.isError, false);
 });
 
 test('a started task is dispatched once, linked and followed through its states without status writes', async () => {

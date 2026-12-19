@@ -66,3 +66,5 @@ export function permitsMethod(identity: AccessIdentity, method: string) {
 }
 
 export const FORBIDDEN_RPC = -32001;
+
+export {guidanceCode} from './guidance-code.ts';

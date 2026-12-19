@@ -109,8 +109,16 @@ resource "cloudflare_zero_trust_access_application" "app" {
   ]
   oauth_configuration = {
     enabled = true
+    # Clients may register only the ChatGPT and Claude callbacks (Cloudflare §2.7).
     dynamic_client_registration = {
       enabled = true
+      allowed_uris = [
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://chatgpt.com/connector/oauth/*",
+        "https://claude.ai/api/mcp/auth_callback",
+      ]
+      allow_any_on_localhost = false
+      allow_any_on_loopback  = false
     }
   }
   lifecycle {

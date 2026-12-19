@@ -14,8 +14,12 @@ import {StudyError, invalid, newCall, type Call, type Deps} from './context.ts';
 import {errorCategory} from './db.ts';
 import {
   GUIDANCE_DESCRIPTION,
+  INSTRUCTIONS,
   POINTER,
+  gate,
+  gateShape,
   guidanceResult,
+  namesCharacter,
   guidanceSchema,
   type Guidance,
 } from './guidance.ts';
@@ -106,7 +110,7 @@ const keyLength = (name: Name, args: Record<string, unknown>) =>
   })[name];
 
 const CURSOR =
-  ' A result with next continues by calling the tool again with only {cursor: next}.';
+  ' A result with next continues by calling the tool again with only {cursor: next, work, code}.';
 export const DESCRIPTIONS: Record<Name, string> = {
   sources:
     'Lists the available sources with kind, reference scheme, literary division, identity, citation and date; with ids also their rights and notices. kinds filters by text, aid, support or relation.',
@@ -236,12 +240,35 @@ const READ_ONLY = {
   openWorldHint: false,
 } as const;
 
-/** Register the evidence tools; each description begins with the guidance pointer. */
-function registerEvidenceTools(server: McpServer, deps: Deps) {
+/**
+ * Register the evidence tools; each description begins with the guidance
+ * pointer, and every call passes the guidance gate before the tool runs.
+ */
+function registerEvidenceTools(
+  server: McpServer,
+  deps: Deps,
+  guidance: Guidance,
+) {
   const shapes = schemas({...newCall(deps).bounds});
   for (const name of Object.keys(OPS) as Name[]) {
-    const schema = (shapes[name] as z.ZodType).or(
-      z.strictObject({cursor: z.string()}),
+    const own = (shapes[name] as z.ZodObject).shape;
+    const schema = z
+      .strictObject({...gateShape, ...own})
+      .or(z.strictObject({...gateShape, cursor: z.string()}));
+    // Every `entries` call, its continuations included, runs at one bound that
+    // leaves room for the character rules item, so slice counts stay stable.
+    const cap = newCall(deps).bounds.MAX_RESULT_BYTES;
+    const run = tool(
+      name === 'entries'
+        ? {
+            ...deps,
+            bounds: {
+              ...deps.bounds,
+              MAX_RESULT_BYTES: cap - utf8(guidance.characterUse),
+            },
+          }
+        : deps,
+      name,
     );
     server.registerTool(
       name,
@@ -250,7 +277,29 @@ function registerEvidenceTools(server: McpServer, deps: Deps) {
         inputSchema: advertised(schema),
         annotations: READ_ONLY,
       },
-      tool(deps, name),
+      async (raw: unknown) => {
+        const checked = await gate(guidance, raw);
+        if ('args' in checked) {
+          const result = await run(checked.args);
+          if (!namesCharacter(name, checked.args)) return result;
+          if ('isError' in result && result.isError) return result;
+          return {
+            ...result,
+            content: [
+              {type: 'text' as const, text: guidance.characterUse},
+              ...result.content,
+            ],
+          };
+        }
+        deps.log?.({
+          component: 'study',
+          tool: name,
+          outcome: 'error',
+          code: 'guidance',
+          reason: 'guidance code missing or wrong',
+        });
+        return checked.refused;
+      },
     );
   }
 }
@@ -268,7 +317,7 @@ function registerGuidance(server: McpServer, deps: Deps, guidance: Guidance) {
       annotations: READ_ONLY,
     },
     async (raw: unknown) => {
-      const result = guidanceResult(guidance, raw);
+      const result = await guidanceResult(guidance, raw);
       deps.log?.({
         component: 'study',
         tool: 'guidance',
@@ -282,8 +331,8 @@ function registerGuidance(server: McpServer, deps: Deps, guidance: Guidance) {
 }
 
 /**
- * The Study MCP server for one request: the core guidance as `instructions`,
- * `guidance`, and the evidence tools whose descriptions begin with the pointer.
+ * The Study MCP server for one request: the pointer as `instructions`,
+ * `guidance`, and the gated evidence tools whose descriptions begin with the pointer.
  */
 export function studyServer(
   deps: Deps,
@@ -292,9 +341,9 @@ export function studyServer(
 ): McpServer {
   const server = new McpServer(
     {name: 'css-study', version},
-    {capabilities: {tools: {}}, instructions: guidance.study},
+    {capabilities: {tools: {}}, instructions: INSTRUCTIONS},
   );
   registerGuidance(server, deps, guidance);
-  registerEvidenceTools(server, deps);
+  registerEvidenceTools(server, deps, guidance);
   return server;
 }

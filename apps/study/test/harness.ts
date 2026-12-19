@@ -25,14 +25,17 @@ import type {Deps} from '../src/context.ts';
 import {tool, type Name} from '../src/tools.ts';
 import {TOPICS, type Guidance} from '../src/guidance.ts';
 
-/** The guidance files as the Worker bundles them: `study.md` and `methods/<topic>.md`. */
+/** The guidance files as the Worker bundles them. */
 export const GUIDANCE: Guidance = Object.fromEntries(
-  [['study', 'study.md'], ...TOPICS.map(t => [t, `methods/${t}.md`])].map(
-    ([name, file]) => [
-      name,
-      readFileSync(new URL(`../guidance/${file}`, import.meta.url), 'utf8'),
-    ],
-  ),
+  [
+    ['study', 'study.md'],
+    ['tools', 'tools.md'],
+    ['characterUse', 'character-use.md'],
+    ...TOPICS.map(t => [t, `methods/${t}.md`]),
+  ].map(([name, file]) => [
+    name,
+    readFileSync(new URL(`../guidance/${file}`, import.meta.url), 'utf8'),
+  ]),
 ) as Guidance;
 
 /** A parsed tool result; its shape is what the assertions check. */

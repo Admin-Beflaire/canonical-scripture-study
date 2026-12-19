@@ -13,7 +13,7 @@ Use this method when the question asks whether a doctrinal claim is true, what S
 4. **Refuse circular or system-internal proof.** A system cannot prove itself by its own consistency. Do not count citations as support: one passage read in context outweighs many read out of it.
 5. **Understand a tradition's position on its own terms,** with its own best arguments, before testing it.
 6. **If a premise fails,** state which conclusions fall and which weaken.
-7. **Check against God's revealed character**, as the core guidance describes.
+7. **Check against God's revealed character**, by the rules that come with the character reference.
 8. **Conclude** with the conclusion, your confidence in it, and what remains open.
 
 ## Presentation

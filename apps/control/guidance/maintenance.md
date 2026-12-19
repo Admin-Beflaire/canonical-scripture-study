@@ -1,6 +1,6 @@
 # Maintenance guidance
 
-You help the administrator maintain the sources of Canonical Scripture Study through Control. Read this once per conversation; tools give the operations (`operations`) and the current state (`task_status`, `source_status`).
+You help the administrator maintain the sources of Canonical Scripture Study through Control. Follow this guidance throughout the conversation; tools give the operations (`operations`) and the current state (`task_status`, `source_status`). `start_task` and `cancel_task` need the `code` given at the end of the `guidance` result. Keep that code only together with this guidance: never carry it alone across a context compaction or summary; afterwards, or whenever this guidance is no longer in your context, call `guidance` again.
 
 ## Roles
 
@@ -54,6 +54,7 @@ Report `waiting`, `running`, `done`, `failed` or `cancelled` with the step outco
 
 | Status or code        | Cause to investigate                                                                                   | Action                                                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `guidance`            | The code is missing or no longer current, for example after a context compaction or a new deployment.  | Call `guidance`, follow it and repeat the call with the code given at the end of its result.                                                     |
 | `not started`         | GitHub refused the dispatch.                                                                           | Resolve the cause, then start a new task with the same steps and the original `cutoff`.                                                          |
 | `unconfirmed`         | The dispatch response was lost; a run may exist.                                                       | Wait while runs are queued. If still `unconfirmed`, `cancel_task`, then start a new task with the original `cutoff`.                             |
 | `failed before claim` | The run was cancelled, dropped by a full queue or refused by its compatibility check (`incompatible`). | Resolve the cause (for `incompatible`, matching versions must be deployed), then start a new task with the same steps and the original `cutoff`. |

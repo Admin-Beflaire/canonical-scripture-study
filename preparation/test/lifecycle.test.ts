@@ -346,6 +346,27 @@ test('every pilot module resolves against the provider catalogue of collection/l
       source.licences.filter(ref => ref.excluded).length,
     );
   }
+  // The text modules must explicitly declare every acquired STEP input.
+  for (const id of ['tahot', 'tagnt']) {
+    const {source} = MODULES.get(id)!;
+    const admitted = admittedLicences(source, records);
+    assert.deepEqual(
+      admitted.map(ref => ref.input),
+      source.inputs.map(input => input.name.replace(/\.txt$/, '')),
+    );
+    assert.ok(
+      admitted.every(ref => ref.record === 'stepbible' && !ref.excluded),
+    );
+    assert.ok(
+      admitted.every(ref =>
+        source.inputs.some(
+          input =>
+            input.name === ref.input + '.txt' &&
+            input.url?.includes(ref.revision),
+        ),
+      ),
+    );
+  }
   // A rolling dataset is credited without the date of the snapshot its licence was verified on.
   const openbible = MODULES.get('openbible-xrefs')!.source;
   assert.equal(

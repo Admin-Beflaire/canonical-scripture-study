@@ -10,7 +10,7 @@ Each word row becomes one word of the verse record of its native verse, in file 
 | --- | --- |
 | `t` | Greek cell before its ` (transliteration)`, exactly as supplied, including brackets such as `[[` |
 | `lem` | Dictionary form: the part of the "Dictionary form = Gloss" cell before `=` |
-| `l` | Each `dStrong` of the "dStrongs = Grammar" cell (several for a crasis joined by ` + `), as `strong:<tag>` |
+| `l` | Each `dStrong` of the "dStrongs = Grammar" cell (several for a crasis joined by ` + `), as `strong:<tag>`; four- or five-digit STEP identifiers with optional letter suffix |
 | `m` | The grammar codes of that cell, joined by `+`, as `morph-grk:<codes>` |
 | `g` | The gloss after `=` of the dictionary cell |
 | `w` | The editions cell's witness names, without displacement notes, when they are not exactly the eight editions NA28, NA27, Tyn, SBL, WH, Treg, TR and Byz |
@@ -37,12 +37,12 @@ Native scheme `grk-na`: the Nestle-Aland reference in round brackets where the f
 
 ## Witnesses
 
-`cite.w` declares the eight editions and the further names the editions cell uses (KJV, NIV, 01, 02, 03, 05, 032, P66, P66*, Syriac, Latin, Coptic). A word without `w` is in all eight editions. An undeclared name fails as `spec`. Each witness's text is its words in stream order.
+`cite.w` declares the eight editions and the further names the editions cell uses (KJV, NIV, 01, 02, 03, 04, 05, 06, 032, P66, P66*, Syriac, Latin, Coptic). A word without `w` is in all eight editions. An undeclared name fails as `spec`. Each witness's text is its words in stream order.
 
 ## Check
 
-As for TAHOT: exact equality of the prepared and stored evidence; words per native verse and each word's `t` against the input rows.
+As for TAHOT: exact equality of the prepared and stored evidence; words per native verse and each word's `t` against the input rows, omitting `t` only for an empty surface.
 
 ## Attribution
 
-`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (scope `tagnt-mat-jhn`); the change note is in `notices`.
+`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (inputs `tagnt-mat-jhn`, `tagnt-act-rev`); the change note is in `notices`.

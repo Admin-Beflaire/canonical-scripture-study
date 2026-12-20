@@ -2,7 +2,7 @@
   "provider": "Test provider A",
   "scopes": [
     {
-      "inputs": ["tahot-gen-deu", "tagnt-mat-jhn", "tbesh", "tbesg"],
+      "inputs": ["tahot-gen-deu", "tahot-jos-est", "tahot-job-sng", "tahot-isa-mal", "tagnt-mat-jhn", "tagnt-act-rev", "tbesh", "tbesg"],
       "revision": "test-a",
       "licence": "CC BY 4.0",
       "licence_url": "https://creativecommons.org/licenses/by/4.0/",

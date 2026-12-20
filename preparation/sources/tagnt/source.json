@@ -15,6 +15,10 @@
     {
       "record": "stepbible",
       "input": "tagnt-mat-jhn"
+    },
+    {
+      "record": "stepbible",
+      "input": "tagnt-act-rev"
     }
   ],
   "notices": [
@@ -39,7 +43,9 @@
       "01": "Codex Sinaiticus (01)",
       "02": "Codex Alexandrinus (02)",
       "03": "Codex Vaticanus (03)",
+      "04": "Codex Ephraemi Rescriptus (04)",
       "05": "Codex Bezae (05)",
+      "06": "Codex Claromontanus (06)",
       "032": "Codex Washingtonianus (032)",
       "P66": "Papyrus 66",
       "P66*": "Papyrus 66, first hand",

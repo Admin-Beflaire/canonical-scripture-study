@@ -105,7 +105,12 @@ export function checkWords(
     expected.set(label, list.length);
     list.forEach((row, i) => {
       const word = words.get(label)?.[i];
-      if (word && word.t !== surface(row))
+      // Match compact()'s representation; do not treat a stored empty string as absent.
+      const expectedSurface = surface(row);
+      if (
+        word &&
+        word.t !== (expectedSurface === '' ? undefined : expectedSurface)
+      )
         items.push({
           at: `${label}.${i}`,
           detail: `stored word differs from ${row.at}`,

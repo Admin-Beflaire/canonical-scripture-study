@@ -16,6 +16,18 @@
     {
       "record": "stepbible",
       "input": "tahot-gen-deu"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-jos-est"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-job-sng"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-isa-mal"
     }
   ],
   "notices": [

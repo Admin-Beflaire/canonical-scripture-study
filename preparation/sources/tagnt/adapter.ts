@@ -24,7 +24,7 @@ export const EDITIONS = [
 ];
 const SIGLA = Object.keys(source.cite.w);
 const CELL = /^(.*) \(([^()]*)\)$/;
-const ANALYSIS = /^([GH]\d{4}[A-Za-z]?)=(\S+)$/;
+const ANALYSIS = /^([GH]\d{4,5}[A-Za-z]?)=(\S+)$/;
 
 /** `Greek (translit)` → surface text and transliteration, split at the last bracket. */
 function greek(row: WordRow): [string, string] {

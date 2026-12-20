@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
+import type {Rec} from '../src/context.ts';
+import {EDITIONS} from '../sources/tagnt/adapter.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
 import {ADMISSION, firstInput, fixture, instance} from './harness.ts';
@@ -86,6 +88,79 @@ test('TAHOT and TAGNT map real rows without changing supplied values', () => {
       {i: 1, nw: [0, 7], r: 'Mark.12.14'},
       {i: 2, nw: [7, 11], r: 'Mark.12.15'},
     ],
+  );
+});
+
+test('TAHOT checks omitted empty surfaces but rejects changed or missing words', () => {
+  const row = (ref: string, surface: string) =>
+    [ref, surface, ...Array<string>(15).fill('')].join('\t');
+  const bytes = new TextEncoder().encode(
+    [
+      'Eng (Heb) Ref & Type',
+      row('Gen.1.1#01=Q(K)', ''),
+      row('Gen.1.1#02=L', 'synthetic'),
+    ].join('\n'),
+  );
+  const elements = tahot.read(new Map([['synthetic.txt', bytes]]));
+  const mapped = tahot.map(elements);
+  const stored = new Map(
+    mapped.map(o => [o.key, o.records.map(r => r.record)]),
+  );
+  const verse = [...stored.values()][0][0];
+  const words = verse.w as Rec[];
+  assert.deepEqual(words, [
+    {ref: 'Gen.1.1#01=Q(K)', type: 'Q(K)'},
+    {t: 'synthetic', type: 'L'},
+  ]);
+  assert.deepEqual(tahot.check(elements, stored), []);
+  for (const bad of ['', 'unexpected', null]) {
+    Object.assign(words[0], {t: bad});
+    assert.equal(tahot.check(elements, stored)[0].at, 'Gen.1.1.0');
+  }
+  delete words[0].t;
+  words[1].t = 'changed';
+  assert.equal(tahot.check(elements, stored)[0].at, 'Gen.1.1.1');
+  delete words[1].t;
+  assert.equal(tahot.check(elements, stored)[0].at, 'Gen.1.1.1');
+  words[1].t = 'synthetic';
+  words.pop();
+  assert.ok(tahot.check(elements, stored).length);
+});
+
+test('TAGNT retains additional manuscript witnesses and rejects undeclared sigla', () => {
+  const read = (editions: string, analysis = '') => {
+    const cells = Array<string>(16).fill('');
+    cells[0] = 'synthetic (translit)';
+    cells[2] = analysis;
+    cells[4] = editions;
+    const bytes = new TextEncoder().encode(
+      ['Word & Type', ['Act.1.1#01=NKO', ...cells].join('\t')].join('\n'),
+    );
+    return tagnt.read(new Map([['synthetic.txt', bytes]]));
+  };
+  const word = (editions: string, analysis?: string) =>
+    (tagnt.map(read(editions, analysis))[0].records[0].record.w as Rec[])[0];
+  assert.equal(word(EDITIONS.join('+')).w, undefined);
+  for (const siglum of ['04', '06']) {
+    assert.deepEqual(word([...EDITIONS, siglum].join('+')).w, [
+      ...EDITIONS,
+      siglum,
+    ]);
+    assert.deepEqual(word(siglum).w, [siglum]);
+  }
+  // The pinned lexicon also uses five-digit extended identifiers.
+  const extended = word(EDITIONS.join('+'), 'G12345=N-ASF + G1234A=N-NSF');
+  assert.deepEqual(extended.l, ['strong:G12345', 'strong:G1234A']);
+  assert.equal(extended.m, 'morph-grk:N-ASF+N-NSF');
+  for (const invalid of ['G123456=N-ASF', 'G123=N-ASF', 'G12345=']) {
+    assert.throws(
+      () => word(EDITIONS.join('+'), invalid),
+      (e: OpError) => e.code === 'spec',
+    );
+  }
+  assert.throws(
+    () => word([...EDITIONS, 'unknown'].join('+')),
+    (e: OpError) => e.code === 'spec' && e.items[0].detail === 'unknown',
   );
 });
 

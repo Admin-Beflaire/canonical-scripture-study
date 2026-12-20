@@ -42,8 +42,8 @@ None as sigla. The text type records the base reading and variant sources; varia
 ## Check
 
 - The evidence prepared from the `basis` inputs by this specification, with the preserved records, equals the stored objects record for record (object set, order and every retained value).
-- Words per native verse equal the input's word rows, and every stored word's `t` equals its Hebrew cell.
+- Words per native verse equal the input's word rows, and every stored word's `t` equals its nonempty Hebrew cell exactly, or is omitted for an empty Hebrew cell (the word record itself remains).
 
 ## Attribution
 
-`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (scope `tahot-gen-deu`); the change note is in `notices`.
+`cite.by.STEP` labels each record. Licence, attribution and provider notices come from the `stepbible` record of `collection/licences/` (inputs `tahot-gen-deu`, `tahot-jos-est`, `tahot-job-sng`, `tahot-isa-mal`); the change note is in `notices`.

@@ -242,11 +242,16 @@ async function mergedMap(
   const lines = new Map(old.map(line => [lineKey(line), line]));
   for (const [n, i] of a.remove ?? []) lines.delete(`${n}#${i}`);
   const added = [
-    ...(a.set ?? []).map(line => checkLine(ctx, line)),
+    ...(a.set ?? []),
     ...(a.from ? await supplied(ctx, a.from) : []),
   ];
-  for (const line of added) lines.set(lineKey(line), line);
-  return ordered(lines.values());
+  for (const record of added) {
+    const line = checkLine(ctx, record as unknown as Rec);
+    lines.set(lineKey(line), line);
+  }
+  return ordered(
+    [...lines.values()].map(line => checkLine(ctx, line as unknown as Rec)),
+  );
 }
 
 export const scheme: Handler = async (ctx, step) => {

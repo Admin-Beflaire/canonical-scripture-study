@@ -46,6 +46,7 @@ export function textObjects(
 export function correspondences(
   rows: readonly WordRow[],
   by: string,
+  reader: (label: string) => string | null = label => label,
 ): MapLine[] {
   const contributions: {
     n: string;
@@ -72,16 +73,16 @@ export function correspondences(
     contributions.filter(c => c.n !== c.r || c.i !== undefined).map(c => c.r),
   );
   return contributions
-    .filter(c => differing.has(c.r))
+    .filter(c => differing.has(c.r) || reader(c.r) === null)
     .map(c => ({
       n: c.n,
       ...(c.i === undefined ? {} : {i: c.i, nw: c.nw}),
-      r: c.r,
+      r: reader(c.r),
       by,
     }))
     .sort(
       (a, b) =>
-        compareLabels(a.r, b.r) ||
+        compareLabels(a.r ?? a.n, b.r ?? b.n) ||
         compareLabels(a.n, b.n) ||
         (a.i ?? 0) - (b.i ?? 0),
     );

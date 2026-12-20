@@ -6,6 +6,7 @@ import {
   correspondences,
   textObjects,
 } from '../../src/common/text.ts';
+import {NRSVA} from '../../src/common/nrsva.ts';
 import {readTagged, requireEmpty} from '../../src/readers/step-tagged.ts';
 import type {WordRow} from '../../src/readers/step-tagged.ts';
 
@@ -59,6 +60,17 @@ function word(row: WordRow): Rec {
   });
 }
 
+/** STEP supplies Psalm headings even where NRSVA has no verse zero. Keep them native-only. */
+function reader(label: string): string | null {
+  const match = /^Ps\.(\d+)\.0$/.exec(label);
+  return match &&
+    NRSVA.Ps.some(
+      ([chapter, verses]) => chapter === match[1] && !verses.includes('0'),
+    )
+    ? null
+    : label;
+}
+
 export const adapter: Adapter = {
   read: inputs =>
     [...inputs].flatMap(([name, bytes]) =>
@@ -67,5 +79,6 @@ export const adapter: Adapter = {
   map: elements => textObjects('tahot', elements as WordRow[], word),
   check: (elements, stored) =>
     checkWords(elements, stored, row => row.cells[0]),
-  correspondences: elements => correspondences(elements as WordRow[], 'STEP'),
+  correspondences: elements =>
+    correspondences(elements as WordRow[], 'STEP', reader),
 };

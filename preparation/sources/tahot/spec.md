@@ -33,7 +33,7 @@ None.
 
 ## References
 
-Native scheme `heb-mt`: the Hebrew reference in round brackets where the file gives one, otherwise the NRSV reference. The adapter supplies the file's own correspondences for the `scheme` operation's `from`: for every NRSV verse that receives a native verse with another label, a line for each native verse or fragment it receives. A native verse whose words go to several NRSV verses is split into fragments `i` with word spans `nw` in `step-heb` words. Lines are attributed `STEP`.
+Native scheme `heb-mt`: the Hebrew reference in round brackets where the file gives one, otherwise the NRSV reference. The adapter supplies the file's own correspondences for the `scheme` operation's `from`: for every NRSV verse that receives a native verse with another label, a line for each native verse or fragment it receives. A native verse whose words go to several NRSV verses is split into fragments `i` with word spans `nw` in `step-heb` words. Lines are attributed `STEP`. Psalm superscriptions supplied under verse zero but absent from the approved NRSVA list remain native-only (`r: null`), retaining any fragment spans. No reader label is invented; other out-of-inventory correspondences fail scheme validation.
 
 ## Witnesses
 

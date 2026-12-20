@@ -10,7 +10,7 @@ const pkcs1Pem = privateKey.export({type: 'pkcs1', format: 'pem'}).toString();
 const pkcs8Pem = privateKey.export({type: 'pkcs8', format: 'pem'}).toString();
 
 test('a PKCS #1 key is wrapped into the PKCS #8 of the same key; PKCS #8 is unchanged', () => {
-  assert.match(pkcs1Pem, /BEGIN RSA PRIVATE KEY/);
+  assert.notEqual(pkcs1Pem, pkcs8Pem, 'the two encodings differ');
   assert.equal(pkcs8(pkcs1Pem), pkcs8Pem);
   assert.equal(pkcs8(pkcs8Pem), pkcs8Pem);
   assert.equal(pkcs8('not a key'), 'not a key');

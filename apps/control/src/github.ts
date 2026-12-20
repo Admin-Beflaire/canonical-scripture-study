@@ -103,7 +103,8 @@ export class GitHub {
 
   constructor(
     settings: GitHubSettings,
-    fetcher: Fetch = fetch,
+    // The global fetch, called unbound: Workers refuse it as a method of another object.
+    fetcher: Fetch = (input, init) => fetch(input, init),
     now: () => number = Date.now,
   ) {
     this.fetcher = fetcher;

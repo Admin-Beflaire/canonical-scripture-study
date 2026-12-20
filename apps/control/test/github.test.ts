@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import {generateKeyPairSync} from 'node:crypto';
 import test from 'node:test';
-import {pkcs8} from '../src/github.ts';
-import {control} from './harness.ts';
+import {GitHub, clearTokenCache, pkcs8} from '../src/github.ts';
+import {control, settings} from './harness.ts';
 
 const {privateKey} = generateKeyPairSync('rsa', {modulusLength: 2048});
 const pkcs1Pem = privateKey.export({type: 'pkcs1', format: 'pem'}).toString();
@@ -21,4 +21,25 @@ test('a task starts with the App key as GitHub issues it', async () => {
   const started = await c.call('start_task', {note: 'n', steps: []});
   assert.equal(started.isError, false, JSON.stringify(started));
   assert.equal(c.github.dispatched.length, 1);
+});
+
+test('the default fetcher calls the global fetch unbound, as Workers require', async () => {
+  const original = globalThis.fetch;
+  let called = false;
+  let bound = false;
+  globalThis.fetch = function (this: unknown) {
+    called = true;
+    bound = this !== undefined && this !== globalThis;
+    // Workers throw "Illegal invocation" when fetch is called on another object.
+    if (bound) throw new TypeError('Illegal invocation');
+    return Promise.resolve(Response.json({}, {status: 401}));
+  } as typeof fetch;
+  try {
+    clearTokenCache();
+    const github = new GitHub({...settings, GITHUB_APP_PRIVATE_KEY: pkcs1Pem});
+    await assert.rejects(github.token(), {code: 'configuration'});
+    assert.deepEqual([called, bound], [true, false]);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

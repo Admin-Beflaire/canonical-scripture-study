@@ -140,7 +140,11 @@ test('TAGNT retains additional manuscript witnesses and rejects undeclared sigla
   };
   const word = (editions: string, analysis?: string) =>
     (tagnt.map(read(editions, analysis))[0].records[0].record.w as Rec[])[0];
-  assert.equal(word(EDITIONS.join('+')).w, undefined);
+  assert.deepEqual(word(EDITIONS.join('+')).w, EDITIONS);
+  assert.throws(
+    () => word(''),
+    (e: OpError) => e.code === 'spec',
+  );
   for (const siglum of ['04', '06']) {
     assert.deepEqual(word([...EDITIONS, siglum].join('+')).w, [
       ...EDITIONS,

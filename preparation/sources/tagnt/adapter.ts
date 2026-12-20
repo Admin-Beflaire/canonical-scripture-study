@@ -57,13 +57,10 @@ function analysis(row: WordRow): {l: string[]; m?: string} {
 
 /**
  * Witness names of the editions cell without displacement notes such as
- * `TR«4`, as `w`; omitted when they are exactly the eight editions. Every
- * siglum must be declared in `cite.w`.
+ * `TR«4`, as explicit `w`. An unqualified reading would mean every
+ * declared witness, not merely the eight editions.
  */
-function witnesses(
-  row: WordRow,
-  declared: readonly string[],
-): string[] | undefined {
+function witnesses(row: WordRow, declared: readonly string[]): string[] {
   const names = row.cells[4]
     .split('+')
     .map(part => part.split(/[«»]/)[0].trim())
@@ -73,10 +70,11 @@ function witnesses(
       throw new OpError('spec', 'Undeclared witness siglum', [
         {at: row.at, detail: name},
       ]);
-  const all =
-    names.length === EDITIONS.length &&
-    EDITIONS.every(name => names.includes(name));
-  return all ? undefined : names;
+  if (!names.length)
+    throw new OpError('spec', 'Missing witness membership', [
+      {at: row.at, detail: row.r},
+    ]);
+  return names;
 }
 
 function word(row: WordRow): Rec {

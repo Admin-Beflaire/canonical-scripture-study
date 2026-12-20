@@ -14,6 +14,46 @@ export interface GitHubSettings {
   GITHUB_APP_PRIVATE_KEY?: string;
 }
 
+/** A DER length: short form below 128, otherwise the long form. */
+function derLength(n: number): number[] {
+  if (n < 0x80) return [n];
+  const bytes: number[] = [];
+  for (let rest = n; rest > 0; rest >>= 8) bytes.unshift(rest & 0xff);
+  return [0x80 | bytes.length, ...bytes];
+}
+
+const der = (tag: number, body: number[]) => [
+  tag,
+  ...derLength(body.length),
+  ...body,
+];
+
+/** INTEGER 0, then the AlgorithmIdentifier of rsaEncryption with NULL parameters. */
+const RSA_PREFIX = [
+  0x02, 0x01, 0x00, 0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d,
+  0x01, 0x01, 0x01, 0x05, 0x00,
+];
+/** One PEM block: its label and base64 body. */
+const PEM = /-{5}BEGIN ([A-Z0-9 ]+)-{5}([\s\S]*?)-{5}END \1-{5}/;
+const PKCS1_LABEL = 'RSA PRIVATE KEY';
+const PKCS8_LABEL = 'PRIVATE KEY';
+
+const armor = (label: string, bytes: number[]) => {
+  const lines = btoa(String.fromCharCode(...bytes)).match(/.{1,64}/g)!;
+  return `${'-'.repeat(5)}BEGIN ${label}${'-'.repeat(5)}\n${lines.join('\n')}\n${'-'.repeat(5)}END ${label}${'-'.repeat(5)}\n`;
+};
+
+/**
+ * The key as PKCS #8 PEM (GitHub §2.8): a PKCS #1 key, as GitHub issues it, is
+ * wrapped in a PrivateKeyInfo; any other text is returned unchanged.
+ */
+export function pkcs8(pem: string): string {
+  const match = PEM.exec(pem);
+  if (match?.[1] !== PKCS1_LABEL) return pem;
+  const rsa = [...atob(match[2].replace(/\s+/g, ''))].map(c => c.charCodeAt(0));
+  return armor(PKCS8_LABEL, der(0x30, [...RSA_PREFIX, ...der(0x04, rsa)]));
+}
+
 /** A failure with a safe reason and the provider's HTTP status, if any. */
 export class GitHubError extends Error {
   readonly code: 'configuration' | 'provider';
@@ -90,7 +130,7 @@ export class GitHub {
     if (cached?.key === key && this.now() < cached.renew) return cached.token;
     let jwt: string;
     try {
-      const signing = await importPKCS8(this.privateKey, 'RS256');
+      const signing = await importPKCS8(pkcs8(this.privateKey), 'RS256');
       const seconds = Math.floor(this.now() / 1000);
       jwt = await new SignJWT({})
         .setProtectedHeader({alg: 'RS256'})
@@ -99,7 +139,10 @@ export class GitHub {
         .setExpirationTime(seconds + 540)
         .sign(signing);
     } catch {
-      throw new GitHubError('configuration', 'GitHub App key is not PKCS #8');
+      throw new GitHubError(
+        'configuration',
+        'GitHub App key is neither PKCS #1 nor PKCS #8 PEM',
+      );
     }
     const response = await this.call(
       'POST',

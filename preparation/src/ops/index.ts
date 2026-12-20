@@ -6,19 +6,20 @@ import {buildRows} from '../builders/build.ts';
 import {requireModule} from '../common/evidence.ts';
 import {catalogueRights} from '../common/licences.ts';
 import type {AdmittedRef} from '../common/licences.ts';
-import {requireManifest, stores} from '../common/manifest.ts';
+import {makeAbsent, requireManifest, stores} from '../common/manifest.ts';
 import {args} from './types.ts';
 import type {Handler} from './types.ts';
 
 export const index: Handler = async (ctx, step) => {
   requireModule(ctx, step.source!);
-  const manifest = await requireManifest(ctx, step.source!);
+  let manifest = await requireManifest(ctx, step.source!);
   if (manifest.acceptance?.result !== 'passed')
     throw new OpError(
       'check',
       `${manifest.id} has no passed acceptance; prepare and check it first`,
     );
   const {force} = args<{force?: boolean}>(step);
+  if (force) manifest = await makeAbsent(ctx, manifest, false);
   // The catalogue projection reads `rights` resolved from the admitted references; every
   // manifest the indexing functions write keeps the stored references instead.
   const stored = manifest.rights;

@@ -6,7 +6,7 @@ import type {
 } from '@css/contracts/src/data/index.ts';
 import type {Context, Element, Mapped, Rec, SourceModule} from '../context.ts';
 import {OpError, as} from '../errors.ts';
-import {evidencePrefix, inputName, sha256} from './keys.ts';
+import {evidencePrefix, inputName, sha256, text} from './keys.ts';
 import {readPrefix} from './objects.ts';
 import {applyRecords, readRecordFile} from './records.ts';
 
@@ -34,6 +34,7 @@ export async function verifiedInputs(
   const result = new Map<string, Uint8Array>();
   for (const entry of entries) {
     const name = inputName(entry.key);
+    if (result.has(name)) throw new OpError('input', `Duplicate input ${name}`);
     const bytes = await ctx.maintenance.get(entry.key);
     if (!bytes || sha256(bytes) !== entry.sha256)
       throw new OpError(
@@ -90,6 +91,36 @@ export const readElements = (
   inputs: ReadonlyMap<string, Uint8Array>,
 ) => as('spec', () => module.adapter.read(inputs));
 
+/** Read the verified source and collect the witness identities attributable to its extent. */
+export async function evidenceBasis(
+  module: SourceModule,
+  inputs: ReadonlyMap<string, Uint8Array>,
+) {
+  const names = new Set<string>();
+  const elements = await as('spec', () => module.adapter.read(inputs, names));
+  const descriptions = module.source.cite.w ?? {};
+  const witnesses = Object.fromEntries(
+    [...names]
+      .sort()
+      .map(name => [
+        name,
+        Object.hasOwn(descriptions, name)
+          ? descriptions[name]
+          : `Unresolved witness (${name})`,
+      ]),
+  );
+  return {elements, witnesses};
+}
+
+export function withWitnesses(
+  manifest: SourceManifest,
+  witnesses: Record<string, string>,
+) {
+  const cite = {...manifest.cite};
+  delete cite.w;
+  return Object.keys(witnesses).length ? {...cite, w: witnesses} : cite;
+}
+
 /** Map, attach the preserved records and serialize: the expected evidence objects. */
 export async function expectedEvidence(
   ctx: Context,
@@ -129,7 +160,19 @@ export function storedRecords(
   return new Map(
     [...objects].map(([key, bytes]) => [
       key,
-      readRecords(bytes).map(line => line.record),
+      readRecords(bytes).map(({offset, length, record}) => {
+        // The writer emits compact JSON. This also catches duplicate field names that JSON.parse collapses.
+        if (
+          JSON.stringify(record) !==
+          text(bytes.subarray(offset, offset + length - 1))
+        )
+          throw new OpError(
+            'check',
+            'Stored record has noncanonical JSON or duplicate fields',
+            [{at: `${key}@${offset}`, detail: 'stored record encoding'}],
+          );
+        return record;
+      }),
     ]),
   );
 }

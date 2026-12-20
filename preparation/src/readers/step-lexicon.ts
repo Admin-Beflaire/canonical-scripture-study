@@ -6,7 +6,12 @@
 import {articleKey} from '@css/contracts/src/data/index.ts';
 import type {Adapter, Element, Mapped, Rec} from '../context.ts';
 import {OpError} from '../errors.ts';
-import {compareCounts} from '../checks/compare.ts';
+import {
+  compareFields,
+  compareObjects,
+  fieldsWithPreserved,
+  groupObjects,
+} from '../checks/compare.ts';
 import {text} from '../common/keys.ts';
 import {compact} from '../common/text.ts';
 
@@ -29,13 +34,20 @@ export function readLexicon(
   const start = lines.findIndex(
     line => line.split('\t').slice(0, 7).join('\t') === header,
   );
-  if (start < 0)
+  const final = header.startsWith('eStrong#\t')
+    ? 'Meaning'
+    : 'Abbott-Smith lexicon (AS), with gaps occationally filled from edited versions of  Middle LSJ';
+  if (
+    start < 0 ||
+    lines[start].trimEnd() !== `${header}\t${final}` ||
+    lines.slice(0, start).some(line => STRONG.test(line.split('\t')[0]))
+  )
     throw new OpError('spec', 'Lexicon has no declared eight-column header', [
       {at: name, detail: header.split('\t')[0]},
     ]);
   const entries: Entry[] = [];
   for (const [i, line] of lines.slice(start + 1).entries()) {
-    if (!line.trim() || line.startsWith('===')) continue;
+    if (!line.trim() || /^=+$/.test(line)) continue;
     const cells = line.split('\t');
     const at = `${name}:${start + i + 2}`;
     if (cells.length !== 8 || !STRONG.test(cells[0]) || !DSTRONG.test(cells[1]))
@@ -99,17 +111,51 @@ export function lexiconAdapter(
     read: inputs =>
       [...inputs].flatMap(([name, bytes]) => readLexicon(header, name, bytes)),
     map,
-    check(elements, stored) {
-      const expected = new Map<string, number>();
-      for (const entry of elements)
-        expected.set(
-          articleKey(id, entry.object),
-          (expected.get(articleKey(id, entry.object)) ?? 0) + 1,
-        );
-      return compareCounts(
-        'articles',
-        expected,
-        new Map([...stored].map(([key, list]) => [key, list.length])),
+    check(elements, stored, options) {
+      return compareObjects(
+        groupObjects(elements as Entry[], row => articleKey(id, row.object)),
+        stored,
+        (row, record, items) => {
+          const [
+            eStrong,
+            dField,
+            uStrong,
+            form,
+            translit,
+            morph,
+            gloss,
+            definition,
+          ] = row.cells;
+          const [, dStrong, relation] = DSTRONG.exec(dField.trim())!;
+          const keys = new Set(
+            [eStrong, uStrong.trim()]
+              .filter(key => STRONG.test(key) && key !== dStrong)
+              .map(key => `strong:${key}`),
+          );
+          if (form.trim()) keys.add(`lemma:${form.trim()}`);
+          compareFields(
+            record,
+            fieldsWithPreserved(
+              record,
+              [
+                ['id', `strong:${dStrong}`],
+                ['k', [...keys]],
+                ['h', form],
+                ['b', meaning ? definition.trim() : undefined],
+                ['by', 'STEP'],
+                ['rel', relation],
+                ['u', STRONG.test(uStrong.trim()) ? undefined : uStrong],
+                ['tr', translit],
+                ['morph', morph],
+                ['gloss', gloss],
+              ],
+              options?.preserved,
+              'by',
+            ),
+            row.at,
+            items,
+          );
+        },
       );
     },
   };

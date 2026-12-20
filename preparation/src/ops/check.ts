@@ -4,11 +4,10 @@ import {today} from '../context.ts';
 import type {Context, Rec} from '../context.ts';
 import {OpError} from '../errors.ts';
 import type {Item} from '../errors.ts';
-import {compareEvidence} from '../checks/compare.ts';
 import {
   deriveSchemes,
-  expectedEvidence,
-  readElements,
+  evidenceBasis,
+  withWitnesses,
   requireModule,
   storedEvidence,
   storedRecords,
@@ -19,6 +18,8 @@ import {
   requireManifest,
   writeManifest,
 } from '../common/manifest.ts';
+import {preservedFields, readRecordFile} from '../common/records.ts';
+import {as} from '../errors.ts';
 import {retainInputs} from '../common/retention.ts';
 import {keepAccepted} from './placement.ts';
 import {args} from './types.ts';
@@ -27,23 +28,31 @@ import type {Handler} from './types.ts';
 async function differences(
   ctx: Context,
   manifest: SourceManifest,
-): Promise<{items: Item[]; records: Map<string, Rec[]>}> {
+): Promise<{
+  items: Item[];
+  records: Map<string, Rec[]>;
+  witnesses: Record<string, string>;
+}> {
   const module = requireModule(ctx, manifest.id);
   const inputs = await verifiedInputs(ctx, manifest, manifest.basis);
-  const elements = await readElements(module, inputs);
+  const {elements, witnesses} = await evidenceBasis(module, inputs);
   const stored = await storedEvidence(ctx, manifest);
-  const records = storedRecords(stored);
-  const items = compareEvidence(
-    await expectedEvidence(ctx, manifest, module, elements),
-    stored,
+  const records = await as('check', () => storedRecords(stored));
+  const preserved = preservedFields(
+    manifest.kind,
+    records,
+    await readRecordFile(ctx, manifest.id, 'corrections'),
+    await readRecordFile(ctx, manifest.id, 'enrichments'),
   );
-  items.push(...module.adapter.check(elements, records));
+  const items = await as('check', () =>
+    module.adapter.check(elements, records, {witnesses, preserved}),
+  );
   const approved = manifest.approved as {version?: string} | null | undefined;
   if (approved && manifest.identity.version !== approved.version)
     items.push({
       detail: `identity.version is not the approved version ${String(approved.version)}; prepare the pinned inputs first`,
     });
-  return {items, records};
+  return {items, records, witnesses};
 }
 
 export const check: Handler = async (ctx, step) => {
@@ -55,7 +64,16 @@ export const check: Handler = async (ctx, step) => {
     return {skipped: true};
   }
   if (force) manifest = await makeAbsent(ctx, manifest, true);
-  const {items, records} = await differences(ctx, manifest);
+  let proof: Awaited<ReturnType<typeof differences>>;
+  try {
+    proof = await differences(ctx, manifest);
+  } catch (error) {
+    await makeAbsent(ctx, manifest, false, {
+      acceptance: {result: 'failed', date: today(ctx), by: ctx.commit},
+    });
+    throw error;
+  }
+  const {items, records, witnesses} = proof;
   const by = ctx.commit;
   if (items.length) {
     await makeAbsent(ctx, manifest, false, {
@@ -71,6 +89,7 @@ export const check: Handler = async (ctx, step) => {
   manifest = await writeManifest(ctx, {
     ...manifest,
     schemes: deriveSchemes(manifest, records),
+    cite: withWitnesses(manifest, witnesses),
     acceptance: {result: 'passed', date: today(ctx), by},
     accepted: {
       date: today(ctx),

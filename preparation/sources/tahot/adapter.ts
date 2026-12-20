@@ -6,7 +6,12 @@ import {
   correspondences,
   textObjects,
 } from '../../src/common/text.ts';
-import {readTagged, requireEmpty} from '../../src/readers/step-tagged.ts';
+import {NRSVA} from '../../src/common/nrsva.ts';
+import {
+  readTagged,
+  requireEmpty,
+  TAHOT_HEADER,
+} from '../../src/readers/step-tagged.ts';
 import type {WordRow} from '../../src/readers/step-tagged.ts';
 
 const STRONG = /^[HG]\d{4}[A-Za-z]?$/;
@@ -59,13 +64,54 @@ function word(row: WordRow): Rec {
   });
 }
 
+/** The retained comparisons use the input cells, not the mapped word. */
+const fields = (row: WordRow) => {
+  requireEmpty(row, 11);
+  const [t, tr, g, tags, m, mv, sv, root, alt, conj, expanded] = row.cells;
+  return [
+    ['t', t],
+    ['lem', rootLemma(expanded)],
+    ['l', strongs(tags)],
+    ['m', m && `morph-heb:${m}`],
+    ['g', g],
+    ['rc', outer(row.type).includes('X') ? 1 : undefined],
+    ['ref', /[([{]/.test(row.ref) ? row.ref : undefined],
+    ['type', row.type],
+    ['tr', tr],
+    ['mv', mv],
+    ['sv', sv],
+    ['root', root],
+    ['alt', alt],
+    ['conj', conj],
+    ['tags', expanded],
+  ] as const;
+};
+
+/** STEP supplies Psalm headings even where NRSVA has no verse zero. Keep them native-only. */
+function reader(label: string): string | null {
+  const match = /^Ps\.(\d+)\.0$/.exec(label);
+  return match &&
+    NRSVA.Ps.some(
+      ([chapter, verses]) => chapter === match[1] && !verses.includes('0'),
+    )
+    ? null
+    : label;
+}
+
 export const adapter: Adapter = {
   read: inputs =>
     [...inputs].flatMap(([name, bytes]) =>
-      readTagged(name, bytes, 'Eng (Heb) Ref & Type'),
+      readTagged(name, bytes, TAHOT_HEADER),
     ),
   map: elements => textObjects('tahot', elements as WordRow[], word),
-  check: (elements, stored) =>
-    checkWords(elements, stored, row => row.cells[0]),
-  correspondences: elements => correspondences(elements as WordRow[], 'STEP'),
+  check: (elements, stored, options) =>
+    checkWords(
+      'tahot',
+      elements as WordRow[],
+      stored,
+      fields,
+      options?.preserved,
+    ),
+  correspondences: elements =>
+    correspondences(elements as WordRow[], 'STEP', reader),
 };

@@ -23,7 +23,7 @@ None.
 
 ## Check
 
-Exact equality of the prepared and stored articles; articles per part against the input rows. A row outside the declared layout (seven cells, a declared reference form, an ID and a note), a SupportReference outside its declared form, or a duplicate note ID fails as `spec` with its line.
+Compare ordered note IDs, passages, topic keys, marked line breaks and all other retained values directly with the verified TSV rows. Check preserved records at their stored targets.
 
 ## Attribution
 

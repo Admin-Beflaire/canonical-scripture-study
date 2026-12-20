@@ -4,6 +4,7 @@ import type {SourceKind} from '@css/contracts/src/data/index.ts';
 import type {Context, Mapped, Rec} from '../context.ts';
 import {OpError} from '../errors.ts';
 import type {Item} from '../errors.ts';
+import type {Fields} from '../checks/compare.ts';
 import {parseNdjson, recordsKey} from './keys.ts';
 
 export type RecordFile = 'corrections' | 'enrichments' | 'word-spans';
@@ -51,11 +52,11 @@ interface Target {
 }
 
 /** Index the mapped records by every target form that names exactly one record. */
-function targets(kind: SourceKind, objects: readonly Mapped[]) {
+function targets(kind: SourceKind, objects: Iterable<Iterable<Rec>>) {
   const byTarget = new Map<string, Target>();
-  for (const {records} of objects) {
+  for (const records of objects) {
     const counts = new Map<string, number>();
-    for (const {record} of records) {
+    for (const record of records) {
       if (kind !== 'text') {
         byTarget.set(String(record.id), {record});
         continue;
@@ -96,7 +97,51 @@ export function applyRecords(
   corrections: readonly Rec[],
   enrichments: readonly Rec[],
 ): Mapped[] {
-  const index = targets(kind, objects);
+  if (!corrections.length && !enrichments.length) return objects;
+  const byTarget = targets(
+    kind,
+    objects.map(object => object.records.map(({record}) => record)),
+  );
+  for (const {record, field, value} of attachments(
+    byTarget,
+    corrections,
+    enrichments,
+  ))
+    push(record, field, value);
+  return objects;
+}
+
+/** Compare preserved attachments at their stored targets, without changing any record. */
+export function preservedFields(
+  kind: SourceKind,
+  stored: ReadonlyMap<string, Rec[]>,
+  corrections: readonly Rec[],
+  enrichments: readonly Rec[],
+): ReadonlyMap<Rec, Fields> {
+  const fields = new Map<Rec, Map<string, Rec[]>>();
+  if (!corrections.length && !enrichments.length) return new Map();
+  for (const {record, field, value} of attachments(
+    targets(kind, stored.values()),
+    corrections,
+    enrichments,
+  )) {
+    let byField = fields.get(record);
+    if (!byField) fields.set(record, (byField = new Map()));
+    const list = byField.get(field);
+    if (list) list.push(value);
+    else byField.set(field, [value]);
+  }
+  return new Map(
+    [...fields].map(([record, byField]) => [record, [...byField]]),
+  );
+}
+
+function attachments(
+  index: ReadonlyMap<string, Target>,
+  corrections: readonly Rec[],
+  enrichments: readonly Rec[],
+) {
+  const result: {record: Rec; field: 'n' | 'e'; value: Rec}[] = [];
   const failures: Item[] = [];
   for (const line of corrections
     .filter(c => c.status === 'active')
@@ -114,14 +159,18 @@ export function applyRecords(
       });
       continue;
     }
-    push(target.record, 'n', {
-      t: 'cor',
-      b: line.note,
-      ...(target.word ? {at: target.index} : {}),
-      f: line.field,
-      ...(line.proposes === undefined ? {} : {x: line.proposes}),
-      c: line.id,
-      by: line.by,
+    result.push({
+      record: target.record,
+      field: 'n',
+      value: {
+        t: 'cor',
+        b: line.note,
+        ...(target.word ? {at: target.index} : {}),
+        f: line.field,
+        ...(line.proposes === undefined ? {} : {x: line.proposes}),
+        c: line.id,
+        by: line.by,
+      },
     });
   }
   for (const line of [...enrichments].sort(byId)) {
@@ -133,7 +182,11 @@ export function applyRecords(
       });
       continue;
     }
-    push(target.word ?? target.record, 'e', {by: line.by, ...(line.e as Rec)});
+    result.push({
+      record: target.word ?? target.record,
+      field: 'e',
+      value: {by: line.by, ...(line.e as Rec)},
+    });
   }
   if (failures.length)
     throw new OpError(
@@ -141,5 +194,5 @@ export function applyRecords(
       `${failures.length} preserved records do not apply`,
       failures,
     );
-  return objects;
+  return result;
 }

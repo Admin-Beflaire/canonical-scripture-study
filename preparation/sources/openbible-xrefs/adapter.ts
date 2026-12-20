@@ -6,7 +6,12 @@ import {
 } from '@css/contracts/src/data/index.ts';
 import type {Adapter, Element, Mapped, Rec} from '../../src/context.ts';
 import {OpError} from '../../src/errors.ts';
-import {compareCounts} from '../../src/checks/compare.ts';
+import {
+  compareFields,
+  compareObjects,
+  fieldsWithPreserved,
+  groupObjects,
+} from '../../src/checks/compare.ts';
 import {text} from '../../src/common/keys.ts';
 import {zipMember} from '../../src/readers/zip.ts';
 
@@ -44,7 +49,13 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Pair[] {
     const lines = text(zipMember(bytes, MEMBER))
       .split('\n')
       .map(line => line.replace(/\r$/, ''));
-    if (!lines[0].startsWith(HEADER))
+    const header = lines[0].replace(/^\uFEFF/, '').trimEnd();
+    if (
+      header !== HEADER &&
+      !/^From Verse\tTo Verse\tVotes\t#www\.openbible\.info CC-BY \d{4}-\d{2}-\d{2}$/.test(
+        header,
+      )
+    )
       throw new OpError('spec', 'Cross references lack the declared header', [
         {at: `${name}:1`, detail: 'header'},
       ]);
@@ -105,16 +116,32 @@ function map(elements: readonly Element[]): Mapped[] {
 export const adapter: Adapter = {
   read,
   map,
-  check(elements, stored) {
-    const expected = new Map<string, number>();
-    for (const {object} of elements) {
-      const key = relationKey('openbible-xrefs', object);
-      expected.set(key, (expected.get(key) ?? 0) + 1);
-    }
-    return compareCounts(
-      'relations',
-      expected,
-      new Map([...stored].map(([key, list]) => [key, list.length])),
+  check(elements, stored, options) {
+    const objects = groupObjects(elements as Pair[], row =>
+      relationKey('openbible-xrefs', row.object),
     );
+    for (const rows of objects.values())
+      rows.sort((a, b) =>
+        compareLabels(a.from.split('-')[0], b.from.split('-')[0]),
+      );
+    return compareObjects(objects, stored, (row, record, items) => {
+      compareFields(
+        record,
+        fieldsWithPreserved(
+          record,
+          [
+            ['id', `${row.from}~${row.to}`],
+            ['a', reference(row.from, row.at)],
+            ['b', reference(row.to, row.at)],
+            ['by', 'OB'],
+            ['votes', row.votes],
+          ],
+          options?.preserved,
+          'by',
+        ),
+        row.at,
+        items,
+      );
+    });
   },
 };

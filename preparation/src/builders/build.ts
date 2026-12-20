@@ -1,15 +1,12 @@
 /**
  * Row builds from the bytes read back from R2 (Source Preparation §2.7), using
- * the builders of `packages/contracts/`. Addresses are verified before any row
- * is built; a failing build loads nothing.
+ * the builders of `packages/contracts/`. The builders verify addresses during their traversal. A failing build loads nothing.
  */
 import {
   buildAidRows,
   buildPassageRows,
   buildSearchRows,
   buildUnitRows,
-  readRecords,
-  textAddresses,
 } from '@css/contracts/src/data/index.ts';
 import type {
   CheckedBuild,
@@ -80,11 +77,6 @@ export async function buildRows(
 ): Promise<CheckedBuild> {
   const objects = await storedEvidence(ctx, manifest);
   const maps = await readMaps(ctx, manifest.schemes);
-  await as('address', () => {
-    for (const bytes of objects.values())
-      if (manifest.kind === 'text') textAddresses(bytes);
-      else readRecords(bytes);
-  });
   if (manifest.kind === 'text')
     return textBuild(
       ctx,

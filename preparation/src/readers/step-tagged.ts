@@ -38,9 +38,96 @@ export interface WordRow extends Element {
   cells: string[];
 }
 
-/** A line after the first column heading that carries no word: blank, a summary or a heading. */
-const notData = (line: string, cells: string[], heading: string) =>
-  line.trim() === '' || line.startsWith('#') || cells[0] === heading;
+const SUMMARY_REF =
+  /^#[ _]([1-3]?[A-Z][a-z]{1,2})\.\d{1,3}\.\d{1,3}(?:(?:\(\d+\.\d+\)|\[\d+\.\d+\]|\{\d+\.\d+\})|(?: \(Heb: \d+\.\d+[ab]?(?:-(?:\d+\.)?\d+[ab]?)?\))|(?: \[KJV \d+\.\d+[ab]?(?:-\d+[ab]?)?\]))? *$/;
+
+export const TAHOT_HEADER = [
+  'Eng (Heb) Ref & Type',
+  'Hebrew',
+  'Transliteration',
+  'Translation',
+  'dStrongs',
+  'Grammar',
+  'Meaning Variants',
+  'Spelling Variants',
+  'Root dStrong+Instance',
+  'Alternative Strongs+Instance',
+  'Conjoin word',
+  'Expanded Strong tags',
+  '',
+  '',
+  '',
+  '',
+  '',
+].join('\t');
+export const TAGNT_HEADER = [
+  'Word & Type',
+  'Greek',
+  'English translation',
+  'dStrongs = Grammar',
+  'Dictionary form =  Gloss',
+  'editions',
+  'Meaning variants',
+  'Spelling variants',
+  'Spanish translation',
+  'Sub-meaning',
+  'Conjoin word',
+  'sStrong+Instance',
+  'Alt Strongs',
+  '',
+  '',
+  '',
+  '',
+].join('\t');
+
+/** Recognize only the interlinear views documented for this input layout. */
+function summary(
+  cells: readonly string[],
+  grammar: string,
+  width: number,
+): boolean {
+  const [label, ...values] = cells;
+  const ref = SUMMARY_REF.exec(label);
+  // Two identified renderings vary in empty padding without varying the word layout.
+  const padded =
+    cells.length === COLUMNS ||
+    (grammar === '#_Word=Grammar' &&
+      cells.length === 18 &&
+      label !== '#_Significant variant') ||
+    (label === '#_Word+Grammar' && cells.length === 16);
+  return (
+    padded &&
+    ((ref && !!STEP_BOOKS[ref[1]]) ||
+      label === '#_Translation' ||
+      label === grammar ||
+      label === '#_Significant variant') &&
+    values
+      .slice(label === '#_Significant variant' ? 10 : width)
+      .every(value => !value.trim())
+  );
+}
+
+function columnHeader(name: string, lines: readonly string[], heading: string) {
+  const greek = heading === TAGNT_HEADER;
+  const alternate = greek
+    ? heading
+        .split('\t')
+        .map((field, i) => (i === 13 ? '^ (extra) & v (variant) Notes' : field))
+        .join('\t')
+    : undefined;
+  const header = (line: string) => line === heading || line === alternate;
+  const firstColumn = heading.split('\t')[0];
+  const start = lines.findIndex(line => line.split('\t')[0] === firstColumn);
+  if (
+    start < 0 ||
+    !header(lines[start]) ||
+    lines.slice(0, start).some(line => REF.test(line.split('\t')[0]))
+  )
+    throw new OpError('spec', 'Input has no declared column heading', [
+      {at: name, detail: firstColumn},
+    ]);
+  return {greek, header, start, firstColumn};
+}
 
 /**
  * Read the word rows of one input, whose column heading starts with `heading`.
@@ -53,27 +140,38 @@ export function readTagged(
   name: string,
   bytes: Uint8Array,
   heading: string,
+  visitPreamble?: (lines: readonly string[]) => void,
 ): WordRow[] {
   const rows: WordRow[] = [];
   const lines = text(bytes)
     .replace(/^\uFEFF/, '')
     .split('\n')
     .map(raw => raw.replace(/\r$/, ''));
-  const start = lines.findIndex(line => line.split('\t')[0] === heading);
-  if (start < 0)
-    throw new OpError('spec', 'Input has no declared column heading', [
-      {at: name, detail: heading},
-    ]);
-  for (let i = start; i < lines.length; i++) {
+  const {greek, header, start, firstColumn} = columnHeader(
+    name,
+    lines,
+    heading,
+  );
+  visitPreamble?.(lines.slice(0, start));
+  const grammar = greek ? '#_Word=Grammar' : '#_Word+Grammar';
+  const width = greek ? 11 : 10;
+  const refs = new Set<string>();
+  for (let i = start + 1; i < lines.length; i++) {
     const line = lines[i];
     const cells = line.split('\t');
-    if (notData(line, cells, heading)) continue;
+    if (!line.trim() || header(line) || summary(cells, grammar, width))
+      continue;
     const match = REF.exec(cells[0]);
     const book = match && STEP_BOOKS[match[1]];
     if (!match || !book || cells.length !== COLUMNS)
       throw new OpError('spec', 'Line outside the declared layout', [
         {at: `${name}:${i + 1}`, detail: 'reference or column count'},
       ]);
+    if (refs.has(cells[0]))
+      throw new OpError('spec', 'Duplicate supplied word row', [
+        {at: `${name}:${i + 1}`, detail: 'reference occurs twice'},
+      ]);
+    refs.add(cells[0]);
     const eng = `${book}.${Number(match[2])}.${Number(match[3])}`;
     const r = match[4]
       ? `${book}.${Number(match[4])}.${Number(match[5])}`
@@ -89,6 +187,10 @@ export function readTagged(
       cells: cells.slice(1),
     });
   }
+  if (!rows.length)
+    throw new OpError('spec', 'Tagged input has no word rows', [
+      {at: name, detail: firstColumn},
+    ]);
   return rows;
 }
 

@@ -7,6 +7,7 @@ import type {
 } from '@css/contracts/src/data/index.ts';
 import type {LicenceRecord, LicenceRef} from './common/licences.ts';
 import type {Item} from './errors.ts';
+import type {PreservedFields} from './checks/compare.ts';
 
 export type Rec = Record<string, unknown>;
 
@@ -88,12 +89,19 @@ export interface Mapped {
 }
 
 export interface Adapter {
-  read(inputs: ReadonlyMap<string, Uint8Array>): Element[];
+  read(
+    inputs: ReadonlyMap<string, Uint8Array>,
+    witnesses?: Set<string>,
+  ): Element[];
   map(elements: readonly Element[]): Mapped[];
   /** Source-specific comparisons of the supplied elements with the stored records. */
   check(
     elements: readonly Element[],
     stored: ReadonlyMap<string, Rec[]>,
+    options?: {
+      witnesses?: Readonly<Record<string, string>>;
+      preserved?: PreservedFields;
+    },
   ): Item[];
   correspondences?(elements: readonly Element[]): MapLine[];
 }

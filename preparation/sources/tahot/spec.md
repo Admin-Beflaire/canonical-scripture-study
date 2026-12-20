@@ -23,7 +23,7 @@ The reference cell is split into native label, NRSV label, word number and text 
 
 ## Omission
 
-- Interlinear summary lines (`# <verse>`, `#_Translation`, `#_Word+Grammar`, `#_Significant variant`) restate word-row cells. Every one of the 62 `#_Significant variant` entries of Gen–Deu at the pinned commit recurs in the Meaning Variants cell of a word row of the same verse.
+- Interlinear summary lines (`# <verse>`, `#_Translation`, `#_Word+Grammar`, `#_Significant variant`) restate word-row cells. The significant-variant values recur in word-level Meaning Variants at the same source verse. A clipped preview at Numbers 7:59 retains its complete value in the word row.
 - File headings and field descriptions before the first column heading (`Eng (Heb) Ref & Type`), blank lines and repeated column headings. After the first column heading, any other line that is not a word row of the declared layout fails as `spec` with its line.
 - The five trailing columns are empty; a value there fails as `spec`.
 
@@ -33,7 +33,7 @@ None.
 
 ## References
 
-Native scheme `heb-mt`: the Hebrew reference in round brackets where the file gives one, otherwise the NRSV reference. The adapter supplies the file's own correspondences for the `scheme` operation's `from`: for every NRSV verse that receives a native verse with another label, a line for each native verse or fragment it receives. A native verse whose words go to several NRSV verses is split into fragments `i` with word spans `nw` in `step-heb` words. Lines are attributed `STEP`.
+Native scheme `heb-mt`: the Hebrew reference in round brackets where the file gives one, otherwise the NRSV reference. The adapter supplies the file's own correspondences for the `scheme` operation's `from`: for every NRSV verse that receives a native verse with another label, a line for each native verse or fragment it receives. A native verse whose words go to several NRSV verses is split into fragments `i` with word spans `nw` in `step-heb` words. Lines are attributed `STEP`. Psalm superscriptions supplied under verse zero but absent from the approved NRSVA list remain native-only (`r: null`), retaining any fragment spans. No reader label is invented; other out-of-inventory correspondences fail scheme validation.
 
 ## Witnesses
 
@@ -41,8 +41,7 @@ None as sigla. The text type records the base reading and variant sources; varia
 
 ## Check
 
-- The evidence prepared from the `basis` inputs by this specification, with the preserved records, equals the stored objects record for record (object set, order and every retained value).
-- Words per native verse equal the input's word rows, and every stored word's `t` equals its nonempty Hebrew cell exactly, or is omitted for an empty Hebrew cell (the word record itself remains).
+Native verse order and every word field are compared directly with the verified input rows. An empty surface omits `t`, preserving the word position and all its other supplied fields. Check preserved records at their stored targets.
 
 ## Attribution
 

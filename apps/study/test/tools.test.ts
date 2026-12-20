@@ -281,6 +281,15 @@ test('occurrences filter by declared witness with matching counts', async () => 
   });
   assert.equal(counts.hits[0].c, positions.length);
   assert.equal(counts.hits[0].p, undefined);
+  // The declared manuscript siglum is not one of TAGNT's eight default editions.
+  const manuscript = {key: 'lemma:καί', witness: '04', sources: ['tagnt']};
+  const manuscriptCounts = await ok('occurrences', {
+    ...manuscript,
+    counts: true,
+  });
+  assert.equal(manuscriptCounts.hits[0].c, 0);
+  const manuscriptPositions = await ok('occurrences', manuscript);
+  assert.deepEqual(manuscriptPositions.hits, []);
   assert.equal(
     (await ok('occurrences', {key: 'form:ἐν'})).hits[0].p[0][1][0][1],
     0,

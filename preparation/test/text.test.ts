@@ -1,3 +1,4 @@
+import {TAGNT_HEADER, TAHOT_HEADER} from '../src/readers/step-tagged.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
@@ -96,7 +97,7 @@ test('TAHOT checks omitted empty surfaces but rejects changed or missing words',
     [ref, surface, ...Array<string>(15).fill('')].join('\t');
   const bytes = new TextEncoder().encode(
     [
-      'Eng (Heb) Ref & Type',
+      TAHOT_HEADER,
       row('Gen.1.1#01=Q(K)', ''),
       row('Gen.1.1#02=L', 'synthetic'),
     ].join('\n'),
@@ -127,20 +128,24 @@ test('TAHOT checks omitted empty surfaces but rejects changed or missing words',
   assert.ok(tahot.check(elements, stored).length);
 });
 
-test('TAGNT retains additional manuscript witnesses and rejects undeclared sigla', () => {
+test('TAGNT retains additional manuscript witnesses and rejects malformed sigla', () => {
   const read = (editions: string, analysis = '') => {
     const cells = Array<string>(16).fill('');
     cells[0] = 'synthetic (translit)';
     cells[2] = analysis;
     cells[4] = editions;
     const bytes = new TextEncoder().encode(
-      ['Word & Type', ['Act.1.1#01=NKO', ...cells].join('\t')].join('\n'),
+      [TAGNT_HEADER, ['Act.1.1#01=NKO', ...cells].join('\t')].join('\n'),
     );
     return tagnt.read(new Map([['synthetic.txt', bytes]]));
   };
   const word = (editions: string, analysis?: string) =>
     (tagnt.map(read(editions, analysis))[0].records[0].record.w as Rec[])[0];
-  assert.equal(word(EDITIONS.join('+')).w, undefined);
+  assert.deepEqual(word(EDITIONS.join('+')).w, EDITIONS);
+  assert.throws(
+    () => word(''),
+    (e: OpError) => e.code === 'spec',
+  );
   for (const siglum of ['04', '06']) {
     assert.deepEqual(word([...EDITIONS, siglum].join('+')).w, [
       ...EDITIONS,

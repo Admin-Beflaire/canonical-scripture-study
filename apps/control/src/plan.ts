@@ -3,7 +3,11 @@
  * the rules that follow from the recorded source state and the operations,
  * applied before a task starts. Reads only; the plan hash is stored nowhere.
  */
-import type {SourceManifest} from '@css/contracts/src/data/manifest.ts';
+import {
+  hasCurrentAcceptance,
+  hasCurrentPreparation,
+  type SourceManifest,
+} from '@css/contracts/src/data/manifest.ts';
 import {guidanceCode} from '@css/platform/src/index.ts';
 import {validateSteps, type Step, type TaskResult} from './registry.ts';
 import {allManifests, readManifest, type ManifestBucket} from './sources.ts';
@@ -113,8 +117,8 @@ function stateOf(m: SourceManifest | null): State {
     exists: true,
     removed: Boolean(m.removed),
     inputs: m.inputs.length > 0,
-    basis: m.basis.length > 0,
-    passed: m.acceptance?.result === 'passed',
+    basis: m.basis.length > 0 && hasCurrentPreparation(m),
+    passed: hasCurrentAcceptance(m),
     valuable: m.valuable,
     accepted: Boolean(m.accepted),
     prepared: Boolean(m.accepted?.prepared),

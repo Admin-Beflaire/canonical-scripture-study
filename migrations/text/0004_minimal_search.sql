@@ -1,11 +1,9 @@
--- Withdraw sources that require a search rebuild or the revised text preparation.
-DELETE FROM source
-WHERE id IN ('tahot', 'tagnt')
-   OR EXISTS (SELECT 1 FROM search WHERE search.source_no = source.source_no);
+-- Withdraw before clearing this database's generated retrieval rows.
+DELETE FROM source;
+DELETE FROM passage;
+DROP TABLE IF EXISTS search;
 
-DROP TABLE search;
-
-CREATE TABLE search (
+CREATE TABLE IF NOT EXISTS search (
   source_no INTEGER NOT NULL,
   k TEXT NOT NULL,
   pg INTEGER NOT NULL,
@@ -14,4 +12,4 @@ CREATE TABLE search (
   PRIMARY KEY (source_no, k, pg)
 ) STRICT, WITHOUT ROWID;
 
--- data-contract 71c6eb36b21e5d264c1cceae869fc21432e5a0f6208285835a89307be275d9df
+-- data-contract 1684de02f8776238e0bb4cb61ecd2d21f5e56120537243d3070708e39609ddac

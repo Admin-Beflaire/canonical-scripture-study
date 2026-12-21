@@ -6,7 +6,7 @@ import type {
   SqlValue,
 } from './index-rows.ts';
 import {PUBLISH, WITHDRAW} from './retrieval.ts';
-import {validateManifest} from './manifest.ts';
+import {hasCurrentAcceptance, validateManifest} from './manifest.ts';
 import type {SourceManifest} from './manifest.ts';
 import type {SchemeMaps} from './reference-intervals.ts';
 import {schemeSections} from './scheme-sections.ts';
@@ -178,7 +178,7 @@ export async function withdraw(
 }
 
 function canPublish(manifest: SourceManifest): boolean {
-  return !manifest.removed && manifest.acceptance?.result === 'passed';
+  return !manifest.removed && hasCurrentAcceptance(manifest);
 }
 
 /** Check the target's division rows, never a restored or persisted completion flag. */

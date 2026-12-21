@@ -1,10 +1,9 @@
--- Withdraw sources that require an entry rebuild. Relations keep their catalogue rows.
-DELETE FROM source
-WHERE EXISTS (SELECT 1 FROM entry WHERE entry.source_no = source.source_no);
+-- Withdraw before clearing this database's generated retrieval rows.
+DELETE FROM source;
+DELETE FROM passage_ref;
+DROP TABLE IF EXISTS entry;
 
-DROP TABLE entry;
-
-CREATE TABLE entry (
+CREATE TABLE IF NOT EXISTS entry (
   source_no INTEGER NOT NULL,
   k TEXT NOT NULL,
   pg INTEGER NOT NULL,
@@ -13,4 +12,4 @@ CREATE TABLE entry (
   PRIMARY KEY (source_no, k, pg)
 ) STRICT, WITHOUT ROWID;
 
--- data-contract 71c6eb36b21e5d264c1cceae869fc21432e5a0f6208285835a89307be275d9df
+-- data-contract 1684de02f8776238e0bb4cb61ecd2d21f5e56120537243d3070708e39609ddac

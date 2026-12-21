@@ -1,5 +1,9 @@
 /** `index` (Source Preparation §2.6, D1 §2.10): the only publisher. */
-import {indexSource, refreshCatalogue} from '@css/contracts/src/data/index.ts';
+import {
+  hasCurrentAcceptance,
+  indexSource,
+  refreshCatalogue,
+} from '@css/contracts/src/data/index.ts';
 import {today} from '../context.ts';
 import {OpError} from '../errors.ts';
 import {buildRows} from '../builders/build.ts';
@@ -13,7 +17,7 @@ import type {Handler} from './types.ts';
 export const index: Handler = async (ctx, step) => {
   requireModule(ctx, step.source!);
   let manifest = await requireManifest(ctx, step.source!);
-  if (manifest.acceptance?.result !== 'passed')
+  if (!hasCurrentAcceptance(manifest))
     throw new OpError(
       'check',
       `${manifest.id} has no passed acceptance; prepare and check it first`,

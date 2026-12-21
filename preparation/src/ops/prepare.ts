@@ -1,6 +1,9 @@
 /** `prepare` and `restore` (Source Preparation §2.6). */
-import type {SourceManifest} from '@css/contracts/src/data/index.ts';
-import type {Context} from '../context.ts';
+import {
+  hasCurrentPreparation,
+  preparationSpec,
+  type SourceManifest,
+} from '@css/contracts/src/data/index.ts';
 import {OpError} from '../errors.ts';
 import {
   expectedEvidence,
@@ -28,9 +31,6 @@ function inputVersion(manifest: SourceManifest): string | undefined {
   return versions.length ? versions.join(' / ') : undefined;
 }
 
-export const specOf = (ctx: Context, id: string) =>
-  `preparation/sources/${id}@${ctx.commit}`;
-
 export const prepare: Handler = async (ctx, step) => {
   const module = requireModule(ctx, step.source!);
   const manifest = await requireManifest(ctx, step.source!);
@@ -55,7 +55,12 @@ export const prepare: Handler = async (ctx, step) => {
   const sameWitnesses =
     held.length === Object.keys(witnesses).length &&
     held.every(w => Object.hasOwn(witnesses, w));
-  if (isEmpty(set) && sameBasis && sameWitnesses) {
+  if (
+    isEmpty(set) &&
+    sameBasis &&
+    sameWitnesses &&
+    hasCurrentPreparation(manifest)
+  ) {
     ctx.counters.objects.unchanged += set.unchanged;
     await writeManifest(
       ctx,
@@ -65,7 +70,7 @@ export const prepare: Handler = async (ctx, step) => {
     return {changed: false};
   }
   await makeAbsent(ctx, manifest, true, {
-    spec: specOf(ctx, manifest.id),
+    spec: preparationSpec(manifest.id, ctx.commit),
     basis: manifest.inputs,
     cite: withWitnesses(manifest, witnesses),
     identity,

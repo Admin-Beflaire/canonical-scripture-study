@@ -16,7 +16,7 @@ import {manifestKey, text, utf8} from './keys.ts';
 import {putIfChanged, writeSet, applyWriteSet} from './objects.ts';
 
 export async function readManifest(
-  ctx: Context,
+  ctx: Pick<Context, 'maintenance'>,
   id: string,
 ): Promise<SourceManifest | null> {
   const bytes = await ctx.maintenance.get(manifestKey(id));
@@ -25,7 +25,7 @@ export async function readManifest(
 
 /** Every manifest, for numbering and affected sets. */
 export async function readAllManifests(
-  ctx: Context,
+  ctx: Pick<Context, 'maintenance'>,
 ): Promise<SourceManifest[]> {
   const keys = (await ctx.maintenance.list('backup/sources/'))
     .map(({key}) => key)
@@ -46,7 +46,7 @@ const comparable = (manifest: SourceManifest) =>
  * field differs from the stored manifest; returns the manifest now stored.
  */
 export async function writeManifest(
-  ctx: Context,
+  ctx: Pick<Context, 'maintenance' | 'now' | 'counters'>,
   manifest: SourceManifest,
   stored?: SourceManifest | null,
 ): Promise<SourceManifest> {

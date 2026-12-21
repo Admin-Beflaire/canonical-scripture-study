@@ -132,7 +132,8 @@ export interface Context {
   room: number;
 }
 
-export const today = (ctx: Context) => ctx.now().toISOString().slice(0, 10);
+export const today = (ctx: Pick<Context, 'now'>) =>
+  ctx.now().toISOString().slice(0, 10);
 export const instant = (ctx: Context) =>
   ctx
     .now()

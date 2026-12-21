@@ -1,5 +1,8 @@
 /** `check` (Source Preparation §2.6): the source check and its recording. */
-import type {SourceManifest} from '@css/contracts/src/data/index.ts';
+import {
+  hasCurrentPreparation,
+  type SourceManifest,
+} from '@css/contracts/src/data/index.ts';
 import {today} from '../context.ts';
 import type {Context, Rec} from '../context.ts';
 import {as, OpError, type Item} from '../errors.ts';
@@ -54,9 +57,17 @@ async function differences(
 }
 
 export const check: Handler = async (ctx, step) => {
-  requireModule(ctx, step.source!);
+  const {source} = requireModule(ctx, step.source!);
   let manifest = await requireManifest(ctx, step.source!);
   const {force} = args<{force?: boolean}>(step);
+  if (!hasCurrentPreparation(manifest)) {
+    if (manifest.acceptance || manifest.indexed)
+      await makeAbsent(ctx, manifest, true);
+    throw new OpError(
+      manifest.spec ? 'check' : 'input',
+      `${manifest.id} must be prepared before checking`,
+    );
+  }
   if (manifest.acceptance?.result === 'passed' && !force) {
     await retainInputs(ctx, manifest);
     return {skipped: true};
@@ -97,7 +108,7 @@ export const check: Handler = async (ctx, step) => {
   manifest = await writeManifest(ctx, {
     ...manifest,
     schemes: deriveSchemes(manifest, records),
-    cite: withWitnesses(manifest, witnesses),
+    cite: {...withWitnesses(manifest, witnesses), c: source.cite.c},
     acceptance: {result: 'passed', date: today(ctx), by},
     accepted: {
       date: today(ctx),

@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {
   LOOKUPS,
+  preparationSpec,
   addressFor,
   articleKey,
   buildAidRows,
@@ -159,7 +160,7 @@ function manifest(
     rights: {license: 'Test', attribution: 'Fixture', admission: 'private'},
     cite: {c: 'Synthetic', w: {A: 'Alpha', B: 'Beta'}},
     schemes: [scheme],
-    spec: 'fixture@1',
+    spec: preparationSpec('test-' + no, 'a'.repeat(40)),
     inputs: [],
     basis: [],
     valuable: false as const,
@@ -499,6 +500,24 @@ test('a fragment override must cover every held map fragment in source tokenizat
   assert.equal(passage.filter(row => row.ch === 'Gen.1').length, 2);
 });
 
+test('a passed legacy manifest is withdrawn without building or refreshing index rows', async () => {
+  const store = new Fixture();
+  try {
+    await indexSource(store, aid, date, async () => aidBuild(aid, maps));
+    const legacy = {
+      ...aid,
+      spec: `preparation/sources/${aid.id}@${'a'.repeat(40)}`,
+    };
+    assert.equal(await refreshCatalogue(store, legacy, date), false);
+    await indexSource(store, legacy, date, async () =>
+      assert.fail('legacy evidence was read'),
+    );
+    assert.deepEqual(sources(store.saids), []);
+  } finally {
+    store.close();
+  }
+});
+
 test('withdrawal, checked publication, repeat and metadata-only refresh', async () => {
   const store = new Fixture();
   try {
@@ -827,7 +846,7 @@ async function verifyRestore(
   }
 }
 
-test('forward migrations withdraw only sources that need regeneration and keep independent rows', () => {
+test('clean rebuild migrations withdraw and empty generated tables on interrupted and repeated application', () => {
   const text = new LocalData('text', false);
   const saids = new LocalData('saids', false);
   try {
@@ -852,15 +871,27 @@ test('forward migrations withdraw only sources that need regeneration and keep i
       INSERT INTO entry VALUES (5,'subj:a',0,1,1,'[]');
       INSERT INTO passage_ref VALUES (5,'Gen.1',0,1,NULL,'[]'), (6,'Gen.1',0,1,NULL,'[]');
     `);
-    const unaffected = [
-      text.query('SELECT * FROM passage ORDER BY source_no'),
-      text.query('SELECT * FROM literary_unit'),
-      saids.query('SELECT * FROM passage_ref ORDER BY source_no'),
-    ];
-    text.migrate('text', '0004_minimal_search.sql');
-    saids.migrate('saids', '0004_minimal_entry.sql');
-    assert.deepEqual(sources(text), [4]);
-    assert.deepEqual(sources(saids), [6]);
+    const units = text.query('SELECT * FROM literary_unit');
+    for (const [data, kind, table, file] of [
+      [text, 'text', 'search', '0004_minimal_search.sql'],
+      [saids, 'saids', 'entry', '0004_minimal_entry.sql'],
+    ] as const) {
+      const sql = readFileSync(
+        new URL(`../../../migrations/${kind}/${file}`, import.meta.url),
+        'utf8',
+      );
+      // Stop after DROP and restart from the first statement.
+      data.db.exec(sql.slice(0, sql.indexOf('CREATE TABLE')));
+      assert.deepEqual(sources(data), []);
+      assert.throws(
+        () => data.query(`SELECT * FROM ${table}`),
+        /no such table/,
+      );
+      data.migrate(kind, file);
+      data.migrate(kind, file);
+    }
+    assert.deepEqual(sources(text), []);
+    assert.deepEqual(sources(saids), []);
     assert.deepEqual(
       text.query('PRAGMA table_info(search)').map(c => c.name),
       ['source_no', 'k', 'pg', 'np', 'p'],
@@ -871,14 +902,9 @@ test('forward migrations withdraw only sources that need regeneration and keep i
     );
     assert.deepEqual(text.query('SELECT * FROM search'), []);
     assert.deepEqual(saids.query('SELECT * FROM entry'), []);
-    assert.deepEqual(
-      [
-        text.query('SELECT * FROM passage ORDER BY source_no'),
-        text.query('SELECT * FROM literary_unit'),
-        saids.query('SELECT * FROM passage_ref ORDER BY source_no'),
-      ],
-      unaffected,
-    );
+    assert.deepEqual(text.query('SELECT * FROM passage'), []);
+    assert.deepEqual(saids.query('SELECT * FROM passage_ref'), []);
+    assert.deepEqual(text.query('SELECT * FROM literary_unit'), units);
   } finally {
     text.db.close();
     saids.db.close();

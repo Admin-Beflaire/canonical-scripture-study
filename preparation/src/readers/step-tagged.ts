@@ -36,11 +36,158 @@ export interface WordRow extends Element {
   no: number;
   type: string;
   cells: string[];
+  notes?: string[];
 }
 
-/** A line after the first column heading that carries no word: blank, a summary or a heading. */
-const notData = (line: string, cells: string[], heading: string) =>
-  line.trim() === '' || line.startsWith('#') || cells[0] === heading;
+const SUMMARY_REF =
+  /^#[ _]([1-3]?[A-Z][a-z]{1,2})\.(\d{1,3})\.(\d{1,3})(?:(?:\((\d+\.\d+)\)|\[\d+\.\d+\]|\{\d+\.\d+\})|(?: \(Heb: (\d+\.\d+)[ab]?(?:-(?:\d+\.)?\d+[ab]?)?\))|(?: \[KJV \d+\.\d+[ab]?(?:-\d+[ab]?)?\]))? *$/;
+
+export const TAHOT_HEADER = [
+  'Eng (Heb) Ref & Type',
+  'Hebrew',
+  'Transliteration',
+  'Translation',
+  'dStrongs',
+  'Grammar',
+  'Meaning Variants',
+  'Spelling Variants',
+  'Root dStrong+Instance',
+  'Alternative Strongs+Instance',
+  'Conjoin word',
+  'Expanded Strong tags',
+  '',
+  '',
+  '',
+  '',
+  '',
+].join('\t');
+export const TAGNT_HEADER = [
+  'Word & Type',
+  'Greek',
+  'English translation',
+  'dStrongs = Grammar',
+  'Dictionary form =  Gloss',
+  'editions',
+  'Meaning variants',
+  'Spelling variants',
+  'Spanish translation',
+  'Sub-meaning',
+  'Conjoin word',
+  'sStrong+Instance',
+  'Alt Strongs',
+  '',
+  '',
+  '',
+  '',
+].join('\t');
+
+/** Recognize only the interlinear views documented for this input layout. */
+function summary(
+  cells: readonly string[],
+  grammar: string,
+  width: number,
+): boolean {
+  const [label, ...values] = cells;
+  const ref = SUMMARY_REF.exec(label);
+  // Two identified renderings vary in empty padding without varying the word layout.
+  const padded =
+    cells.length === COLUMNS ||
+    (grammar === '#_Word=Grammar' &&
+      cells.length === 18 &&
+      label !== '#_Significant variant') ||
+    (label === '#_Word+Grammar' && cells.length === 16);
+  return (
+    padded &&
+    ((ref && !!STEP_BOOKS[ref[1]]) ||
+      label === '#_Translation' ||
+      label === grammar ||
+      label === '#_Significant variant') &&
+    values
+      .slice(label === '#_Significant variant' ? 10 : width)
+      .every(value => !value.trim())
+  );
+}
+
+function columnHeader(name: string, lines: readonly string[], heading: string) {
+  const greek = heading === TAGNT_HEADER;
+  const alternate = greek
+    ? heading
+        .split('\t')
+        .map((field, i) => (i === 13 ? '^ (extra) & v (variant) Notes' : field))
+        .join('\t')
+    : undefined;
+  const header = (line: string) => line === heading || line === alternate;
+  const firstColumn = heading.split('\t')[0];
+  const start = lines.findIndex(line => line.split('\t')[0] === firstColumn);
+  if (
+    start < 0 ||
+    !header(lines[start]) ||
+    lines.slice(0, start).some(line => REF.test(line.split('\t')[0]))
+  )
+    throw new OpError('spec', 'Input has no declared column heading', [
+      {at: name, detail: firstColumn},
+    ]);
+  return {greek, header, start, firstColumn};
+}
+
+function wordRow(cells: string[], at: string): WordRow {
+  const match = REF.exec(cells[0]);
+  const book = match && STEP_BOOKS[match[1]];
+  if (!match || !book || cells.length !== COLUMNS)
+    throw new OpError('spec', 'Line outside the declared layout', [
+      {at, detail: 'reference or column count'},
+    ]);
+  const eng = `${book}.${Number(match[2])}.${Number(match[3])}`;
+  const r = match[4] ? `${book}.${Number(match[4])}.${Number(match[5])}` : eng;
+  return {
+    object: r.slice(0, r.lastIndexOf('.')),
+    at,
+    r,
+    eng,
+    ref: cells[0],
+    no: Number(match[8]),
+    type: match[9],
+    cells: cells.slice(1),
+  };
+}
+
+interface SummaryNote {
+  anchor?: RegExpExecArray;
+  at: string;
+  values: string[];
+}
+
+/** Resolve each supplied anchor against the word rows of this input. */
+function attachNotes(rows: readonly WordRow[], notes: readonly SummaryNote[]) {
+  const targets = new Map<string, Map<string, WordRow>>();
+  const firstWord = new Map<string, WordRow>();
+  for (const row of rows) {
+    const first = firstWord.get(row.r) ?? row;
+    firstWord.set(row.r, first);
+    let native = targets.get(row.eng);
+    if (!native) targets.set(row.eng, (native = new Map()));
+    native.set(row.r, first);
+  }
+  for (const note of notes) {
+    const [, code, chapter, verse, greekNative, hebrewNative] =
+      note.anchor ?? [];
+    const book = STEP_BOOKS[code];
+    const native = targets.get(`${book}.${Number(chapter)}.${Number(verse)}`);
+    const explicit = greekNative ?? hebrewNative;
+    const target = explicit
+      ? native?.get(`${book}.${explicit.split('.').map(Number).join('.')}`)
+      : native?.size === 1
+        ? native.values().next().value
+        : undefined;
+    if (!target)
+      throw new OpError(
+        'spec',
+        'Significant variant has no unique native verse',
+        [{at: note.at, detail: note.anchor?.[0] ?? 'missing verse anchor'}],
+      );
+    (target.notes ??= []).push(...note.values);
+  }
+}
 
 /**
  * Read the word rows of one input, whose column heading starts with `heading`.
@@ -53,42 +200,58 @@ export function readTagged(
   name: string,
   bytes: Uint8Array,
   heading: string,
+  visitPreamble?: (lines: readonly string[]) => void,
 ): WordRow[] {
   const rows: WordRow[] = [];
   const lines = text(bytes)
     .replace(/^\uFEFF/, '')
     .split('\n')
     .map(raw => raw.replace(/\r$/, ''));
-  const start = lines.findIndex(line => line.split('\t')[0] === heading);
-  if (start < 0)
-    throw new OpError('spec', 'Input has no declared column heading', [
-      {at: name, detail: heading},
-    ]);
-  for (let i = start; i < lines.length; i++) {
+  const {greek, header, start, firstColumn} = columnHeader(
+    name,
+    lines,
+    heading,
+  );
+  visitPreamble?.(lines.slice(0, start));
+  const {grammar, width} = greek
+    ? {grammar: '#_Word=Grammar', width: 11}
+    : {grammar: '#_Word+Grammar', width: 10};
+  const refs = new Set<string>();
+  const notes: SummaryNote[] = [];
+  let anchor: RegExpExecArray | undefined;
+  for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const cells = line.split('\t');
-    if (notData(line, cells, heading)) continue;
-    const match = REF.exec(cells[0]);
-    const book = match && STEP_BOOKS[match[1]];
-    if (!match || !book || cells.length !== COLUMNS)
-      throw new OpError('spec', 'Line outside the declared layout', [
-        {at: `${name}:${i + 1}`, detail: 'reference or column count'},
+    const at = `${name}:${i + 1}`;
+    const significant = cells[0] === '#_Significant variant';
+    if (summary(cells, grammar, width)) {
+      anchor = SUMMARY_REF.exec(cells[0]) ?? anchor;
+      if (significant) {
+        const values = cells.slice(1).filter(value => value.trim());
+        if (values.length) notes.push({anchor, at, values});
+      }
+      continue;
+    }
+    if (significant)
+      throw new OpError(
+        'spec',
+        'Significant variant outside the declared layout',
+        [{at, detail: cells[0]}],
+      );
+    if (i <= start || !line.trim() || header(line)) continue;
+    const row = wordRow(cells, at);
+    if (refs.has(row.ref))
+      throw new OpError('spec', 'Duplicate supplied word row', [
+        {at, detail: 'reference occurs twice'},
       ]);
-    const eng = `${book}.${Number(match[2])}.${Number(match[3])}`;
-    const r = match[4]
-      ? `${book}.${Number(match[4])}.${Number(match[5])}`
-      : eng;
-    rows.push({
-      object: r.slice(0, r.lastIndexOf('.')),
-      at: `${name}:${i + 1}`,
-      r,
-      eng,
-      ref: cells[0],
-      no: Number(match[8]),
-      type: match[9],
-      cells: cells.slice(1),
-    });
+    refs.add(row.ref);
+    rows.push(row);
   }
+  if (!rows.length)
+    throw new OpError('spec', 'Tagged input has no word rows', [
+      {at: name, detail: firstColumn},
+    ]);
+  if (notes.length) attachNotes(rows, notes);
   return rows;
 }
 

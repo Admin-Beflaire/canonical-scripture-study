@@ -1,15 +1,13 @@
 /**
  * Row builds from the bytes read back from R2 (Source Preparation §2.7), using
- * the builders of `packages/contracts/`. Addresses are verified before any row
- * is built; a failing build loads nothing.
+ * the builders of `packages/contracts/`. The builders verify addresses during their traversal. A failing build loads nothing.
  */
 import {
+  AddressError,
   buildAidRows,
   buildPassageRows,
   buildSearchRows,
   buildUnitRows,
-  readRecords,
-  textAddresses,
 } from '@css/contracts/src/data/index.ts';
 import type {
   CheckedBuild,
@@ -23,6 +21,18 @@ import {objectPart} from '../common/keys.ts';
 import {storedEvidence} from '../common/evidence.ts';
 import {readRecordFile} from '../common/records.ts';
 import {readMaps, readSchemeMeta, readUnits} from '../common/structure.ts';
+
+function checkedRows(build: () => CheckedBuild) {
+  return as('rows', () => {
+    try {
+      return build();
+    } catch (error) {
+      if (error instanceof AddressError)
+        throw new OpError('address', error.message);
+      throw error;
+    }
+  });
+}
 
 async function textBuild(
   ctx: Context,
@@ -47,7 +57,7 @@ async function textBuild(
         `Division ${manifest.division} has no stored units`,
       );
   }
-  return as('rows', () => ({
+  return checkedRows(() => ({
     rows: {
       passage: buildPassageRows({
         sourceNo: manifest.no,
@@ -59,11 +69,7 @@ async function textBuild(
         tokenization: tok,
         spans,
       }),
-      search: buildSearchRows(
-        manifest.no,
-        parts,
-        Object.keys(manifest.cite.w ?? {}),
-      ),
+      search: buildSearchRows(manifest.no, parts),
       entry: [],
       passage_ref: [],
     },
@@ -80,11 +86,6 @@ export async function buildRows(
 ): Promise<CheckedBuild> {
   const objects = await storedEvidence(ctx, manifest);
   const maps = await readMaps(ctx, manifest.schemes);
-  await as('address', () => {
-    for (const bytes of objects.values())
-      if (manifest.kind === 'text') textAddresses(bytes);
-      else readRecords(bytes);
-  });
   if (manifest.kind === 'text')
     return textBuild(
       ctx,
@@ -102,7 +103,7 @@ export async function buildRows(
     kind: manifest.kind,
     refscheme: manifest.refscheme,
   };
-  return as('rows', () => ({
+  return checkedRows(() => ({
     rows: {
       passage: [],
       search: [],

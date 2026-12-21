@@ -6,7 +6,7 @@ import type {
   SqlValue,
 } from './index-rows.ts';
 import {PUBLISH, WITHDRAW} from './retrieval.ts';
-import {validateManifest} from './manifest.ts';
+import {hasCurrentAcceptance, validateManifest} from './manifest.ts';
 import type {SourceManifest} from './manifest.ts';
 import type {SchemeMaps} from './reference-intervals.ts';
 import {schemeSections} from './scheme-sections.ts';
@@ -28,8 +28,8 @@ export interface DataStores {
 
 const TABLES = {
   passage: {keys: ['ch', 'kind'], columns: ['ch', 'kind', 'v']},
-  search: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'c', 'cw', 'p']},
-  entry: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'c', 'v']},
+  search: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'p']},
+  entry: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'v']},
   passage_ref: {keys: ['ch', 'pg'], columns: ['ch', 'pg', 'np', 'dir', 'v']},
 } as const;
 type Table = keyof typeof TABLES;
@@ -178,7 +178,7 @@ export async function withdraw(
 }
 
 function canPublish(manifest: SourceManifest): boolean {
-  return !manifest.removed && manifest.acceptance?.result === 'passed';
+  return !manifest.removed && hasCurrentAcceptance(manifest);
 }
 
 /** Check the target's division rows, never a restored or persisted completion flag. */

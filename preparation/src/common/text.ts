@@ -1,23 +1,29 @@
 /** Shared mapping of tagged text sources: chapter objects, correspondences and word checks. */
 import {compareLabels, textKey} from '@css/contracts/src/data/index.ts';
 import type {MapLine} from '@css/contracts/src/data/index.ts';
-import type {Element, Mapped, Rec} from '../context.ts';
+import type {Mapped, Rec} from '../context.ts';
 import type {Item} from '../errors.ts';
-import {compareCounts} from '../checks/compare.ts';
+import {
+  compareFields,
+  compareObjects,
+  fieldsWithPreserved,
+  groupObjects,
+  omitted,
+} from '../checks/compare.ts';
+import type {Fields, PreservedFields} from '../checks/compare.ts';
 import {verses} from '../readers/step-tagged.ts';
 import type {WordRow} from '../readers/step-tagged.ts';
 
 /** Omit empty fields: a field without a value asserts nothing (Source Records §2.5). */
 export function compact(record: Rec): Rec {
   return Object.fromEntries(
-    Object.entries(record).filter(
-      ([, value]) =>
-        value !== undefined &&
-        value !== '' &&
-        !(Array.isArray(value) && !value.length),
-    ),
+    Object.entries(record).filter(([, value]) => !omitted(value)),
   );
 }
+
+/** Significant-variant cells are source notes in their supplied order. */
+const sourceNotes = (rows: readonly WordRow[]) =>
+  rows.flatMap(row => (row.notes ?? []).map(b => ({t: 'src', b, by: 'STEP'})));
 
 /** One object per native chapter, verse records in native order. */
 export function textObjects(
@@ -30,9 +36,10 @@ export function textObjects(
     const chapter = label.slice(0, label.lastIndexOf('.'));
     if (!chapters.has(chapter))
       chapters.set(chapter, {key: textKey(id, chapter), records: []});
-    chapters
-      .get(chapter)!
-      .records.push({form: 'verse', record: {r: label, w: words.map(word)}});
+    chapters.get(chapter)!.records.push({
+      form: 'verse',
+      record: compact({r: label, w: words.map(word), n: sourceNotes(words)}),
+    });
   }
   return [...chapters.values()];
 }
@@ -46,6 +53,7 @@ export function textObjects(
 export function correspondences(
   rows: readonly WordRow[],
   by: string,
+  reader: (label: string) => string | null = label => label,
 ): MapLine[] {
   const contributions: {
     n: string;
@@ -72,53 +80,73 @@ export function correspondences(
     contributions.filter(c => c.n !== c.r || c.i !== undefined).map(c => c.r),
   );
   return contributions
-    .filter(c => differing.has(c.r))
+    .filter(c => differing.has(c.r) || reader(c.r) === null)
     .map(c => ({
       n: c.n,
       ...(c.i === undefined ? {} : {i: c.i, nw: c.nw}),
-      r: c.r,
+      r: reader(c.r),
       by,
     }))
     .sort(
       (a, b) =>
-        compareLabels(a.r, b.r) ||
+        compareLabels(a.r ?? a.n, b.r ?? b.n) ||
         compareLabels(a.n, b.n) ||
         (a.i ?? 0) - (b.i ?? 0),
     );
 }
 
-/** Words per verse and each word's surface text, from the input rows against the stored records. */
-export function checkWords(
-  elements: readonly Element[],
+/** Match native verses and each retained word field in the source order. */
+export function checkWords<T extends WordRow>(
+  id: string,
+  elements: readonly T[],
   stored: ReadonlyMap<string, Rec[]>,
-  surface: (row: WordRow) => string,
+  fields: (row: T) => Fields,
+  preserved?: PreservedFields,
 ): Item[] {
-  const rows = elements as WordRow[];
-  const expected = new Map<string, number>();
-  const words = new Map<string, Rec[]>();
-  for (const list of stored.values())
-    for (const record of list)
-      if (record.k === undefined)
-        words.set(String(record.r), (record.w ?? []) as Rec[]);
-  const items: Item[] = [];
-  for (const [label, list] of verses(rows)) {
-    expected.set(label, list.length);
-    list.forEach((row, i) => {
-      const word = words.get(label)?.[i];
-      // Match compact()'s representation; do not treat a stored empty string as absent.
-      const expectedSurface = surface(row);
-      if (
-        word &&
-        word.t !== (expectedSurface === '' ? undefined : expectedSurface)
-      )
+  const ordered = [...verses(elements)].map(([r, rows]) => ({
+    ...rows[0],
+    r,
+    rows: rows as T[],
+  }));
+  return compareObjects(
+    groupObjects(ordered, row => textKey(id, row.object)),
+    stored,
+    (verse, record, items) => {
+      const words: unknown[] = Array.isArray(record.w) ? record.w : [];
+      if (words.length !== verse.rows.length)
         items.push({
-          at: `${label}.${i}`,
-          detail: `stored word differs from ${row.at}`,
+          at: verse.r,
+          detail: `${words.length} words stored, ${verse.rows.length} supplied`,
         });
-    });
-  }
-  const counted = new Map(
-    [...words].map(([label, list]) => [label, list.length]),
+      compareFields(
+        record,
+        fieldsWithPreserved(
+          record,
+          [
+            ['r', verse.r],
+            ['w', words],
+            ['n', sourceNotes(verse.rows)],
+          ],
+          preserved,
+        ),
+        verse.r,
+        items,
+      );
+      for (let i = 0; i < Math.min(words.length, verse.rows.length); i++) {
+        const word = words[i];
+        const at = `${verse.r}.${i}`;
+        if (!word || typeof word !== 'object' || Array.isArray(word)) {
+          items.push({at, detail: 'Stored word is not a record'});
+          continue;
+        }
+        const actual = word as Rec;
+        compareFields(
+          actual,
+          fieldsWithPreserved(actual, fields(verse.rows[i]), preserved, 'ref'),
+          at,
+          items,
+        );
+      }
+    },
   );
-  return [...compareCounts('words', expected, counted), ...items];
 }

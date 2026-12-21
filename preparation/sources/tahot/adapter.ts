@@ -1,12 +1,18 @@
 /** TAHOT adapter: see spec.md in this directory. */
 import type {Adapter, Rec} from '../../src/context.ts';
+import {OpError} from '../../src/errors.ts';
 import {
   checkWords,
   compact,
   correspondences,
   textObjects,
 } from '../../src/common/text.ts';
-import {readTagged, requireEmpty} from '../../src/readers/step-tagged.ts';
+import {NRSVA} from '../../src/common/nrsva.ts';
+import {
+  readTagged,
+  requireEmpty,
+  TAHOT_HEADER,
+} from '../../src/readers/step-tagged.ts';
 import type {WordRow} from '../../src/readers/step-tagged.ts';
 
 const STRONG = /^[HG]\d{4}[A-Za-z]?$/;
@@ -25,12 +31,58 @@ export const strongs = (cell: string) =>
 const rootLemma = (cell: string) =>
   /\{[HG]\d{4}[A-Za-z]?=([^=}]+)=/.exec(cell)?.[1];
 
+const SEGMENT =
+  /^(\s*)(\{?[HG]\d{4}[A-Za-z]?(?:#\d+)?=[^=]*=)(.*?)(\}?\+?)(\s*)$/;
+const MARKERS = new Set([
+  'link',
+  'separate',
+  'verseEnd',
+  'para',
+  'section',
+  '[Obj.]',
+  '¿',
+  'emph.',
+]);
+const GLOSS = /^[A-Za-z0-9 _;|()',.?!\-[\]&’]+$/;
+const SENSE = /^(?::?[^:»]+»)?[^:»]+:\d+_.+$/;
+const IDENTITY =
+  /^(?:[^@»]+@+)+[1-3]?[A-Z][a-z]{1,2}\.\d+\.\d+[a-z]?(?:-[-\w.]*)?$/;
+
+/** Drop translation payloads while retaining each supplied tag delimiter and identity. */
+function retainedTags(cell: string, at: string): string {
+  return cell
+    .split(/([/\\])/)
+    .map((segment, i) => {
+      if (i % 2 || !segment.trim()) return segment;
+      const match = SEGMENT.exec(segment);
+      if (match) {
+        const [, space, tag, payload, end, trailing] = match;
+        if (tag.startsWith('{') === end.startsWith('}')) {
+          const identity = payload.slice(payload.indexOf('»') + 1);
+          if (MARKERS.has(payload)) return segment;
+          if (IDENTITY.test(identity))
+            return space + tag + identity + end + trailing;
+          if (
+            !payload ||
+            (!payload.includes('@') &&
+              (GLOSS.test(payload) || SENSE.test(payload)))
+          )
+            return space + tag + end + trailing;
+        }
+      }
+      throw new OpError('spec', 'Unclassified Expanded Strong tag', [
+        {at, detail: segment},
+      ]);
+    })
+    .join('');
+}
+
 function word(row: WordRow): Rec {
   requireEmpty(row, 11);
   const [
     hebrew,
     translit,
-    translation,
+    ,
     dstrongs,
     grammar,
     meaning,
@@ -45,9 +97,8 @@ function word(row: WordRow): Rec {
     lem: rootLemma(expanded),
     l: strongs(dstrongs),
     m: grammar && `morph-heb:${grammar}`,
-    g: translation,
     rc: outer(row.type).includes('X') ? 1 : undefined,
-    ref: /[([{]/.test(row.ref) ? row.ref : undefined,
+    ref: row.ref,
     type: row.type,
     tr: translit,
     mv: meaning,
@@ -55,17 +106,57 @@ function word(row: WordRow): Rec {
     root,
     alt,
     conj: conjoin,
-    tags: expanded,
+    tags: retainedTags(expanded, row.at),
   });
+}
+
+/** The retained comparisons use the input cells, not the mapped word. */
+const fields = (row: WordRow) => {
+  requireEmpty(row, 11);
+  const [t, tr, , tags, m, mv, sv, root, alt, conj, expanded] = row.cells;
+  return [
+    ['t', t],
+    ['lem', rootLemma(expanded)],
+    ['l', strongs(tags)],
+    ['m', m && `morph-heb:${m}`],
+    ['rc', outer(row.type).includes('X') ? 1 : undefined],
+    ['ref', row.ref],
+    ['type', row.type],
+    ['tr', tr],
+    ['mv', mv],
+    ['sv', sv],
+    ['root', root],
+    ['alt', alt],
+    ['conj', conj],
+    ['tags', retainedTags(expanded, row.at)],
+  ] as const;
+};
+
+/** STEP supplies Psalm headings even where NRSVA has no verse zero. Keep them native-only. */
+function reader(label: string): string | null {
+  const match = /^Ps\.(\d+)\.0$/.exec(label);
+  return match &&
+    NRSVA.Ps.some(
+      ([chapter, verses]) => chapter === match[1] && !verses.includes('0'),
+    )
+    ? null
+    : label;
 }
 
 export const adapter: Adapter = {
   read: inputs =>
     [...inputs].flatMap(([name, bytes]) =>
-      readTagged(name, bytes, 'Eng (Heb) Ref & Type'),
+      readTagged(name, bytes, TAHOT_HEADER),
     ),
   map: elements => textObjects('tahot', elements as WordRow[], word),
-  check: (elements, stored) =>
-    checkWords(elements, stored, row => row.cells[0]),
-  correspondences: elements => correspondences(elements as WordRow[], 'STEP'),
+  check: (elements, stored, options) =>
+    checkWords(
+      'tahot',
+      elements as WordRow[],
+      stored,
+      fields,
+      options?.preserved,
+    ),
+  correspondences: elements =>
+    correspondences(elements as WordRow[], 'STEP', reader),
 };

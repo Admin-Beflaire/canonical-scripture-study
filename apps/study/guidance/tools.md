@@ -19,7 +19,7 @@ Kinds: all
 - In `passage`, `req` lists each source's requested verses as `[native label, reader correspondence, unit key]`: correspondence `null` means the identical reader verse, `[]` none, and a word range marks a partial verse; the unit key names the context block in `units`, `null` where no literary unit is recorded. All other records are context.
 - `gaps` lists the parts of the request a source does not hold; `part` the reader verses of which it holds only some contributions, naming those missing.
 - `view` marks context given in the text view, which omits only the word analysis.
-- Record fields: verse `r`; words `w` with surface text `t`, lemma `lem`, identifiers `l`, morphology `m`, gloss `g`; witness sigla `w`; variants `v`; alternative analyses `a`; reconstruction `rc`; notes `n` with types `src`, `abs` (known absence), `ed` and `cor`; headings `k: "h"` and trailing matter `k: "t"`; superscription extent `sup`; witness references `wr`; enrichments `e` with their `by`. Other fields are particular to one source and are evidence as well.
+- Record fields: verse `r`; words `w` with surface text `t`, lemma `lem`, identifiers `l`, morphology `m`, and gloss `g` where the source retains one; witness sigla `w`; variants `v`; alternative analyses `a`; reconstruction `rc`; notes `n` with types `src`, `abs` (known absence), `ed` and `cor`; headings `k: "h"` and trailing matter `k: "t"`; superscription extent `sup`; witness references `wr`; enrichments `e` with their `by`. Other fields are particular to one source and are evidence as well.
 - Anything larger than one response arrives as consecutive `slice` items `[i, n]`: join their `t` values in order, continuing with `cursor` until slice `n`. An article or relation repeated within a result appears again only as its `id`. `none` (filtered sources without evidence), `missing` (with its reason) and `gaps` say what was not found.
 
 ## Native numbering and maps
@@ -37,6 +37,8 @@ Kinds: exegesis, comparison, theme, doctrine, character, tensions
 Kinds: translation, word-study, exegesis, theme
 
 - **Lexicon and morphology:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`); for all words of a verse, `passage` with `keys: true` (and `ns` for one namespace) gives the verse's keys in batches, one batch per `entries` call.
+
+- **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or pass a form or lemma. Results group native verse labels and zero-based word positions by chapter, with a variant index when applicable. Read the corresponding `passage` for word and witness evidence.
 
 ## Working efficiently and continuation
 Kinds: all

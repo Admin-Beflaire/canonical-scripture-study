@@ -170,8 +170,7 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
     ['entries', {keys: ['subj:big', 'strong:H0001', 'lemma:ἀρχή']}],
     ['links', {ref: 'Gen.1.1'}],
     ['links', {ref: 'eng-openbible:2Cor.13.14'}],
-    ['occurrences', {key: 'lemma:λογος', witness: 'A'}],
-    ['occurrences', {key: 'lemma:λογος', counts: true}],
+    ['occurrences', {key: 'lemma:λογος', sources: ['syn-text']}],
   ];
   for (const [name, args] of calls)
     assert.deepEqual(

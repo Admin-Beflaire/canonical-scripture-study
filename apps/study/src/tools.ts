@@ -82,8 +82,6 @@ function schemas(b: Bounds) {
     }),
     occurrences: z.strictObject({
       key,
-      witness: bytes(64, 'a witness siglum').optional(),
-      counts: z.boolean().optional(),
       sources: ids.optional(),
     }),
   };
@@ -100,13 +98,13 @@ const OPS: Record<Name, Op<never>> = {
 };
 
 /** Order-key length per tool; a cursor key three longer resumes inside an item delivered in parts. */
-const keyLength = (name: Name, args: Record<string, unknown>) =>
+const keyLength = (name: Name) =>
   ({
     sources: 1,
     passage: 4,
     entries: 3,
     links: 4,
-    occurrences: args.counts ? 1 : 5,
+    occurrences: 5,
   })[name];
 
 const CURSOR =
@@ -124,7 +122,7 @@ export const DESCRIPTIONS: Record<Name, string> = {
     'Returns the relations, supporting articles and aids indexed at one reader or native reference, with the indexed range each matched. kinds filters by relation, support or aid.' +
     CURSOR,
   occurrences:
-    'Returns the occurrences of a key in the text sources as native positions with counts: form:<word>, lemma:<word> or an identifier <ns>:<value>; witness keeps one witness siglum; counts: true returns counts only.' +
+    'Returns ordered native positions for form:<word>, lemma:<word> or an identifier <ns>:<value>. Use passage to read the wording and its witness membership.' +
     CURSOR,
 };
 
@@ -155,7 +153,7 @@ async function run(call: Call, name: Name, raw: unknown) {
     k = cursor.k;
   } else args = validate(call, name, input);
   let slice: SliceAt | undefined;
-  if (k && k.length === keyLength(name, args) + 3) {
+  if (k && k.length === keyLength(name) + 3) {
     const [part, from, index] = k.slice(-3);
     if (
       ![part, from, index].every(n => typeof n === 'number') ||

@@ -1,14 +1,18 @@
 /** `prepare` and `restore` (Source Preparation §2.6). */
-import type {SourceManifest} from '@css/contracts/src/data/index.ts';
-import type {Context} from '../context.ts';
+import {
+  hasCurrentPreparation,
+  preparationSpec,
+  type SourceManifest,
+} from '@css/contracts/src/data/index.ts';
 import {OpError} from '../errors.ts';
 import {
   expectedEvidence,
-  readElements,
+  evidenceBasis,
+  withWitnesses,
   requireModule,
   verifiedInputs,
 } from '../common/evidence.ts';
-import {evidencePrefix, preparedPrefix} from '../common/keys.ts';
+import {evidencePrefix, inputName, preparedPrefix} from '../common/keys.ts';
 import {
   makeAbsent,
   requireManifest,
@@ -27,14 +31,11 @@ function inputVersion(manifest: SourceManifest): string | undefined {
   return versions.length ? versions.join(' / ') : undefined;
 }
 
-export const specOf = (ctx: Context, id: string) =>
-  `preparation/sources/${id}@${ctx.commit}`;
-
 export const prepare: Handler = async (ctx, step) => {
   const module = requireModule(ctx, step.source!);
   const manifest = await requireManifest(ctx, step.source!);
   const inputs = await verifiedInputs(ctx, manifest, manifest.inputs);
-  const elements = await readElements(module, inputs);
+  const {elements, witnesses} = await evidenceBasis(module, inputs);
   const desired = await expectedEvidence(ctx, manifest, module, elements);
   const prefix = evidencePrefix(manifest.kind, manifest.id);
   const set = await writeSet(ctx.evidence, prefix, desired);
@@ -43,21 +44,35 @@ export const prepare: Handler = async (ctx, step) => {
     ...manifest.identity,
     ...(version === undefined ? {} : {version}),
   };
-  if (isEmpty(set)) {
+  const sameBasis =
+    manifest.inputs.length === manifest.basis.length &&
+    manifest.inputs.every(
+      (entry, i) =>
+        entry.sha256 === manifest.basis[i].sha256 &&
+        inputName(entry.key) === inputName(manifest.basis[i].key),
+    );
+  const held = Object.keys(manifest.cite.w ?? {});
+  const sameWitnesses =
+    held.length === Object.keys(witnesses).length &&
+    held.every(w => Object.hasOwn(witnesses, w));
+  if (
+    isEmpty(set) &&
+    sameBasis &&
+    sameWitnesses &&
+    hasCurrentPreparation(manifest)
+  ) {
     ctx.counters.objects.unchanged += set.unchanged;
-    const passed = manifest.acceptance?.result === 'passed';
-    await writeManifest(ctx, {
-      ...manifest,
-      identity,
-      ...(passed
-        ? {}
-        : {spec: specOf(ctx, manifest.id), basis: manifest.inputs}),
-    } as SourceManifest);
+    await writeManifest(
+      ctx,
+      {...manifest, identity} as SourceManifest,
+      manifest,
+    );
     return {changed: false};
   }
   await makeAbsent(ctx, manifest, true, {
-    spec: specOf(ctx, manifest.id),
+    spec: preparationSpec(manifest.id, ctx.commit),
     basis: manifest.inputs,
+    cite: withWitnesses(manifest, witnesses),
     identity,
   } as Partial<SourceManifest>);
   await applyWriteSet(ctx, ctx.evidence, set);

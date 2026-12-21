@@ -52,7 +52,7 @@ const equal = (a: Uint8Array | null, b: Uint8Array) =>
 
 /** Write one object only when its bytes differ; true when written. */
 export async function putIfChanged(
-  ctx: Context,
+  ctx: Pick<Context, 'counters'>,
   bucket: Bucket,
   key: string,
   bytes: Uint8Array,
@@ -68,7 +68,7 @@ export async function putIfChanged(
 
 /** Delete every key under a prefix; a repeated call finds nothing. */
 export async function deletePrefix(
-  ctx: Context,
+  ctx: Pick<Context, 'counters'>,
   bucket: Bucket,
   prefix: string,
 ): Promise<void> {

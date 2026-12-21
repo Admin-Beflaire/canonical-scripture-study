@@ -174,7 +174,7 @@ test('every evidence call needs work and its current code, checked before any re
     passage: {refs: ['John.3.16']},
     entries: {keys: ['character:reference']},
     links: {ref: 'John.3.16'},
-    occurrences: {key: 'lemma:λόγος', counts: true},
+    occurrences: {key: 'lemma:λόγος'},
   };
   for (const [name, args] of Object.entries(own)) {
     for (const wrong of [

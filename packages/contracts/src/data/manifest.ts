@@ -64,6 +64,24 @@ type ByValue =
 /** The fields the contract checks; others are carried as written. */
 export type SourceManifest = Common & ByKind & ByValue;
 
+/** The concrete source specification used to produce the held evidence. */
+export const preparationSpec = (id: string, commit: string) =>
+  `preparation/sources/${sourceId(id)}/spec.md@${commit}`;
+
+/** The previous directory-level recipe references predate the clean rebuild. */
+export function hasCurrentPreparation(
+  manifest: Pick<SourceManifest, 'id' | 'spec'>,
+) {
+  const prefix = preparationSpec(manifest.id, '');
+  return (
+    manifest.spec.startsWith(prefix) &&
+    /^[a-f0-9]{40}$/.test(manifest.spec.slice(prefix.length))
+  );
+}
+
+export const hasCurrentAcceptance = (manifest: SourceManifest) =>
+  manifest.acceptance?.result === 'passed' && hasCurrentPreparation(manifest);
+
 const SHA256 = /^[0-9a-f]{64}$/;
 const KINDS = ['text', 'aid', 'support', 'relation'];
 

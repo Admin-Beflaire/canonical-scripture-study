@@ -22,7 +22,7 @@ None.
 
 ## Check
 
-Exact equality of the prepared and stored articles; articles per part against the input rows.
+Compare ordered article IDs, every retained field, and the complete object set directly with the verified lexicon rows. Check preserved records at their stored targets.
 
 ## Attribution
 

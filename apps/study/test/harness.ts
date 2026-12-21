@@ -9,6 +9,7 @@ import type {DatabaseSync, SQLInputValue} from 'node:sqlite';
 import {
   ADMISSION,
   firstInput,
+  fixture,
   instance,
 } from '../../../preparation/test/harness.ts';
 import {MODULES} from '../../../preparation/src/modules.ts';
@@ -277,7 +278,7 @@ function dense(t: Prepared) {
   insert(
     t.text.db,
     'search',
-    buildSearchRows(52, [{chapter: 'John.3', bytes: text}], ['A', 'B']),
+    buildSearchRows(52, [{chapter: 'John.3', bytes: text}]),
   );
   publish(t.text.db, 52, 'syn-text', 'text', 'syn');
 }
@@ -310,6 +311,20 @@ async function prepareAll(t: Prepared) {
   });
   await steps('tahot', 'prepare', 'check', 'index');
   await t.step('register', 'tagnt', {admission: ADMISSION});
+  const [greek] = firstInput('tagnt').files;
+  // Explicit fixture declarations preserve the citation and count sizes used by the continuation tests.
+  const witnesses = Object.keys(MODULES.get('tagnt')!.source.cite.w ?? {});
+  const editions = witnesses
+    .map(witness => `${witness}=Fixture declaration`)
+    .join('; ');
+  t.web.routes.set(
+    greek.url,
+    () =>
+      new Response(
+        `Editions\t${editions}\n` +
+          new TextDecoder().decode(fixture('tagnt-excerpt.txt')),
+      ),
+  );
   await t.step('acquire', 'tagnt', firstInput('tagnt'));
   await t.step('scheme', undefined, {
     scheme: 'grk-na',

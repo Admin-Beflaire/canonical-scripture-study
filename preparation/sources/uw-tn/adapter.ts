@@ -2,7 +2,12 @@
 import {articleKey} from '@css/contracts/src/data/index.ts';
 import type {Adapter, Element, Mapped, Rec} from '../../src/context.ts';
 import {OpError} from '../../src/errors.ts';
-import {compareCounts} from '../../src/checks/compare.ts';
+import {
+  compareFields,
+  compareObjects,
+  fieldsWithPreserved,
+  groupObjects,
+} from '../../src/checks/compare.ts';
 import {text} from '../../src/common/keys.ts';
 import {NRSVA} from '../../src/common/nrsva.ts';
 import {compact} from '../../src/common/text.ts';
@@ -131,16 +136,38 @@ function map(elements: readonly Element[]): Mapped[] {
 export const adapter: Adapter = {
   read,
   map,
-  check(elements, stored) {
-    const expected = new Map<string, number>();
-    for (const {object} of elements) {
-      const key = articleKey('uw-tn', object);
-      expected.set(key, (expected.get(key) ?? 0) + 1);
-    }
-    return compareCounts(
-      'articles',
-      expected,
-      new Map([...stored].map(([key, list]) => [key, list.length])),
+  check(elements, stored, options) {
+    return compareObjects(
+      groupObjects(elements as Row[], row => articleKey('uw-tn', row.object)),
+      stored,
+      (row, record, items) => {
+        const [, id, tags, support, quote, occurrence, note] = row.cells;
+        const topic = SUPPORT.exec(support);
+        if (support && !topic)
+          throw new OpError('spec', 'Invalid SupportReference', [
+            {at: row.at, detail: 'SupportReference'},
+          ]);
+        compareFields(
+          record,
+          fieldsWithPreserved(
+            record,
+            [
+              ['id', `note:${row.book}.${id}`],
+              ['k', topic ? [`subj:${topic[1]}/${topic[2]}`] : undefined],
+              ['p', [passage(row)]],
+              ['h', quote],
+              ['b', lines(note)],
+              ['by', 'uW'],
+              ['occ', occurrence],
+              ['tags', tags],
+            ],
+            options?.preserved,
+            'by',
+          ),
+          row.at,
+          items,
+        );
+      },
     );
   },
 };

@@ -6,7 +6,7 @@ Use this method when the question traces a theme, concept or image through Scrip
 
 1. **Define the concept** and its vocabulary in each original language: the Hebrew, Aramaic and Greek words and forms that express it. Read their lexicon articles with `entries` where the vocabulary is uncertain.
 2. **Gather leads:**
-   - occurrences of each word, counts first: `occurrences {"key": "lemma:חֶסֶד", "counts": true}`, then positions for the books that matter;
+   - occurrences of each word, for example `occurrences {"key": "lemma:חֶסֶד"}`. Continue for the positions in the books that matter;
    - relationships and supporting sources at key passages: `links {"ref": "Exod.34.6", "kinds": ["relation", "support"]}`;
    - subjects in supporting sources: `entries {"keys": ["subj:mercy"]}`, trying the headword a reference work would use.
 3. **Read representative passages in context,** across books, authors, genres and the stages of revelation, with `passage`. A count or a lexicon entry is a lead, not a reading.

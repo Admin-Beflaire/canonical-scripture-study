@@ -132,6 +132,8 @@ async function create(
   }
   const all = await readAllManifests(ctx);
   const approved = approval(module, a);
+  // The inventory is committed by preparation from verified inputs.
+  delete cite.w;
   const fields = fromModule(module, {}, cite);
   const manifest = {
     format: 1,
@@ -245,9 +247,21 @@ function updated(
   const approved = approval(module, a) ?? stored.approved ?? undefined;
   const admission =
     a.admission ?? (stored.rights as {admission?: string}).admission;
+  const cite: Rec = {...source.cite, by: {...keptBy, ...newBy}};
+  delete cite.w;
+  const held = stored.cite.w as Record<string, string> | undefined;
+  if (held)
+    cite.w = Object.fromEntries(
+      Object.entries(held).map(([siglum, description]) => [
+        siglum,
+        Object.hasOwn(source.cite.w ?? {}, siglum)
+          ? source.cite.w![siglum]
+          : description,
+      ]),
+    );
   return {
     ...stored,
-    ...fromModule(module, stored, {...source.cite, by: {...keptBy, ...newBy}}),
+    ...fromModule(module, stored, cite),
     rights: {...rights, admission},
     removed: a.admission ? null : stored.removed,
     ...(approved ? {approved} : {}),

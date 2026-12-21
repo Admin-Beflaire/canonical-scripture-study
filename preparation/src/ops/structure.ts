@@ -154,25 +154,31 @@ interface SchemeArgs {
 const lineKey = (line: MapLine) => `${line.n}#${line.i ?? 0}`;
 
 /** A reader label of a map line; a malformed one fails as `division`. */
-function readerLabel(native: string, reader: string) {
+function mapLabel(native: string, label: string, role: 'reader' | 'native') {
   try {
-    return parseLabel(reader);
+    return parseLabel(label);
   } catch {
-    throw new OpError('division', 'Map line has a malformed reader label', [
-      {at: native, detail: 'reader label'},
+    throw new OpError('division', `Map line has a malformed ${role} label`, [
+      {at: native, detail: `${role} label`},
     ]);
   }
 }
 
+const validFragment = (line: Rec) =>
+  (line.i === undefined && line.nw === undefined) ||
+  (Number.isSafeInteger(line.i) &&
+    Number(line.i) > 0 &&
+    Array.isArray(line.nw) &&
+    line.nw.length === 2 &&
+    line.nw.every(Number.isSafeInteger) &&
+    line.nw[0] >= 0 &&
+    line.nw[1] > line.nw[0]);
+
 function checkLine(ctx: Context, line: Rec): MapLine {
-  const fragment = line.i !== undefined || line.nw !== undefined;
   const ok =
     typeof line.n === 'string' &&
     (line.r === null || typeof line.r === 'string') &&
-    (!fragment ||
-      (Number.isInteger(line.i) &&
-        Array.isArray(line.nw) &&
-        line.nw.length === 2));
+    validFragment(line);
   if (!ok)
     throw new OpError('division', 'Invalid map line', [
       {at: String(line.n), detail: 'needs n, r and, for a fragment, i and nw'},
@@ -180,7 +186,7 @@ function checkLine(ctx: Context, line: Rec): MapLine {
   const map = line as unknown as MapLine;
   const reader = map.r;
   if (reader !== null) {
-    const {book, chapter, verse} = readerLabel(map.n, reader);
+    const {book, chapter, verse} = mapLabel(map.n, reader, 'reader');
     if (
       !ctx.list[book]?.some(
         ([c, verses]) => c === chapter && verses.includes(verse ?? ''),
@@ -192,7 +198,10 @@ function checkLine(ctx: Context, line: Rec): MapLine {
         [{at: map.n, detail: reader}],
       );
   }
-  parseLabel(map.n);
+  if (mapLabel(map.n, map.n, 'native').verse === undefined)
+    throw new OpError('division', 'Map line needs a native verse', [
+      {at: map.n, detail: 'native label'},
+    ]);
   return map;
 }
 
@@ -241,11 +250,19 @@ async function mergedMap(
 ): Promise<MapLine[]> {
   const lines = new Map(old.map(line => [lineKey(line), line]));
   for (const [n, i] of a.remove ?? []) lines.delete(`${n}#${i}`);
+  const validated = new Set<string>();
   const added = [
-    ...(a.set ?? []).map(line => checkLine(ctx, line)),
+    ...(a.set ?? []),
     ...(a.from ? await supplied(ctx, a.from) : []),
   ];
-  for (const line of added) lines.set(lineKey(line), line);
+  for (const record of added) {
+    const line = checkLine(ctx, record as unknown as Rec);
+    const key = lineKey(line);
+    lines.set(key, line);
+    validated.add(key);
+  }
+  for (const [key, line] of lines)
+    if (!validated.has(key)) checkLine(ctx, line as unknown as Rec);
   return ordered(lines.values());
 }
 

@@ -1,6 +1,7 @@
 /** Task planning and the next action (Control MCP and Task Execution §2.8). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {preparationSpec} from '@css/contracts/src/data/manifest.ts';
 import {nextAction} from '../src/plan.ts';
 import {
   claimTask,
@@ -39,7 +40,7 @@ function manifest(
     cite: {},
     schemes: ['nrsva'],
     division: null,
-    spec: 's',
+    spec: preparationSpec(id, 'a'.repeat(40)),
     valuable: false,
     valuable_reason: null,
     inputs: [input],
@@ -48,7 +49,7 @@ function manifest(
     accepted: {
       date: '2026-12-17',
       by: 'c',
-      spec: 's',
+      spec: preparationSpec(id, 'a'.repeat(40)),
       basis: [input],
       prepared: null,
     },
@@ -334,6 +335,33 @@ test('a task overlapping an unfinished task is refused until that task is done',
     false,
     'a task older than the queue window is not unfinished',
   );
+});
+
+test('a legacy passed manifest cannot plan a check or explicit or derived indexing', async () => {
+  const c = await control({
+    objects: sources(
+      manifest('legacy', 1, {
+        division: 'test',
+        spec: `preparation/sources/legacy@${'a'.repeat(40)}`,
+      }),
+    ),
+  });
+  for (const op of ['check', 'index'])
+    assert.equal(
+      (await c.call('plan_task', {note: 'n', steps: [step(op, 'legacy')]}))
+        .code,
+      'prerequisite',
+    );
+  const structure = step('division', undefined, {
+    division: 'test',
+    units: [],
+    scheme: 'nrsva',
+    basis: 'synthetic',
+    books: ['Gen'],
+  });
+  const result = await c.call('plan_task', {note: 'n', steps: [structure]});
+  assert.deepEqual(result.derived, []);
+  assert.deepEqual(result.steps, [structure]);
 });
 
 test('a structure change appends one index per affected available source', async () => {

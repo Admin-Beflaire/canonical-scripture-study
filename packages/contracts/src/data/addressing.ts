@@ -1,3 +1,5 @@
+export class AddressError extends Error {}
+
 export type AddressKind = 'verse' | 'heading' | 'record';
 
 /** `[offset, length]` in bytes of an evidence object; the object is named by the index row. */
@@ -17,13 +19,18 @@ export function readRecords(bytes: Uint8Array): Line[] {
   let offset = 0;
   while (offset < bytes.length) {
     const end = bytes.indexOf(0x0a, offset);
-    if (end < 0) throw new Error('Object does not end with a newline');
-    if (end === offset) throw new Error('Object has a blank line');
-    const record: unknown = JSON.parse(
-      decoder.decode(bytes.subarray(offset, end)),
-    );
+    if (end < 0) throw new AddressError('Object does not end with a newline');
+    if (end === offset) throw new AddressError('Object has a blank line');
+    let record: unknown;
+    try {
+      record = JSON.parse(decoder.decode(bytes.subarray(offset, end)));
+    } catch (error) {
+      throw new AddressError(`Invalid object record at byte ${offset}`, {
+        cause: error,
+      });
+    }
     if (record === null || typeof record !== 'object' || Array.isArray(record))
-      throw new Error('A line is not a record');
+      throw new AddressError('A line is not a record');
     lines.push({
       offset,
       length: end + 1 - offset,
@@ -51,7 +58,7 @@ export function addressFor(
 ): Address {
   const lines = readRecords(bytes);
   const first = lines.findIndex(line => named(line, kind, id));
-  if (first < 0) throw new Error(`No ${kind} record for ${id}`);
+  if (first < 0) throw new AddressError(`No ${kind} record for ${id}`);
   return spanAt(lines, first, kind, id).address;
 }
 
@@ -70,7 +77,7 @@ function spanAt(
       : lines[last + 1].record.k === 't')
   ) {
     if (kind === 'verse' && lines[last + 1].record.r !== id)
-      throw new Error(`Trailing record after ${id} names another verse`);
+      throw new AddressError(`Trailing record after ${id} names another verse`);
     last++;
   }
   const start = lines[first].offset;
@@ -100,17 +107,17 @@ export function textAddresses(bytes: Uint8Array): {
     const {record} = lines[first];
     const id = record.r;
     if (typeof id !== 'string' || (record.k !== undefined && record.k !== 'h'))
-      throw new Error('Invalid text anchor');
+      throw new AddressError('Invalid text anchor');
     const kind = record.k === 'h' ? 'heading' : 'verse';
     const key = kind + ':' + id;
-    if (seen.has(key)) throw new Error('Duplicate text anchor: ' + id);
+    if (seen.has(key)) throw new AddressError('Duplicate text anchor: ' + id);
     seen.add(key);
     const {last, address} = spanAt(lines, first, kind, id);
     if (
       kind === 'heading' &&
       (!lines[last + 1] || !named(lines[last + 1], 'verse', id))
     )
-      throw new Error('Heading does not precede its verse: ' + id);
+      throw new AddressError('Heading does not precede its verse: ' + id);
     result.push({kind, record, address});
     first = last + 1;
   }
@@ -126,5 +133,5 @@ export function verifyAddress(
 ): void {
   const [offset, length] = addressFor(bytes, kind, id);
   if (address[0] !== offset || address[1] !== length)
-    throw new Error(`Address for ${id} does not cover its records`);
+    throw new AddressError(`Address for ${id} does not cover its records`);
 }

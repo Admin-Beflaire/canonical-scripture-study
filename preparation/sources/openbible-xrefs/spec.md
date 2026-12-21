@@ -26,7 +26,7 @@ None.
 
 ## Check
 
-Exact equality of the prepared and stored relations; relations per part against the input rows. A duplicate pair fails as `spec`.
+Compare ordered relation IDs, both endpoints, votes and attribution directly with the verified table rows. Check preserved records at their stored targets.
 
 ## Attribution
 

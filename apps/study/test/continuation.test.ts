@@ -93,7 +93,7 @@ const CASES = [
   ],
   ['links', {ref: 'John.3'}],
   ['links', {ref: 'Gen.1.1'}],
-  ['occurrences', {key: 'lemma:λογος', witness: 'A'}],
+  ['occurrences', {key: 'lemma:λογος'}],
 ] as const;
 
 const c: Collection = await collection();
@@ -177,7 +177,7 @@ function joined(responses: Json[], at: (body: Json) => Json): Json {
   return JSON.parse(values.map(v => v.t).join(''));
 }
 
-test('what an item introduces is bounded with it: citations, unit entries and count headers arrive in slices', async () => {
+test('what an item introduces is bounded with it: citations, unit entries and position headers arrive in slices', async () => {
   const LARGE = {MAX_RESULT_BYTES: 500_000};
   // A unit entry larger than a response, at the default bounds.
   const unit = 'heb-mt-1:Gen.4.1';
@@ -202,24 +202,24 @@ test('what an item introduces is bounded with it: citations, unit entries and co
     cited[0].src.tagnt,
   );
   assert.deepEqual(items(small, 'passage'), items(cited, 'passage'));
-  // Counts only continue across responses, with the citation they introduce in slices.
-  const key = {key: 'lemma:λογος', counts: true};
-  const counts = (await c.follow('occurrences', key, LARGE))[0].hits;
+  // Position pages resume even when their source citation needs slices.
+  const key = {key: 'lemma:λογος'};
+  const positions = (run: Json[]) =>
+    run.flatMap(body =>
+      body.hits.flatMap((hit: Json) =>
+        (hit.p ?? []).flatMap(([chapter, list]: Json) =>
+          list.map((p: Json) => [hit.src, chapter, ...p]),
+        ),
+      ),
+    );
+  const full = positions(await c.follow('occurrences', key, LARGE));
   for (const MAX_RESULT_BYTES of [1500, 700]) {
     const run = await c.follow('occurrences', key, {
       MAX_RESULT_BYTES,
       MIN_SLICE_BYTES: 150,
     });
     assert.ok(run.length > 1);
-    const hits: Json[] = [];
-    let text = '';
-    for (const hit of run.flatMap(b => b.hits))
-      if (!hit.slice) hits.push(hit);
-      else if (((text += hit.t), hit.slice[0] === hit.slice[1])) {
-        hits.push(JSON.parse(text));
-        text = '';
-      }
-    assert.deepEqual(hits, counts);
+    assert.deepEqual(positions(run), full);
     if (MAX_RESULT_BYTES < 1000) assert.ok(run.some(r => r.src?.tagnt?.slice));
   }
 });
@@ -247,7 +247,7 @@ test('cursors are checked for form, tool, size and version', async () => {
     'invalid_input',
   );
   assert.equal(
-    await code('entries', {cursor: encode({...cursor, v: 0})}),
+    await code('entries', {cursor: encode({...cursor, v: 1})}),
     'changed',
   );
   // A cursor from maximal arguments is accepted.
@@ -507,7 +507,7 @@ test('a begun window is still planned within the per-call bounds, from an edited
   // Ps 119 (176 verses) and Num 7 (89) each fit, but not together.
   const args = {refs: ['Ps.119', 'Num.7']};
   const forged = encode({
-    v: 1,
+    v: 2,
     t: 'passage',
     a: args,
     w: [0, 2],
@@ -521,7 +521,7 @@ test('a begun window is still planned within the per-call bounds, from an edited
   assert.deepEqual(decode(first.next), {...decode(forged), k: [1, 0, '', 0]});
   const second = (await c.call('passage', {cursor: first.next})).body;
   assert.equal(second.next, undefined);
-  const windowOnly = encode({v: 1, t: 'passage', a: args, w: [0, 2]});
+  const windowOnly = encode({v: 2, t: 'passage', a: args, w: [0, 2]});
   assert.equal(
     (await c.call('passage', {cursor: windowOnly})).body.error.code,
     'invalid_input',

@@ -51,6 +51,20 @@ export function fieldsWithPreserved(
 ): Fields {
   const extra = preserved?.get(record);
   if (!extra) return fields;
+  if (before === undefined) {
+    const notes = fields.findIndex(([key]) => key === 'n');
+    if (notes !== -1) {
+      const appended = extra.find(([key]) => key === 'n')?.[1] as
+        unknown[] | undefined;
+      const supplied = fields[notes][1] as unknown[];
+      return [
+        ...fields.slice(0, notes),
+        ['n', [...supplied, ...(appended ?? [])]],
+        ...fields.slice(notes + 1),
+        ...extra.filter(([key]) => key !== 'n'),
+      ];
+    }
+  }
   const at =
     before === undefined
       ? fields.length

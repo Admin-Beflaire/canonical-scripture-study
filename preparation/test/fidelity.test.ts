@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readRecords} from '@css/contracts/src/data/index.ts';
+import {readRecords, serializeRecord} from '@css/contracts/src/data/index.ts';
 import type {SourceModule, Rec} from '../src/context.ts';
 import {MODULES} from '../src/modules.ts';
 import {OpError} from '../src/errors.ts';
@@ -240,5 +240,258 @@ test('held witness inventory survives registration and is verified against the h
   assert.deepEqual(
     Object.keys((t.manifest('tagnt')!.cite as Rec).w as Rec).sort(),
     ['GA88*', 'GA98', 'NA28'],
+  );
+});
+
+test('transitioned aid and relation checks reject changed values, missing fields and reordered records', async t => {
+  const cases: {
+    id: string;
+    changed: string;
+    missing: string;
+    change: (record: Rec) => void;
+  }[] = [
+    {
+      id: 'tbesh',
+      changed: 'k',
+      missing: 'h',
+      change: r => {
+        r.k = ['strong:H9999'];
+      },
+    },
+    {
+      id: 'tbesg',
+      changed: 'k',
+      missing: 'h',
+      change: r => {
+        r.k = ['strong:G9999'];
+      },
+    },
+    {
+      id: 'uw-tn',
+      changed: 'p',
+      missing: 'b',
+      change: r => {
+        r.p = [{s: 'Genesis 2:1', n: 'Gen.2.1'}];
+      },
+    },
+    {
+      id: 'openbible-xrefs',
+      changed: 'a',
+      missing: 'by',
+      change: r => {
+        [r.a, r.b] = [r.b, r.a];
+      },
+    },
+  ];
+  for (const {id, changed, missing, change} of cases)
+    await t.test(id, async () => {
+      const run = instance();
+      if (id === 'tbesg') {
+        const url = MODULES.get(id)!.source.inputs[0].url!;
+        // Keep the two fixture articles in one part so record order is exercised.
+        const contents = text
+          .decode(fixture('tbesg-excerpt.txt'))
+          .replace(/G3056/g, 'G0756');
+        run.web.routes.set(url, () => new Response(contents));
+      }
+      await run.step('register', id, {admission: ADMISSION});
+      await run.step('acquire', id, firstInput(id));
+      await run.step('prepare', id);
+      await run.step('check', id);
+      const [key, bytes] = [...run.evidence.objects].find(
+        ([, bytes]) => readRecords(bytes).length > 1,
+      )!;
+      for (const [field, mutate] of [
+        [changed, (rows: Rec[]) => change(rows[0])],
+        [
+          missing,
+          (rows: Rec[]) => {
+            delete rows[0][missing];
+          },
+        ],
+        [
+          'id',
+          (rows: Rec[]) => {
+            [rows[0], rows[1]] = [rows[1], rows[0]];
+          },
+        ],
+      ] as const) {
+        const rows = readRecords(bytes).map(line => line.record);
+        mutate(rows);
+        run.evidence.objects.set(
+          key,
+          utf8.encode(rows.map(r => JSON.stringify(r) + '\n').join('')),
+        );
+        await assert.rejects(
+          run.step('check', id, {force: true}),
+          failedCheck(field + ':'),
+        );
+      }
+    });
+});
+
+test('check keeps transient and genuine failure causes and only records genuine failure', async () => {
+  const t = await ready();
+  let puts = 0;
+  let withdrawals = 0;
+  const put = t.maintenance.put;
+  const write = t.ctx.text.write;
+  t.maintenance.put = async (...args) => {
+    puts++;
+    await put(...args);
+  };
+  t.ctx.text.write = async (...args) => {
+    withdrawals++;
+    await write(...args);
+  };
+  const get = t.ctx.evidence.get;
+  const transient = new OpError('provider', 'injected read interruption');
+  t.ctx.evidence.get = async () => {
+    throw transient;
+  };
+  await assert.rejects(t.step('check', 'tahot'), error => error === transient);
+  assert.equal(puts, 0);
+  assert.equal(t.manifest('tahot')!.acceptance, null);
+
+  t.ctx.evidence.get = get;
+  const key = 'text/tahot/Gen.1.ndjson';
+  const original = text.decode(t.evidence.objects.get(key)!);
+  t.evidence.objects.set(
+    key,
+    utf8.encode(original.replace('"Gen.1.1"', '"Gen.1.99"')),
+  );
+  t.maintenance.failPut(1);
+  await assert.rejects(t.step('check', 'tahot'), failedCheck('r:'));
+  assert.equal(t.manifest('tahot')!.acceptance, null);
+  await assert.rejects(t.step('check', 'tahot'), failedCheck('r:'));
+  assert.equal(puts, 2);
+  assert.equal(withdrawals, 0);
+  assert.equal((t.manifest('tahot')!.acceptance as Rec).result, 'failed');
+});
+
+test('index reports address failures from its normal build traversal', async () => {
+  const t = await ready();
+  await t.step('check', 'tahot');
+  t.evidence.objects.set('text/tahot/Gen.1.ndjson', utf8.encode('{}\n'));
+  await assert.rejects(t.step('index', 'tahot'), {
+    code: 'address',
+    message: 'Invalid text anchor',
+  });
+  assert.equal(t.present('tahot'), false);
+});
+
+test('a newly recognised witness declaration withdraws an equal evidence set on the same basis', async () => {
+  const tagnt = MODULES.get('tagnt')!;
+  const modules = new Map(MODULES).set('tagnt', {
+    ...tagnt,
+    adapter: {
+      ...tagnt.adapter,
+      read(inputs, inventory) {
+        const elements = tagnt.adapter.read(inputs, inventory);
+        inventory?.delete('GA99');
+        return elements;
+      },
+    },
+  });
+  const t = instance(modules);
+  t.web.routes.set(
+    tagnt.source.inputs[0].url!,
+    () =>
+      new Response(greekInput('NA28=Edition; GA99=Declared zero', ['NA28'])),
+  );
+  await t.step('register', 'tagnt', {admission: ADMISSION});
+  await t.step('acquire', 'tagnt', firstInput('tagnt'));
+  await t.step('scheme', undefined, {
+    scheme: 'grk-na',
+    name: 'Greek',
+    basis: 'STEP',
+    tok: 'step-grk',
+    from: 'tagnt',
+  });
+  for (const op of ['prepare', 'check', 'index'] as const)
+    await t.step(op, 'tagnt');
+  const held = t.manifest('tagnt')!;
+  const key = 'text/tagnt/John.1.ndjson';
+  const before = t.evidence.objects.get(key)!;
+  modules.set('tagnt', tagnt);
+  assert.deepEqual(await t.step('prepare', 'tagnt'), {changed: true});
+  assert.equal(t.evidence.objects.get(key), before);
+  assert.deepEqual(t.manifest('tagnt')!.basis, held.basis);
+  assert.equal(t.manifest('tagnt')!.acceptance, null);
+  assert.equal(t.present('tagnt'), false);
+  await t.step('check', 'tagnt');
+  await t.step('index', 'tagnt');
+  assert.equal(t.present('tagnt'), true);
+  assert.ok(Object.hasOwn((t.manifest('tagnt')!.cite as Rec).w as Rec, 'GA99'));
+});
+
+const columns = (...filled: string[]) =>
+  [...filled, ...Array<string>(17 - filled.length).fill('')].join('\t');
+
+test('TAHOT preserves full word references, significant-variant notes and the non-gloss tag structure', () => {
+  const ref = 'Gen.1.2(1.3)#0501=Q(K)';
+  const raw =
+    '{H0123#2=אָב=parent»Name|Other@@Gen.1.1-Rev}+ / H9014=־=link\\H0124=אָב=son»son:9_youngAnimal) / H0128=אָב=[Obj.] / ';
+  const input = [
+    columns('# Gen.1.2 (Heb: 1.3)'),
+    columns('#_Significant variant', 'first', '', 'second'),
+    TAHOT_HEADER,
+    columns(
+      ref,
+      '',
+      'ab',
+      'omitted translation',
+      'H0123',
+      'N',
+      'meaning variation',
+      '',
+      '',
+      '',
+      '',
+      raw,
+    ),
+  ];
+  const read = (lines: string[]) =>
+    tahot.adapter.read(new Map([['test', utf8.encode(lines.join('\n'))]]));
+  const rows = read(input);
+  const [chapter] = tahot.adapter.map(rows);
+  const verse = chapter.records[0].record;
+  assert.equal(verse.r, 'Gen.1.3');
+  assert.deepEqual(
+    verse.n,
+    ['first', 'second'].map(b => ({t: 'src', b, by: 'STEP'})),
+  );
+  const [word] = verse.w as Rec[];
+  assert.equal(word.ref, ref);
+  assert.equal(
+    word.tags,
+    '{H0123#2=אָב=Name|Other@@Gen.1.1-Rev}+ / H9014=־=link\\H0124=אָב= / H0128=אָב=[Obj.] / ',
+  );
+  assert.ok(!('t' in word) && !('g' in word));
+  const stored = JSON.parse(serializeRecord('verse', verse));
+  stored.n.reverse();
+  const checked = new Map([[chapter.key, [stored]]]);
+  assert.ok(
+    tahot.adapter
+      .check(rows, checked)
+      .some(failure => failure.detail.startsWith('n:')),
+  );
+  assert.throws(
+    () =>
+      tahot.adapter.map(
+        read(input.map(line => line.replace('[Obj.]', 'unknown@shape'))),
+      ),
+    {code: 'spec'},
+  );
+  assert.throws(
+    () =>
+      read([
+        TAHOT_HEADER,
+        columns('# Gen.1.2'),
+        columns('#_Significant variant', 'ambiguous'),
+        columns('Gen.1.2#01=L', 'one'),
+        columns('Gen.1.2(1.3)#01=L', 'two'),
+      ]),
+    {code: 'spec', message: 'Significant variant has no unique native verse'},
   );
 });

@@ -1,5 +1,6 @@
 /** TAHOT adapter: see spec.md in this directory. */
 import type {Adapter, Rec} from '../../src/context.ts';
+import {OpError} from '../../src/errors.ts';
 import {
   checkWords,
   compact,
@@ -30,12 +31,58 @@ export const strongs = (cell: string) =>
 const rootLemma = (cell: string) =>
   /\{[HG]\d{4}[A-Za-z]?=([^=}]+)=/.exec(cell)?.[1];
 
+const SEGMENT =
+  /^(\s*)(\{?[HG]\d{4}[A-Za-z]?(?:#\d+)?=[^=]*=)(.*?)(\}?\+?)(\s*)$/;
+const MARKERS = new Set([
+  'link',
+  'separate',
+  'verseEnd',
+  'para',
+  'section',
+  '[Obj.]',
+  '¿',
+  'emph.',
+]);
+const GLOSS = /^[A-Za-z0-9 _;|()',.?!\-\[\]&’]+$/;
+const SENSE = /^(?::?[^:»]+»)?[^:»]+:\d+_.+$/;
+const IDENTITY =
+  /^(?:[^@»]+@+)+[1-3]?[A-Z][a-z]{1,2}\.\d+\.\d+[a-z]?(?:-[-\w.]*)?$/;
+
+/** Drop translation payloads while retaining each supplied tag delimiter and identity. */
+function retainedTags(cell: string, at: string): string {
+  return cell
+    .split(/([/\\])/)
+    .map((segment, i) => {
+      if (i % 2 || !segment.trim()) return segment;
+      const match = SEGMENT.exec(segment);
+      if (match) {
+        const [, space, tag, payload, end, trailing] = match;
+        if (tag.startsWith('{') === end.startsWith('}')) {
+          const identity = payload.slice(payload.indexOf('»') + 1);
+          if (MARKERS.has(payload)) return segment;
+          if (IDENTITY.test(identity))
+            return space + tag + identity + end + trailing;
+          if (
+            !payload ||
+            (!payload.includes('@') &&
+              (GLOSS.test(payload) || SENSE.test(payload)))
+          )
+            return space + tag + end + trailing;
+        }
+      }
+      throw new OpError('spec', 'Unclassified Expanded Strong tag', [
+        {at, detail: segment},
+      ]);
+    })
+    .join('');
+}
+
 function word(row: WordRow): Rec {
   requireEmpty(row, 11);
   const [
     hebrew,
     translit,
-    translation,
+    ,
     dstrongs,
     grammar,
     meaning,
@@ -50,9 +97,8 @@ function word(row: WordRow): Rec {
     lem: rootLemma(expanded),
     l: strongs(dstrongs),
     m: grammar && `morph-heb:${grammar}`,
-    g: translation,
     rc: outer(row.type).includes('X') ? 1 : undefined,
-    ref: /[([{]/.test(row.ref) ? row.ref : undefined,
+    ref: row.ref,
     type: row.type,
     tr: translit,
     mv: meaning,
@@ -60,22 +106,21 @@ function word(row: WordRow): Rec {
     root,
     alt,
     conj: conjoin,
-    tags: expanded,
+    tags: retainedTags(expanded, row.at),
   });
 }
 
 /** The retained comparisons use the input cells, not the mapped word. */
 const fields = (row: WordRow) => {
   requireEmpty(row, 11);
-  const [t, tr, g, tags, m, mv, sv, root, alt, conj, expanded] = row.cells;
+  const [t, tr, , tags, m, mv, sv, root, alt, conj, expanded] = row.cells;
   return [
     ['t', t],
     ['lem', rootLemma(expanded)],
     ['l', strongs(tags)],
     ['m', m && `morph-heb:${m}`],
-    ['g', g],
     ['rc', outer(row.type).includes('X') ? 1 : undefined],
-    ['ref', /[([{]/.test(row.ref) ? row.ref : undefined],
+    ['ref', row.ref],
     ['type', row.type],
     ['tr', tr],
     ['mv', mv],
@@ -83,7 +128,7 @@ const fields = (row: WordRow) => {
     ['root', root],
     ['alt', alt],
     ['conj', conj],
-    ['tags', expanded],
+    ['tags', retainedTags(expanded, row.at)],
   ] as const;
 };
 

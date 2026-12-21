@@ -1,4 +1,4 @@
-import {readRecords, textAddresses} from './addressing.ts';
+import {AddressError, readRecords, textAddresses} from './addressing.ts';
 import {compareLabels, comparePart} from './labels.ts';
 import {parseIdentifier} from './identifiers.ts';
 import {articleKey, relationKey} from './keys.ts';
@@ -42,7 +42,6 @@ interface Reading {
   t?: string;
   lem?: string;
   l?: string[];
-  w?: string[];
 }
 interface Word extends Reading {
   v?: Reading[];
@@ -94,7 +93,7 @@ export function buildAidRows(
       const record = line.record;
       const id = record.id;
       if (typeof id !== 'string' || seen.has(id))
-        throw new Error('Missing or duplicate article/relation id');
+        throw new AddressError('Missing or duplicate article/relation id');
       seen.add(id);
       const addr: ArticleAddress = [part, line.offset, line.length];
       if (source.kind !== 'relation') {
@@ -122,7 +121,6 @@ export function buildAidRows(
         k,
         pg,
         np: chunks.length,
-        c: addresses.length,
         v: packed(v),
       }));
     });
@@ -196,28 +194,10 @@ function positions(
   return [...chapters];
 }
 
-function readingPosition(
-  verse: string,
-  index: number,
-  i: number,
-  reading: Reading,
-  witnesses: readonly string[],
-): Position {
-  const qualified = reading.w;
-  if (qualified?.some(w => !witnesses.includes(w)))
-    throw new Error('Undeclared witness');
-  return i
-    ? [verse, index, qualified ?? null, i - 1]
-    : qualified
-      ? [verse, index, qualified]
-      : [verse, index];
-}
-
 /** One position per word or variant per key, not per analysis or witness. */
 export function buildSearchRows(
   sourceNo: number,
   parts: readonly TextPart[],
-  witnesses: readonly string[],
 ): SearchRow[] {
   if (new Set(parts.map(p => p.chapter)).size !== parts.length)
     throw new Error('Duplicate chapter object');
@@ -233,7 +213,7 @@ export function buildSearchRows(
       const verse = verseOf(label);
       for (const [index, word] of ((record.w ?? []) as Word[]).entries()) {
         for (const [i, reading] of [word, ...(word.v ?? [])].entries()) {
-          const position = readingPosition(verse, index, i, reading, witnesses);
+          const position: Position = i ? [verse, index, i - 1] : [verse, index];
           for (const key of readingKeys(reading))
             add(keyed, key, {ch: chapter, position});
         }
@@ -242,41 +222,12 @@ export function buildSearchRows(
   }
   return [...keyed].flatMap(([k, items]) => {
     const chunks = pages(items, SEARCH_PAGE);
-    const cw =
-      witnesses.length > 1
-        ? packed(
-            Object.fromEntries(
-              witnesses.map(w => [
-                w,
-                items.filter(
-                  ({position}) => !position[2] || position[2].includes(w),
-                ).length,
-              ]),
-            ),
-          )
-        : null;
     return chunks.map((chunk, pg) => ({
       source_no: sourceNo,
       k,
       pg,
       np: chunks.length,
-      c: items.length,
-      cw,
       p: packed(positions(chunk)),
     }));
-  });
-}
-
-export function witnessPositions(
-  groups: readonly ChapterPositions[],
-  witness: string,
-  declared: readonly string[],
-): ChapterPositions[] {
-  if (!declared.includes(witness)) return [];
-  return groups.flatMap(([chapter, list]) => {
-    const kept = list.filter(
-      position => !position[2] || position[2].includes(witness),
-    );
-    return kept.length ? [[chapter, kept] as ChapterPositions] : [];
   });
 }

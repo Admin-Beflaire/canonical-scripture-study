@@ -155,7 +155,7 @@ test('entries by identifier and lemma give an article once per window', async ()
   });
   assert.deepEqual(body.keys, ['strong:H0001', 'lemma:אב', 'strong:G9999']);
   const [byId, byLemma] = body.entries;
-  assert.equal(byId.c, 3);
+  assert.ok(!('c' in byId));
   assert.deepEqual(
     byId.a.map((a: Json) => a.id),
     ['strong:H0001G', 'strong:H0001H', 'strong:H0001I'],
@@ -261,35 +261,27 @@ test('a native range covers every chapter it names, and its verse bound counts t
   assert.ok(first.next);
 });
 
-test('occurrences filter by declared witness with matching counts', async () => {
-  const all = await ok('occurrences', {key: 'lemma:καί'});
-  assert.equal(all.key, 'l:lemma:και');
-  assert.equal(all.hits[0].c, 3);
-  const sbl = await ok('occurrences', {
+test('occurrences return compact positions whose witness membership comes from passage', async () => {
+  const all = await ok('occurrences', {
     key: 'lemma:καί',
-    witness: 'SBL',
     sources: ['tagnt', 'tahot'],
   });
-  const positions = sbl.hits[0].p.flatMap(([, list]: Json) => list);
-  assert.equal(sbl.hits[0].c, positions.length, 'John 7:53 is not in SBL');
-  assert.equal(sbl.hits[0].cw, undefined);
-  assert.deepEqual(sbl.none, ['tahot'], 'a source not declaring the siglum');
-  const counts = await ok('occurrences', {
-    key: 'lemma:καί',
-    witness: 'SBL',
-    counts: true,
+  assert.equal(all.key, 'l:lemma:και');
+  assert.deepEqual(all.none, ['tahot']);
+  const hit = all.hits[0];
+  assert.ok(!('c' in hit) && !('cw' in hit));
+  assert.equal(hit.p.flatMap(([, list]: Json) => list).length, 3);
+  assert.ok(
+    hit.p.every(([, list]: Json) => list.every((p: Json) => p.length === 2)),
+  );
+  const john = await ok('passage', {
+    refs: ['grk-na:John.7.53'],
+    sources: ['tagnt'],
+    context: 'none',
   });
-  assert.equal(counts.hits[0].c, positions.length);
-  assert.equal(counts.hits[0].p, undefined);
-  // The declared manuscript siglum is not one of TAGNT's eight default editions.
-  const manuscript = {key: 'lemma:καί', witness: '04', sources: ['tagnt']};
-  const manuscriptCounts = await ok('occurrences', {
-    ...manuscript,
-    counts: true,
-  });
-  assert.equal(manuscriptCounts.hits[0].c, 0);
-  const manuscriptPositions = await ok('occurrences', manuscript);
-  assert.deepEqual(manuscriptPositions.hits, []);
+  const verse = john.passages[0].texts[0].records[0];
+  const [, index] = hit.p.find(([ch]: Json) => ch === 'John.7')[1][0];
+  assert.ok(!verse.w[index].w.includes('SBL'));
   assert.equal(
     (await ok('occurrences', {key: 'form:ἐν'})).hits[0].p[0][1][0][1],
     0,

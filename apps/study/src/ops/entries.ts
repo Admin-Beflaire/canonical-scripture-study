@@ -77,7 +77,7 @@ export const entries: Op<EntriesArgs> = async (call, args, w, k) => {
           });
           if (intro && introducesSource) putSource(draft, source);
           if (intro && i === 0)
-            for (const field of ['c', 'pg', 'np'])
+            for (const field of ['pg', 'np'])
               draft.introduce(entry, field, json(row[field]));
           if (node === SKIP) return;
           const a = draft.container(`a:${position}:${source.no}`, () => {

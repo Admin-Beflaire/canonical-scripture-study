@@ -2,8 +2,7 @@
 import type {SourceManifest} from '@css/contracts/src/data/index.ts';
 import {today} from '../context.ts';
 import type {Context, Rec} from '../context.ts';
-import {OpError} from '../errors.ts';
-import type {Item} from '../errors.ts';
+import {as, OpError, type Item} from '../errors.ts';
 import {
   deriveSchemes,
   evidenceBasis,
@@ -19,7 +18,6 @@ import {
   writeManifest,
 } from '../common/manifest.ts';
 import {preservedFields, readRecordFile} from '../common/records.ts';
-import {as} from '../errors.ts';
 import {retainInputs} from '../common/retention.ts';
 import {keepAccepted} from './placement.ts';
 import {args} from './types.ts';
@@ -64,27 +62,37 @@ export const check: Handler = async (ctx, step) => {
     return {skipped: true};
   }
   if (force) manifest = await makeAbsent(ctx, manifest, true);
-  let proof: Awaited<ReturnType<typeof differences>>;
-  try {
-    proof = await differences(ctx, manifest);
-  } catch (error) {
-    await makeAbsent(ctx, manifest, false, {
-      acceptance: {result: 'failed', date: today(ctx), by: ctx.commit},
-    });
-    throw error;
-  }
-  const {items, records, witnesses} = proof;
   const by = ctx.commit;
-  if (items.length) {
-    await makeAbsent(ctx, manifest, false, {
-      acceptance: {result: 'failed', date: today(ctx), by},
+  const {records, witnesses} = await differences(ctx, manifest)
+    .then(proof => {
+      if (proof.items.length)
+        throw new OpError(
+          'check',
+          `${proof.items.length} differences from the specification`,
+          proof.items,
+        );
+      return proof;
+    })
+    .catch(async (error: unknown) => {
+      if (
+        error instanceof OpError &&
+        (error.code === 'check' || error.code === 'spec')
+      ) {
+        try {
+          await writeManifest(
+            ctx,
+            {
+              ...manifest,
+              acceptance: {result: 'failed', date: today(ctx), by},
+            },
+            manifest,
+          );
+        } catch {
+          // Preserve the located check failure even if its status cannot be recorded.
+        }
+      }
+      throw error;
     });
-    throw new OpError(
-      'check',
-      `${items.length} differences from the specification`,
-      items,
-    );
-  }
   const prepared = manifest.valuable ? await keepAccepted(ctx, manifest) : null;
   manifest = await writeManifest(ctx, {
     ...manifest,

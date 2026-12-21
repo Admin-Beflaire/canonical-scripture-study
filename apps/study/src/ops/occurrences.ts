@@ -9,7 +9,7 @@ import {
   type Position,
 } from '@css/contracts/src/data/index.ts';
 import {invalid} from '../context.ts';
-import {idFilter, lookups, type Row} from '../db.ts';
+import {idFilter, lookups} from '../db.ts';
 import {
   Arr,
   Obj,
@@ -34,8 +34,6 @@ import {
 
 export interface OccurrencesArgs {
   key: string;
-  witness?: string;
-  counts?: boolean;
   sources?: string[];
 }
 
@@ -60,59 +58,22 @@ export function searchKey(key: string): string {
   throw invalid(`${JSON.stringify(key)}: ${FORM}`);
 }
 
-const declares = (source: Source, witness: string) => {
-  const cite = JSON.parse(source.cite) as {w?: Record<string, unknown>};
-  return !!cite.w && Object.hasOwn(cite.w, witness);
-};
-
-/** The hit header of one source's row, with witness filtering applied to its counts. */
-function header(row: Row, witness?: string): Record<string, unknown> {
-  const cw =
-    row.cw === null
-      ? null
-      : (JSON.parse(String(row.cw)) as Record<string, number>);
-  const c = witness ? (cw ? (cw[witness] ?? 0) : Number(row.c)) : Number(row.c);
-  return {
-    c,
-    ...(cw && !witness ? {cw} : {}),
-    pg: Number(row.pg),
-    np: Number(row.np),
-  };
-}
-
 export const occurrences: Op<OccurrencesArgs> = async (call, args, w, k) => {
   const pg = page(w);
-  if (args.counts && pg) throw invalid('cursor: malformed');
-  checkKey(k, args.counts ? [true] : [true, false, false, true, true]);
+  checkKey(k, [true, false, false, true, true]);
   const key = searchKey(args.key);
-  const [all] = await lookups(call, 'text', [
-    [args.counts ? 'L7counts' : 'L7', [idFilter(args.sources), key, pg]],
+  const [rows] = await lookups(call, 'text', [
+    ['L7', [idFilter(args.sources), key, pg]],
   ]);
-  const rows = all.filter(
-    row => !args.witness || declares(sourceOf(row), args.witness),
-  );
   const items: Item[] = [];
   for (const row of rows) {
     const source = sourceOf(row);
-    const hit = header(row, args.witness);
-    if (args.counts) {
-      items.push({
-        key: [source.no],
-        load: async () => JSON.stringify({src: source.id, ...hit}),
-        place: (draft, node, intro) => {
-          if (intro) putSource(draft, source);
-          draft.push(list(draft, 'hits'), node);
-        },
-      });
-      continue;
-    }
+    const hit = {pg: Number(row.pg), np: Number(row.np)};
     let first = true;
     for (const [chapter, positions] of JSON.parse(
       String(row.p),
     ) as ChapterPositions[])
       for (const position of positions) {
-        if (args.witness && position[2] && !position[2].includes(args.witness))
-          continue;
         items.push(positionItem(source, hit, chapter, position, first));
         first = false;
       }
@@ -125,20 +86,14 @@ export const occurrences: Op<OccurrencesArgs> = async (call, args, w, k) => {
       if (first && !pg)
         absence(
           draft,
-          all.length ? [] : [[args.key, 'none']],
+          rows.length ? [] : [[args.key, 'none']],
           (args.sources ?? []).filter(id => !found.has(id)),
         );
     },
-    items: plain(items, k, args.counts ? compareCounts : compare),
-    following:
-      !args.counts && rows.some(row => Number(row.np) > pg + 1)
-        ? pg + 1
-        : undefined,
+    items: plain(items, k, compare),
+    following: rows.some(row => Number(row.np) > pg + 1) ? pg + 1 : undefined,
   };
 };
-
-/** Order of count headers: source. */
-const compareCounts = (a: Key, b: Key) => (a[0] as number) - (b[0] as number);
 
 /** Order of positions: source, native chapter, verse, word index, variant index (the word itself first). */
 function compare(a: Key, b: Key): number {
@@ -159,7 +114,7 @@ function positionItem(
   introducesHit: boolean,
 ): Item {
   return {
-    key: [source.no, chapter, position[0], position[1], position[3] ?? -1],
+    key: [source.no, chapter, position[0], position[1], position[2] ?? -1],
     load: async () => JSON.stringify(position),
     place: (draft: Draft, node: Node, intro: boolean) => {
       const obj = draft.container(`h:${source.no}`, () => {

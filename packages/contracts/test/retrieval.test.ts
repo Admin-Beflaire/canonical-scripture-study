@@ -22,7 +22,6 @@ import {
   serializeObject,
   verifyAddress,
   withdraw,
-  witnessPositions,
 } from '../src/data/index.ts';
 import type {
   CheckedBuild,
@@ -191,7 +190,7 @@ function textBuild(d: Division, schemeMaps: SchemeMaps): CheckedBuild {
         list,
         units: d.units,
       }),
-      search: buildSearchRows(text.no, parts, ['A', 'B']),
+      search: buildSearchRows(text.no, parts),
     },
     units: buildUnitRows(d.id, d.scheme, d.units, schemeMaps, list),
     maps: schemeMaps,
@@ -250,13 +249,20 @@ class LocalData implements IndexDatabase {
   reads = 0;
   failAfter?: (sql: string) => boolean;
   fail?: (sql: string) => boolean;
-  constructor(kind: 'text' | 'saids') {
+  constructor(kind: 'text' | 'saids', latest = true) {
+    this.migrate(kind, `0001_${kind}_schema.sql`);
+    this.migrate(kind, '0002_note_namespace.sql');
+    this.migrate(kind, '0003_entry_key_export.sql');
+    if (latest)
+      this.migrate(
+        kind,
+        kind === 'text' ? '0004_minimal_search.sql' : '0004_minimal_entry.sql',
+      );
+  }
+  migrate(kind: 'text' | 'saids', name: string) {
     this.db.exec(
       readFileSync(
-        new URL(
-          `../../../migrations/${kind}/0001_${kind}_schema.sql`,
-          import.meta.url,
-        ),
+        new URL(`../../../migrations/${kind}/${name}`, import.meta.url),
         'utf8',
       ),
     );
@@ -332,7 +338,6 @@ test('clean split stores, catalogue-first primary-key lookup plans', () => {
       [store.saids, LOOKUPS.L6, [null, 'Gen.1']],
       [store.saids, LOOKUPS.L6p, [null, 'Gen.1', '[1]', 'test-3']],
       [store.text, LOOKUPS.L7, [null, 'l:strong:G1', 0]],
-      [store.text, LOOKUPS.L7counts, [null, 'l:strong:G1', 0]],
     ];
     for (const [db, sql, params] of planCases) {
       const details = db
@@ -349,7 +354,7 @@ test('clean split stores, catalogue-first primary-key lookup plans', () => {
   }
 });
 
-test('producer rows and reader addresses, counts and ordering from final bytes', async () => {
+test('producer rows and reader addresses, positions and ordering from final bytes', async () => {
   const store = new Fixture();
   try {
     await loadDivision(store, division, maps, list);
@@ -392,27 +397,27 @@ test('producer rows and reader addresses, counts and ordering from final bytes',
     assert.equal(json(unit.sub)[0].r.length, 2);
 
     const [hits] = store.text.query(LOOKUPS.L7, [null, 'l:strong:G1', 0]);
-    assert.equal(hits.c, 1002);
     assert.equal(hits.np, 2);
-    assert.deepEqual(json(hits.cw), {A: 1001, B: 2});
+    assert.ok(!('c' in hits) && !('cw' in hits));
     const [page2] = store.text.query(LOOKUPS.L7, [null, 'l:strong:G1', 1]);
-    assert.equal(json(page2.p)[0][1].length, 2);
-    assert.equal(
-      witnessPositions(json(hits.p), 'B', ['A', 'B'])[0][1].length,
-      2,
+    const positions = [hits, page2].flatMap(row =>
+      json(row.p).flatMap(([, positions]: [string, unknown[]]) => positions),
     );
+    assert.deepEqual(positions.slice(0, 3), [
+      ['1', 0],
+      ['1', 0, 0],
+      ['2', 0],
+    ]);
+    assert.equal(positions.length, 1002);
+    assert.equal(json(page2.p)[0][1].length, 2);
     assert.equal(
       store.text.query(LOOKUPS.L7, [null, 'l:strong:G9', 0]).length,
       0,
     );
-    assert.equal(
-      store.text.query(LOOKUPS.L7counts, [null, 'f:λογοσ', 0])[0].c,
-      1002,
-    );
-    assert.equal(
-      store.text.query(LOOKUPS.L7, [null, 'l:lemma:אלהים', 0])[0].c,
-      1,
-    );
+    const [forms] = store.text.query(LOOKUPS.L7, [null, 'f:λογοσ', 0]);
+    assert.equal(forms.np, 2);
+    const [hebrew] = store.text.query(LOOKUPS.L7, [null, 'l:lemma:אלהים', 0]);
+    assert.equal(json(hebrew.p)[0][1].length, 1);
 
     await verifyAidRetrieval(store);
   } finally {
@@ -426,16 +431,19 @@ async function verifyAidRetrieval(store: Fixture): Promise<void> {
     aidBuild(relation, maps),
   );
   const [entry] = store.saids.query(LOOKUPS.L5, [null, '["subj:topic"]', 0]);
-  assert.equal(entry.c, 205);
+  assert.ok(!('c' in entry));
   assert.equal(entry.np, 5);
   assert.equal(json(entry.v).length, 50);
   const [part, offset, length] = json(entry.v)[0];
   assert.equal(articleKey(aid.id, part), 'art/test-3/p0001.ndjson');
   verifyAddress(articleBytes, [offset, length], 'record', 'strong:H1');
-  assert.equal(
-    store.saids.query(LOOKUPS.L5, ['["test-3"]', '["lemma:אלהים"]', 4])[0].c,
-    205,
-  );
+  const last = store.saids.query(LOOKUPS.L5, [
+    '["test-3"]',
+    '["lemma:אלהים"]',
+    4,
+  ]);
+  assert.equal(last[0].np, 5);
+  assert.equal(json(last[0].v).length, 5);
   const [refs] = store.saids.query(LOOKUPS.L6, [null, 'Gen.1']);
   assert.deepEqual(overlappingPages(json(refs.dir), '2', '2'), [1]);
   const [later] = store.saids.query(LOOKUPS.L6p, [
@@ -818,3 +826,61 @@ async function verifyRestore(
     restore.close();
   }
 }
+
+test('forward migrations withdraw only sources that need regeneration and keep independent rows', () => {
+  const text = new LocalData('text', false);
+  const saids = new LocalData('saids', false);
+  try {
+    const source = (db: LocalData, no: number, id: string, kind: string) =>
+      db.db
+        .prepare(
+          "INSERT INTO source VALUES (?, ?, ?, NULL, NULL, '{}', '{}', '{}', '2026-01-01')",
+        )
+        .run(no, id, kind);
+    source(text, 1, 'tahot', 'text');
+    source(text, 2, 'tagnt', 'text');
+    source(text, 3, 'other-search', 'text');
+    source(text, 4, 'passage-only', 'text');
+    source(saids, 5, 'aid-entry', 'aid');
+    source(saids, 6, 'unrelated-relations', 'relation');
+    text.db.exec(`
+      INSERT INTO search VALUES (1,'f:a',0,1,1,NULL,'[]'), (3,'f:b',0,1,1,NULL,'[]');
+      INSERT INTO passage VALUES (1,'Gen.1','n','{}'), (4,'Gen.1','b','{}');
+      INSERT INTO literary_unit VALUES ('unit','Unit','[]',NULL,NULL,'test');
+    `);
+    saids.db.exec(`
+      INSERT INTO entry VALUES (5,'subj:a',0,1,1,'[]');
+      INSERT INTO passage_ref VALUES (5,'Gen.1',0,1,NULL,'[]'), (6,'Gen.1',0,1,NULL,'[]');
+    `);
+    const unaffected = [
+      text.query('SELECT * FROM passage ORDER BY source_no'),
+      text.query('SELECT * FROM literary_unit'),
+      saids.query('SELECT * FROM passage_ref ORDER BY source_no'),
+    ];
+    text.migrate('text', '0004_minimal_search.sql');
+    saids.migrate('saids', '0004_minimal_entry.sql');
+    assert.deepEqual(sources(text), [4]);
+    assert.deepEqual(sources(saids), [6]);
+    assert.deepEqual(
+      text.query('PRAGMA table_info(search)').map(c => c.name),
+      ['source_no', 'k', 'pg', 'np', 'p'],
+    );
+    assert.deepEqual(
+      saids.query('PRAGMA table_info(entry)').map(c => c.name),
+      ['source_no', 'k', 'pg', 'np', 'v'],
+    );
+    assert.deepEqual(text.query('SELECT * FROM search'), []);
+    assert.deepEqual(saids.query('SELECT * FROM entry'), []);
+    assert.deepEqual(
+      [
+        text.query('SELECT * FROM passage ORDER BY source_no'),
+        text.query('SELECT * FROM literary_unit'),
+        saids.query('SELECT * FROM passage_ref ORDER BY source_no'),
+      ],
+      unaffected,
+    );
+  } finally {
+    text.db.close();
+    saids.db.close();
+  }
+});

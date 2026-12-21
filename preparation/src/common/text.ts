@@ -21,6 +21,10 @@ export function compact(record: Rec): Rec {
   );
 }
 
+/** Significant-variant cells are source notes in their supplied order. */
+const sourceNotes = (rows: readonly WordRow[]) =>
+  rows.flatMap(row => (row.notes ?? []).map(b => ({t: 'src', b, by: 'STEP'})));
+
 /** One object per native chapter, verse records in native order. */
 export function textObjects(
   id: string,
@@ -32,9 +36,10 @@ export function textObjects(
     const chapter = label.slice(0, label.lastIndexOf('.'));
     if (!chapters.has(chapter))
       chapters.set(chapter, {key: textKey(id, chapter), records: []});
-    chapters
-      .get(chapter)!
-      .records.push({form: 'verse', record: {r: label, w: words.map(word)}});
+    chapters.get(chapter)!.records.push({
+      form: 'verse',
+      record: compact({r: label, w: words.map(word), n: sourceNotes(words)}),
+    });
   }
   return [...chapters.values()];
 }
@@ -120,6 +125,7 @@ export function checkWords<T extends WordRow>(
           [
             ['r', verse.r],
             ['w', words],
+            ['n', sourceNotes(verse.rows)],
           ],
           preserved,
         ),

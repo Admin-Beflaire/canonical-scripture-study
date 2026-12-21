@@ -28,8 +28,8 @@ export interface DataStores {
 
 const TABLES = {
   passage: {keys: ['ch', 'kind'], columns: ['ch', 'kind', 'v']},
-  search: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'c', 'cw', 'p']},
-  entry: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'c', 'v']},
+  search: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'p']},
+  entry: {keys: ['k', 'pg'], columns: ['k', 'pg', 'np', 'v']},
   passage_ref: {keys: ['ch', 'pg'], columns: ['ch', 'pg', 'np', 'dir', 'v']},
 } as const;
 type Table = keyof typeof TABLES;

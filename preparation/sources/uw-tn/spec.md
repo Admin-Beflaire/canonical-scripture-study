@@ -23,6 +23,8 @@ None.
 
 ## Check
 
+A malformed TSV layout or SupportReference, or a duplicate native note ID, fails as `spec`.
+
 Compare ordered note IDs, passages, topic keys, marked line breaks and all other retained values directly with the verified TSV rows. Check preserved records at their stored targets.
 
 ## Attribution

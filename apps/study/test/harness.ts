@@ -278,7 +278,7 @@ function dense(t: Prepared) {
   insert(
     t.text.db,
     'search',
-    buildSearchRows(52, [{chapter: 'John.3', bytes: text}], ['A', 'B']),
+    buildSearchRows(52, [{chapter: 'John.3', bytes: text}]),
   );
   publish(t.text.db, 52, 'syn-text', 'text', 'syn');
 }

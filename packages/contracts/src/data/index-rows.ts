@@ -105,7 +105,6 @@ export interface EntryRow {
   k: string;
   pg: number;
   np: number;
-  c: number;
   v: string;
 }
 export interface PassageRefRow {
@@ -116,20 +115,13 @@ export interface PassageRefRow {
   dir: string | null;
   v: string;
 }
-export type Position = [
-  verse: string,
-  index: number,
-  witnesses?: string[] | null,
-  variant?: number,
-];
+export type Position = [verse: string, index: number, variant?: number];
 export type ChapterPositions = [chapter: string, positions: Position[]];
 export interface SearchRow {
   source_no: number;
   k: string;
   pg: number;
   np: number;
-  c: number;
-  cw: string | null;
   p: string;
 }
 export type IndexRow = PassageRow | EntryRow | PassageRefRow | SearchRow;

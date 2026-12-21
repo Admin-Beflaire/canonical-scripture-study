@@ -38,6 +38,8 @@ Kinds: translation, word-study, exegesis, theme
 
 - **Lexicon and morphology:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`); for all words of a verse, `passage` with `keys: true` (and `ns` for one namespace) gives the verse's keys in batches, one batch per `entries` call.
 
+- **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or pass a form or lemma. Results group native verse labels and zero-based word positions by chapter, with a variant index when applicable. Read the corresponding `passage` for word and witness evidence.
+
 ## Working efficiently and continuation
 Kinds: all
 

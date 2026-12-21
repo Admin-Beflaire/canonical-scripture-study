@@ -23,6 +23,8 @@ None.
 
 ## Check
 
+A duplicate native dStrong fails as `spec`.
+
 Compare ordered article IDs and every retained field directly with the verified lexicon rows. The omitted Meaning column contributes no evidence field. Check preserved records at their stored targets.
 
 ## Attribution

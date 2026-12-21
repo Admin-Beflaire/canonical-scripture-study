@@ -36,10 +36,11 @@ export interface WordRow extends Element {
   no: number;
   type: string;
   cells: string[];
+  notes?: string[];
 }
 
 const SUMMARY_REF =
-  /^#[ _]([1-3]?[A-Z][a-z]{1,2})\.\d{1,3}\.\d{1,3}(?:(?:\(\d+\.\d+\)|\[\d+\.\d+\]|\{\d+\.\d+\})|(?: \(Heb: \d+\.\d+[ab]?(?:-(?:\d+\.)?\d+[ab]?)?\))|(?: \[KJV \d+\.\d+[ab]?(?:-\d+[ab]?)?\]))? *$/;
+  /^#[ _]([1-3]?[A-Z][a-z]{1,2})\.(\d{1,3})\.(\d{1,3})(?:(?:\((\d+\.\d+)\)|\[\d+\.\d+\]|\{\d+\.\d+\})|(?: \(Heb: (\d+\.\d+)[ab]?(?:-(?:\d+\.)?\d+[ab]?)?\))|(?: \[KJV \d+\.\d+[ab]?(?:-\d+[ab]?)?\]))? *$/;
 
 export const TAHOT_HEADER = [
   'Eng (Heb) Ref & Type',
@@ -156,11 +157,30 @@ export function readTagged(
   const grammar = greek ? '#_Word=Grammar' : '#_Word+Grammar';
   const width = greek ? 11 : 10;
   const refs = new Set<string>();
-  for (let i = start + 1; i < lines.length; i++) {
+  const targets = new Map<string, Set<string>>();
+  const firstWord = new Map<string, WordRow>();
+  const notes: {anchor?: RegExpExecArray; at: string; values: string[]}[] = [];
+  let anchor: RegExpExecArray | undefined;
+  for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const cells = line.split('\t');
-    if (!line.trim() || header(line) || summary(cells, grammar, width))
+    const at = `${name}:${i + 1}`;
+    const significant = cells[0] === '#_Significant variant';
+    if (summary(cells, grammar, width)) {
+      anchor = SUMMARY_REF.exec(cells[0]) ?? anchor;
+      if (significant) {
+        const values = cells.slice(1).filter(value => value.trim());
+        if (values.length) notes.push({anchor, at, values});
+      }
       continue;
+    }
+    if (significant)
+      throw new OpError(
+        'spec',
+        'Significant variant outside the declared layout',
+        [{at, detail: cells[0]}],
+      );
+    if (i <= start || !line.trim() || header(line)) continue;
     const match = REF.exec(cells[0]);
     const book = match && STEP_BOOKS[match[1]];
     if (!match || !book || cells.length !== COLUMNS)
@@ -176,16 +196,42 @@ export function readTagged(
     const r = match[4]
       ? `${book}.${Number(match[4])}.${Number(match[5])}`
       : eng;
-    rows.push({
+    const row = {
       object: r.slice(0, r.lastIndexOf('.')),
-      at: `${name}:${i + 1}`,
+      at,
       r,
       eng,
       ref: cells[0],
       no: Number(match[8]),
       type: match[9],
       cells: cells.slice(1),
-    });
+    };
+    rows.push(row);
+    let native = targets.get(eng);
+    if (!native) targets.set(eng, (native = new Set()));
+    native.add(r);
+    if (!firstWord.has(r)) firstWord.set(r, row);
+  }
+  for (const note of notes) {
+    const [, code, chapter, verse, greekNative, hebrewNative] =
+      note.anchor ?? [];
+    const book = STEP_BOOKS[code];
+    const native = targets.get(`${book}.${Number(chapter)}.${Number(verse)}`);
+    const explicit = greekNative ?? hebrewNative;
+    const label = explicit
+      ? `${book}.${explicit.split('.').map(Number).join('.')}`
+      : native?.size === 1
+        ? native.values().next().value
+        : undefined;
+    const target =
+      label && native?.has(label) ? firstWord.get(label) : undefined;
+    if (!target)
+      throw new OpError(
+        'spec',
+        'Significant variant has no unique native verse',
+        [{at: note.at, detail: note.anchor?.[0] ?? 'missing verse anchor'}],
+      );
+    (target.notes ??= []).push(...note.values);
   }
   if (!rows.length)
     throw new OpError('spec', 'Tagged input has no word rows', [

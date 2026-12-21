@@ -111,7 +111,7 @@ test('TAHOT checks omitted empty surfaces but rejects changed or missing words',
   const words = verse.w as Rec[];
   assert.deepEqual(words, [
     {ref: 'Gen.1.1#01=Q(K)', type: 'Q(K)'},
-    {t: 'synthetic', type: 'L'},
+    {t: 'synthetic', ref: 'Gen.1.1#02=L', type: 'L'},
   ]);
   assert.deepEqual(tahot.check(elements, stored), []);
   for (const bad of ['', 'unexpected', null]) {

@@ -12,18 +12,20 @@ Each word row (`<Eng ref>[(<Heb ref>)]#<word no>=<text type>` and 16 tab-separat
 | `lem` | The lexical form of the root tag (`{…}`) of the Expanded Strong tags cell |
 | `l` | The dStrongs cell's tags in cell order, as `strong:<tag>`, without root braces and the `+` continuation mark |
 | `m` | Grammar cell, as `morph-heb:<cell>` |
-| `g` | Translation cell (STEP's word gloss) |
 | `rc` | `1` when the text type outside brackets contains `X` (LXX-based words reconstructed in BHS or BHK) |
 
-Source-specific fields, in this order: `ref` (the reference cell, only when it carries a bracketed native reference), `type` (text type, e.g. `L`, `Q(K)`, `LBH`), `tr` (transliteration), `mv` (meaning variants), `sv` (spelling variants), `root` (Root dStrong+Instance), `alt` (Alternative Strongs+Instance), `conj` (Conjoin word), `tags` (Expanded Strong tags). Empty cells are omitted.
+Source-specific fields, in this order: `ref` (the complete supplied reference cell, with its original word-number padding or insertion numbering), `type` (text type, e.g. `L`, `Q(K)`, `LBH`), `tr` (transliteration), `mv` (meaning variants), `sv` (spelling variants), `root` (Root dStrong+Instance), `alt` (Alternative Strongs+Instance), `conj` (Conjoin word), `tags` (Expanded Strong tags). Empty cells are omitted.
 
 ## Transformation
 
-The reference cell is split into native label, NRSV label, word number and text type; the labels use OSIS book identifiers. The NRSV label is kept through the scheme map, the raw cell in `ref`. No wording is changed.
+The reference cell is split into native label, NRSV label, word number and text type; the labels use OSIS book identifiers. The NRSV label is kept through the scheme map, the raw cell in `ref`. Nonempty Significant variant cells become `src` verse notes attributed to `STEP`, in supplied order. The preceding verse heading is the anchor even before the first column heading. A nonempty summary without a unique native verse fails as `spec`.
+
+Expanded Strong tags retain the original identifiers, instances, forms, root braces, continuation, delimiters and whitespace, punctuation labels, grammatical markers such as `[Obj.]`, `¿` and `emph.`, and full literal identities. An unclassified segment fails as `spec` at its line.
 
 ## Omission
 
-- Interlinear summary lines (`# <verse>`, `#_Translation`, `#_Word+Grammar`, `#_Significant variant`) restate word-row cells. The significant-variant values recur in word-level Meaning Variants at the same source verse. A clipped preview at Numbers 7:59 retains its complete value in the word row.
+- The Translation cell and the Expanded Strong gloss and complete sense-choice payload, including any punctuation within the sense suffix.
+- Redundant summaries (`# <verse>`, `#_Translation`, `#_Word+Grammar`) and blank Significant variant cells.
 - File headings and field descriptions before the first column heading (`Eng (Heb) Ref & Type`), blank lines and repeated column headings. After the first column heading, any other line that is not a word row of the declared layout fails as `spec` with its line.
 - The five trailing columns are empty; a value there fails as `spec`.
 
@@ -41,7 +43,7 @@ None as sigla. The text type records the base reading and variant sources; varia
 
 ## Check
 
-Native verse order and every word field are compared directly with the verified input rows. An empty surface omits `t`, preserving the word position and all its other supplied fields. Check preserved records at their stored targets.
+Native verse order, matched source notes and every word field are compared directly with the verified input rows. An empty surface omits `t`, preserving the word position and all its other supplied fields. Check preserved records at their stored targets.
 
 ## Attribution
 

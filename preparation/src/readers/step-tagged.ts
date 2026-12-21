@@ -130,6 +130,65 @@ function columnHeader(name: string, lines: readonly string[], heading: string) {
   return {greek, header, start, firstColumn};
 }
 
+function wordRow(cells: string[], at: string): WordRow {
+  const match = REF.exec(cells[0]);
+  const book = match && STEP_BOOKS[match[1]];
+  if (!match || !book || cells.length !== COLUMNS)
+    throw new OpError('spec', 'Line outside the declared layout', [
+      {at, detail: 'reference or column count'},
+    ]);
+  const eng = `${book}.${Number(match[2])}.${Number(match[3])}`;
+  const r = match[4] ? `${book}.${Number(match[4])}.${Number(match[5])}` : eng;
+  return {
+    object: r.slice(0, r.lastIndexOf('.')),
+    at,
+    r,
+    eng,
+    ref: cells[0],
+    no: Number(match[8]),
+    type: match[9],
+    cells: cells.slice(1),
+  };
+}
+
+interface SummaryNote {
+  anchor?: RegExpExecArray;
+  at: string;
+  values: string[];
+}
+
+/** Resolve each supplied anchor against the word rows of this input. */
+function attachNotes(rows: readonly WordRow[], notes: readonly SummaryNote[]) {
+  const targets = new Map<string, Map<string, WordRow>>();
+  const firstWord = new Map<string, WordRow>();
+  for (const row of rows) {
+    const first = firstWord.get(row.r) ?? row;
+    firstWord.set(row.r, first);
+    let native = targets.get(row.eng);
+    if (!native) targets.set(row.eng, (native = new Map()));
+    native.set(row.r, first);
+  }
+  for (const note of notes) {
+    const [, code, chapter, verse, greekNative, hebrewNative] =
+      note.anchor ?? [];
+    const book = STEP_BOOKS[code];
+    const native = targets.get(`${book}.${Number(chapter)}.${Number(verse)}`);
+    const explicit = greekNative ?? hebrewNative;
+    const target = explicit
+      ? native?.get(`${book}.${explicit.split('.').map(Number).join('.')}`)
+      : native?.size === 1
+        ? native.values().next().value
+        : undefined;
+    if (!target)
+      throw new OpError(
+        'spec',
+        'Significant variant has no unique native verse',
+        [{at: note.at, detail: note.anchor?.[0] ?? 'missing verse anchor'}],
+      );
+    (target.notes ??= []).push(...note.values);
+  }
+}
+
 /**
  * Read the word rows of one input, whose column heading starts with `heading`.
  * The native verse is the reference in round brackets where it differs,
@@ -154,12 +213,11 @@ export function readTagged(
     heading,
   );
   visitPreamble?.(lines.slice(0, start));
-  const grammar = greek ? '#_Word=Grammar' : '#_Word+Grammar';
-  const width = greek ? 11 : 10;
+  const {grammar, width} = greek
+    ? {grammar: '#_Word=Grammar', width: 11}
+    : {grammar: '#_Word+Grammar', width: 10};
   const refs = new Set<string>();
-  const targets = new Map<string, Set<string>>();
-  const firstWord = new Map<string, WordRow>();
-  const notes: {anchor?: RegExpExecArray; at: string; values: string[]}[] = [];
+  const notes: SummaryNote[] = [];
   let anchor: RegExpExecArray | undefined;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -181,62 +239,19 @@ export function readTagged(
         [{at, detail: cells[0]}],
       );
     if (i <= start || !line.trim() || header(line)) continue;
-    const match = REF.exec(cells[0]);
-    const book = match && STEP_BOOKS[match[1]];
-    if (!match || !book || cells.length !== COLUMNS)
-      throw new OpError('spec', 'Line outside the declared layout', [
-        {at: `${name}:${i + 1}`, detail: 'reference or column count'},
-      ]);
-    if (refs.has(cells[0]))
+    const row = wordRow(cells, at);
+    if (refs.has(row.ref))
       throw new OpError('spec', 'Duplicate supplied word row', [
-        {at: `${name}:${i + 1}`, detail: 'reference occurs twice'},
+        {at, detail: 'reference occurs twice'},
       ]);
-    refs.add(cells[0]);
-    const eng = `${book}.${Number(match[2])}.${Number(match[3])}`;
-    const r = match[4]
-      ? `${book}.${Number(match[4])}.${Number(match[5])}`
-      : eng;
-    const row = {
-      object: r.slice(0, r.lastIndexOf('.')),
-      at,
-      r,
-      eng,
-      ref: cells[0],
-      no: Number(match[8]),
-      type: match[9],
-      cells: cells.slice(1),
-    };
+    refs.add(row.ref);
     rows.push(row);
-    let native = targets.get(eng);
-    if (!native) targets.set(eng, (native = new Set()));
-    native.add(r);
-    if (!firstWord.has(r)) firstWord.set(r, row);
-  }
-  for (const note of notes) {
-    const [, code, chapter, verse, greekNative, hebrewNative] =
-      note.anchor ?? [];
-    const book = STEP_BOOKS[code];
-    const native = targets.get(`${book}.${Number(chapter)}.${Number(verse)}`);
-    const explicit = greekNative ?? hebrewNative;
-    const label = explicit
-      ? `${book}.${explicit.split('.').map(Number).join('.')}`
-      : native?.size === 1
-        ? native.values().next().value
-        : undefined;
-    const target =
-      label && native?.has(label) ? firstWord.get(label) : undefined;
-    if (!target)
-      throw new OpError(
-        'spec',
-        'Significant variant has no unique native verse',
-        [{at: note.at, detail: note.anchor?.[0] ?? 'missing verse anchor'}],
-      );
-    (target.notes ??= []).push(...note.values);
   }
   if (!rows.length)
     throw new OpError('spec', 'Tagged input has no word rows', [
       {at: name, detail: firstColumn},
     ]);
+  if (notes.length) attachNotes(rows, notes);
   return rows;
 }
 

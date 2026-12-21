@@ -243,47 +243,48 @@ test('held witness inventory survives registration and is verified against the h
   );
 });
 
+const fidelityCases: {
+  id: string;
+  changed: string;
+  missing: string;
+  change: (record: Rec) => void;
+}[] = [
+  {
+    id: 'tbesh',
+    changed: 'k',
+    missing: 'h',
+    change: r => {
+      r.k = ['strong:H9999'];
+    },
+  },
+  {
+    id: 'tbesg',
+    changed: 'k',
+    missing: 'h',
+    change: r => {
+      r.k = ['strong:G9999'];
+    },
+  },
+  {
+    id: 'uw-tn',
+    changed: 'p',
+    missing: 'b',
+    change: r => {
+      r.p = [{s: 'Genesis 2:1', n: 'Gen.2.1'}];
+    },
+  },
+  {
+    id: 'openbible-xrefs',
+    changed: 'a',
+    missing: 'by',
+    change: r => {
+      [r.a, r.b] = [r.b, r.a];
+    },
+  },
+];
+
 test('transitioned aid and relation checks reject changed values, missing fields and reordered records', async t => {
-  const cases: {
-    id: string;
-    changed: string;
-    missing: string;
-    change: (record: Rec) => void;
-  }[] = [
-    {
-      id: 'tbesh',
-      changed: 'k',
-      missing: 'h',
-      change: r => {
-        r.k = ['strong:H9999'];
-      },
-    },
-    {
-      id: 'tbesg',
-      changed: 'k',
-      missing: 'h',
-      change: r => {
-        r.k = ['strong:G9999'];
-      },
-    },
-    {
-      id: 'uw-tn',
-      changed: 'p',
-      missing: 'b',
-      change: r => {
-        r.p = [{s: 'Genesis 2:1', n: 'Gen.2.1'}];
-      },
-    },
-    {
-      id: 'openbible-xrefs',
-      changed: 'a',
-      missing: 'by',
-      change: r => {
-        [r.a, r.b] = [r.b, r.a];
-      },
-    },
-  ];
-  for (const {id, changed, missing, change} of cases)
+  for (const {id, changed, missing, change} of fidelityCases)
     await t.test(id, async () => {
       const run = instance();
       if (id === 'tbesg') {

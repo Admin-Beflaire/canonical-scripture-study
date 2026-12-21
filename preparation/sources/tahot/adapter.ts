@@ -43,7 +43,7 @@ const MARKERS = new Set([
   '¿',
   'emph.',
 ]);
-const GLOSS = /^[A-Za-z0-9 _;|()',.?!\-\[\]&’]+$/;
+const GLOSS = /^[A-Za-z0-9 _;|()',.?!\-[\]&’]+$/;
 const SENSE = /^(?::?[^:»]+»)?[^:»]+:\d+_.+$/;
 const IDENTITY =
   /^(?:[^@»]+@+)+[1-3]?[A-Z][a-z]{1,2}\.\d+\.\d+[a-z]?(?:-[-\w.]*)?$/;

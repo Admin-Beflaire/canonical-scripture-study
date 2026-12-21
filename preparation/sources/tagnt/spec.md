@@ -40,7 +40,7 @@ The effective `cite.w` inventory combines the Editions declarations of the verif
 
 ## Check
 
-Compare each stored native verse, source note and word field directly with the verified input rows, including exact witness membership, variants and analyses. Omitted qualification is valid only where the raw membership includes the entire effective inventory. Check preserved records at their stored targets.
+Compare each stored native verse, source note and word field directly with the verified input rows, including exact witness membership, variants and analyses. Each stored TAGNT word has explicit membership, including a word attested by the entire effective inventory. Check preserved records at their stored targets.
 
 ## Attribution
 

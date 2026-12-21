@@ -495,3 +495,20 @@ test('TAHOT preserves full word references, significant-variant notes and the no
     {code: 'spec', message: 'Significant variant has no unique native verse'},
   );
 });
+
+test('TAGNT direct check requires explicit membership even for the full inventory', async () => {
+  const tagnt = MODULES.get('tagnt')!;
+  const inventory = new Set<string>();
+  const input = greekInput('NA28=Edition', ['NA28']);
+  const rows = tagnt.adapter.read(
+    new Map([['test', utf8.encode(input)]]),
+    inventory,
+  );
+  const [chapter] = tagnt.adapter.map(rows);
+  const verse = JSON.parse(serializeRecord('verse', chapter.records[0].record));
+  delete verse.w[0].w;
+  const items = tagnt.adapter.check(rows, new Map([[chapter.key, [verse]]]), {
+    witnesses: {NA28: 'Edition'},
+  });
+  assert.ok(items.some(item => item.detail.startsWith('w:')));
+});

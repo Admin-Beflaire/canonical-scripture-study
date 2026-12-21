@@ -100,7 +100,7 @@ export function checkWords<T extends WordRow>(
   id: string,
   elements: readonly T[],
   stored: ReadonlyMap<string, Rec[]>,
-  fields: (row: T, stored: Rec) => Fields,
+  fields: (row: T) => Fields,
   preserved?: PreservedFields,
 ): Item[] {
   const ordered = [...verses(elements)].map(([r, rows]) => ({
@@ -142,12 +142,7 @@ export function checkWords<T extends WordRow>(
         const actual = word as Rec;
         compareFields(
           actual,
-          fieldsWithPreserved(
-            actual,
-            fields(verse.rows[i], actual),
-            preserved,
-            'ref',
-          ),
+          fieldsWithPreserved(actual, fields(verse.rows[i]), preserved, 'ref'),
           at,
           items,
         );

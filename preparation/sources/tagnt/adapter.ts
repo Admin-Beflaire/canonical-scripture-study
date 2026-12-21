@@ -149,22 +149,19 @@ function word(row: GreekRow): Rec {
   });
 }
 
-function fields(row: GreekRow, actual: Rec, inventory: readonly string[]) {
+function fields(row: GreekRow) {
   requireEmpty(row, 13);
   const [t, tr] = greek(row);
   const {l, m} = analysis(row);
   const dictionary = row.cells[3];
   const eq = dictionary.indexOf('=');
   const editions = row.cells[4];
-  const all =
-    row.attests.length === inventory.length &&
-    inventory.every(w => row.attests.includes(w));
   return [
     ['t', t],
     ['lem', eq < 0 ? dictionary : dictionary.slice(0, eq)],
     ['l', l],
     ['m', m],
-    ['w', all && actual.w === undefined ? undefined : row.attests],
+    ['w', row.attests],
     ['ref', row.ref],
     ['type', row.type],
     ['tr', tr],
@@ -191,15 +188,13 @@ export const adapter: Adapter = {
     ),
   map: elements =>
     textObjects('tagnt', elements as GreekRow[], row => word(row as GreekRow)),
-  check(elements, stored, options) {
-    const inventory = Object.keys(options?.witnesses ?? {});
-    return checkWords(
+  check: (elements, stored, options) =>
+    checkWords(
       'tagnt',
       elements as GreekRow[],
       stored,
-      (row, actual) => fields(row, actual, inventory),
+      fields,
       options?.preserved,
-    );
-  },
+    ),
   correspondences: elements => correspondences(elements as WordRow[], 'STEP'),
 };

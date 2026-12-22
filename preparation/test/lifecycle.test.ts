@@ -346,7 +346,10 @@ test('every pilot module resolves against the provider catalogue of collection/l
       {licences, notices: source.notices},
       records,
     );
-    assert.ok(rights.license && rights.url && rights.attribution, source.id);
+    assert.ok(rights.license && rights.attribution, source.id);
+    // A specific owner authorization is not a public licence URL.
+    if (source.id === 'character-study') assert.equal(rights.url, '');
+    else assert.ok(rights.url, source.id);
     assert.equal(
       rights.notices.filter(n => n.startsWith('Not included:')).length,
       source.licences.filter(ref => ref.excluded).length,

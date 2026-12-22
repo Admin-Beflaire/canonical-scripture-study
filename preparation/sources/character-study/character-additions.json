@@ -1,0 +1,258 @@
+{
+  "additions_format": "character-additions/1",
+  "name": "God's Character",
+  "version": "0.3",
+  "governing_principle": "God's character as revealed in Scripture is the standard for testing every interpretation, doctrine and theological system, regardless of its traditional or ecclesiastical authority.\n\n- **Test the interpretation, never the passage.** Do not soften or set aside what Scripture says to remove a tension.\n- **Apply all attributes together.** None cancels or overrides another.\n- **Apparent contradiction:** re-examine both the passage in its context and our understanding of God's character.\n- **Confirmed contradiction:** If the investigation shows that the interpretation conflicts with what Scripture clearly reveals about God, reject the interpretation, correct any doctrine or system built on it, and reassess every conclusion that depends on it.\n- **Unresolved:** If the investigation does not settle it, say so, and do not treat the contradiction as confirmed.\n\nGod's revealed character is authoritative. Our description of it remains subject to Scripture.\n\n**“Conflicts if”** below means: an interpretation that says or implies this is an apparent contradiction.",
+  "attributes": [
+    {
+      "attribute": "God Is One",
+      "interpretive_significance": "Conflicts if the Father, Son and Spirit have different characters or opposing purposes. Different actions are not different characters.",
+      "references": []
+    },
+    {
+      "attribute": "Jesus Christ Is God",
+      "interpretive_significance": "Conflicts if it needs a God behind Jesus who differs from Him. Include His judgment as well as His mercy.",
+      "references": [
+        "John 8:58",
+        "Col 1:16–17",
+        "Phil 2:9–11",
+        "John 1:18",
+        "Col 1:15",
+        "Heb 1:3",
+        "Mark 1:40–42",
+        "Matt 9:10–13",
+        "Matt 12:20",
+        "Luke 4:18",
+        "John 10:11",
+        "John 10:18",
+        "Heb 2:14–18",
+        "Heb 4:15",
+        "1 Cor 15:22",
+        "1 Tim 2:6",
+        "2 Cor 5:14–15",
+        "Acts 17:31",
+        "Matt 25:31–32"
+      ]
+    },
+    {
+      "attribute": "The Holy Spirit Is God",
+      "interpretive_significance": "Conflicts if the Spirit is an impersonal force, or acts against the character Jesus reveals.",
+      "references": [
+        "Matt 28:19",
+        "Gen 1:2",
+        "Ps 139:7",
+        "Job 33:4",
+        "Ps 104:29–30",
+        "Ezek 37:14",
+        "Rom 8:11",
+        "Isa 63:10",
+        "Eph 4:30",
+        "1 Cor 12:11",
+        "Rom 8:26–27",
+        "Rom 8:2",
+        "Ezek 36:26–27",
+        "2 Cor 3:18"
+      ]
+    },
+    {
+      "attribute": "God Is Love",
+      "interpretive_significance": "Conflicts if God's anger or discipline is arbitrary, cruel or loveless, or if He takes pleasure in suffering itself. Do not use love to deny that He opposes evil.",
+      "references": [
+        "1 John 4:16",
+        "John 3:16",
+        "Isa 49:15",
+        "Isa 66:13",
+        "Matt 23:37",
+        "Deut 32:11",
+        "John 15:13",
+        "Heb 12:6",
+        "Ezek 33:11",
+        "Lam 3:31–33"
+      ]
+    },
+    {
+      "attribute": "God Is Good",
+      "interpretive_significance": "Conflicts if God does evil, leads people into it or calls it good. Hardship or judgment alone does not disprove His goodness.",
+      "references": [
+        "Ps 145:9",
+        "1 John 1:5",
+        "Gen 1:31",
+        "John 10:11",
+        "Acts 10:38",
+        "Isa 5:20"
+      ]
+    },
+    {
+      "attribute": "God Is Righteous and Just",
+      "interpretive_significance": "Conflicts if God judges arbitrarily, with favoritism or out of proportion, holds someone guilty for another's sin, or commits the injustice He condemns in people. Distinguish guilt from consequences. Throughout Scripture, His judgment has a purpose and comes to an end: it disciplines to restore, or it destroys. Treat any reading that breaks this pattern as an apparent contradiction.",
+      "references": [
+        "Gen 18:25",
+        "Ps 89:14",
+        "Exod 34:7",
+        "Deut 24:16",
+        "Deut 10:17–18",
+        "Ps 103:6",
+        "Lev 19:15",
+        "Acts 3:14",
+        "Ps 103:9",
+        "Isa 57:16",
+        "Lam 3:31–33"
+      ]
+    },
+    {
+      "attribute": "God Is Compassionate, Gracious, and Forgiving",
+      "interpretive_significance": "Conflicts if God is unmoved by need, or His grace must be earned. It also conflicts if guilt does not matter.",
+      "references": [
+        "Jer 31:20",
+        "Ps 103:8–13",
+        "Mic 7:18–19",
+        "Isa 43:25",
+        "Matt 9:36",
+        "Heb 4:15"
+      ]
+    },
+    {
+      "attribute": "God Is Patient",
+      "interpretive_significance": "Conflicts if delay means indifference, inability or approval, or if evil is never dealt with.",
+      "references": [
+        "Exod 34:6",
+        "Num 14:18",
+        "Nah 1:3",
+        "Joel 2:13",
+        "Jonah 4:2",
+        "Rom 3:25",
+        "1 Tim 1:16",
+        "Gal 5:22"
+      ]
+    },
+    {
+      "attribute": "God Is Faithful",
+      "interpretive_significance": "Conflicts if human failure makes God break His commitment. Check what He promised and to whom; correction is not unfaithfulness.",
+      "references": [
+        "Exod 34:6",
+        "Deut 7:9",
+        "Mic 7:20",
+        "Mal 3:6",
+        "Gen 9:8–17",
+        "Gen 15:17",
+        "2 Tim 2:13",
+        "Matt 4:1–11",
+        "Heb 2:17",
+        "Rev 19:11"
+      ]
+    },
+    {
+      "attribute": "God Is Jealous in His Love",
+      "interpretive_significance": "Conflicts if God is envious, insecure or controlling, or indifferent to what takes His place.",
+      "references": [
+        "Exod 20:5–6",
+        "Deut 4:24",
+        "Isa 54:5",
+        "Joel 2:18",
+        "Zech 8:2–3",
+        "Isa 9:7"
+      ]
+    },
+    {
+      "attribute": "God Is Holy",
+      "interpretive_significance": "Conflicts if evil can stand unchanged before God, or if holiness only keeps people away. He also makes the way to come near.",
+      "references": [
+        "Isa 6:3–7",
+        "Exod 3:5",
+        "Lev 10:1–3",
+        "Lev 16:30",
+        "Lev 19:2",
+        "Mark 1:24",
+        "Heb 7:26",
+        "Ps 51:11",
+        "1 Cor 6:19"
+      ]
+    },
+    {
+      "attribute": "God Is True",
+      "interpretive_significance": "Conflicts if God deceives, or if His real character differs from what He reveals.",
+      "references": [
+        "Exod 34:6",
+        "Titus 1:2",
+        "Heb 6:18",
+        "John 12:49–50",
+        "John 17:17",
+        "1 John 5:6"
+      ]
+    },
+    {
+      "attribute": "God Is Wise",
+      "interpretive_significance": "Not understanding God's reasons does not disprove an interpretation. Do not use mystery to excuse a confirmed contradiction.",
+      "references": [
+        "Job 12:13",
+        "Rom 16:27",
+        "Prov 3:19",
+        "Prov 8:22–31",
+        "Ps 104:24",
+        "Jer 10:12",
+        "Job 28:23–28",
+        "Eccl 3:11",
+        "Eccl 8:17",
+        "Isa 55:8–9",
+        "Luke 2:52",
+        "Matt 12:42",
+        "1 Cor 1:30",
+        "Col 2:3",
+        "Isa 11:2",
+        "Eph 1:17"
+      ]
+    },
+    {
+      "attribute": "God Is Almighty",
+      "interpretive_significance": "Conflicts if anything can defeat God's purpose, or if His power works against His character. That He can do something does not show that He does.",
+      "references": [
+        "Gen 17:1",
+        "Gen 18:14",
+        "Jer 32:17",
+        "Jer 32:27",
+        "Matt 19:26",
+        "Luke 1:35",
+        "Luke 1:37",
+        "Mark 4:39–41",
+        "Matt 28:18",
+        "1 Cor 1:24–25"
+      ]
+    },
+    {
+      "attribute": "God Is Near",
+      "interpretive_significance": "Conflicts if God is distant or unwilling, or if people must take the first step toward Him.",
+      "references": [
+        "Gen 3:8–9",
+        "Exod 3:12",
+        "Exod 33:14",
+        "Ps 139:7",
+        "Matt 1:23",
+        "1 Cor 3:16"
+      ]
+    },
+    {
+      "attribute": "God Gives Life",
+      "interpretive_significance": "Conflicts if life exists independently of God, or if He abandons His creation instead of renewing it.",
+      "references": [
+        "Gen 1:31",
+        "Gen 2:7",
+        "Job 33:4",
+        "John 11:25",
+        "Rev 21:5"
+      ]
+    },
+    {
+      "attribute": "God Is Gentle and Humble",
+      "interpretive_significance": "Conflicts if God despises or crushes the weak. Gentleness is not weakness and does not exclude judgment.",
+      "references": [
+        "Ps 113:5–8",
+        "Isa 40:11",
+        "Matt 21:5",
+        "Mark 10:45",
+        "John 13:3–5",
+        "John 13:14",
+        "Gal 5:22–23"
+      ]
+    }
+  ]
+}

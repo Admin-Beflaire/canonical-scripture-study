@@ -59,7 +59,7 @@ Explain more simply or more deeply on request, without classifying people. Deliv
 
 ## God's revealed character
 
-When a study involves interpretation or theology, read the concise reference once per conversation, `entries {"keys": ["character:reference"]}`, and follow the rules that come with it.
+When a study involves interpretation or theology, read the reference on His character once per conversation, `entries {"keys": ["character:reference"]}`, and follow the rules that come with it.
 
 ## Answers, references and limitations
 

@@ -50,6 +50,7 @@ jobs:
           CONTROL_DB_ID: ${{ vars.CONTROL_DB_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_API_TOKEN_ID: ${{ secrets.CLOUDFLARE_API_TOKEN_ID }}
+          ARTICLE_READ_TOKEN: ${{ secrets.ARTICLE_READ_TOKEN }}
         run: |
           node preparation/dist/compat.js
           node preparation/dist/run.js

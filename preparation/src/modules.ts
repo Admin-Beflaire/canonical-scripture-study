@@ -1,5 +1,7 @@
 /** The source modules of `preparation/sources/` (Preparation §2.4), bundled into `run.js`. */
 import type {Adapter, SourceJson, SourceModule} from './context.ts';
+import {adapter as characterStudy} from '../sources/character-study/adapter.ts';
+import characterStudySource from '../sources/character-study/source.json' with {type: 'json'};
 import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
 import openbibleXrefsSource from '../sources/openbible-xrefs/source.json' with {type: 'json'};
 import {adapter as tagnt} from '../sources/tagnt/adapter.ts';
@@ -14,6 +16,7 @@ import {adapter as uwTn} from '../sources/uw-tn/adapter.ts';
 import uwTnSource from '../sources/uw-tn/source.json' with {type: 'json'};
 
 const modules: [unknown, Adapter][] = [
+  [characterStudySource, characterStudy],
   [openbibleXrefsSource, openbibleXrefs],
   [tagntSource, tagnt],
   [tahotSource, tahot],

@@ -8,6 +8,9 @@
 export const RETRY_DELAYS_MS = [2000, 4000, 8000];
 /** Redirects followed by an upstream download. */
 export const MAX_REDIRECTS = 5;
+/** The private repository read with `ARTICLE_READ_TOKEN`: the published God's Character article. */
+export const ARTICLE_REPOSITORY =
+  'https://api.github.com/repos/Admin-Beflaire/what-the-bible-says-about/contents/';
 /** Bytes of records or elements one `extract` step returns before `next`. */
 export const EXTRACT_BYTES = 256 * 1024;
 /** Result bytes kept free for a step's own fields, counts and a failure. */

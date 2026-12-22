@@ -6,6 +6,7 @@ import {loadLicences} from './common/licences.ts';
 import {sha256} from './common/keys.ts';
 import {counted} from './common/objects.ts';
 import {NRSVA} from './common/nrsva.ts';
+import {ARTICLE_REPOSITORY} from './config.ts';
 import {newCounters} from './context.ts';
 import type {Context} from './context.ts';
 import {required, EnvError} from './env.ts';
@@ -27,6 +28,8 @@ async function main(): Promise<number> {
     'SAIDS_DB_ID',
     'CONTROL_DB_ID',
   ]);
+  // Needed only to acquire the God's Character article; other tasks run without it.
+  const articleToken = process.env.ARTICLE_READ_TOKEN ?? '';
   const cf = {
     accountId: env.CLOUDFLARE_ACCOUNT_ID,
     token: env.CLOUDFLARE_API_TOKEN,
@@ -55,7 +58,10 @@ async function main(): Promise<number> {
     ),
     text: database(cf, env.TEXT_DB_ID, current),
     saids: database(cf, env.SAIDS_DB_ID, current),
-    fetch: upstream(),
+    fetch: upstream(undefined, undefined, {
+      prefix: ARTICLE_REPOSITORY,
+      token: articleToken,
+    }),
     modules: MODULES,
     // `dist/run.js` and `src/run.ts` both sit two levels below the checkout root.
     licences: loadLicences(
@@ -79,8 +85,9 @@ async function main(): Promise<number> {
     },
     now: () => new Date(),
     log: line => console.log(line),
-    // The API token, and the R2 secret derived from it.
+    // The provider tokens, and the R2 secret derived from the Cloudflare token.
     secrets: [
+      articleToken,
       env.CLOUDFLARE_API_TOKEN,
       sha256(new TextEncoder().encode(env.CLOUDFLARE_API_TOKEN)),
     ],

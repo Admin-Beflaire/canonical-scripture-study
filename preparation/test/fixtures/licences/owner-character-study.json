@@ -1,0 +1,13 @@
+{
+  "provider": "Synthetic owner",
+  "scopes": [
+    {
+      "inputs": [
+        "character-study"
+      ],
+      "revision": "test-1",
+      "licence": "Fixture owner permission",
+      "attribution": "Synthetic author"
+    }
+  ]
+}

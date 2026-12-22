@@ -24,7 +24,7 @@ In a morphology code `.` becomes `-`, the form TAGNT uses, and the one code with
 
 ## Omission
 
-The other features of `tf/1935` are not acquired. `lex`, `sp`, `ps`, `nu`, `gn`, `case`, `tense`, `voice`, `mood` and `degree` repeat the lemma or the morphology code, `orig_order` repeats the node order, `otype`, `oslots` and `otext` describe the format, and the glosses and dictionary (`bol_gloss`, `bol_lexeme_dict`) are excluded material. A line outside the Text-Fabric node-feature layout, a word without form, lemma, morphology or reference, or a code of an unknown shape fails as `spec`.
+The other features of `tf/1935` are not acquired. `lex`, `sp`, `nu`, `gn`, `case`, `tense`, `voice`, `mood` and `degree` repeat the lemma or the morphology code, `ps` repeats the person of that code but is shifted by one word upstream, `orig_order` repeats the node order, `otype`, `oslots` and `otext` describe the format, and the glosses and dictionary (`bol_gloss`, `bol_lexeme_dict`) are excluded material. A line outside the Text-Fabric node-feature layout, a word without form, lemma, morphology or reference, or a code of an unknown shape fails as `spec`.
 
 ## References
 

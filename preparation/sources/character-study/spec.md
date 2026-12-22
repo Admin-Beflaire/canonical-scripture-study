@@ -5,7 +5,7 @@ Kind `aid`, scheme `nrsva`. The published article is the source; preparation tra
 | Supplied file | Role | Approved SHA-256 |
 | --- | --- | --- |
 | `gods-character.en.md` | Published manuscript of [What Does the Bible Say About God's Character?](https://what-the-bible-says-about.com/gods-character/) | `6d11983ed15ed90b0a5f51a43114da482fb76c949c23c95e920c53a5a9797fe2` |
-| `character-additions.json` | Approved additions | `79cc5d308099c0c6ae64bb9106ef611206de32e3e23e376652949eff4ac0c8ee` |
+| `character-additions.json` | Approved additions | `0ce699c6bc60a171a0090de31da2d194ef2b3f993e6bec82ea91b3f14035e63f` |
 
 ## Transformation
 

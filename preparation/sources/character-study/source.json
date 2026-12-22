@@ -1,0 +1,40 @@
+{
+  "id": "character-study",
+  "kind": "aid",
+  "identity": {
+    "name": "God's Character — reference and published study",
+    "author": "Mark Gatzen",
+    "edition": "Approved reference 0.3 and published English study, 2026-12-22",
+    "origin": "https://what-the-bible-says-about.com/gods-character/",
+    "language": [
+      "en"
+    ]
+  },
+  "licences": [
+    {
+      "record": "owner-character-study",
+      "input": "character-study"
+    }
+  ],
+  "notices": [
+    "Changes: the concise approved statement is retained verbatim with separately approved interpretive significance and a governing principle; the published study is divided into linked articles with original exposition and citations retained. The 17 separately copyrighted ESV Scripture quotations are not included; their passage references are retained."
+  ],
+  "cite": {
+    "c": "Mark Gatzen, God's Character (approved concise reference 0.3) and What Does the Bible Say About God's Character?, https://what-the-bible-says-about.com/gods-character/",
+    "by": {
+      "MG": "Mark Gatzen"
+    }
+  },
+  "refscheme": "nrsva",
+  "approved_version": true,
+  "inputs": [
+    {
+      "name": "character-reference.json",
+      "supplied": true
+    },
+    {
+      "name": "gods-character.en.md",
+      "supplied": true
+    }
+  ]
+}

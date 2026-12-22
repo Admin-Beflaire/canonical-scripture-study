@@ -131,7 +131,19 @@ export const LICENCES = loadLicences(
   new URL('preparation/test/fixtures/licences/', root),
 );
 
-export function instance(modules: ReadonlyMap<string, SourceModule> = MODULES) {
+/** Existing excerpt tests exercise unlinked texts unless they supply a division explicitly. */
+export const FIXTURE_MODULES: ReadonlyMap<string, SourceModule> = new Map(
+  [...MODULES].map(([id, module]) => [
+    id,
+    module.source.division
+      ? {...module, source: {...module.source, division: undefined}}
+      : module,
+  ]),
+);
+
+export function instance(
+  modules: ReadonlyMap<string, SourceModule> = FIXTURE_MODULES,
+) {
   const evidence = memBucket();
   const maintenance = memBucket();
   const text = database('text');

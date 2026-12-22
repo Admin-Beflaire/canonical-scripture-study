@@ -6,9 +6,7 @@
     "author": "unfoldingWord and the Door43 World Missions Community",
     "edition": "Translation Notes, English, release v93",
     "origin": "https://git.door43.org/unfoldingWord/en_tn",
-    "language": [
-      "en"
-    ]
+    "language": ["en"]
   },
   "licences": [
     {
@@ -17,7 +15,7 @@
     }
   ],
   "notices": [
-    "Changes: each note row of the Genesis and John files is reformatted into a Canonical Scripture Study support article as stated in the source's preparation specification; escaped line breaks are decoded and the wording is otherwise unchanged. This modified form does not use the unfoldingWord® trademark."
+    "Changes: each note row of the 62 book files of release v93 is reformatted into a Canonical Scripture Study support article as stated in the source's preparation specification; escaped line breaks are decoded and the wording is otherwise unchanged. This modified form does not use the unfoldingWord® trademark."
   ],
   "cite": {
     "c": "Translation Notes, English release v93, original work by unfoldingWord available from https://www.unfoldingword.org/utn",
@@ -25,15 +23,255 @@
       "uW": "Translation Notes, original work by unfoldingWord"
     }
   },
-  "refscheme": "nrsva",
+  "refscheme": "eng-uw-tn",
   "inputs": [
     {
       "name": "tn_GEN.tsv",
       "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_GEN.tsv"
     },
     {
+      "name": "tn_EXO.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_EXO.tsv"
+    },
+    {
+      "name": "tn_LEV.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_LEV.tsv"
+    },
+    {
+      "name": "tn_NUM.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_NUM.tsv"
+    },
+    {
+      "name": "tn_DEU.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_DEU.tsv"
+    },
+    {
+      "name": "tn_JOS.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JOS.tsv"
+    },
+    {
+      "name": "tn_JDG.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JDG.tsv"
+    },
+    {
+      "name": "tn_RUT.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_RUT.tsv"
+    },
+    {
+      "name": "tn_1SA.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_1SA.tsv"
+    },
+    {
+      "name": "tn_2SA.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2SA.tsv"
+    },
+    {
+      "name": "tn_1KI.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_1KI.tsv"
+    },
+    {
+      "name": "tn_2KI.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2KI.tsv"
+    },
+    {
+      "name": "tn_2CH.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2CH.tsv"
+    },
+    {
+      "name": "tn_EZR.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_EZR.tsv"
+    },
+    {
+      "name": "tn_NEH.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_NEH.tsv"
+    },
+    {
+      "name": "tn_EST.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_EST.tsv"
+    },
+    {
+      "name": "tn_JOB.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JOB.tsv"
+    },
+    {
+      "name": "tn_PSA.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_PSA.tsv"
+    },
+    {
+      "name": "tn_PRO.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_PRO.tsv"
+    },
+    {
+      "name": "tn_ECC.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_ECC.tsv"
+    },
+    {
+      "name": "tn_SNG.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_SNG.tsv"
+    },
+    {
+      "name": "tn_LAM.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_LAM.tsv"
+    },
+    {
+      "name": "tn_DAN.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_DAN.tsv"
+    },
+    {
+      "name": "tn_HOS.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_HOS.tsv"
+    },
+    {
+      "name": "tn_JOL.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JOL.tsv"
+    },
+    {
+      "name": "tn_AMO.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_AMO.tsv"
+    },
+    {
+      "name": "tn_OBA.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_OBA.tsv"
+    },
+    {
+      "name": "tn_JON.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JON.tsv"
+    },
+    {
+      "name": "tn_MIC.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_MIC.tsv"
+    },
+    {
+      "name": "tn_NAM.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_NAM.tsv"
+    },
+    {
+      "name": "tn_HAB.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_HAB.tsv"
+    },
+    {
+      "name": "tn_ZEP.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_ZEP.tsv"
+    },
+    {
+      "name": "tn_HAG.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_HAG.tsv"
+    },
+    {
+      "name": "tn_ZEC.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_ZEC.tsv"
+    },
+    {
+      "name": "tn_MAL.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_MAL.tsv"
+    },
+    {
+      "name": "tn_MAT.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_MAT.tsv"
+    },
+    {
+      "name": "tn_MRK.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_MRK.tsv"
+    },
+    {
+      "name": "tn_LUK.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_LUK.tsv"
+    },
+    {
       "name": "tn_JHN.tsv",
       "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JHN.tsv"
+    },
+    {
+      "name": "tn_ACT.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_ACT.tsv"
+    },
+    {
+      "name": "tn_ROM.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_ROM.tsv"
+    },
+    {
+      "name": "tn_1CO.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_1CO.tsv"
+    },
+    {
+      "name": "tn_2CO.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2CO.tsv"
+    },
+    {
+      "name": "tn_GAL.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_GAL.tsv"
+    },
+    {
+      "name": "tn_EPH.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_EPH.tsv"
+    },
+    {
+      "name": "tn_PHP.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_PHP.tsv"
+    },
+    {
+      "name": "tn_COL.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_COL.tsv"
+    },
+    {
+      "name": "tn_1TH.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_1TH.tsv"
+    },
+    {
+      "name": "tn_2TH.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2TH.tsv"
+    },
+    {
+      "name": "tn_1TI.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_1TI.tsv"
+    },
+    {
+      "name": "tn_2TI.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2TI.tsv"
+    },
+    {
+      "name": "tn_TIT.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_TIT.tsv"
+    },
+    {
+      "name": "tn_PHM.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_PHM.tsv"
+    },
+    {
+      "name": "tn_HEB.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_HEB.tsv"
+    },
+    {
+      "name": "tn_JAS.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JAS.tsv"
+    },
+    {
+      "name": "tn_1PE.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_1PE.tsv"
+    },
+    {
+      "name": "tn_2PE.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2PE.tsv"
+    },
+    {
+      "name": "tn_1JN.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_1JN.tsv"
+    },
+    {
+      "name": "tn_2JN.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_2JN.tsv"
+    },
+    {
+      "name": "tn_3JN.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_3JN.tsv"
+    },
+    {
+      "name": "tn_JUD.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_JUD.tsv"
+    },
+    {
+      "name": "tn_REV.tsv",
+      "url": "https://git.door43.org/unfoldingWord/en_tn/raw/commit/bbe78dee31a50730b73b6401733243e554a8402e/tn_REV.tsv"
     }
   ]
 }

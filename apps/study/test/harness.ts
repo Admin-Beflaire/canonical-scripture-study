@@ -11,6 +11,8 @@ import {
   firstInput,
   fixture,
   instance,
+  notesInputs,
+  notesScheme,
 } from '../../../preparation/test/harness.ts';
 import {MODULES} from '../../../preparation/src/modules.ts';
 import type {SourceModule} from '../../../preparation/src/context.ts';
@@ -334,8 +336,12 @@ async function prepareAll(t: Prepared) {
     from: 'tagnt',
   });
   await steps('tagnt', 'prepare', 'check', 'index');
-  for (const id of ['tbesh', 'tbesg', 'uw-tn'])
+  for (const id of ['tbesh', 'tbesg'])
     await steps(id, 'register', 'acquire', 'prepare', 'check', 'index');
+  await steps('uw-tn', 'register');
+  await t.step('acquire', 'uw-tn', notesInputs);
+  await t.step('scheme', undefined, notesScheme);
+  await steps('uw-tn', 'prepare', 'check', 'index');
   await steps('openbible-xrefs', 'register', 'acquire');
   await t.step('scheme', undefined, {
     scheme: 'eng-openbible',

@@ -1,21 +1,21 @@
 # Translation Notes — preparation specification
 
-Translation Notes, English, release v93 (commit `bbe78dee31a50730b73b6401733243e554a8402e`): the Genesis and John files `tn_GEN.tsv` and `tn_JHN.tsv`. Kind `support`, `refscheme` `nrsva`: the notes follow English verse numbering, which equals NRSVA for these two books; every projected reference is verified against the NRSVA list at indexing.
+Translation Notes, English, release v93 (commit `bbe78dee31a50730b73b6401733243e554a8402e`): all 62 book files declared in the pinned manifest and present in the release tree. 1 Chronicles, Isaiah, Jeremiah and Ezekiel are not supplied. Kind `support`, `refscheme` `eng-uw-tn`: the source declares `ufw` versification. Supplied verse references agree with the NRSVA inventory; the Psalm superscription of Ps 90 is native-only (map `Ps.90.0` to `null`), because the approved reader inventory has no verse zero there. Map basis: pinned Translation Notes v93 and NRSVA inventory; the other references use the default correspondence. No other source scheme is changed.
 
 ## Retention
 
-Each row after the declared header `Reference ID Tags SupportReference Quote Occurrence Note` becomes one article. Common fields: `id` `note:<OSIS book>.<ID>`, from the supplied note ID; `k` `subj:<section>/<article>` from the SupportReference `rc://*/ta/man/<section>/<article>` (the translation topic the note applies); `p` the passage the note treats; `h` the Quote (original-language words) as supplied; `b` the Note; `by` `uW`. Source-specific fields, in this order: `occ` (Occurrence as supplied) and `tags` (Tags, where present).
+Each row after the declared header `Reference ID Tags SupportReference Quote Occurrence Note` becomes one article. Common fields: `id` `note:<OSIS book>.<ID>`, from the supplied note ID; `k` `subj:<section>/<article>` from the SupportReference `rc://*/ta/man/<section>/<article>` (the translation topic the note applies); `p` each passage the note treats; `h` the Quote (original-language words) as supplied; `b` the Note; `by` `uW`. Source-specific fields, in this order: `occ` (Occurrence as supplied) and `tags` (Tags, where present).
 
 Parts are `<book>.<chapter>`, with `<book>.0` for the book introduction, notes in file order.
 
 ## Transformation
 
-- `p`: `<c>:<v>` is the verse, `<c>:<v>-<v>` the verse range, `<c>:intro` the chapter's verses and `front:intro` the book's verses, from the NRSVA list. `s` keeps the supplied reference with its book, for example `John 1:40-42`.
+- `p`: `<c>:<v>` is the verse, `<c>:<v>-<v>` the verse range, `<c>:intro` the chapter's verses, `front:intro` the book's verses, `<c>:front` a Psalm superscription (native verse zero), and comma-separated individual verses separate references, not a contiguous range, from the NRSVA list including the native-only Ps 90 heading in a chapter introduction. `s` keeps the supplied reference with its book, for example `John 1:40-42`.
 - `b`: the file's escaped line break `\n` becomes a line break. The wording, Markdown and links are otherwise unchanged.
 
 ## Omission
 
-None of the supplied cells. Files of other books are not inputs of this source.
+None of the supplied cells or note rows. The complete pinned release is the input extent.
 
 ## Enrichment, references and witnesses
 

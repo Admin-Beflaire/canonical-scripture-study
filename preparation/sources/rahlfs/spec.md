@@ -1,0 +1,65 @@
+# Rahlfs 1935 — preparation specification
+
+Alfred Rahlfs (ed.), _Septuaginta_, 1935, in the digital text of CATSS/CCAT and Eliran Wong as published by CenterBLC in Text-Fabric (`tf/1935`) at the declared commit. Kind `text`, scheme `lxx`, tokenization `rahlfs-centerblc` (one word per Text-Fabric word node). Three files of this directory add the kaige notes, the Lagarde notes and the verse correspondences. Each is an input of its own, and preparation combines them with the text.
+
+## Retention
+
+Each word node becomes one word of its verse, in the supplied word order. The common fields, in this order:
+
+| Field | From                                                                                                                          |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `t`   | `word`, exactly as supplied                                                                                                   |
+| `lem` | `lex_utf8`                                                                                                                    |
+| `l`   | `strongs` as `strong:G` and four digits. 41,925 words have none and are found by their lemma; no number is supplied for them. |
+| `m`   | `morphology` as `morph-grk:<code>`                                                                                            |
+| `sub` | `subverse`, exactly as supplied. It is a source-specific field.                                                               |
+
+`subverse` marks only part of the letters that Rahlfs prints. Some values are damaged upstream (`Jan`) or give the last number of a joined verse (`-28`). They are kept as supplied and are not used for labels.
+
+Verse fields particular to this source, after the common ones: `text`, the name of the text where Rahlfs prints two, and `after`, the verse printed before this one where Rahlfs's order differs from the numbers (26 verses in Proverbs, Jeremiah and Daniel). The records of a chapter are stored in number order.
+
+## Transformation
+
+In a morphology code `.` becomes `-`, the form TAGNT uses, and the one code with a space (`N.N M`) has `_` in its place, because an identifier holds no space. Strong's numbers are filled to four digits. Wording is not transformed.
+
+## Omission
+
+The other features of `tf/1935` are not acquired. `lex`, `sp`, `ps`, `nu`, `gn`, `case`, `tense`, `voice`, `mood` and `degree` repeat the lemma or the morphology code, `orig_order` repeats the node order, `otype`, `oslots` and `otext` describe the format, and the glosses and dictionary (`bol_gloss`, `bol_lexeme_dict`) are excluded material. A line outside the Text-Fabric node-feature layout, a word without form, lemma, morphology or reference, or a code of an unknown shape fails as `spec`.
+
+## References
+
+Native scheme `lxx`: the numbers of the supplied text under the book identifiers of the collection. `Ezra` 11–23 is Nehemiah (Rahlfs's 2 Esdras), `Ps.151` the additional psalm, `Odes.12` the Prayer of Manasseh and `Dan.3.24`–`3.90` the Prayer of Azariah and the Song of the Three. Chapter 0 or verse 0 is an unnumbered prologue or title. `Odes` and `PssSol` are outside the NRSVA and have native labels only.
+
+Where Rahlfs prints two texts, the second has a suffix after the chapter number:
+
+| Books                              | First text          | Second text                           |
+| ---------------------------------- | ------------------- | ------------------------------------- |
+| Judges                             | A text, `Judg.1`    | B text, `Judg.1B`                     |
+| Joshua 15:21–62, 18:21–28, 19:1–45 | `Josh.15`           | A text, `Josh.15A`                    |
+| Tobit                              | Sinaiticus, `Tob.1` | Vaticanus and Alexandrinus, `Tob.1BA` |
+| Daniel, Susanna, Bel               | Old Greek, `Dan.1`  | Theodotion, `Dan.1Th`                 |
+
+For Judges and Joshua the supplied text puts the second text after the first under the same book code. It begins where a verse number returns after its verse has ended. A number that returns anywhere else fails as `spec`.
+
+`correspondences.ndjson` holds the map lines of the scheme (`n`, `i`, `nw`, `r`, `by`). A verse without a line has the identical NRSVA label. `by` gives the basis:
+
+- `TVTMS`: the STEPBible versification data (CC BY 4.0), reviewed for each book against Rahlfs.
+- `Rahlfs`: the second texts, which share the numbering of the first text.
+- `Swete`: Greek Esther. Rahlfs prints the additions A–F within 1:1, 3:13, 4:17, 5:1–2, 8:12 and 10:3. Their verse divisions are those of Swete's edition (First1KGreek), whose words were aligned with Rahlfs's.
+
+NRSVA verses that Rahlfs prints inside a longer verse of another chapter, for example Joshua 8:30–35 within `Josh.9.2` and parts of Exodus 36–38 and 1 Kings, have no line. The supplied text does not mark where they begin.
+
+## Enrichment
+
+- `kaige.ndjson`: the ranges in which the printed text belongs to the kaige revision, with status (`operative`, or `boundary` where the start is debated) and the scholarship for it. Every verse in a range gets an `ed` note by `CSS-kaige`.
+- `lagarde.ndjson`: for 1,289 verses in those ranges of 2 Samuel, 1 Kings and 2 Kings, the reading of Lagarde's edition of 1883 with its page and the state of its check, as an `ed` note by `CSS-Lagarde`. The notes were made from the public-domain edition and checked against the scan. `(?)` marks a word that was not looked at in the scan.
+
+Neither changes the text of Rahlfs. A range or note that names no supplied verse, overlapping ranges, and a Lagarde note outside a kaige range fail as `spec`.
+
+## Check
+
+The supplied features and enrichment files are read again. Every chapter object, verse, order field and note, and every word field, is compared directly with the stored records, as are preserved records at their targets.
+
+## Attribution
+
+`cite.by` labels the two kinds of notes. Licences, attribution and provider conditions come from the records `centerblc`, `eliran-wong`, `ccat`, `lagarde-google` and `stepbible` of `collection/licences/`. The change note is in `notices`.

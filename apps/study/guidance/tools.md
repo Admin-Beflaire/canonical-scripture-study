@@ -40,6 +40,18 @@ Kinds: translation, word-study, exegesis, theme
 
 - **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or pass a form or lemma. Results group native verse labels and zero-based word positions by chapter, with a variant index when applicable. Read the corresponding `passage` for word and witness evidence.
 
+## The Septuagint
+Kinds: all
+
+`rahlfs` is an edited text, not a manuscript.
+
+- Where it prints two texts, a reference returns both, named in `text`. Say which you use.
+- A verse in `gaps` may be absent or printed within another verse. Read around it before you call it an omission.
+- A `CSS-kaige` note marks a Jewish revision of the older Greek toward the Hebrew. In an operative range, exclude that wording from your choice of the older Greek where a usable alternative stands at the same words: the `CSS-Lagarde` reading, or the Old Greek beside Theodotion. In a boundary range it is possibly kaige; weigh it.
+- Without a usable alternative, give the kaige wording with its label and say so.
+- Kaige agreeing with the Masoretic Text is never independent support for it.
+- Lagarde's text is a reconstruction and counts as one edition. A word marked `(?)` is unchecked and does not establish a reading.
+
 ## Working efficiently and continuation
 Kinds: all
 

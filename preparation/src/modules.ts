@@ -4,6 +4,8 @@ import {adapter as characterStudy} from '../sources/character-study/adapter.ts';
 import characterStudySource from '../sources/character-study/source.json' with {type: 'json'};
 import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
 import openbibleXrefsSource from '../sources/openbible-xrefs/source.json' with {type: 'json'};
+import {adapter as rahlfs} from '../sources/rahlfs/adapter.ts';
+import rahlfsSource from '../sources/rahlfs/source.json' with {type: 'json'};
 import {adapter as tagnt} from '../sources/tagnt/adapter.ts';
 import tagntSource from '../sources/tagnt/source.json' with {type: 'json'};
 import {adapter as tahot} from '../sources/tahot/adapter.ts';
@@ -18,6 +20,7 @@ import uwTnSource from '../sources/uw-tn/source.json' with {type: 'json'};
 const modules: [unknown, Adapter][] = [
   [characterStudySource, characterStudy],
   [openbibleXrefsSource, openbibleXrefs],
+  [rahlfsSource, rahlfs],
   [tagntSource, tagnt],
   [tahotSource, tahot],
   [tbesgSource, tbesg],

@@ -6,7 +6,14 @@ import type {Rec} from '../src/context.ts';
 import {EDITIONS} from '../sources/tagnt/adapter.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
-import {ADMISSION, firstInput, fixture, instance} from './harness.ts';
+import {
+  ADMISSION,
+  firstInput,
+  fixture,
+  instance,
+  notesInputs,
+  notesScheme,
+} from './harness.ts';
 
 const text = new TextDecoder();
 const tahot = MODULES.get('tahot')!.adapter;
@@ -417,12 +424,11 @@ test('a word row outside the declared reference form fails with its line, not sk
 
 test('a support source is published by passage and by topic', async () => {
   const t = instance();
-  for (const op of ['register', 'acquire', 'prepare', 'check', 'index'])
-    await t.step(
-      op as never,
-      'uw-tn',
-      (op === 'register' ? {admission: ADMISSION} : {}) as never,
-    );
+  await t.step('register', 'uw-tn', {admission: ADMISSION});
+  await t.step('acquire', 'uw-tn', notesInputs);
+  await t.step('scheme', undefined, notesScheme);
+  for (const op of ['prepare', 'check', 'index'] as const)
+    await t.step(op, 'uw-tn');
   const passage = (ch: string) =>
     t.saids.db.prepare(LOOKUPS.L6).all('["uw-tn"]', ch) as {v: string}[];
   // Verse notes, a verse range and the chapter and book introductions are found by passage.
@@ -450,4 +456,55 @@ test('a note row outside the declared layout fails with its line', () => {
       ),
     (e: OpError) => e.code === 'spec' && e.items[0].at === 'tn_JHN.tsv:3',
   );
+});
+
+test('Translation Notes retain separated verse references and a native-only superscription', async () => {
+  const t = instance();
+  const file = MODULES.get('uw-tn')!.source.inputs.find(
+    i => i.name === 'tn_PSA.tsv',
+  )!;
+  const row = (ref: string, id: string) =>
+    [ref, id, '', '', 'synthetic', '1', 'Synthetic note.'].join('\t');
+  const data = [
+    'Reference\tID\tTags\tSupportReference\tQuote\tOccurrence\tNote',
+    row('5:1,3,8,12', 'list'),
+    row('90:front', 'head'),
+    row('90:intro', 'intr'),
+  ].join('\n');
+  t.web.routes.set(file.url!, () => new Response(data));
+  await t.step('register', 'uw-tn', {admission: ADMISSION});
+  await t.step('acquire', 'uw-tn', {files: [file]});
+  await t.step('scheme', undefined, notesScheme);
+  for (const op of ['prepare', 'check', 'index'] as const)
+    await t.step(op, 'uw-tn');
+  const list = records(t.evidence.objects.get('art/uw-tn/Ps.5.ndjson')!)[0];
+  assert.deepEqual(
+    list.p.map((p: Rec) => p.n),
+    ['Ps.5.1', 'Ps.5.3', 'Ps.5.8', 'Ps.5.12'],
+  );
+  const headings = records(t.evidence.objects.get('art/uw-tn/Ps.90.ndjson')!);
+  assert.equal(headings[0].p[0].n, 'Ps.90.0');
+  assert.equal(headings[1].p[0].n[0], 'Ps.90.0');
+  const projected = t.saids.db
+    .prepare('SELECT ch, v FROM passage_ref WHERE source_no = 1 ORDER BY ch, v')
+    .all();
+  assert.ok(
+    projected.some(
+      r =>
+        r.ch === 'eng-uw-tn:Ps.90' &&
+        JSON.parse(String(r.v)).some(
+          (v: string[]) => v[0] === '0' && v[1] === '0',
+        ),
+    ),
+  );
+  const adapter = MODULES.get('uw-tn')!.adapter;
+  for (const ref of ['5:3,1', '5:1,1', '5:99', '90:3-1']) {
+    const bytes = new TextEncoder().encode(
+      data.split('\n')[0] + '\n' + row(ref, 'bad'),
+    );
+    assert.throws(
+      () => adapter.map(adapter.read(new Map([[file.name, bytes]]))),
+      {code: 'spec'},
+    );
+  }
 });

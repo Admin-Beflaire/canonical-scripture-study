@@ -114,6 +114,18 @@ export const firstInput = (id: string) => {
   return {files: [{name: input.name, url: input.url!}]};
 };
 
+/** The two admitted excerpt inputs, and the synthetic Psalm heading reference map. */
+export const notesInputs = {
+  files: MODULES.get('uw-tn')!.source.inputs.filter(i => FIXTURES[i.name]),
+};
+export const notesScheme = {
+  scheme: 'eng-uw-tn',
+  name: 'Translation Notes',
+  basis: 'Fixture',
+  tok: 'reference-only',
+  set: [{n: 'Ps.90.0', r: null, by: 'CSS-AI'}],
+};
+
 /** Synthetic provider records under the stems the pilot modules name. */
 export const LICENCES = loadLicences(
   new URL('preparation/test/fixtures/licences/', root),

@@ -5,13 +5,13 @@ Kind `aid`, scheme `nrsva`. The published article is the source; preparation tra
 | Supplied file | Role | Approved SHA-256 |
 | --- | --- | --- |
 | `gods-character.en.md` | Published manuscript of [What Does the Bible Say About God's Character?](https://what-the-bible-says-about.com/gods-character/) | `6d11983ed15ed90b0a5f51a43114da482fb76c949c23c95e920c53a5a9797fe2` |
-| `character-additions.json` | Approved additions | `0ce699c6bc60a171a0090de31da2d194ef2b3f993e6bec82ea91b3f14035e63f` |
+| `character-additions.json` | Approved additions | `fe8c430b0c3cf761c5de44ea7c30ecf96bb1367eb7beb748a5f89b31adac66a9` |
 
 ## Transformation
 
 - **Removed:** front matter; the wording of the 17 separately copyrighted ESV quotations, whose reference labels stay; the introduction's pointer to another page of the site.
 - **Kept:** the introduction, the 17 attributes and the summary, with their headings, wording, Markdown and references.
-- **Added,** each part marked `(added)`: the governing principle before the introduction; after each attribute its interpretive significance and, where there are any, further references. The further references are those of the earlier approved statement 0.2 that the published attribute does not already cover.
+- **Added,** each part marked `(added)`: the governing principle before the introduction; after each attribute its interpretive significance and, where there are any, further references. The further references are those of the earlier approved statement 0.2 that the published attribute does not already cover, and those the owner approved with the interpretive significance.
 
 ## Record
 

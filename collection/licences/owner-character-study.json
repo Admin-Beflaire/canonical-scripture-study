@@ -2,17 +2,15 @@
   "provider": "Mark Gatzen",
   "scopes": [
     {
-      "inputs": [
-        "character-study"
-      ],
+      "inputs": ["character-study"],
       "revision": "owner-2026-12-22",
       "licence": "Owner authorization for Canonical Scripture Study use",
       "attribution": "Mark Gatzen, God's Character, https://what-the-bible-says-about.com/gods-character/",
       "permissions": [
-        "Prepare, retain and retrieve the approved concise reference and author-owned published study exposition in Canonical Scripture Study."
+        "Prepare, retain and retrieve the author-owned published article and its approved additions in Canonical Scripture Study."
       ],
       "conditions": [
-        "Retain attribution and the distinction between the approved reference and published study.",
+        "Retain attribution and the marking of the additions.",
         "Exclude separately copyrighted Scripture quotation wording."
       ],
       "scope_note": "Specific owner authorization, not a general public licence. The broader canonical-theology treatment is outside this scope."

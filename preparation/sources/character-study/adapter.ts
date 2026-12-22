@@ -1,6 +1,6 @@
 /** Character-study adapter: see spec.md. */
 import {articleKey, isBook} from '@css/contracts/src/data/index.ts';
-import type {Adapter, Element, Mapped, Rec} from '../../src/context.ts';
+import type {Adapter, Element, Mapped} from '../../src/context.ts';
 import {OpError} from '../../src/errors.ts';
 import {
   compareFields,
@@ -13,7 +13,7 @@ import {NRSVA} from '../../src/common/nrsva.ts';
 import {compact} from '../../src/common/text.ts';
 
 const ID = 'character-study';
-const REFERENCE = 'character-reference.json';
+const ADDITIONS = 'character-additions.json';
 const STUDY = 'gods-character.en.md';
 const BY = 'MG';
 
@@ -64,18 +64,20 @@ function book(name: string): string {
   const prefix = match?.[1] ?? '';
   const token = match?.[2] ?? name;
   const id = prefix + (BOOK_NAMES[token] ?? token);
-  if (!isBook(id)) return fail(`Unrecognized Scripture reference book: ${name}`);
+  if (!isBook(id))
+    return fail(`Unrecognized Scripture reference book: ${name}`);
   return id;
 }
 
 /** Exact named citations, including comma lists and inherited chapter references.
  * A letter suffix identifies an excerpt of a verse, retrieved at the whole verse.
+ * A passage cited for several attributes is listed once.
  */
 const CITATION =
   /\b((?:[1-3] )?[A-Z][a-z]+) (\d+:\d+[a-z]?(?:[–-]\d+[a-z]?)?(?:(?:, |; \d+:)\d+[a-z]?(?:[–-]\d+[a-z]?)?)*)/g;
 
 function refs(body: string): Passage[] {
-  const result: Passage[] = [];
+  const result = new Map<string, Passage>();
   for (const [source, name, ranges] of body.matchAll(CITATION)) {
     const id = book(name);
     for (const clause of ranges.split('; ')) {
@@ -89,155 +91,86 @@ function refs(body: string): Passage[] {
           return fail(`Reference outside the verse list: ${source}`);
         const start = `${id}.${chapter}.${from}`;
         const end = `${id}.${chapter}.${to}`;
-        result.push({s: source, n: start === end ? start : [start, end]});
+        const key = `${start}-${end}`;
+        if (!result.has(key))
+          result.set(key, {s: source, n: start === end ? start : [start, end]});
       }
     }
   }
-  return result;
+  return [...result.values()];
 }
 
-const strings = (value: unknown): value is string[] =>
-  Array.isArray(value) &&
-  value.length > 0 &&
-  value.every(v => typeof v === 'string' && v.trim());
+interface Additions {
+  additions_format: string;
+  name: string;
+  governing_principle: string;
+  attributes: {
+    attribute: string;
+    interpretive_significance: string;
+    references: string[];
+  }[];
+}
 
-function reference(bytes: Uint8Array): Article {
-  const input = JSON.parse(text(bytes)) as Rec;
-  const statement = input.statement as Rec | undefined;
-  const significance = input.interpretive_significance;
-  if (
-    input.reference_format !== 'character-reference/1' ||
-    input.name !== "God's Character" ||
-    typeof input.version !== 'string' ||
-    !statement ||
-    statement.statement_format !== 'character-statement/1' ||
-    statement.status !== 'approved' ||
-    typeof statement.owner_approval_ref !== 'string' ||
-    !strings(statement.wording) ||
-    !strings(statement.scripture_basis) ||
-    !strings(significance) ||
-    significance.length !== 17 ||
-    typeof input.governing_principle !== 'string' ||
-    !input.governing_principle.trim()
-  )
-    return fail('Invalid approved character reference');
-  const sections: string[][] = [[]];
-  for (const paragraph of statement.wording) {
-    if (paragraph.startsWith('## ')) sections.push([]);
-    sections.at(-1)!.push(paragraph);
-  }
-  if (sections.length !== 17 || sections.some(s => s.length === 0))
-    return fail('Reference must contain exactly 17 attributes');
-  const basis = statement.scripture_basis.flatMap(citation => {
-    const found = refs(citation);
-    if (!found.length) return fail(`Unreadable reference: ${citation}`);
-    return found;
-  });
+/** The site-relative pointer to another page, which leads nowhere in Study. */
+const SITE_POINTER =
+  / For a broader introduction, see \[[^\]]+\]\(\/who-god-is\/\)\.$/m;
+
+/** The published sections without front matter, site pointer and the separately
+ * copyrighted Scripture quotations, whose reference labels stay.
+ */
+function published(markdown: string): string[] {
+  const body = markdown
+    .replace(/^---\n[\s\S]*?\n---\n/, '')
+    .replace(SITE_POINTER, '')
+    .replace(/^> (\*\*.+\*\*)\n> “.+”$/gm, '$1');
+  if (/^>/m.test(body)) return fail('Unexpected Scripture quotation layout');
+  if (body.includes('](/')) return fail('Unexpected site-relative link');
+  return body
+    .trim()
+    .split(/^(?=## )/m)
+    .map(section => section.trim());
+}
+
+/** One published attribute followed by its approved additions, marked as such. */
+function enriched(
+  section: string,
+  addition: Additions['attributes'][number],
+  number: number,
+): string {
+  if (!section.startsWith(`## ${number}. ${addition.attribute}\n`))
+    return fail(`Additions do not match published attribute ${number}`);
+  if (!addition.interpretive_significance)
+    return fail(`Attribute ${number} has no interpretive significance`);
+  const further = addition.references.join('; ');
+  return [
+    section,
+    `**Interpretive significance (added):** ${addition.interpretive_significance}`,
+    ...(further ? [`**Further references (added):** ${further}`] : []),
+  ].join('\n\n');
+}
+
+function reference(markdown: string, additions: Additions): Article {
+  const {name, governing_principle: principle, attributes} = additions;
+  if (additions.additions_format !== 'character-additions/1' || !principle)
+    return fail('Invalid approved additions');
+  const sections = published(markdown);
+  // The introduction, the attributes and the summary.
+  if (sections.length !== attributes.length + 2)
+    return fail('Additions do not cover the published attributes');
   const body = [
-    input.governing_principle,
-    ...sections.map((section, i) =>
-      [
-        ...section,
-        '**Interpretive significance**',
-        significance[i],
-        `Published study: [[character:study/${i + 1}]]`,
-      ].join('\n\n'),
-    ),
+    `## Governing principle (added)\n\n${principle}`,
+    sections[0],
+    ...attributes.map((row, i) => enriched(sections[i + 1], row, i + 1)),
+    sections[sections.length - 1],
   ].join('\n\n');
   return {
     object: 'reference',
-    at: REFERENCE,
+    at: STUDY,
     id: 'character:reference',
-    heading: input.name,
+    heading: name,
     body,
-    refs: basis,
+    refs: refs(body),
   };
-}
-
-/** Keep the original article sections, but not the separately copyrighted
- * Scripture quotation wording. The only admitted block-quote form is one
- * citation line and one quoted-text line; retain the citation in the body.
- */
-function study(bytes: Uint8Array): Article[] {
-  const source = text(bytes);
-  const lines = source.split(/\r?\n/);
-  const frontEnd = lines.indexOf('---', 1);
-  if (
-    lines[0] !== '---' ||
-    frontEnd < 0 ||
-    !lines.slice(1, frontEnd).includes('draft: false') ||
-    !lines.slice(1, frontEnd).includes('slug: "gods-character"')
-  )
-    return fail('Unexpected published study front matter');
-  const sections: Article[] = [];
-  let section: Article | undefined;
-  let content: string[] = [];
-  let quotes = 0;
-  function finish() {
-    if (!section) return;
-    if (quotes !== (/^character:study\/\d+$/.test(section.id) ? 1 : 0))
-      return fail('Unexpected quotation count in study section');
-    section.body = content.join('\n').trim();
-    if (!section.body) return fail('Empty study section');
-    section.refs = refs(section.body);
-    sections.push(section);
-    content = [];
-    quotes = 0;
-  }
-  for (let i = frontEnd + 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.startsWith('## ')) {
-      finish();
-      const heading = line.slice(3);
-      const number = /^(\d+)\. /.exec(heading)?.[1];
-      const key = number ?? (sections.length === 0 ? 'introduction' : 'summary');
-      if (
-        (sections.length === 0 && heading !== 'What Is God Really Like?') ||
-        (sections.length > 0 &&
-          sections.length <= 17 &&
-          number !== String(sections.length)) ||
-        (sections.length === 18 && heading !== 'Summary') ||
-        sections.length > 18
-      )
-        return fail('Unexpected study heading or attribute order');
-      section = {
-        object: 'study',
-        at: `${STUDY}:${i + 1}`,
-        id: `character:study/${key}`,
-        heading,
-        body: '',
-        refs: [],
-      };
-    } else if (line.startsWith('>')) {
-      const citation = /^> \*\*(.+)\*\*$/.exec(line)?.[1];
-      const quoted = lines[++i];
-      if (
-        !section ||
-        !citation ||
-        !refs(citation).length ||
-        !quoted?.startsWith('> “') ||
-        !quoted.endsWith('”')
-      )
-        return fail('Unexpected Scripture quotation layout');
-      content.push(`**${citation}**`);
-      quotes++;
-    } else if (section) content.push(line);
-    else if (line.trim()) return fail('Text outside the study sections');
-  }
-  finish();
-  if (sections.length !== 19)
-    return fail('Study needs introduction, 17 attributes and summary');
-  return [
-    {
-      object: 'study',
-      at: STUDY,
-      id: 'character:study',
-      heading: "What Does the Bible Say About God's Character?",
-      body: sections.map(s => `- ${s.heading}: [[${s.id}]]`).join('\n'),
-      refs: [],
-    },
-    ...sections,
-  ];
 }
 
 const fields = (row: Article) =>
@@ -252,20 +185,22 @@ const keyOf = (row: Article) => articleKey(ID, row.object);
 
 export const adapter: Adapter = {
   read(inputs) {
-    const concise = inputs.get(REFERENCE);
-    const published = inputs.get(STUDY);
-    if (inputs.size !== 2 || !concise || !published)
+    const study = inputs.get(STUDY);
+    const additions = inputs.get(ADDITIONS);
+    if (!study || !additions)
       return fail('Character study requires both approved inputs');
-    return [reference(concise), ...study(published)];
+    return [reference(text(study), JSON.parse(text(additions)) as Additions)];
   },
   map(elements): Mapped[] {
-    return [...groupObjects(elements as Article[], keyOf)].map(([key, rows]) => ({
-      key,
-      records: rows.map(row => ({
-        form: 'article',
-        record: compact(Object.fromEntries(fields(row))),
-      })),
-    }));
+    return [...groupObjects(elements as Article[], keyOf)].map(
+      ([key, rows]) => ({
+        key,
+        records: rows.map(row => ({
+          form: 'article',
+          record: compact(Object.fromEntries(fields(row))),
+        })),
+      }),
+    );
   },
   check(elements, stored, options) {
     return compareObjects(

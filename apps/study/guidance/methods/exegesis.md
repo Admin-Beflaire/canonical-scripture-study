@@ -29,5 +29,5 @@ Where the text warrants it, add practical implications, marked as application an
 2. `passage {"refs": ["John.3.16"], "context": "none", "keys": true, "ns": ["strong"]}`: the verse's keys in batches.
 3. `entries {"keys": ["strong:G0025", "strong:G2889"]}` (illustrative keys: copy one batch from step 2's `keys`): lexicon articles for the verse's words.
 4. `links {"ref": "John.3.16", "kinds": ["relation"]}`: attributed relations.
-5. `entries {"keys": ["character:reference"]}`: the concise reference, once per conversation.
+5. `entries {"keys": ["character:reference"]}`: the reference on God's character, once per conversation.
 6. Translate, interpret in context, check and cite.

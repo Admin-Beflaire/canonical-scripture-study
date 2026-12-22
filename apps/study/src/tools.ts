@@ -116,7 +116,7 @@ export const DESCRIPTIONS: Record<Name, string> = {
     'Returns the stored text of passages from the text sources, with their literary context, headings, citations, gaps and correspondences. refs are reader references in NRSVA numbering (John.3.16, Rom.3.21-26, Gen.1.1-2.3, Ps.23, Ps.51.0) or native references <scheme>:<label> (heb-mt:Ps.51.3); context block (default) or none; detail standard (default), text or full; keys: true adds the language-aid keys of the requested verses in batches for entries.' +
     CURSOR,
   entries:
-    'Returns language-aid, supporting and character-study articles by key: identifiers <ns>:<value> (strong:H7225G, morph-heb:HR/Ncfsa), lemma:<word>, subj:<subject>, character:reference, character:study or character:study/<section>.' +
+    'Returns language-aid, supporting and character-study articles by key: identifiers <ns>:<value> (strong:H7225G, morph-heb:HR/Ncfsa), lemma:<word>, subj:<subject>, character:reference.' +
     CURSOR,
   links:
     'Returns the relations, supporting articles and aids indexed at one reader or native reference, with the indexed range each matched. kinds filters by relation, support or aid.' +

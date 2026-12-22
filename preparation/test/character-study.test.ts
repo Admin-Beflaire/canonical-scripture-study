@@ -1,7 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
-import {sha256, suppliedKey} from '../src/common/keys.ts';
+import {upstream} from '../src/clients/http.ts';
+import {sha256} from '../src/common/keys.ts';
+import {ARTICLE_REPOSITORY} from '../src/config.ts';
+import {MODULES} from '../src/modules.ts';
 import {adapter} from '../sources/character-study/adapter.ts';
 import {ADMISSION, instance} from './harness.ts';
 
@@ -60,6 +63,9 @@ const inputs = (markdown = study, added: object = additions) =>
     [ADDITIONS, bytes(JSON.stringify(added))],
   ]);
 
+const url = (name: string) =>
+  MODULES.get(id)!.source.inputs.find(input => input.name === name)!.url!;
+
 const BODY = `## Governing principle (added)
 
 Test concluded interpretations for consistency.
@@ -95,16 +101,15 @@ test('character study transforms the pinned article and additions into one refer
   const files = inputs();
   await t.step('register', id, {
     admission: ADMISSION,
-    valuable: true,
-    reason: 'Owner-approved supplied material',
     version: '0.3',
     pins: [...files].map(([name, data]) => ({name, sha256: sha256(data)})),
   });
-  for (const [name, data] of files)
-    t.maintenance.objects.set(suppliedKey(id, name), data);
-  t.maintenance.objects.set(suppliedKey(id, STUDY), bytes('wrong input'));
+  const serve = (name: string, data: Uint8Array) =>
+    t.web.routes.set(url(name), () => new Response(new Uint8Array(data)));
+  for (const [name, data] of files) serve(name, data);
+  serve(STUDY, bytes('changed article'));
   await assert.rejects(t.step('acquire', id), /approved pin/);
-  t.maintenance.objects.set(suppliedKey(id, STUDY), files.get(STUDY)!);
+  serve(STUDY, files.get(STUDY)!);
   for (const op of ['acquire', 'prepare', 'check', 'index'] as const)
     await t.step(op, id);
 
@@ -163,4 +168,30 @@ test('character study refuses unfiltered quotations and mismatched additions', (
     () => adapter.read(inputs(study, {...additions, attributes: [first]})),
     /do not cover/,
   );
+});
+
+test('the article token goes only to its repository and is required there', async () => {
+  const sent: [string, string | null][] = [];
+  const elsewhere = 'https://raw.githubusercontent.com/moved';
+  const fetcher = (async (target: URL, init: RequestInit) => {
+    sent.push([target.href, new Headers(init.headers).get('authorization')]);
+    return target.href === url(STUDY)
+      ? new Response(null, {status: 302, headers: {location: elsewhere}})
+      : new Response('body');
+  }) as typeof fetch;
+  const admitted = [url(STUDY), elsewhere].map(u => new URL(u).origin);
+  const get = upstream(fetcher, [], {
+    prefix: ARTICLE_REPOSITORY,
+    token: 'secret',
+  });
+  await get(url(STUDY), admitted);
+  await get(url(ADDITIONS), admitted);
+  assert.deepEqual(sent, [
+    [url(STUDY), 'Bearer secret'],
+    [elsewhere, null],
+    [url(ADDITIONS), null],
+  ]);
+  const unset = upstream(fetcher, [], {prefix: ARTICLE_REPOSITORY, token: ''});
+  await assert.rejects(unset(url(STUDY), admitted), /not configured/);
+  assert.equal(sent.length, 3);
 });

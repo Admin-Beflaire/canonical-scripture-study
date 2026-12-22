@@ -28,11 +28,11 @@
   "inputs": [
     {
       "name": "gods-character.en.md",
-      "supplied": true
+      "url": "https://api.github.com/repos/Admin-Beflaire/what-the-bible-says-about/contents/content/gods-character.en.md?ref=main"
     },
     {
       "name": "character-additions.json",
-      "supplied": true
+      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/main/preparation/sources/character-study/character-additions.json"
     }
   ]
 }

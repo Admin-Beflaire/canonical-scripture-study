@@ -1,11 +1,15 @@
 # God's Character — preparation specification
 
-Kind `aid`, scheme `nrsva`. The published article is the source; preparation transforms it into one reference for Study, removing what Study does not use and adding approved enrichment. Both supplied files belong to one approved version, 0.3, and are bound by SHA-256 pins at registration. The ordinary register, acquire, prepare, check and index path applies.
+Kind `aid`, scheme `nrsva`. The published article is the source; preparation transforms it into one reference for Study, removing what Study does not use and adding approved enrichment. Both inputs belong to one approved version, 0.3, and are bound by SHA-256 pins at registration. The ordinary register, acquire, prepare, check and index path applies.
 
-| Supplied file | Role | Approved SHA-256 |
+| Input | Role | Approved SHA-256 |
 | --- | --- | --- |
 | `gods-character.en.md` | Published manuscript of [What Does the Bible Say About God's Character?](https://what-the-bible-says-about.com/gods-character/) | `6d11983ed15ed90b0a5f51a43114da482fb76c949c23c95e920c53a5a9797fe2` |
-| `character-additions.json` | Approved additions | `fe8c430b0c3cf761c5de44ea7c30ecf96bb1367eb7beb748a5f89b31adac66a9` |
+| `character-additions.json` | Approved additions | `0ebe645ee0a5adfaf2ac6e3a2b6b36b55ee860fd08f121b4f67652e374a0da1e` |
+
+## Acquisition
+
+`acquire` fetches both inputs from the `main` branch of their repositories. The article's repository is private; its read-only token is sent only to that repository. The additions are the file `character-additions.json` in this directory. Repeating a version reuses its committed inputs. A changed file is refused until the owner approves its new pin, and is then fetched again.
 
 ## Transformation
 

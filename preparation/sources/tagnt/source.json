@@ -1,6 +1,7 @@
 {
   "id": "tagnt",
   "kind": "text",
+  "division": "grk-na-1",
   "identity": {
     "name": "Translators Amalgamated Greek NT (TAGNT)",
     "author": "STEPBible.org / Tyndale House Cambridge",

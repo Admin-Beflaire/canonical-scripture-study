@@ -10,10 +10,16 @@ import {
 } from '../src/common/licences.ts';
 import type {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
-import {ADMISSION, LICENCES, firstInput, instance} from './harness.ts';
+import {
+  ADMISSION,
+  LICENCES,
+  firstInput,
+  instance,
+  FIXTURE_MODULES,
+} from './harness.ts';
 
 const code = (expected: string) => (e: OpError) => e.code === expected;
-const tahot = MODULES.get('tahot')!;
+const tahot = FIXTURE_MODULES.get('tahot')!;
 /** A module variant for tests: another edition, a division or an approved version. */
 const variant = (
   id: string,
@@ -23,7 +29,7 @@ const variant = (
   {source: {...tahot.source, id, ...change}, adapter: tahot.adapter},
 ];
 const withModules = (...extra: [string, SourceModule][]) =>
-  new Map([...MODULES, ...extra]);
+  new Map([...FIXTURE_MODULES, ...extra]);
 const steps = async (
   t: ReturnType<typeof instance>,
   id: string,
@@ -638,4 +644,71 @@ test('a division change of blocks withdraws its texts until their index steps ru
   assert.equal(t.present('tahot'), false);
   await t.step('index', 'tahot');
   assert.ok(t.present('tahot'));
+});
+
+test('register connects an accepted text to its recorded division without changing evidence', async () => {
+  const modules = new Map(FIXTURE_MODULES);
+  const t = instance(modules);
+  for (const [id, scheme, book, end] of [
+    ['tahot', 'heb-mt', 'Gen', 'Gen.2.3'],
+    ['tagnt', 'grk-na', 'John', 'John.1.18'],
+  ] as const) {
+    const source = MODULES.get(id)!;
+    const division = `${scheme}-1`;
+    assert.equal(source.source.division, division);
+    await steps(
+      t,
+      id,
+      ['register', {admission: ADMISSION}],
+      ['acquire', firstInput(id)],
+    );
+    await t.step('scheme', undefined, {
+      scheme,
+      name: scheme,
+      basis: 'Fixture',
+      tok: source.source.tok,
+      from: id,
+    });
+    await steps(t, id, ['prepare'], ['check'], ['index']);
+    const before = t.manifest(id)!;
+    const evidence = new Map(
+      [...t.evidence.objects].filter(([key]) => key.startsWith(`text/${id}/`)),
+    );
+    const verse = `${book}.1.1`;
+    const unit = `${division}:${verse}`;
+    await t.step('division', undefined, {
+      division,
+      scheme,
+      basis: 'Fixture',
+      books: [book],
+      units: [
+        {
+          u: unit,
+          name: 'Opening',
+          r: [[verse, end]],
+          sub: [{name: 'Beginning', r: [[verse, verse]], by: 'CSS-AI'}],
+          by: 'CSS-AI',
+        },
+      ],
+    });
+    assert.ok(t.present(id));
+    modules.set(id, source);
+    await t.step('register', id);
+    assert.equal(t.present(id), false);
+    assert.deepEqual(t.manifest(id)!.acceptance, before.acceptance);
+    await t.step('index', id);
+    assert.ok(t.present(id));
+    const row = t.text.db
+      .prepare(LOOKUPS.L2)
+      .get(JSON.stringify([id]), JSON.stringify([`${book}.1`]));
+    assert.ok(String(row!.v).includes(unit));
+    assert.equal(
+      t.text.db.prepare('SELECT division FROM source WHERE id = ?').get(id)!
+        .division,
+      division,
+    );
+    assert.deepEqual(t.manifest(id)!.accepted, before.accepted);
+    for (const [key, bytes] of evidence)
+      assert.equal(t.evidence.objects.get(key), bytes);
+  }
 });

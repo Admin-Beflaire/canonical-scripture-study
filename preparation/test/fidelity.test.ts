@@ -2,16 +2,21 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readRecords, serializeRecord} from '@css/contracts/src/data/index.ts';
 import type {SourceModule, Rec} from '../src/context.ts';
-import {MODULES} from '../src/modules.ts';
 import {OpError} from '../src/errors.ts';
 import {
   readTagged,
   TAGNT_HEADER,
   TAHOT_HEADER,
 } from '../src/readers/step-tagged.ts';
-import {ADMISSION, firstInput, fixture, instance} from './harness.ts';
+import {
+  ADMISSION,
+  firstInput,
+  fixture,
+  instance,
+  FIXTURE_MODULES,
+} from './harness.ts';
 
-const tahot = MODULES.get('tahot')!;
+const tahot = FIXTURE_MODULES.get('tahot')!;
 const tahotScheme = {
   scheme: 'heb-mt',
   name: 'Hebrew',
@@ -47,7 +52,9 @@ test('direct check rejects a mapper that consistently drops supplied analysis', 
       },
     },
   };
-  const t = await ready(instance(new Map(MODULES).set('tahot', broken)));
+  const t = await ready(
+    instance(new Map(FIXTURE_MODULES).set('tahot', broken)),
+  );
   await assert.rejects(t.step('check', 'tahot'), failedCheck('lem:'));
   assert.equal((t.manifest('tahot')!.acceptance as Rec).result, 'failed');
   assert.equal(t.present('tahot'), false);
@@ -189,7 +196,7 @@ function greekInput(names: string, rows: string[]) {
 }
 
 test('held witness inventory survives registration and is verified against the held basis', async () => {
-  const tagnt = MODULES.get('tagnt')!;
+  const tagnt = FIXTURE_MODULES.get('tagnt')!;
   const t = instance();
   const url = tagnt.source.inputs[0].url!;
   t.web.routes.set(
@@ -288,7 +295,7 @@ test('transitioned aid and relation checks reject changed values, missing fields
     await t.test(id, async () => {
       const run = instance();
       if (id === 'tbesg') {
-        const url = MODULES.get(id)!.source.inputs[0].url!;
+        const url = FIXTURE_MODULES.get(id)!.source.inputs[0].url!;
         // Keep the two fixture articles in one part so record order is exercised.
         const contents = text
           .decode(fixture('tbesg-excerpt.txt'))
@@ -382,8 +389,8 @@ test('index reports address failures from its normal build traversal', async () 
 });
 
 test('a newly recognised witness declaration withdraws an equal evidence set on the same basis', async () => {
-  const tagnt = MODULES.get('tagnt')!;
-  const modules = new Map(MODULES).set('tagnt', {
+  const tagnt = FIXTURE_MODULES.get('tagnt')!;
+  const modules = new Map(FIXTURE_MODULES).set('tagnt', {
     ...tagnt,
     adapter: {
       ...tagnt.adapter,
@@ -498,7 +505,7 @@ test('TAHOT preserves full word references, significant-variant notes and the no
 });
 
 test('TAGNT direct check requires explicit membership even for the full inventory', async () => {
-  const tagnt = MODULES.get('tagnt')!;
+  const tagnt = FIXTURE_MODULES.get('tagnt')!;
   const inventory = new Set<string>();
   const input = greekInput('NA28=Edition', ['NA28']);
   const rows = tagnt.adapter.read(

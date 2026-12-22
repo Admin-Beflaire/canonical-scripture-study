@@ -8,6 +8,7 @@ import {readFileSync} from 'node:fs';
 import type {DatabaseSync, SQLInputValue} from 'node:sqlite';
 import {
   ADMISSION,
+  FIXTURE_MODULES,
   firstInput,
   fixture,
   instance,
@@ -360,7 +361,7 @@ async function prepareAll(t: Prepared) {
 
 /** The collection prepared and indexed, with tool calls over local D1 and R2. */
 export async function collection() {
-  const t = instance(new Map([...MODULES, ['tahot', divided]]));
+  const t = instance(new Map([...FIXTURE_MODULES, ['tahot', divided]]));
   await prepareAll(t);
   const faults: Faults = {d1: [], r2: [], body: []};
   const logs: Record<string, unknown>[] = [];

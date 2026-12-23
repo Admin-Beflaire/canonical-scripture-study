@@ -6,8 +6,8 @@ One units file per division that is too large for a Control task. A `division` s
 | --- | --- |
 | `heb-mt-1.ndjson` | The Hebrew Bible in the numbering of the Masoretic Text: 918 context blocks, their subunits and links |
 
-The blocks, their names and the links are literary judgements of Canonical Scripture Study, made with AI (`CSS-AI`). `by` credits the basis of every block, subunit and link. A subunit without a heading of its own has a generic name.
+The blocks, their names and the links are literary judgements of Canonical Scripture Study, made with AI (`CSS-AI`). `by` credits the basis of every block, subunit and link. A subunit without a heading of its own has a generic name. Ranges of every source are cut to the block where they pass its limits, and some are approximate; `by` or the name says so.
 
 - **Masoretic paragraphs:** TAHOT, created by www.STEPBible.org based on work at Tyndale House Cambridge, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the paragraph marks are given as verse ranges.
 - **Section headings and their ranges:** Berean Standard Bible, public domain.
-- **Editorial sections:** OpenBible.info, Bible Section Counts, https://www.openbible.info/labs/bible-section-sankeys/, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: selected, mapped to the Masoretic numbering and, where marked, cut to the block. No headings of the counted translations are included.
+- **Editorial sections:** OpenBible.info, Bible Section Counts, https://www.openbible.info/labs/bible-section-sankeys/, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: selected and mapped to the Masoretic numbering. No headings of the counted translations are included.

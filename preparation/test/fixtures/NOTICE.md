@@ -8,6 +8,7 @@ Short excerpts of real preparation inputs, used as test fixtures under their lic
 | `tagnt-excerpt.txt` | TAGNT Mat–Jhn, same commit | The first 20 lines, the column heading, every row of John 1:1 and 7:53, and Mark 12:14 words 30–36 with Mark 12:15 words 1–7; all other lines removed. |
 | `tbesh-excerpt.txt` | TBESH, same commit | The first 20 lines, the column heading and the H0001 and H0430 entries. The `Meaning` cells (Abridged BDB by Online Bible, which needs Online Bible's permission) are emptied. |
 | `tbesg-excerpt.txt` | TBESG, same commit | The first 20 lines, the column heading and the G0746 and G3056 entries, each definition cut to its first 400 characters. |
+| `tehmc-excerpt.txt`, `tegmc-excerpt.txt` | TEHMC and TEGMC, same commit | The first 19 lines, the heading of the full codes and the records of `HR`, `HVqp3ms` and `HNcfsa`, and of `N-NSM`, `N-DSF`, `PREP`, `V-PMO-1S` (with the `V-PMO-3P` table that follows it) and `CONJ`; from TEGMC also one line of its closing list. |
 | `cross-references.zip` | OpenBible.info Bible Cross References, snapshot dated 2026-12-14 | Re-zipped with the header and seven rows. |
 | `tn-gen-excerpt.tsv`, `tn-jhn-excerpt.tsv` | Translation Notes, English release v93, commit `bbe78dee31a50730b73b6401733243e554a8402e` (`tn_GEN.tsv`, `tn_JHN.tsv`) | The header and the rows of Genesis `front:intro`, `1:intro` and `1:1`, and of John `1:intro`, `1:1` and `1:40-42`; all other rows removed and each introduction note cut to its first 400 characters. |
 

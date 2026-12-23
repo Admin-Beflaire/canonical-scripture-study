@@ -14,6 +14,10 @@ import {adapter as tbesg} from '../sources/tbesg/adapter.ts';
 import tbesgSource from '../sources/tbesg/source.json' with {type: 'json'};
 import {adapter as tbesh} from '../sources/tbesh/adapter.ts';
 import tbeshSource from '../sources/tbesh/source.json' with {type: 'json'};
+import {adapter as tegmc} from '../sources/tegmc/adapter.ts';
+import tegmcSource from '../sources/tegmc/source.json' with {type: 'json'};
+import {adapter as tehmc} from '../sources/tehmc/adapter.ts';
+import tehmcSource from '../sources/tehmc/source.json' with {type: 'json'};
 import {adapter as uwTn} from '../sources/uw-tn/adapter.ts';
 import uwTnSource from '../sources/uw-tn/source.json' with {type: 'json'};
 
@@ -25,6 +29,8 @@ const modules: [unknown, Adapter][] = [
   [tahotSource, tahot],
   [tbesgSource, tbesg],
   [tbeshSource, tbesh],
+  [tegmcSource, tegmc],
+  [tehmcSource, tehmc],
   [uwTnSource, uwTn],
 ];
 

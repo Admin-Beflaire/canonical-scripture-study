@@ -1,0 +1,80 @@
+/** The language aids of W11d, prepared from excerpts of their real inputs. */
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readRecords} from '@css/contracts/src/data/index.ts';
+import type {Rec} from '../src/context.ts';
+import {OpError} from '../src/errors.ts';
+import {MODULES} from '../src/modules.ts';
+import {ADMISSION, fixture, instance} from './harness.ts';
+
+const text = new TextDecoder();
+
+/** Run a source to its index; returns the instance and its articles by id. */
+async function indexed(id: string, t = instance()) {
+  await t.step('register', id, {admission: ADMISSION});
+  await t.step('acquire', id);
+  for (const op of ['prepare', 'check', 'index'] as const) await t.step(op, id);
+  assert.equal(t.present(id, t.saids.db), true);
+  const articles = new Map(
+    [...t.evidence.objects]
+      .filter(([key]) => key.startsWith(`art/${id}/`))
+      .flatMap(([, bytes]) => readRecords(bytes))
+      .map(({record}) => [String(record.id), record]),
+  );
+  return {t, articles};
+}
+
+/** The keys under which a source's entry index leads to an article. */
+const keysOf = (t: ReturnType<typeof instance>) =>
+  t.saids.db
+    .prepare('SELECT k FROM entry ORDER BY k')
+    .all()
+    .map(row => String(row.k));
+
+/** Prepare a source from its fixture after a change to the text of one input. */
+function altered(id: string, name: string, change: (input: string) => string) {
+  const t = instance();
+  const input = MODULES.get(id)!.source.inputs.findIndex(i => i.name === name);
+  const {url} = MODULES.get(id)!.source.inputs[input];
+  const body = change(text.decode(fixture(FILES[name])));
+  t.web.routes.set(url!, () => new Response(body));
+  return indexed(id, t);
+}
+const FILES: Record<string, string> = {
+  'tehmc.txt': 'tehmc-excerpt.txt',
+  'tegmc.txt': 'tegmc-excerpt.txt',
+};
+
+const refused = (code: string, message: RegExp) => (error: unknown) =>
+  error instanceof OpError &&
+  error.code === code &&
+  message.test(error.message);
+
+test('morphology codes become one article each with all four supplied lines', async () => {
+  const {articles, t} = await indexed('tehmc');
+  assert.deepEqual(keysOf(t), [
+    'morph-heb:HNcfsa',
+    'morph-heb:HR',
+    'morph-heb:HVqp3ms',
+  ]);
+  const verb: Rec = articles.get('morph-heb:HVqp3ms')!;
+  assert.deepEqual(Object.keys(verb), ['id', 'h', 'b', 'by', 'el', 'ex']);
+  assert.match(String(verb.h), /Qal .*Perfect/);
+  assert.match(String(verb.el), /^Function=Verb/);
+});
+
+test('TEGMC omits only the working-layout table and refuses any other irregular record', async () => {
+  const {articles} = await indexed('tegmc');
+  assert.deepEqual(
+    [...articles.keys()],
+    ['N-NSM', 'N-DSF', 'PREP', 'V-PMO-1S', 'CONJ'].map(c => `morph-grk:${c}`),
+  );
+  await assert.rejects(
+    altered('tegmc', 'tegmc.txt', s => s.replace('\fV-PMO-3P', 'V-PMO-3P')),
+    refused('spec', /declared layout/),
+  );
+  await assert.rejects(
+    altered('tegmc', 'tegmc.txt', s => s.replace('N-DSF\t', 'N-NSM\t')),
+    refused('spec', /Duplicate/),
+  );
+});

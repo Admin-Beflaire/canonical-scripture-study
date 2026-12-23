@@ -305,14 +305,14 @@ async function main(argv) {
     if (!argv.includes(name)) throw new Error(`${name} is required`);
   const bytes = readFileSync(arg('--input'));
   verifyInput(bytes);
-  const {BOOKS} = await import('../src/data/books.ts');
+  const {READER_BOOKS} = await import('../src/data/books.ts');
   const derived = derive(bytes.toString('utf8'));
-  const list = toList(derived, BOOKS);
+  const list = toList(derived, READER_BOOKS);
   const basis = JSON.parse(readFileSync(arg('--expected'), 'utf8'));
   const table = JSON.parse(readFileSync(arg('--reconciliation'), 'utf8'));
   const gate = verifyGate(list, basis, table);
   const problems = [...derived.problems, ...estherProblems(list)];
-  const missingBooks = BOOKS.filter(book => !list[book]);
+  const missingBooks = READER_BOOKS.filter(book => !list[book]);
   const pass =
     !gate.missing.length &&
     !gate.extra.length &&

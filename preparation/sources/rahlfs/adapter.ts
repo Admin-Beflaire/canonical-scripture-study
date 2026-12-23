@@ -1,0 +1,435 @@
+/** Rahlfs 1935 adapter: see spec.md in this directory. */
+import {
+  compareLabels,
+  parseLabel,
+  textKey,
+} from '@css/contracts/src/data/index.ts';
+import type {MapLine} from '@css/contracts/src/data/index.ts';
+import type {Adapter, Element, Mapped, Rec} from '../../src/context.ts';
+import {OpError} from '../../src/errors.ts';
+import {compact} from '../../src/common/text.ts';
+import {
+  compareFields,
+  compareObjects,
+  fieldsWithPreserved,
+  groupObjects,
+} from '../../src/checks/compare.ts';
+import type {PreservedFields} from '../../src/checks/compare.ts';
+import type {Item} from '../../src/errors.ts';
+import {readFeature} from '../../src/readers/text-fabric.ts';
+
+const ID = 'rahlfs';
+
+/** Supplied book codes that differ from the book of the native label. */
+const BOOKS: Record<string, string> = {
+  '1Esdr': '1Esd',
+  '2Esdr': 'Ezra',
+  Esth: 'EsthGr',
+  TobS: 'Tob',
+  TobBA: 'Tob',
+  '1Mac': '1Macc',
+  '2Mac': '2Macc',
+  '3Mac': '3Macc',
+  '4Mac': '4Macc',
+  Od: 'Odes',
+  PsSol: 'PssSol',
+  Qoh: 'Eccl',
+  Cant: 'Song',
+  DanTh: 'Dan',
+  SusTh: 'Sus',
+  BelTh: 'Bel',
+};
+/** Chapter suffix of a second text supplied as a book of its own. */
+const SECOND: Record<string, string> = {
+  TobBA: 'BA',
+  DanTh: 'Th',
+  SusTh: 'Th',
+  BelTh: 'Th',
+};
+/** Chapter suffix of a second text supplied after the first under one book code. */
+const REPEATED: Record<string, string> = {Judg: 'B', Josh: 'A'};
+/** The name of each text where Rahlfs prints two. */
+const TEXTS: Record<string, string> = {
+  Judg: 'A text',
+  JudgB: 'B text',
+  JoshA: 'A text',
+  Tob: 'Sinaiticus text',
+  TobBA: 'Vaticanus and Alexandrinus text',
+  Dan: 'Old Greek',
+  DanTh: 'Theodotion',
+  Sus: 'Old Greek',
+  SusTh: 'Theodotion',
+  Bel: 'Old Greek',
+  BelTh: 'Theodotion',
+};
+
+const FEATURES = [
+  'book',
+  'chapter',
+  'verse',
+  'subverse',
+  'word',
+  'lex_utf8',
+  'morphology',
+  'strongs',
+] as const;
+type Features = Record<(typeof FEATURES)[number], string[]>;
+
+interface Word {
+  form: string;
+  lemma: string;
+  morphology: string;
+  strongs: string;
+  subverse: string;
+}
+
+interface Verse extends Element {
+  r: string;
+  text?: string;
+  /** The verse printed before this one, where that is not the previous number. */
+  after?: string;
+  words: Word[];
+  kaige?: {status: string; basis: string};
+  lagarde?: string;
+  lines: MapLine[];
+}
+
+const fail = (message: string, at: string, detail: string) =>
+  new OpError('spec', message, [{at, detail}]);
+
+function input(inputs: ReadonlyMap<string, Uint8Array>, name: string) {
+  const bytes = inputs.get(name);
+  if (!bytes) throw new OpError('input', `Missing input ${name}`);
+  return bytes;
+}
+
+function features(inputs: ReadonlyMap<string, Uint8Array>): Features {
+  return Object.fromEntries(
+    FEATURES.map(name => [
+      name,
+      readFeature(`${name}.tf`, input(inputs, `${name}.tf`)),
+    ]),
+  ) as Features;
+}
+
+const NUMBER = /^\d+$/;
+const STRONG = /^G\d{1,4}$/;
+const MORPHOLOGY = /^[A-Z0-9]+(?:[.+/ ][A-Z0-9]+)*$/;
+
+function word(f: Features, node: number): Word {
+  const value = {
+    form: f.word[node],
+    lemma: f.lex_utf8[node] ?? '',
+    morphology: f.morphology[node] ?? '',
+    strongs: f.strongs[node] ?? '',
+    subverse: f.subverse[node] ?? '',
+  };
+  if (
+    !value.form ||
+    !value.lemma ||
+    /\s/u.test(value.form + value.lemma) ||
+    !MORPHOLOGY.test(value.morphology) ||
+    (value.strongs && !STRONG.test(value.strongs))
+  )
+    throw fail(
+      'Word features outside the layout',
+      `node ${node}`,
+      JSON.stringify(value),
+    );
+  return value;
+}
+
+/**
+ * The verses in the supplied word order. A verse number that returns after
+ * its verse ended starts the second text of a book that has one.
+ */
+function verses(f: Features): Verse[] {
+  const result = new Map<string, Verse>();
+  let previous = '';
+  let current: Verse | undefined;
+  let repeated = '';
+  for (let node = 1; node < f.word.length; node++) {
+    const [code, chapter, verse] = [
+      f.book[node],
+      f.chapter[node],
+      f.verse[node],
+    ];
+    const place = `${code}.${chapter}.${verse}`;
+    if (!current || place !== previous) {
+      if (!code || !NUMBER.test(chapter) || !NUMBER.test(verse))
+        throw fail('Word without a reference', `node ${node}`, place);
+      if (!previous.startsWith(`${code}.`)) repeated = '';
+      const book = BOOKS[code] ?? code;
+      const label = (suffix: string) => `${book}.${chapter}${suffix}.${verse}`;
+      if (result.has(label(SECOND[code] ?? repeated)))
+        repeated ||= REPEATED[code] ?? '';
+      const suffix = SECOND[code] ?? repeated;
+      const r = label(suffix);
+      if (result.has(r))
+        throw fail('Verse supplied in two places', `node ${node}`, r);
+      current = {
+        object: `${book}.${chapter}${suffix}`,
+        at: `node ${node}`,
+        r,
+        text: TEXTS[book + suffix],
+        words: [],
+        lines: [],
+      };
+      result.set(r, current);
+      previous = place;
+    }
+    current.words.push(word(f, node));
+  }
+  return [...result.values()];
+}
+
+/**
+ * Evidence objects hold their verses in number order, so the few verses that
+ * Rahlfs prints in another order keep the verse printed before them.
+ */
+function numbered(printed: readonly Verse[]): Verse[] {
+  const texts = new Map<string, Verse[]>();
+  for (const verse of printed) {
+    const {book, chapter} = parseLabel(verse.r);
+    const key = book + chapter.replace(/^\d+/, '');
+    if (!texts.has(key)) texts.set(key, []);
+    texts.get(key)!.push(verse);
+  }
+  return [...texts.values()].flatMap(list => {
+    const before = new Map(list.map((verse, i) => [verse, list[i - 1]?.r]));
+    const sorted = [...list].sort((a, b) => compareLabels(a.r, b.r));
+    for (const [i, verse] of sorted.entries())
+      if (before.get(verse) !== sorted[i - 1]?.r)
+        verse.after = before.get(verse);
+    return sorted;
+  });
+}
+
+/** The records of an enrichment file, each with its line for a diagnosis. */
+function lines<T>(
+  inputs: ReadonlyMap<string, Uint8Array>,
+  name: string,
+): [T, string][] {
+  return new TextDecoder('utf-8', {fatal: true})
+    .decode(input(inputs, name))
+    .split('\n')
+    .filter(Boolean)
+    .map((line, i) => [JSON.parse(line) as T, `${name}:${i + 1}`]);
+}
+
+function addKaige(
+  list: readonly Verse[],
+  inputs: ReadonlyMap<string, Uint8Array>,
+): void {
+  const position = new Map(list.map((verse, i) => [verse.r, i]));
+  for (const [range, at] of lines<{
+    from: string;
+    to: string;
+    status: string;
+    basis: string;
+  }>(inputs, 'kaige.ndjson')) {
+    const from = position.get(range.from) ?? -1;
+    const to = position.get(range.to) ?? -1;
+    if (
+      from < 0 ||
+      to < from ||
+      !['operative', 'boundary'].includes(range.status) ||
+      !range.basis
+    )
+      throw fail('Invalid kaige range', at, `${range.from}-${range.to}`);
+    for (const verse of list.slice(from, to + 1)) {
+      if (verse.kaige) throw fail('Overlapping kaige ranges', at, verse.r);
+      verse.kaige = {status: range.status, basis: range.basis};
+    }
+  }
+}
+
+function addLagarde(
+  byLabel: ReadonlyMap<string, Verse>,
+  inputs: ReadonlyMap<string, Uint8Array>,
+): void {
+  for (const [{r, b}, at] of lines<{r: string; b: string}>(
+    inputs,
+    'lagarde.ndjson',
+  )) {
+    const verse = byLabel.get(r);
+    if (!verse?.kaige || verse.lagarde || !b)
+      throw fail('Lagarde note without one kaige verse', at, r);
+    verse.lagarde = b;
+  }
+}
+
+/** Fragments of a verse follow each other and together hold all its words. */
+function checkFragments(verse: Verse): void {
+  if (verse.lines.length === 1 && verse.lines[0].i === undefined) return;
+  let end = 0;
+  for (const [k, {i, nw}] of verse.lines.entries()) {
+    if (i !== k + 1 || nw?.[0] !== end || nw[1] <= end)
+      throw fail('Correspondences do not divide the verse', verse.at, verse.r);
+    end = nw[1];
+  }
+  if (end !== verse.words.length)
+    throw fail('Correspondences do not hold the verse', verse.at, verse.r);
+}
+
+function addCorrespondences(
+  byLabel: ReadonlyMap<string, Verse>,
+  inputs: ReadonlyMap<string, Uint8Array>,
+): void {
+  const touched = new Set<Verse>();
+  for (const [line, at] of lines<MapLine>(inputs, 'correspondences.ndjson')) {
+    const verse = byLabel.get(line.n);
+    if (!verse || line.r === undefined)
+      throw fail('Correspondence without a supplied verse', at, line.n);
+    verse.lines.push(line);
+    touched.add(verse);
+  }
+  for (const verse of touched) checkFragments(verse);
+}
+
+/** Identifiers hold no spaces; `.` between part of speech and parsing is `-`, as in TAGNT. */
+const morphology = (code: string) =>
+  `morph-grk:${code.replaceAll('.', '-').replaceAll(' ', '_')}`;
+const strong = (tag: string) => `strong:G${tag.slice(1).padStart(4, '0')}`;
+
+const record = (w: Word): Rec =>
+  compact({
+    t: w.form,
+    lem: w.lemma,
+    l: w.strongs ? [strong(w.strongs)] : undefined,
+    m: morphology(w.morphology),
+    sub: w.subverse,
+  });
+
+function notes({kaige, lagarde}: Verse): Rec[] {
+  return [
+    ...(kaige
+      ? [
+          {
+            t: 'ed',
+            b: `Kaige, ${kaige.status} range (${kaige.basis})`,
+            by: 'CSS-kaige',
+          },
+        ]
+      : []),
+    ...(lagarde ? [{t: 'ed', b: lagarde, by: 'CSS-Lagarde'}] : []),
+  ];
+}
+
+function map(elements: readonly Element[]): Mapped[] {
+  return [...groupObjects(elements as Verse[], v => textKey(ID, v.object))].map(
+    ([key, group]) => ({
+      key,
+      records: group.map(verse => ({
+        form: 'verse' as const,
+        record: compact({
+          r: verse.r,
+          w: verse.words.map(record),
+          n: notes(verse),
+          text: verse.text,
+          after: verse.after,
+        }),
+      })),
+    }),
+  );
+}
+
+/** The supplied values of one word, restated for the comparison. */
+function wordFields(w: Word) {
+  const number = /^G(\d+)$/.exec(w.strongs)?.[1];
+  return [
+    ['t', w.form],
+    ['lem', w.lemma],
+    ['l', number && [`strong:G${('000' + number).slice(-4)}`]],
+    [
+      'm',
+      'morph-grk:' + w.morphology.split('.').join('-').split(' ').join('_'),
+    ],
+    ['sub', w.subverse],
+  ] as const;
+}
+
+function verseNotes(verse: Verse): Rec[] {
+  const result: Rec[] = [];
+  if (verse.kaige)
+    result.push({
+      t: 'ed',
+      b: 'Kaige, ' + verse.kaige.status + ' range (' + verse.kaige.basis + ')',
+      by: 'CSS-kaige',
+    });
+  if (verse.lagarde !== undefined)
+    result.push({t: 'ed', b: verse.lagarde, by: 'CSS-Lagarde'});
+  return result;
+}
+
+function checkVerse(
+  verse: Verse,
+  stored: Rec,
+  items: Item[],
+  preserved?: PreservedFields,
+): void {
+  const words = Array.isArray(stored.w) ? (stored.w as Rec[]) : [];
+  if (words.length !== verse.words.length)
+    items.push({
+      at: verse.r,
+      detail: `${words.length} words stored, ${verse.words.length} supplied`,
+    });
+  const fields = [
+    ['r', verse.r],
+    ['w', words],
+    ['n', verseNotes(verse)],
+    ['text', verse.text],
+    ['after', verse.after],
+  ] as const;
+  compareFields(
+    stored,
+    fieldsWithPreserved(stored, fields, preserved),
+    verse.r,
+    items,
+  );
+  for (let i = 0; i < Math.min(words.length, verse.words.length); i++) {
+    const at = `${verse.r}.${i}`;
+    if (!words[i] || typeof words[i] !== 'object')
+      items.push({at, detail: 'Stored word is not a record'});
+    else
+      compareFields(
+        words[i],
+        fieldsWithPreserved(
+          words[i],
+          wordFields(verse.words[i]),
+          preserved,
+          'sub',
+        ),
+        at,
+        items,
+      );
+  }
+}
+
+export const adapter: Adapter = {
+  read: inputs => {
+    const list = numbered(verses(features(inputs)));
+    const byLabel = new Map(list.map(verse => [verse.r, verse]));
+    addKaige(list, inputs);
+    addLagarde(byLabel, inputs);
+    addCorrespondences(byLabel, inputs);
+    return list;
+  },
+  map,
+  check: (elements, stored, options) =>
+    compareObjects(
+      groupObjects(elements as Verse[], v => textKey(ID, v.object)),
+      stored,
+      (verse, actual, items) =>
+        checkVerse(verse, actual, items, options?.preserved),
+    ),
+  correspondences: elements =>
+    (elements as Verse[])
+      .flatMap(verse => verse.lines)
+      .sort(
+        (a, b) =>
+          compareLabels(a.r ?? a.n, b.r ?? b.n) ||
+          compareLabels(a.n, b.n) ||
+          (a.i ?? 0) - (b.i ?? 0),
+      ),
+};

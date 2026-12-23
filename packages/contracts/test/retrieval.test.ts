@@ -19,6 +19,7 @@ import {
   referenceIntervals,
   refreshCatalogue,
   removeSourceRows,
+  BOOKS,
   schemeSections,
   serializeObject,
   verifyAddress,
@@ -470,7 +471,7 @@ async function verifyAidRetrieval(store: Fixture): Promise<void> {
   assert.ok(
     !('admission' in json(store.text.query(LOOKUPS.L1, [null])[0].rights)),
   );
-  assert.equal(store.sections.size, 84);
+  assert.equal(store.sections.size, BOOKS.length);
   assert.deepEqual(
     referenceIntervals(['Gen.1.2', 'Gen.1.3'], 'test-map', maps, list),
     [

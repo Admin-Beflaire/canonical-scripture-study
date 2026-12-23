@@ -1,5 +1,5 @@
-/** OSIS book identifiers in canonical (NRSVA) order; a new book is appended. */
-export const BOOKS = [
+/** OSIS identifiers of the books of the NRSVA verse list, in canonical order. */
+export const READER_BOOKS = [
   ...'Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra Neh Esth Job Ps Prov Eccl Song Isa Jer Lam Ezek Dan Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal'.split(
     ' ',
   ),
@@ -10,6 +10,12 @@ export const BOOKS = [
     ' ',
   ),
 ] as const;
+
+/**
+ * Every book identifier a label can carry, in canonical order; a new book is
+ * appended. A book outside the NRSVA is addressed only by its native labels.
+ */
+export const BOOKS = [...READER_BOOKS, 'Odes', 'PssSol'] as const;
 
 export type Book = (typeof BOOKS)[number];
 

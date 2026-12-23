@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
-  BOOKS,
+  READER_BOOKS,
   addressFor,
   compareLabels,
   isCoherent,
@@ -368,5 +368,5 @@ test('the committed NRSVA verse list passes the coverage gate against the basis 
     {missing: [], extra: [], unused: []},
   );
   assert.equal(list.input.sha256, INPUT.sha256);
-  assert.deepEqual(Object.keys(list.books), [...BOOKS]);
+  assert.deepEqual(Object.keys(list.books), [...READER_BOOKS]);
 });

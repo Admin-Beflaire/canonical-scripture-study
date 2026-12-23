@@ -16,7 +16,7 @@ A file has headings (`Gen 1:1`) and under each the lines of that verse, `Hebrew<
 | `ev`  | the lines as pairs `[Hebrew, Greek]`, in the order of the file                                |
 | `by`  | `CATSS`                                                                                       |
 
-A line that names several Greek verses belongs to the relation of each. A line without Greek belongs with the line before it, or else the one after. A verse without any counterpart has `---` (no Greek) or `--+` (no Hebrew) as the `s` of the missing side, and repeats the label of the other side, because an endpoint needs a label.
+A line that names several Greek verses belongs to the relation of each, once. A line without Greek belongs with the line before it, or else the one after. A verse without any counterpart has `---` (no Greek) or `--+` (no Hebrew) as the `s` of the missing side, and repeats the label of the other side, because an endpoint needs a label.
 
 Books that the Hebrew text lacks (Sirach, Baruch, Psalm 151) and the Greek preface of Lamentations have the Greek verse on both sides. 1 Esdras is headed by its Greek verses, and its lines name the Hebrew verse (`[cc35.1]` 2 Chronicles, `[e1.1]` Ezra, `[ne7.73]` Nehemiah), so `a` comes from the line and `b` from the heading.
 
@@ -28,7 +28,7 @@ The transliteration becomes Hebrew and Greek letters, with final forms. The nota
 
 ## Omission
 
-Verse numbers of the Greek column that only repeat `b`; those with a letter, several together and those of a quoted doublet stay. The Greek prologue of Sirach and lines of Sirach 51 without a verse. `00.*` files.
+Verse numbers of the Greek column that only repeat `b`; those with a letter, several different ones together and those of a quoted doublet stay. The Greek prologue of Sirach and lines of Sirach 51 without a verse. `00.*` files.
 
 ## References
 
@@ -42,7 +42,7 @@ Three tables in `files.ts`, by line of the files, hold what these rules cannot g
 
 The files date from 1994 to 2023. When `acquire` records another digest for a file in these tables, examine its entries again before preparation.
 
-With these tables every label exists in TAHOT or `rahlfs`, and 99.85% of the words of `rahlfs` in the verses covered are found in the relation of their verse. Most of the rest are words that the files lack, above all in 2 Chronicles 35–36. The files also lack Baruch 3:9–5:9, Psalm 151:6–7 and the books without a Hebrew text.
+With these tables every label exists in TAHOT or `rahlfs`, and 99.85% of the words of `rahlfs` in the verses covered are found in the relation of their verse. Most of the rest are words that the files lack, above all in 2 Chronicles 35–36. The files also lack Baruch 3:9–5:9, Psalm 151:6–7, `Josh.18A.28`, `Jer.25.20`, `Dan.12Th.13` and the books without a Hebrew text.
 
 ## Enrichment and witnesses
 

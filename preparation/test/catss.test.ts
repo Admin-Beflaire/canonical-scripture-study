@@ -34,6 +34,10 @@ MLK	LO/GOS [e1.2]
 `,
   '19.Neh.par': 'Neh 1:1\n)B	QEO\\S\n)B	QEO\\S [2]\n',
   '27.Sirach.par': `${'\n'.repeat(846)}Sir 1:19\n)B 3	---\n`,
+  '20.Psalms.par': `Ps 71:3
+)B	QEO\\S [70.3] LO/GOS [70.3]
+MLK	KALO/S [70.3a] QEO\\S [70.3b]
+`,
   '43.Lam.par': 'Lam 1:1\n--+	QEO\\S\n\nLam 1:2\n)B	QEO\\S\n',
 };
 
@@ -75,6 +79,11 @@ test('each Hebrew verse is paired with the Greek verses its lines name', () => {
   assert.deepEqual(all.get('Gen.1.1~lxx:Gen.1.2')!.ev, [
     ['--+', 'καλός [2a]'],
     ['ו/אב', 'καὶ θεὸς'],
+  ]);
+  // A line that names one verse twice stands there once.
+  assert.deepEqual(all.get('Ps.71.3~lxx:Ps.70.3')!.ev, [
+    ['אב', 'θεὸς λόγος'],
+    ['מלך', 'καλός [70.3a] θεὸς [70.3b]'],
   ]);
   // The number of a quoted doublet is not the verse of the line.
   assert.deepEqual(all.get('Gen.1.2~lxx:Gen.1.2')!.ev, [

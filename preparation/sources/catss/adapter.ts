@@ -188,6 +188,8 @@ function relations(file: ParallelFile, passage: Passage): Relation[] {
   passage.rows.forEach((row, i) => {
     for (const {id, a, b} of ends(file, passage, row, sides[i])) {
       const known = result.get(id);
+      // A cell may name one verse more than once.
+      if (known?.rows.at(-1) === row) continue;
       if (known) known.rows.push(row);
       else
         result.set(id, {
@@ -228,8 +230,8 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Relation[] {
  */
 function ownCell(row: Row): string {
   const named = references(row.greek);
-  if (named.length !== 1 || quotes(row.greek)) return row.greek;
-  const [{supplied}] = named;
+  const [supplied, another] = new Set(named.map(one => one.supplied));
+  if (!supplied || another || quotes(row.greek)) return row.greek;
   if (/[a-z]\]$/.test(supplied)) return row.greek;
   return row.greek.replace(NUMBERS, '').replace(/\s+/g, ' ').trim();
 }

@@ -36,10 +36,10 @@ Kinds: exegesis, comparison, theme, doctrine, character, tensions
 ## Language aids
 Kinds: translation, word-study, exegesis, theme
 
-- **Lexicon and morphology:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`); `passage` with `keys: true` (and `ns` for one namespace) gives a verse's keys in batches, one per `entries` call.
-- **Name the aids in `sources`;** all together are very long. For a verse the brief `tbesh` or `tbesg` and the morphology `tehmc` or `tegmc`; for a word in depth also `bdb` (Hebrew; `status` shows incomplete entries) or `tflsj` (Greek, full LSJ, mostly classical use). `tipnr` identifies people and places, `uw-tw` explains biblical terms, both also by name: `subj:damascus`.
-- An article found by a plain number (`strong:H7225` for `strong:H7225G`) covers all its senses.
-- **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or a form or lemma. Results give native verse labels and zero-based word positions by chapter, with a variant index where one applies. Read the `passage` for the evidence.
+- **Look up words:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`); `passage` with `keys: true` (and `ns` for one namespace) gives a verse's keys in batches, one per `entries` call.
+- **Name the aids in `sources`;** all together are very long. For a verse the brief `tbesh` or `tbesg` and the morphology `tehmc` or `tegmc` (`subj:brief lexical morphology codes` explains the lexicons' `morph`); for a word in depth `bdb` (Hebrew; `status` shows incomplete entries) or `tflsj` (Greek, mostly classical use). `tipnr` identifies people and places, `uw-tw` explains biblical terms, also by name: `subj:damascus`.
+- An article under `strong:H7225` for `strong:H7225G` covers all senses.
+- **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or a form or lemma. Results give native verse labels and zero-based word positions by chapter, with any variant index. Read the `passage` for evidence.
 
 ## The Septuagint
 Kinds: all

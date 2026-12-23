@@ -18,6 +18,19 @@ Full morphology codes    - as used in tagged Greek texts
 	==============================================================												
 
 
+BRIEF LEXICAL MORPHOLOGY CODES: 
+================
+These codes are used in the Lexicon. They are used to define the the word, and not each individual instance of the word.
+
+Form is:   Language:Function-Gender-Type
+Example: "a Samaritan" is "N:N-M-LG" where "N:" is a "Name" (a special form of 'language' because it isn't restricted to one language); "N" is the function "Noun"; "M" is "Male"; "L" is Location, G=Gentilic (i.e. defining a group of people). 
+
+Code	Example in English	Meaning
+====================================================
+G:N-F	woman	Greek Noun (Feminine)	
+N:N--LG	German	Proper Name of a Location in Gentilic sense	
+
+
 FULL MORPHOLOGY CODES:
 ================
 $

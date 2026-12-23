@@ -1,9 +1,10 @@
 /**
  * Reader and mapping of STEP's full morphology code expansions (TEHMC, TEGMC):
- * one element per `$` record of four lines, one article per supplied code.
+ * one element per `$` record of four lines, one article per supplied code, and
+ * one article for the table of the brief codes that the lexicons use.
  */
 import {articleKey} from '@css/contracts/src/data/index.ts';
-import type {Adapter, Element, Mapped} from '../context.ts';
+import type {Adapter, Element, Mapped, Rec} from '../context.ts';
 import {OpError} from '../errors.ts';
 import {
   compareFields,
@@ -11,6 +12,7 @@ import {
   fieldsWithPreserved,
   groupObjects,
 } from '../checks/compare.ts';
+import type {Fields} from '../checks/compare.ts';
 import {text} from '../common/keys.ts';
 import {compact} from '../common/text.ts';
 
@@ -22,6 +24,37 @@ interface Code extends Element {
   code: string;
   /** Elements, summary, explanation and example, as supplied. */
   lines: [string, string, string, string];
+}
+
+/** The table of the lexicons' brief codes, whole and as supplied. */
+interface Brief extends Element {
+  title: string;
+  table: string;
+}
+
+const BRIEF = 'BRIEF LEXICAL MORPHOLOGY CODES:';
+
+function brief(name: string, lines: readonly string[], full: number): Brief {
+  const start = lines.findIndex(line => line.trim() === BRIEF);
+  const table = lines
+    .slice(start + 2, full)
+    .map(line => line.trimEnd())
+    .join('\n')
+    .trim();
+  if (
+    start < 0 ||
+    !/^=+$/.test(lines[start + 1]) ||
+    !/^Code\tExample in English\tMeaning$/m.test(table)
+  )
+    throw new OpError('spec', 'No declared table of brief codes', [
+      {at: name, detail: BRIEF},
+    ]);
+  return {
+    object: 'brief',
+    at: `${name}:${start + 1}`,
+    title: BRIEF.slice(0, -1),
+    table,
+  };
 }
 
 function record(lines: readonly string[], at: string): Code {
@@ -47,7 +80,7 @@ export function readMorphology(
   name: string,
   title: string,
   bytes: Uint8Array,
-): Code[] {
+): (Brief | Code)[] {
   const lines = text(bytes)
     .replace(/^\uFEFF/, '')
     .split('\n')
@@ -58,7 +91,7 @@ export function readMorphology(
     throw new OpError('spec', 'Input is not the declared morphology file', [
       {at: name, detail: title},
     ]);
-  return starts.map((start, i) => {
+  const codes = starts.map((start, i) => {
     // The last record ends at the first blank line; what follows is the provider's working list.
     const end = i + 1 < starts.length ? starts[i + 1] - 1 : start + 4;
     const at = `${name}:${start + 1}`;
@@ -70,7 +103,39 @@ export function readMorphology(
     const working = block.indexOf(WORKING);
     return record(working < 0 ? block : block.slice(0, working), at);
   });
+  return [brief(name, lines, full), ...codes];
 }
+
+const briefArticle = ({title, table}: Brief, id: string): Rec => ({
+  id,
+  k: [`subj:${title.toLowerCase()}`],
+  h: title,
+  b: table,
+  by: 'STEP',
+});
+
+/** The fields an input element supplies, to compare with the stored article. */
+const supplied = (
+  row: Brief | Code,
+  namespace: string,
+  tableId: string,
+): Fields =>
+  'table' in row
+    ? [
+        ['id', tableId],
+        ['k', ['subj:brief lexical morphology codes']],
+        ['h', row.title],
+        ['b', row.table],
+        ['by', 'STEP'],
+      ]
+    : [
+        ['id', `${namespace}:${row.code}`],
+        ['h', row.lines[1]],
+        ['b', row.lines[2]],
+        ['by', 'STEP'],
+        ['el', row.lines[0]],
+        ['ex', row.lines[3]],
+      ];
 
 export function morphologyAdapter(
   id: string,
@@ -78,6 +143,7 @@ export function morphologyAdapter(
   namespace: 'morph-heb' | 'morph-grk',
 ): Adapter {
   const key = (row: Element) => articleKey(id, row.object);
+  const tableId = `note:${id}/brief`;
   return {
     read: inputs =>
       [...inputs].flatMap(([name, bytes]) =>
@@ -85,10 +151,13 @@ export function morphologyAdapter(
       ),
     map(elements) {
       const seen = new Set<string>();
-      return [...groupObjects(elements as Code[], key)].map(
+      return [...groupObjects(elements as (Brief | Code)[], key)].map(
         ([object, rows]): Mapped => ({
           key: object,
-          records: rows.map(({code, at, lines}) => {
+          records: rows.map(row => {
+            if ('table' in row)
+              return {form: 'article', record: briefArticle(row, tableId)};
+            const {code, at, lines} = row;
             if (seen.has(code))
               throw new OpError('spec', 'Duplicate morphology code', [
                 {at, detail: code},
@@ -112,21 +181,14 @@ export function morphologyAdapter(
     },
     check(elements, stored, options) {
       return compareObjects(
-        groupObjects(elements as Code[], key),
+        groupObjects(elements as (Brief | Code)[], key),
         stored,
         (row, record, items) =>
           compareFields(
             record,
             fieldsWithPreserved(
               record,
-              [
-                ['id', `${namespace}:${row.code}`],
-                ['h', row.lines[1]],
-                ['b', row.lines[2]],
-                ['by', 'STEP'],
-                ['el', row.lines[0]],
-                ['ex', row.lines[3]],
-              ],
+              supplied(row, namespace, tableId),
               options?.preserved,
               'by',
             ),

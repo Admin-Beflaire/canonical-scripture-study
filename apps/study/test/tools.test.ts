@@ -364,6 +364,13 @@ test('names and terms lead to individuals, places and word articles', async () =
   const body = await ok('entries', {
     keys: ['subj:Aaron', 'subj:damascus', 'strong:H1834'],
   });
+  const codes = await ok('entries', {
+    keys: ['subj:brief lexical morphology codes'],
+  });
+  assert.deepEqual(
+    codes.entries.map((e: Json) => e.src),
+    ['tehmc', 'tegmc'],
+  );
   assert.deepEqual(
     body.entries.map((e: Json) => [e.k, e.src]),
     [

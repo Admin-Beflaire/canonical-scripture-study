@@ -51,7 +51,14 @@ test('morphology codes become one article each with all four supplied lines', as
     'morph-heb:HNcfsa',
     'morph-heb:HR',
     'morph-heb:HVqp3ms',
+    'note:tehmc/brief',
+    'subj:brief lexical morphology codes',
   ]);
+  const brief = articles.get('note:tehmc/brief')!;
+  assert.match(
+    String(brief.b),
+    /^These codes .*\nN:N--LG\tJudean\tProper Name of a Location in Gentilic sense$/s,
+  );
   const verb: Rec = articles.get('morph-heb:HVqp3ms')!;
   assert.deepEqual(Object.keys(verb), ['id', 'h', 'b', 'by', 'el', 'ex']);
   assert.match(String(verb.h), /Qal .*Perfect/);
@@ -62,7 +69,16 @@ test('TEGMC omits only the working-layout table and refuses any other irregular 
   const {articles} = await indexed('tegmc');
   assert.deepEqual(
     [...articles.keys()],
-    ['N-NSM', 'N-DSF', 'PREP', 'V-PMO-1S', 'CONJ'].map(c => `morph-grk:${c}`),
+    [
+      'note:tegmc/brief',
+      ...['N-NSM', 'N-DSF', 'PREP', 'V-PMO-1S', 'CONJ'].map(
+        c => `morph-grk:${c}`,
+      ),
+    ],
+  );
+  await assert.rejects(
+    altered('tegmc', 'tegmc.txt', s => s.replace('BRIEF LEXICAL', 'X')),
+    refused('spec', /table of brief codes/),
   );
   await assert.rejects(
     altered('tegmc', 'tegmc.txt', s => s.replace('\fV-PMO-3P', 'V-PMO-3P')),

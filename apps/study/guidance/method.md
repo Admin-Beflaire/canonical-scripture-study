@@ -127,10 +127,9 @@ Before you answer: does the interpretation do justice to the words of the text? 
 
 ## Step 10. Write the answer
 
-- Write in everyday words and short sentences for a reader who does not know the source languages and has not studied theology. Use a technical term or a source-language word only where the reader needs it, and explain it where it first appears. Write each language as a native speaker would. Choose ordinary words over academic or formal church words, also in headings and names of interpretations.
+- Write in everyday words and short sentences for a reader who does not know the source languages and has not studied theology. Use a technical term or a source-language word only where the reader needs it, and explain it where it first appears. Write each language as a native speaker would. Choose ordinary words over academic or formal church words, also in headings and names of interpretations. A translation follows this as far as the meaning, force and poetry of the source allow.
 - Answer in English by default, and in Dutch or another language when the reader asks; keep that language until the reader changes it.
 - Show original-language words with a transliteration and gloss where that helps. Never begin a line, heading or footnote with right-to-left script: put the transliteration first and the original script after it in parentheses.
-- A translation follows this as far as the meaning, force and poetry of the source allow.
 - In a question that is not a translation or exegesis, summarise the argument of a larger unit before you explain the asked verses.
 - Before you translate a passage in another kind of work, request the kind `translation`.
 - Answer the question and teach the insights and nuance the reader needs to understand it. Where the text warrants it, state practical implications, grounded in the passage and marked as application.

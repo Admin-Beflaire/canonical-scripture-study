@@ -24,6 +24,9 @@
       "record": "lagarde-google"
     },
     {
+      "record": "first1kgreek"
+    },
+    {
       "record": "stepbible",
       "input": "tvtms"
     }
@@ -74,15 +77,15 @@
     },
     {
       "name": "kaige.ndjson",
-      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/29036ad169723d7ebad4f9eee40b6d060d169351/preparation/sources/rahlfs/kaige.ndjson"
+      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/7325b8f5a2f1f0b70357edc3aca89a4e0ae8533c/preparation/sources/rahlfs/kaige.ndjson"
     },
     {
       "name": "lagarde.ndjson",
-      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/29036ad169723d7ebad4f9eee40b6d060d169351/preparation/sources/rahlfs/lagarde.ndjson"
+      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/7325b8f5a2f1f0b70357edc3aca89a4e0ae8533c/preparation/sources/rahlfs/lagarde.ndjson"
     },
     {
       "name": "correspondences.ndjson",
-      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/29036ad169723d7ebad4f9eee40b6d060d169351/preparation/sources/rahlfs/correspondences.ndjson"
+      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/7325b8f5a2f1f0b70357edc3aca89a4e0ae8533c/preparation/sources/rahlfs/correspondences.ndjson"
     }
   ]
 }

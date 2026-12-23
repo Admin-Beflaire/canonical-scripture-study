@@ -31,7 +31,7 @@ Word identifiers become the word with its chapter, verse and supplied word numbe
 - Lemma, morphology, Strong's numbers, glosses and transliteration: in TAGNT and the lexicons.
 - The semantic domains `ln` and `domain`: used in MACULA with permission only.
 - Word senses and synonyms: numbers without definitions, and lists computed from translations, as in `macula-hebrew`.
-- Adjunct types: one-word labels in a separate file, without definitions; the most frequent, `Relation` and `Projection`, say little beyond the preposition or conjunction itself.
+- Adjunct types (such as Time, Place, Manner, Condition): in a separate file, not in the trees. Many are the broad labels `Relation` and `Projection`, and none is defined. The plain ones could be added later.
 - Names of the grammar rules, heads, and marks that restate the tree. Five roles that hold an error message (`err_…`).
 - The trees of Nestle 1904: the same analysis of another text.
 

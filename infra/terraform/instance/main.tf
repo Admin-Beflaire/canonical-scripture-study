@@ -109,6 +109,11 @@ resource "cloudflare_zero_trust_access_application" "app" {
   ]
   oauth_configuration = {
     enabled = true
+    # A login stays valid for 14 days; clients refresh short-lived access tokens (Cloudflare §2.7).
+    grant = {
+      session_duration      = "336h"
+      access_token_lifetime = "15m"
+    }
     # Clients may register only the ChatGPT and Claude callbacks (Cloudflare §2.7).
     dynamic_client_registration = {
       enabled = true

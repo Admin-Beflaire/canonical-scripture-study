@@ -2,6 +2,8 @@
 import type {Adapter, SourceJson, SourceModule} from './context.ts';
 import {adapter as bdb} from '../sources/bdb/adapter.ts';
 import bdbSource from '../sources/bdb/source.json' with {type: 'json'};
+import {adapter as catss} from '../sources/catss/adapter.ts';
+import catssSource from '../sources/catss/source.json' with {type: 'json'};
 import {adapter as characterStudy} from '../sources/character-study/adapter.ts';
 import characterStudySource from '../sources/character-study/source.json' with {type: 'json'};
 import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
@@ -31,6 +33,7 @@ import uwTwSource from '../sources/uw-tw/source.json' with {type: 'json'};
 
 const modules: [unknown, Adapter][] = [
   [bdbSource, bdb],
+  [catssSource, catss],
   [characterStudySource, characterStudy],
   [openbibleXrefsSource, openbibleXrefs],
   [rahlfsSource, rahlfs],

@@ -1,0 +1,213 @@
+{
+  "id": "catss",
+  "kind": "relation",
+  "identity": {
+    "name": "CATSS Parallel: aligned Hebrew-Aramaic and Greek texts of Jewish Scripture",
+    "author": "Emanuel Tov and Robert A. Kraft (eds.), CATSS",
+    "edition": "CATSS Parallel, provisional files of CCAT",
+    "origin": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/",
+    "language": ["hbo", "arc", "grc"]
+  },
+  "licences": [
+    {
+      "record": "ccat-parallel",
+      "input": "CATSS Parallel aligned Hebrew-Aramaic and Greek texts"
+    }
+  ],
+  "notices": [
+    "Changes: the lines of each verse are one relation record; the transliteration is converted to Hebrew and Greek letters; verse numbers that are missing, wrong or cut off in the files are corrected."
+  ],
+  "cite": {
+    "c": "CATSS Parallel: The Parallel Aligned Text of the Greek and Hebrew Bible, ed. Emanuel Tov, CATSS/CCAT, University of Pennsylvania; Hebrew after the Michigan-Claremont BHS, Greek after Rahlfs 1935",
+    "by": {
+      "CATSS": "CATSS Parallel (E. Tov, ed.): alignment, retroversions and remarks"
+    }
+  },
+  "refscheme": "heb-mt",
+  "inputs": [
+    {
+      "name": "01.Genesis.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/01.Genesis.par"
+    },
+    {
+      "name": "02.Exodus.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/02.Exodus.par"
+    },
+    {
+      "name": "03.Lev.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/03.Lev.par"
+    },
+    {
+      "name": "04.Num.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/04.Num.par"
+    },
+    {
+      "name": "05.Deut.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/05.Deut.par"
+    },
+    {
+      "name": "06.JoshB.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/06.JoshB.par"
+    },
+    {
+      "name": "07.JoshA.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/07.JoshA.par"
+    },
+    {
+      "name": "08.JudgesB.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/08.JudgesB.par"
+    },
+    {
+      "name": "09.JudgesA.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/09.JudgesA.par"
+    },
+    {
+      "name": "10.Ruth.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/10.Ruth.par"
+    },
+    {
+      "name": "11.1Sam.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/11.1Sam.par"
+    },
+    {
+      "name": "12.2Sam.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/12.2Sam.par"
+    },
+    {
+      "name": "13.1Kings.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/13.1Kings.par"
+    },
+    {
+      "name": "14.2Kings.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/14.2Kings.par"
+    },
+    {
+      "name": "15.1Chron.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/15.1Chron.par"
+    },
+    {
+      "name": "16.2Chron.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/16.2Chron.par"
+    },
+    {
+      "name": "17.1Esdras.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/17.1Esdras.par"
+    },
+    {
+      "name": "18.Esther.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/18.Esther.par"
+    },
+    {
+      "name": "18.Ezra.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/18.Ezra.par"
+    },
+    {
+      "name": "19.Neh.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/19.Neh.par"
+    },
+    {
+      "name": "20.Psalms.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/20.Psalms.par"
+    },
+    {
+      "name": "22.Ps151.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/22.Ps151.par"
+    },
+    {
+      "name": "23.Prov.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/23.Prov.par"
+    },
+    {
+      "name": "24.Qoh.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/24.Qoh.par"
+    },
+    {
+      "name": "25.Cant.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/25.Cant.par"
+    },
+    {
+      "name": "26.Job.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/26.Job.par"
+    },
+    {
+      "name": "27.Sirach.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/27.Sirach.par"
+    },
+    {
+      "name": "28.Hosea.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/28.Hosea.par"
+    },
+    {
+      "name": "29.Micah.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/29.Micah.par"
+    },
+    {
+      "name": "30.Amos.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/30.Amos.par"
+    },
+    {
+      "name": "31.Joel.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/31.Joel.par"
+    },
+    {
+      "name": "32.Jonah.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/32.Jonah.par"
+    },
+    {
+      "name": "33.Obadiah.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/33.Obadiah.par"
+    },
+    {
+      "name": "34.Nahum.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/34.Nahum.par"
+    },
+    {
+      "name": "35.Hab.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/35.Hab.par"
+    },
+    {
+      "name": "36.Zeph.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/36.Zeph.par"
+    },
+    {
+      "name": "37.Haggai.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/37.Haggai.par"
+    },
+    {
+      "name": "38.Zech.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/38.Zech.par"
+    },
+    {
+      "name": "39.Malachi.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/39.Malachi.par"
+    },
+    {
+      "name": "40.Isaiah.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/40.Isaiah.par"
+    },
+    {
+      "name": "41.Jer.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/41.Jer.par"
+    },
+    {
+      "name": "42.Baruch.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/42.Baruch.par"
+    },
+    {
+      "name": "43.Lam.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/43.Lam.par"
+    },
+    {
+      "name": "44.Ezekiel.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/44.Ezekiel.par"
+    },
+    {
+      "name": "45.DanielOG.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/45.DanielOG.par"
+    },
+    {
+      "name": "46.DanielTh.par",
+      "url": "https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/46.DanielTh.par"
+    }
+  ]
+}

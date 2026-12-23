@@ -30,21 +30,21 @@ The other features of `tf/1935` are not acquired. `lex`, `sp`, `nu`, `gn`, `case
 
 Native scheme `lxx`: the numbers of the supplied text under the book identifiers of the collection. `Ezra` 11–23 is Nehemiah (Rahlfs's 2 Esdras), `Ps.151` the additional psalm, `Odes.12` the Prayer of Manasseh and `Dan.3.24`–`3.90` the Prayer of Azariah and the Song of the Three. Chapter 0 or verse 0 is an unnumbered prologue or title. `Odes` and `PssSol` are outside the NRSVA and have native labels only.
 
-Where Rahlfs prints two texts, the second has a suffix after the chapter number:
+Where Rahlfs prints two texts, one has a suffix after the chapter number:
 
-| Books                              | First text          | Second text                           |
+| Books                              | Without suffix      | With suffix                           |
 | ---------------------------------- | ------------------- | ------------------------------------- |
 | Judges                             | A text, `Judg.1`    | B text, `Judg.1B`                     |
 | Joshua 15:21–62, 18:21–28, 19:1–45 | `Josh.15`           | A text, `Josh.15A`                    |
 | Tobit                              | Sinaiticus, `Tob.1` | Vaticanus and Alexandrinus, `Tob.1BA` |
 | Daniel, Susanna, Bel               | Old Greek, `Dan.1`  | Theodotion, `Dan.1Th`                 |
 
-For Judges and Joshua the supplied text puts the second text after the first under the same book code. It begins where a verse number returns after its verse has ended. A number that returns anywhere else fails as `spec`.
+For Judges and Joshua the supplied text puts one text after the other under the same book code: in Judges the B text and then the A text, in Joshua the A text second. The second begins where a verse number returns after its verse has ended. The order in Judges was established from the wording: the first text is that of the CATSS/CCAT file of the B text and of Swete's edition of Vaticanus, the second that of the CATSS/CCAT file of the A text. A number that returns anywhere else fails as `spec`.
 
 `correspondences.ndjson` holds the map lines of the scheme (`n`, `i`, `nw`, `r`, `by`). A verse without a line has the identical NRSVA label. `by` gives the basis:
 
 - `TVTMS`: the STEPBible versification data (CC BY 4.0), reviewed for each book against Rahlfs.
-- `Rahlfs`: the second texts, which share the numbering of the first text.
+- `Rahlfs`: the texts with a suffix, which share the numbering of the text without one, and `Judg.11.4`, which only the A text has.
 - `Swete`: Greek Esther. Rahlfs prints the additions A–F within 1:1, 3:13, 4:17, 5:1–2, 8:12 and 10:3. Their verse divisions are those of Swete's edition (First1KGreek), whose words were aligned with Rahlfs's.
 
 NRSVA verses that Rahlfs prints inside a longer verse of another chapter, for example Joshua 8:30–35 within `Josh.9.2` and parts of Exodus 36–38 and 1 Kings, have no line. The supplied text does not mark where they begin.

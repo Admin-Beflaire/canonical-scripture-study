@@ -35,7 +35,7 @@
     "Changes: reformatted into Canonical Scripture Study evidence records. The kaige notes, the Lagarde notes and the verse correspondences are additions of Canonical Scripture Study and carry their own attribution."
   ],
   "cite": {
-    "c": "Septuaginta, ed. Alfred Rahlfs (1935); CATSS/CCAT text and morphology, Eliran Wong and CenterBLC (Text-Fabric tf/1935). An edition, not a manuscript. Where Rahlfs prints two texts, `text` names the text and the second text has a letter after the chapter number: Judg.1B (B text), Josh.15A (A text), Tob.1BA (Vaticanus and Alexandrinus), Dan.1Th, Sus.1Th and Bel.1Th (Theodotion). `after` names the verse printed before this one where Rahlfs's order differs from the verse numbers.",
+    "c": "Septuaginta, ed. Alfred Rahlfs (1935); CATSS/CCAT text and morphology, Eliran Wong and CenterBLC (Text-Fabric tf/1935). An edition, not a manuscript. Where Rahlfs prints two texts, `text` names the text and one of them has letters after the chapter number: Judg.1B (B text), Josh.15A (A text), Tob.1BA (Vaticanus and Alexandrinus), Dan.1Th, Sus.1Th and Bel.1Th (Theodotion). `after` names the verse printed before this one where Rahlfs's order differs from the verse numbers.",
     "by": {
       "CSS-kaige": "Kaige sections of the printed text, added by Canonical Scripture Study from the scholarship each note cites",
       "CSS-Lagarde": "Readings of Paul de Lagarde, Librorum Veteris Testamenti canonicorum pars prior graece (1883), a reconstruction of the Lucianic text, added by Canonical Scripture Study at kaige passages"
@@ -85,7 +85,7 @@
     },
     {
       "name": "correspondences.ndjson",
-      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/7325b8f5a2f1f0b70357edc3aca89a4e0ae8533c/preparation/sources/rahlfs/correspondences.ndjson"
+      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/a05fd0d77e7101373052289d4b44f0f45d0db03b/preparation/sources/rahlfs/correspondences.ndjson"
     }
   ]
 }

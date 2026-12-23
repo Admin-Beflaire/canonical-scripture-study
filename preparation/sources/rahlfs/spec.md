@@ -52,7 +52,7 @@ NRSVA verses that Rahlfs prints inside a longer verse of another chapter, for ex
 ## Enrichment
 
 - `kaige.ndjson`: the ranges in which the printed text belongs to the kaige revision, with status (`operative`, or `boundary` where the start is debated) and the scholarship for it. Every verse in a range gets an `ed` note by `CSS-kaige`. The ranges are in Samuel–Kings, the B text of Judges, and Theodotion's Daniel, Susanna and Bel.
-- `lagarde.ndjson`: for 1,289 verses in those ranges of 2 Samuel, 1 Kings and 2 Kings, the reading of Lagarde's edition of 1883 with its page and the state of its check, as an `ed` note by `CSS-Lagarde`. The notes were made from the public-domain edition and checked against the scan. `(?)` marks a word that was not looked at in the scan.
+- `lagarde.ndjson`: for 1,284 verses in those ranges of 2 Samuel, 1 Kings and 2 Kings, the reading of Lagarde's edition of 1883 with its page and the state of its check, as an `ed` note by `CSS-Lagarde`. The notes were made from the public-domain edition and checked against the scan. In the operative ranges of these three books, a verse where Lagarde prints exactly the words of Rahlfs has no note.
 
 Neither changes the text of Rahlfs. A range or note that names no supplied verse, overlapping ranges, and a Lagarde note outside a kaige range fail as `spec`.
 

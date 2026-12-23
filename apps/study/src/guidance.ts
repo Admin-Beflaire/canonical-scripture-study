@@ -52,7 +52,7 @@ export const POINTER =
 
 export const GUIDANCE_DESCRIPTION =
   'Study guidance: how to study Scripture with these tools. Returns the core guidance with core: true (first call of a study), the guidance for each requested kind of work, and the code that evidence calls for that kind need. ' +
-  'With sources, returns the rules of those sources; results that involve such a source point to them in `rules`.';
+  'With sources, returns the rules of those sources; results that involve such a source point to them in `rules`. work or sources is required.';
 
 const distinct = <const T extends readonly string[]>(values: T) =>
   z

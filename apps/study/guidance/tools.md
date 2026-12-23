@@ -37,7 +37,7 @@ Kinds: exegesis, comparison, theme, doctrine, character, tensions
 Kinds: translation, word-study, exegesis, theme
 
 - **Lexicon and morphology:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`); `passage` with `keys: true` (and `ns` for one namespace) gives a verse's keys in batches, one per `entries` call.
-- **Choose aids with `sources`:** for a verse the brief `tbesh` or `tbesg` and the morphology `tehmc` or `tegmc`; for a word in depth also `bdb` (Hebrew; `status` shows incomplete entries) or `tflsj` (Greek, full LSJ, mostly classical use). `tipnr` identifies people and places, `uw-tw` explains biblical terms, both also by name: `subj:damascus`.
+- **Name the aids in `sources`;** all together are very long. For a verse the brief `tbesh` or `tbesg` and the morphology `tehmc` or `tegmc`; for a word in depth also `bdb` (Hebrew; `status` shows incomplete entries) or `tflsj` (Greek, full LSJ, mostly classical use). `tipnr` identifies people and places, `uw-tw` explains biblical terms, both also by name: `subj:damascus`.
 - An article found by a plain number (`strong:H7225` for `strong:H7225G`) covers all its senses.
 - **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or a form or lemma. Results give native verse labels and zero-based word positions by chapter, with a variant index where one applies. Read the `passage` for the evidence.
 
@@ -58,7 +58,7 @@ Kinds: all
 
 Request only what the study needs, combine adjacent verses into one range, choose sources when not comparing, and reuse evidence you have.
 
-Continuation: when `next` is present and you need the rest, call the same tool with only `cursor`, `work` and `code`. Later responses do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference, and a new window may repeat a record. Skip parts the study does not need and say what was not read when it matters.
+Continuation: when `next` is present and you need the rest, call the same tool with only `cursor`, `work` and `code`. Later responses do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference, and a new window may repeat a record. Skip what the study does not need; say what was not read when it matters.
 
 ## When evidence is missing or a call fails
 Kinds: all

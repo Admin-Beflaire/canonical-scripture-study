@@ -14,6 +14,7 @@ import {
   INSTRUCTIONS,
   POINTER,
   SOURCE_RULES,
+  SOURCE_USES,
   TOPICS,
   guidanceCodes,
   rulesPointer,
@@ -337,6 +338,22 @@ const TOOLS = new Set(['guidance', ...Object.keys(DESCRIPTIONS)]);
 function spans(text: string) {
   return [...text.matchAll(/`([^`\n]+)`/g)].map(m => m[1]);
 }
+
+test('sources says what each source is for and which have rules; the tool guidance names none', async () => {
+  const {body, error, text} = await c.call('sources', {});
+  assert.ok(!error, text);
+  for (const source of body.sources as Json[]) {
+    assert.equal(source.use, SOURCE_USES[source.id], source.id);
+    assert.equal(
+      source.rules,
+      (SOURCE_RULES as readonly string[]).includes(source.id) || undefined,
+      source.id,
+    );
+  }
+  for (const id of SOURCE_RULES) assert.ok(SOURCE_USES[id], `${id} has no use`);
+  for (const id of Object.keys(SOURCE_USES))
+    assert.ok(!GUIDANCE.tools.includes(`\`${id}\``), `tools.md names ${id}`);
+});
 
 test('every example call names an existing tool and runs as written on the test collection', async () => {
   const gated = {

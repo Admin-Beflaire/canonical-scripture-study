@@ -1,6 +1,6 @@
 # Rules for `catss`, the alignment of the Hebrew Bible and the Septuagint
 
-`catss` (CATSS Parallel) aligns the Masoretic Text with the Greek of Rahlfs. It shows which Greek words answer which Hebrew words. Ask it with `links`, `kinds: ["relation"]` and `sources: ["catss"]`.
+`catss` (CATSS Parallel) aligns the Masoretic Text with the Greek of Rahlfs. It shows which Greek words answer which Hebrew words; it holds no parallel passages. Ask it with `links`, `kinds: ["relation"]` and `sources: ["catss"]`.
 
 - One record is one Hebrew verse (`a`) with one Greek verse (`b`). `ev` lists its pairs `[Hebrew, Greek]` in the order of the source. In Sirach, Baruch and Psalm 151, `a` is the Greek verse as well.
 - It is an aid, not a witness. The Hebrew is without vowels and the wording may differ slightly from the texts in Study: quote from `passage`.

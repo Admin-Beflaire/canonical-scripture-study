@@ -1,6 +1,7 @@
 /** `sources` (Study MCP §2.9): both catalogues through L1, ordered by source number. */
 import {Leaf} from '../envelope.ts';
 import {idFilter, lookups, type Row} from '../db.ts';
+import {SOURCE_USES, isRuled} from '../guidance.ts';
 import {absence, checkKey, list, plain, type Op} from './common.ts';
 
 export interface SourcesArgs {
@@ -10,6 +11,14 @@ export interface SourcesArgs {
 
 const raw = (row: Row, column: string) =>
   `${JSON.stringify(column)}:${row[column] === null ? 'null' : String(row[column])}`;
+
+/** `use` and `rules`, for the sources that have them. */
+const use = (id: string) => [
+  ...(Object.hasOwn(SOURCE_USES, id)
+    ? [`"use":${JSON.stringify(SOURCE_USES[id])}`]
+    : []),
+  ...(isRuled(id) ? ['"rules":true'] : []),
+];
 
 export const sources: Op<SourcesArgs> = async (call, {ids, kinds}, _w, k) => {
   checkKey(k, [true]);
@@ -34,6 +43,7 @@ export const sources: Op<SourcesArgs> = async (call, {ids, kinds}, _w, k) => {
       `"kind":${JSON.stringify(row.kind)}`,
       `"scheme":${JSON.stringify(row.scheme)}`,
       `"division":${JSON.stringify(row.division)}`,
+      ...use(String(row.id)),
       raw(row, 'ident'),
       raw(row, 'cite'),
       `"since":${JSON.stringify(row.since)}`,

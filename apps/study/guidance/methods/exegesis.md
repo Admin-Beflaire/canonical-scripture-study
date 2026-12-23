@@ -23,11 +23,11 @@ Where the text warrants it, add practical implications, marked as application an
 
 ## Example
 
-"What does John 3:16 mean?" at Standard depth (each call also carries `work` and `code`; add `sources` with a Greek text's identifier from `sources` or from a `src` already in the conversation):
+"What does John 3:16 mean?" at Standard depth (each call also carries `work` and `code`; add `sources` to the `passage` calls with a Greek text's identifier from `sources` or from a `src` already in the conversation):
 
 1. `passage {"refs": ["John.3.16"]}`: the requested verse analysed, its block in the text view, its unit key.
 2. `passage {"refs": ["John.3.16"], "context": "none", "keys": true, "ns": ["strong"]}`: the verse's keys in batches.
-3. `entries {"keys": ["strong:G0025", "strong:G2889"]}` (illustrative keys: copy one batch from step 2's `keys`): lexicon articles for the verse's words.
+3. `entries {"keys": ["strong:G0025", "strong:G2889"], "sources": ["tbesg"]}` (illustrative keys: copy one batch from step 2's `keys`): brief lexicon articles for the verse's words.
 4. `links {"ref": "John.3.16", "kinds": ["relation"]}`: attributed relations.
 5. `entries {"keys": ["character:reference"]}`: the reference on God's character, once per conversation.
 6. Translate, interpret in context, check and cite.

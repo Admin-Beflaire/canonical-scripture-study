@@ -313,6 +313,12 @@ test('every example call names an existing tool and runs as written on the test 
           `${file}: \`${span}\` needs a nonempty string cursor`,
         );
       } else {
+        // A word lookup copied from an example must not return every aid.
+        if (
+          name === 'entries' &&
+          (parsed.keys as string[]).some(k => /^(strong|lemma|morph-)/.test(k))
+        )
+          assert.ok(parsed.sources, `${file}: \`${span}\` names no sources`);
         // Run through the MCP path, gate included, as a host would call it.
         const result = await evidence(name, {...parsed, ...gated});
         assert.ok(

@@ -65,6 +65,23 @@
     },
     {
       "inputs": [
+        "step-ot-in-nt",
+        "step-ot-parallels"
+      ],
+      "revision": "1bf931faaf9284604bf575131267c6becc78ac10",
+      "evidence": [
+        "https://github.com/STEPBible/step/blob/1bf931faaf9284604bf575131267c6becc78ac10/LICENSE.md"
+      ],
+      "licence": "BSD-3-Clause (repository licence)",
+      "attribution": "Copyright (c) 2012, STEPBible. All rights reserved.",
+      "conditions": [
+        "Retain copyright, conditions and disclaimer in source redistributions and in accompanying materials for binary redistributions; no endorsement using contributor names without permission."
+      ],
+      "scope_note": "The repository licence does not extend to ESV wording: the quotation texts of OT in NT and the headings of OT Parallels are left out.",
+      "licence_url": "https://github.com/STEPBible/step/blob/1bf931faaf9284604bf575131267c6becc78ac10/LICENSE.md"
+    },
+    {
+      "inputs": [
         "StandardTable (W3 numbering inventory)"
       ],
       "revision": "W3 retained reference inventory",

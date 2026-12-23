@@ -1,0 +1,16 @@
+{
+  "provider": "Luke Plant",
+  "scopes": [
+    {
+      "inputs": ["bible-quotation-database"],
+      "revision": "4ef8a134be76284c7b17f1bfd4f79379c50b3d1a",
+      "evidence": [
+        "https://github.com/spookylukey/bible-quotation-database/blob/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/LICENSE.txt"
+      ],
+      "licence": "Public domain (dedication by the publisher)",
+      "attribution": "Luke Plant, Bible Quotation Database, https://github.com/spookylukey/bible-quotation-database, from the lists of bible-researcher.com and kalvesmaki.com",
+      "conditions": [],
+      "licence_url": "https://github.com/spookylukey/bible-quotation-database/blob/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/LICENSE.txt"
+    }
+  ]
+}

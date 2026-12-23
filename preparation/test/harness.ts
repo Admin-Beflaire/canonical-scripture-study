@@ -90,6 +90,8 @@ export const FIXTURES: Record<string, string> = {
   'tegmc.txt': 'tegmc-excerpt.txt',
   'tflsj-0-5624.txt': 'tflsj-excerpt.txt',
   'tflsj-extra.txt': 'tflsj-extra-excerpt.txt',
+  'brown-driver-briggs.xml': 'bdb-excerpt.xml',
+  'lexical-index.xml': 'lexical-index-excerpt.xml',
   'cross-references.zip': 'cross-references.zip',
   'tn_GEN.tsv': 'tn-gen-excerpt.tsv',
   'tn_JHN.tsv': 'tn-jhn-excerpt.tsv',

@@ -89,3 +89,53 @@ test('TFLSJ joins its two files and removes only the inactive link target', asyn
     refused('spec', /no declared eight-column header/),
   );
 });
+
+test('BDB entries carry their index data and are found by both Strong forms', async () => {
+  const {articles, t} = await indexed('bdb');
+  assert.deepEqual(
+    [...articles.keys()],
+    ['bdb:b.cw.aa', 'bdb:b.cw.ab', 'bdb:b.cw.ac'],
+  );
+  assert.deepEqual(
+    keysOf(t).filter(key => key.startsWith('strong:')),
+    ['strong:H1254', 'strong:H1254A', 'strong:H1256', 'strong:H1278'],
+  );
+  const create = articles.get('bdb:b.cw.aa')!;
+  assert.equal(create.status, 'base');
+  assert.match(String(create.b), /<stem>Qal<\/stem> <asp>Pf<\/asp>/);
+  assert.doesNotMatch(String(create.b), /<status|\s\s/);
+  const [index] = create.ix as Rec[];
+  assert.equal(index.twot, '278');
+  assert.deepEqual(index.rel, ['bdb:b.cw.ab']);
+});
+
+test('BDB refuses an unknown layout, a dangling index entry and a changed record', async () => {
+  const input = 'brown-driver-briggs.xml';
+  await assert.rejects(
+    altered('bdb', input, s => s.replace('cite="full" mod', 'cite="full" x')),
+    refused('spec', /declared layout/),
+  );
+  await assert.rejects(
+    altered('bdb', input, s => s.replace('</section>', 'text</section>')),
+    refused('spec', /not the declared XML/),
+  );
+  await assert.rejects(
+    altered('bdb', 'lexical-index.xml', s => s.replace('b.cw.ac', 'b.cw.zz')),
+    refused('spec', /unknown BDB entry/),
+  );
+  const {t} = await indexed('bdb');
+  const key = 'art/bdb/b.ndjson';
+  const stored = text.decode(t.evidence.objects.get(key));
+  const {adapter, source} = MODULES.get('bdb')!;
+  const inputs = new Map(
+    source.inputs.map(({name}) => [name, fixture(FIXTURES[name])]),
+  );
+  const records = readRecords(new TextEncoder().encode(stored)).map(
+    ({record}) => record,
+  );
+  const elements = adapter.read(inputs);
+  assert.deepEqual(adapter.check(elements, new Map([[key, records]])), []);
+  (records[0].ix as Rec[])[0].twot = '1';
+  const [item] = adapter.check(elements, new Map([[key, records]]));
+  assert.match(item.detail!, /^ix: /);
+});

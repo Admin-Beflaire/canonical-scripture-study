@@ -1,0 +1,12 @@
+{
+  "provider": "Test provider F",
+  "scopes": [
+    {
+      "inputs": ["oshb-bdb-21c9add1", "oshb-index-21c9add1"],
+      "revision": "test-f",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Test attribution F"
+    }
+  ]
+}

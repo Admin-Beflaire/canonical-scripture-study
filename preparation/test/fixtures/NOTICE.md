@@ -9,12 +9,15 @@ Short excerpts of real preparation inputs, used as test fixtures under their lic
 | `tbesh-excerpt.txt` | TBESH, same commit | The first 20 lines, the column heading and the H0001 and H0430 entries. The `Meaning` cells (Abridged BDB by Online Bible, which needs Online Bible's permission) are emptied. |
 | `tbesg-excerpt.txt` | TBESG, same commit | The first 20 lines, the column heading and the G0746 and G3056 entries, each definition cut to its first 400 characters. |
 | `tehmc-excerpt.txt`, `tegmc-excerpt.txt` | TEHMC and TEGMC, same commit | The first 19 lines, the heading of the full codes and the records of `HR`, `HVqp3ms` and `HNcfsa`, and of `N-NSM`, `N-DSF`, `PREP`, `V-PMO-1S` (with the `V-PMO-3P` table that follows it) and `CONJ`; from TEGMC also one line of its closing list. |
+| `tflsj-excerpt.txt`, `tflsj-extra-excerpt.txt` | TFLSJ 0–5624 and TFLSJ extra, same commit | The first 24 lines, the column heading and the G0026 and G6000 entries, each meaning cut to its first 400 characters. |
 | `cross-references.zip` | OpenBible.info Bible Cross References, snapshot dated 2026-12-14 | Re-zipped with the header and seven rows. |
 | `tn-gen-excerpt.tsv`, `tn-jhn-excerpt.tsv` | Translation Notes, English release v93, commit `bbe78dee31a50730b73b6401733243e554a8402e` (`tn_GEN.tsv`, `tn_JHN.tsv`) | The header and the rows of Genesis `front:intro`, `1:intro` and `1:1`, and of John `1:intro`, `1:1` and `1:40-42`; all other rows removed and each introduction note cut to its first 400 characters. |
 
 `licences/` holds synthetic provider records under the stems the pilot modules name; their terms are test values, not the providers' terms.
 
 STEPBible data: Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0), https://STEPBible.github.io/STEPBible-Data.
+
+TFLSJ: Liddell, Scott, Jones, 9th edition; electronic edition Perseus Project, Tufts University; formatted by STEPBible.org. The LSJ content is under CC BY-SA 3.0 US, https://creativecommons.org/licenses/by-sa/3.0/us/; these excerpts are shared under the same licence.
 
 OpenBible.info Bible Cross References, https://www.openbible.info/labs/cross-references/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
 

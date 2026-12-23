@@ -18,6 +18,8 @@ import {adapter as tegmc} from '../sources/tegmc/adapter.ts';
 import tegmcSource from '../sources/tegmc/source.json' with {type: 'json'};
 import {adapter as tehmc} from '../sources/tehmc/adapter.ts';
 import tehmcSource from '../sources/tehmc/source.json' with {type: 'json'};
+import {adapter as tflsj} from '../sources/tflsj/adapter.ts';
+import tflsjSource from '../sources/tflsj/source.json' with {type: 'json'};
 import {adapter as uwTn} from '../sources/uw-tn/adapter.ts';
 import uwTnSource from '../sources/uw-tn/source.json' with {type: 'json'};
 
@@ -31,6 +33,7 @@ const modules: [unknown, Adapter][] = [
   [tbeshSource, tbesh],
   [tegmcSource, tegmc],
   [tehmcSource, tehmc],
+  [tflsjSource, tflsj],
   [uwTnSource, uwTn],
 ];
 

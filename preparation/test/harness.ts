@@ -81,13 +81,15 @@ export function database(name: 'text' | 'saids' | 'control') {
   return {db, index};
 }
 
-const FIXTURES: Record<string, string> = {
+export const FIXTURES: Record<string, string> = {
   'tahot-gen-deu.txt': 'tahot-excerpt.txt',
   'tagnt-mat-jhn.txt': 'tagnt-excerpt.txt',
   'tbesh.txt': 'tbesh-excerpt.txt',
   'tbesg.txt': 'tbesg-excerpt.txt',
   'tehmc.txt': 'tehmc-excerpt.txt',
   'tegmc.txt': 'tegmc-excerpt.txt',
+  'tflsj-0-5624.txt': 'tflsj-excerpt.txt',
+  'tflsj-extra.txt': 'tflsj-extra-excerpt.txt',
   'cross-references.zip': 'cross-references.zip',
   'tn_GEN.tsv': 'tn-gen-excerpt.tsv',
   'tn_JHN.tsv': 'tn-jhn-excerpt.tsv',

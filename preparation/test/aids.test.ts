@@ -1,11 +1,11 @@
 /** The language aids of W11d, prepared from excerpts of their real inputs. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readRecords} from '@css/contracts/src/data/index.ts';
+import {entryKey, readRecords} from '@css/contracts/src/data/index.ts';
 import type {Rec} from '../src/context.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
-import {ADMISSION, fixture, instance} from './harness.ts';
+import {ADMISSION, FIXTURES, fixture, instance} from './harness.ts';
 
 const text = new TextDecoder();
 
@@ -36,15 +36,10 @@ function altered(id: string, name: string, change: (input: string) => string) {
   const t = instance();
   const input = MODULES.get(id)!.source.inputs.findIndex(i => i.name === name);
   const {url} = MODULES.get(id)!.source.inputs[input];
-  const body = change(text.decode(fixture(FILES[name])));
+  const body = change(text.decode(fixture(FIXTURES[name])));
   t.web.routes.set(url!, () => new Response(body));
   return indexed(id, t);
 }
-const FILES: Record<string, string> = {
-  'tehmc.txt': 'tehmc-excerpt.txt',
-  'tegmc.txt': 'tegmc-excerpt.txt',
-};
-
 const refused = (code: string, message: RegExp) => (error: unknown) =>
   error instanceof OpError &&
   error.code === code &&
@@ -76,5 +71,21 @@ test('TEGMC omits only the working-layout table and refuses any other irregular 
   await assert.rejects(
     altered('tegmc', 'tegmc.txt', s => s.replace('N-DSF\t', 'N-NSM\t')),
     refused('spec', /Duplicate/),
+  );
+});
+
+test('TFLSJ joins its two files and removes only the inactive link target', async () => {
+  const {articles, t} = await indexed('tflsj');
+  assert.deepEqual([...articles.keys()].sort(), [
+    'strong:G0026',
+    'strong:G6000',
+  ]);
+  const love = articles.get('strong:G0026')!;
+  assert.match(String(love.b), /\[<a title=" LXX\.Jer\.2\.2, /);
+  assert.doesNotMatch(String(love.b), /javascript/);
+  assert.ok(keysOf(t).includes(entryKey('lemma:ἀγάπη')));
+  await assert.rejects(
+    altered('tflsj', 'tflsj-0-5624.txt', s => s.replace('LSJ Meaning', 'X')),
+    refused('spec', /no declared eight-column header/),
   );
 });

@@ -185,6 +185,13 @@ test('TIPNR links to a passage only the people without a word there, and omits t
   for (const [, prose] of input.matchAll(/@(?:Brief|Short|Article)= *(\S.*)/g))
     assert.ok(!stored.includes(prose.trim()), prose);
   assert.doesNotMatch(stored, /EXCLUDED|@Brief/);
+  assert.equal(articles.get('strong:H0836')!.brief, 'Son of Israel');
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s =>
+      s.replace('of a feastival\t', 'of a feastival\tunexpected'),
+    ),
+    refused('spec', /column the section does not use/),
+  );
   await assert.rejects(
     altered('tipnr', 'tipnr.txt', s => s.replace('Gen.15.2;', 'Gex.15.2;')),
     refused('spec', /Reference outside/),

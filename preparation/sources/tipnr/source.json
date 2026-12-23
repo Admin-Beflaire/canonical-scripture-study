@@ -15,9 +15,9 @@
     }
   ],
   "notices": [
-    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the references of each form are grouped by book and chapter; map links are reduced to their coordinates; the four descriptions that the provider adapted from the output of an AI system are left out; supplied wording and values are otherwise unchanged.",
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the references of each form are grouped by book and chapter; map links are reduced to their coordinates; the three descriptions (`@Brief`, `@Short`, `@Article`) that the provider adapted from the output of an AI system are left out; supplied wording and values are otherwise unchanged.",
     "The article identifier is the provider's unified number of the individual or place; its keys are all of its disambiguated Strong's numbers and its names in English translations. `h` is the unique name with its first reference and, after the hyphen, the last book that has it.",
-    "In relations, (?) marks a decision on an ambiguous passage, (a) an ancestor instead of a parent, (d) the ancestor of a group and (f) a founder. An individual can also be inferred by the provider without a name in the text; the form is then `=.`. `amb` links the provider's discussion of an ambiguous passage.",
+    "In relations, (?) marks a decision on an ambiguous passage, (a) an ancestor instead of a parent, (d) the ancestor of a group and (f) a founder. An individual can also be inferred by the provider without a name in the text; the form is then `=.`. `brief` is the provider's description in up to three words. `amb` links the provider's discussion of an ambiguous passage.",
     "In `forms`, `s` gives the disambiguated number, the extended Strong's number and the Hebrew, Aramaic or Greek form. References follow the standard English verse numbering; the letters a to e separate several occurrences in one verse, LXX. marks a name only the Septuagint has, and etc an incomplete list."
   ],
   "cite": {

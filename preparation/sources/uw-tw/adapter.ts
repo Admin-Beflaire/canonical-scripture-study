@@ -116,15 +116,21 @@ function reference(line: string, at: string): Rec {
   return {s, n: last ? [from, `${book}.${chapter}.${last}`] : from};
 }
 
+/** The terms of a title; a qualified one, `Joseph (OT)`, also without its qualifier. */
+const terms = (title: string) =>
+  title
+    .toLowerCase()
+    .split(',')
+    .map(term => term.trim())
+    .flatMap(term => [term, term.replace(/ \(.*\)$/, '')]);
+
 function article(word: Word): Rec {
   return compact({
     id: `note:${word.slug}`,
     k: [
       ...new Set([
         ...word.numbers.map(number => `strong:${number.slice(0, 5)}`),
-        ...word.title
-          .split(',')
-          .map(term => `subj:${term.trim().toLowerCase()}`),
+        ...terms(word.title).map(term => `subj:${term}`),
       ]),
     ],
     h: word.title,
@@ -194,7 +200,8 @@ export const adapter: Adapter = {
         for (const number of row.numbers)
           keys.add('strong:' + /^[HG]\d{4}/.exec(number)![0]);
         for (const term of row.title.toLowerCase().split(/, */))
-          keys.add('subj:' + term.trim());
+          for (const name of [term.trim(), term.split(' (')[0].trim()])
+            keys.add('subj:' + name);
         compareFields(
           record,
           fieldsWithPreserved(

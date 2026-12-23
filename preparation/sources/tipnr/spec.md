@@ -11,7 +11,7 @@ Each record of the sections `PERSON(s)`, `PLACE`, `PLACE+PERSON` and `OTHER` bec
 - `p`: only for a form without a word in the text (`=.`), the verses the provider gives for the implied individual. All other individuals are found from the words of a verse, which carry these numbers.
 - `h`: the unified name with its references; `b`: the summary sentence with its markup, which links relatives by number; `by`: `STEP`.
 
-Source-specific fields, in this order: `type`; then for a person `desc`, `parents`, `siblings`, `partners` and `offspring`; for a place `openbible` (the name in OpenBible.info), `founder`, `people` and `map` (latitude and longitude); for another name `desc`; then `area` (tribe, nation or area), `forms` and `amb` (the link to the provider's discussion).
+Source-specific fields, in this order: `type`; then for a person `desc`, `parents`, `siblings`, `partners` and `offspring`; for a place `openbible` (the name in OpenBible.info), `founder`, `people` and `map` (latitude and longitude); for another name `desc`; then `area` (tribe, nation or area), `forms`, `brief` (`@Briefest`, a description in up to three words) and `amb` (the link to the provider's discussion).
 
 Each item of `forms` has `kind`, `name` (only a name other than the unified one), `s` (the numbers and the original form as supplied), `t` (translations) and `refs`.
 
@@ -25,9 +25,9 @@ Parts follow the letter and the thousands of the unified number, records in file
 
 ## Omission
 
-- `@Briefest`, `@Brief`, `@Short` and `@Article`: the provider adapted these descriptions from the output of an AI system, so they are not source evidence.
+- `@Brief`, `@Short` and `@Article`: the provider adapted these descriptions from the output of an AI system, so they are not source evidence.
 - The abbreviated references, short names and count of the `Total` line, which repeat the forms, and the second map link, which repeats the coordinates.
-- The fillers `>`, `+` and `@`, coordinates without a value, and one festival name in a column that its section does not use; the name is also in the summary.
+- The fillers `>`, `+` and `@`, coordinates without a value, and one festival name in a column that its section does not use; the name is also in the summary. Three column headings left at the end of one record.
 - Everything after `EXCLUDED to become Concepts:`, which the provider removed from this work, and the description of the columns.
 
 ## Enrichment, references and witnesses
@@ -36,7 +36,7 @@ None. The references in `forms` are not projected into `refs`.
 
 ## Check
 
-A record outside the layout, an unknown book, a reference in another form or a duplicate identifier fails as `spec`.
+A record outside the layout, other content in a column that its section does not use, an unknown book, a reference in another form or a duplicate identifier fails as `spec`.
 
 Compare ordered article IDs, every retained field and the complete object set directly with the verified records, with the grouped references written out in full. Check preserved records at their stored targets.
 

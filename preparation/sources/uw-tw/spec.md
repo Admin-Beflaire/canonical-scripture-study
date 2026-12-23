@@ -7,7 +7,7 @@ Translation Words, English, release v93 at the declared commit, as the repositor
 Each file `bible/<kt|names|other>/<name>.md` becomes one article.
 
 - `id`: `note:<group>/<name>`, the provider's own path without the extension.
-- `k`: `strong:` identifiers of the numbers under `Word Data`, and each comma-separated term of the title as a `subj:` key in lower case.
+- `k`: `strong:` identifiers of the numbers under `Word Data`, and each comma-separated term of the title as a `subj:` key in lower case, a qualified one such as `Joseph (OT)` also as `subj:joseph`.
 - `h`: the title; `b`: the definition and translation suggestions with their Markdown; `by`: `uW`.
 - `refs`: one item for each line under `Bible References`, `s` its text and `n` its verse or range in one chapter.
 

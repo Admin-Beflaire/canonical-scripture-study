@@ -26,6 +26,9 @@ const REF = /^((?:LXX\.)?([1-4]?[A-Z][A-Za-z]{1,2}))\.(\d+)\.(\d+[a-e]?)$/;
 const COORDINATES =
   /^https:\/\/www\.google\.com\/maps\/@(?:(-?[\d.]+, ?-?[\d.]+)|0?),14z$/;
 
+/** Column headings that the provider left at the end of one record. */
+const HEADINGS = ['ESV name', 'STEPBible link for Refs', 'Refs'];
+
 /** One line of a name's forms: kind, unique name, tagged form, translation, references. */
 interface Form {
   kind: string;
@@ -47,6 +50,8 @@ interface Name extends Element {
   /** All names in translation and all Strong's numbers of the closing line. */
   names: string[];
   strongs: string[];
+  /** The provider's own description in up to three words. */
+  brief: string;
   ambiguity: string;
 }
 
@@ -91,8 +96,13 @@ function readName(section: string, lines: string[], at: string): Name {
     strongs.some(value => !/^[HG]\d{4,5}[A-Za-z]?$/.test(value))
   )
     throw spec('Name record outside the declared layout', at, first);
-  const ambiguity = lines.find(line => line.startsWith('@Ambiguity='));
-  return {
+  const tagged = (tag: string) =>
+    lines
+      .find(line => line.trimStart().startsWith(tag))
+      ?.trimStart()
+      .slice(tag.length)
+      .trim() ?? '';
+  const row = {
     object: match[2].slice(0, 2),
     at,
     person: section === 'PERSON(s)',
@@ -103,8 +113,31 @@ function readName(section: string, lines: string[], at: string): Name {
     forms: forms.map(line => form(line, at)),
     names: total[1].split(' or ').map(value => value.trim()),
     strongs,
-    ambiguity: ambiguity?.slice('@Ambiguity='.length).trim() ?? '',
+    brief: tagged('@Briefest='),
+    ambiguity: tagged('@Ambiguity='),
   };
+  const lost = unused(row).find(
+    cell => !/^[+@]?$/.test(cell) && !HEADINGS.includes(cell),
+  );
+  if (lost)
+    throw spec('Content in a column the section does not use', at, lost);
+  return row;
+}
+
+/** Cells without a field, except those that only repeat the summary or the coordinates. */
+function unused({person, place, cells}: Name): string[] {
+  const rest = cells.slice(8);
+  if (person) return rest;
+  const between = cells.slice(place ? 4 : 1, 5);
+  const repeated = place
+    ? (/@(-?[\d.]+, ?-?[\d.]+),/.exec(cells[3])?.[1] ?? '')
+    : cells[6];
+  return [
+    ...rest,
+    ...between.filter(cell =>
+      place ? !cell.includes(repeated) : !repeated.includes(cell),
+    ),
+  ];
 }
 
 function read(name: string, bytes: Uint8Array): Name[] {
@@ -243,6 +276,7 @@ function article(row: Name): Rec {
         refs: grouped(refs),
       }),
     ),
+    brief: row.brief,
     amb: row.ambiguity,
   });
 }
@@ -304,6 +338,7 @@ function supplied(row: Name, record: Rec): Fields {
     ...relations,
     ['area', area],
     ['forms', same ? record.forms : forms],
+    ['brief', row.brief],
     ['amb', row.ambiguity],
   ];
 }

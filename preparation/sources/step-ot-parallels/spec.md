@@ -14,7 +14,7 @@ Cells are split at `;`, and an item without a book has that of the item before i
 
 ## Omission
 
-The headings: many are section headings of the ESV, which the repository licence does not cover.
+The headings: many are section headings of the ESV, which the repository licence does not cover. The acquired file itself, with the headings, stays unchanged in the private maintenance storage, which Study does not read.
 
 ## References
 

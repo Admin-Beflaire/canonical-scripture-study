@@ -14,13 +14,13 @@ The Old Testament cell is split at `;`. A list of verses, such as `Gen.37:4, 11,
 
 ## Omission
 
-The third cell is ESV wording. It is not read into a record, a check result or an error message.
+The third cell is ESV wording. It is not read into a record, a check result or an error message. The acquired file itself, with this wording, stays unchanged in the private maintenance storage, which Study does not read.
 
 ## References
 
 The numbers are those of the ESV; every label exists in the NRSVA list, and none lies where the two differ. Two tables in the adapter hold the exceptions, found by comparison with TAHOT, `bible-quotations` and `openbible-xrefs`:
 
-- `HEBREW`: nine pairs whose Old Testament verse has its Hebrew number, for example `Ps.41:10` at John 17:12. They have a `heb-mt` label. In other pairs where the number could be Hebrew, the English number fits, or the text does not decide, and the English number stands.
+- `HEBREW`: ten pairs whose Old Testament verse has its Hebrew number, for example `Ps.41:10` at John 17:12. They have a `heb-mt` label. In other pairs where the number could be Hebrew, the English number fits, or the text does not decide, and the English number stands.
 - `MISPRINTS`: `2Kgs.10:1` at Luke 11:30–31 is 1 Kings 10:1, the queen of Sheba. An `ed` note by `CSS` gives the supplied reference.
 
 Loose or doubtful pairs of the list stay as supplied.

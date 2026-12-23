@@ -11,6 +11,7 @@ const HEBREW: ReadonlySet<string> = new Set([
   'Acts.17:31<Ps.9:9',
   '1Tim.6:7<Eccl.5:14',
   '1Tim.6:7<Ps.49:18',
+  'Heb.10:27-28<Isa.64:1',
   'Heb.11:11-14<Ps.39:13',
   '1Pet.5:7<Ps.55:23',
   'Rev.14:8<Dan.4:27',

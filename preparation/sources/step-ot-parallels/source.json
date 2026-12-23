@@ -15,7 +15,7 @@
     }
   ],
   "notices": [
-    "Changes: each pair of passages is converted to a relation record. The headings of the table are not included."
+    "Changes: each pair of passages is converted to a relation record. The headings of the table are not included. The range 2Chr.11:5-13-17 is read as 11:5-17."
   ],
   "cite": {
     "c": "STEPBible, Old Testament parallels",

@@ -17,6 +17,7 @@ import {
   SOURCE_USES,
   TOPICS,
   guidanceCodes,
+  methodsFor,
   rulesPointer,
   toolsFor,
 } from '../src/guidance.ts';
@@ -71,6 +72,20 @@ const guidance = async (args: object) =>
     isError?: boolean;
   };
 
+/** The method files a kind of work receives, the method of study first. */
+const shared = (topic: (typeof TOPICS)[number]) => [
+  GUIDANCE.method,
+  ...methodsFor([topic]).map(t => GUIDANCE[t]),
+];
+
+/** Each part occurs exactly once in the text. */
+function includesOnce(text: string, parts: string[]) {
+  for (const part of parts.map(p => p.trimEnd())) {
+    assert.ok(text.includes(part));
+    assert.equal(text.indexOf(part), text.lastIndexOf(part), 'once');
+  }
+}
+
 test('initialize sends the pointer; guidance returns the core on request, the tool guidance, the methods and their codes last', async () => {
   const init = await rpc('initialize', {
     protocolVersion: '2025-11-25',
@@ -84,11 +99,7 @@ test('initialize sends the pointer; guidance returns the core on request, the to
     assert.equal(result.content.length, 1);
     const text = result.content[0].text;
     const tools = toolsFor(GUIDANCE, [topic]);
-    const code = await guidanceCode(
-      topic,
-      tools,
-      `${GUIDANCE.reading}\n${GUIDANCE[topic]}`,
-    );
+    const code = await guidanceCode(topic, tools, shared(topic).join('\n'));
     assert.ok(text.startsWith(tools.trimEnd()), topic);
     assert.doesNotMatch(text, /^Kinds: /m, topic);
     assert.ok(!text.includes(GUIDANCE.study.trimEnd()), 'no core by default');
@@ -96,7 +107,9 @@ test('initialize sends the pointer; guidance returns the core on request, the to
     assert.equal(first, `${GUIDANCE.study.trimEnd()}\n\n${text}`, topic);
     assert.ok(
       text.includes(
-        `${GUIDANCE.reading.trimEnd()}\n\n${GUIDANCE[topic].trimEnd()}`,
+        shared(topic)
+          .map(part => part.trimEnd())
+          .join('\n\n'),
       ),
       topic,
     );
@@ -114,8 +127,7 @@ test('initialize sends the pointer; guidance returns the core on request, the to
       two.indexOf(GUIDANCE.tensions.trimEnd()),
     'methods in the order of the kinds of work',
   );
-  const reading = GUIDANCE.reading.trimEnd();
-  assert.equal(two.indexOf(reading), two.lastIndexOf(reading), 'once');
+  includesOnce(two, [GUIDANCE.method, GUIDANCE.translation]);
   assert.match(
     two,
     /- exegesis: `[0-9a-f]{12}`\n- tensions: `[0-9a-f]{12}`\n$/,
@@ -165,9 +177,9 @@ test('a change to the tool guidance or a method changes exactly the affected cod
     ),
   });
   const AIDS = ['translation', 'word-study', 'exegesis', 'theme'];
-  const reading = await guidanceCodes({
+  const shared = await guidanceCodes({
     ...GUIDANCE,
-    reading: GUIDANCE.reading + ' ',
+    method: GUIDANCE.method + ' ',
   });
   const method = await guidanceCodes({
     ...GUIDANCE,
@@ -177,7 +189,7 @@ test('a change to the tool guidance or a method changes exactly the affected cod
     assert.match(base[topic], /^[0-9a-f]{12}$/);
     assert.equal(core[topic], base[topic], topic);
     assert.notEqual(tools[topic], base[topic], topic);
-    assert.notEqual(reading[topic], base[topic], topic);
+    assert.notEqual(shared[topic], base[topic], topic);
     assert.equal(aids[topic] === base[topic], !AIDS.includes(topic), topic);
     assert.equal(method[topic] === base[topic], topic !== 'theme', topic);
   }
@@ -188,7 +200,7 @@ test('source rules come only when requested, alone or before the codes', async (
   const rules = GUIDANCE.sources.rahlfs.trimEnd();
   const plain = (await guidance({work: [...TOPICS], core: true})).content[0]
     .text;
-  assert.doesNotMatch(plain, /rahlfs|kaige|Septuagint/i);
+  assert.doesNotMatch(plain, /rahlfs|kaige/i);
   const alone = (await guidance({sources: ['rahlfs']})).content[0].text;
   assert.equal(alone, `${rules}\n`);
   const theme = (await guidance({work: ['theme']})).content[0].text;
@@ -320,7 +332,7 @@ const dir = new URL('../guidance/', import.meta.url);
 const FILES: [string, string][] = [
   ['study.md', GUIDANCE.study],
   ['tools.md', GUIDANCE.tools],
-  ['reading.md', GUIDANCE.reading],
+  ['method.md', GUIDANCE.method],
   ['character-use.md', GUIDANCE.characterUse],
   ...TOPICS.map(t => [`methods/${t}.md`, GUIDANCE[t]] as [string, string]),
   ...SOURCE_RULES.map(
@@ -341,14 +353,17 @@ test('the guidance files are exactly the core, tools, character rules, topics an
       {
         'study.md': 8,
         'tools.md': 8,
-        'reading.md': 3,
+        'method.md': 24,
+        'methods/translation.md': 10,
         'character-use.md': 3,
       }[file] ?? (file.startsWith('sources/') ? 3 : 6);
     assert.ok(
       Buffer.byteLength(text) <= limit * 1024,
       `${file} exceeds ${limit} KiB`,
     );
-    assert.doesNotMatch(text, /[a-z][a-z0-9+.-]*:\/\/|\bwww\./i, file);
+    // Only the method names websites: those the AI may consult.
+    if (file !== 'method.md')
+      assert.doesNotMatch(text, /[a-z][a-z0-9+.-]*:\/\/|\bwww\./i, file);
   }
 });
 

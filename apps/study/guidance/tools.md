@@ -6,8 +6,6 @@ This comes with each kind of work you request, with the parts that kind needs. I
 Kinds: all
 
 - Every evidence call carries `work`, the kind of work it serves, and `code`, the code given for that kind at the end of this guidance result. Never carry a code across a context compaction or summary without this guidance; request the kind again.
-- Keep visibly distinct: each source's and witness's wording; reconstructions, variants and editorial notes; aids and glosses, which are leads, not meanings; supporting sources, which are arguments to examine; and your own translation, interpretation and inference.
-- Keep attribution: name a source from `cite` with its native location where it differs, notes and enrichments by their `by` label, a witness by its label in `wr` and its retrieval reference `<scheme>:<r>`. State what you examined and the limitations that matter.
 - For interpretation or theology, read `entries {"keys": ["character:reference"]}` once per conversation and follow the rules that come with it.
 
 ## Passages and results
@@ -33,7 +31,7 @@ Kinds: all
 Kinds: exegesis, comparison, theme, doctrine, character, tensions
 
 - **Quotations, parallels, commentary and background on a passage:** `links {"ref": "Isa.7.14", "kinds": ["relation"]}`, `kinds` choosing relations, supporting sources (`support`) or aids (`aid`). Follow a reference in a record with `passage` or `links`: a label that names its scheme as given, otherwise `<scheme>:<label>` with the record source's `scheme` from `src`, unqualified when that is `nrsva`.
-- **Relations** are leads: judge by both passages.
+- **Relations** are attributed claims: judge them by both passages.
 
 ## Language aids
 Kinds: translation, word-study, exegesis, theme

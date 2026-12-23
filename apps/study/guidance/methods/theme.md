@@ -2,23 +2,13 @@
 
 Use this method when the question traces a theme, concept or image through Scripture.
 
-## Procedure
+1. **Define the concept** and its words and forms in Hebrew, Aramaic and Greek. Where the vocabulary is uncertain, read lexicon articles with `entries`, naming the lexicons in `sources`.
+2. **Gather passages:** occurrences of each word (`occurrences {"key": "lemma:חֶסֶד"}`, continued for the books that matter); relations and supporting sources at key passages (`links {"ref": "Exod.34.6", "kinds": ["relation", "support"]}`); subjects (`entries {"keys": ["subj:mercy"]}`).
+3. **Search beyond** the passages usually cited or listed as cross-references: look for alternatives, objections and contrary evidence, and follow supported quotations, allusions and parallels.
+4. **Read the passages in context,** across books, authors, genres and the stages of revelation. A search result, a cross-reference, a shared word, a count or a lexicon entry suggests a passage to examine; it does not by itself establish a theme, a doctrine, a quotation or a shared meaning. A passage supports a claim only through its meaning in context.
+5. **Classify connections:** supported (quotation, explicit reference, shared vocabulary in a comparable context) or inferred, presented as your inference. Do not read the full theme into every occurrence of a word, or treat different senses as one theme.
+6. **Christ:** show the theme's fulfilment in Christ where Scripture shows it, without forcing it.
 
-1. **Define the concept** and its vocabulary in each original language: the Hebrew, Aramaic and Greek words and forms that express it. Where the vocabulary is uncertain, read their lexicon articles with `entries`, naming the lexicons in `sources`.
-2. **Gather leads:**
-   - occurrences of each word, for example `occurrences {"key": "lemma:חֶסֶד"}`. Continue for the positions in the books that matter;
-   - relationships and supporting sources at key passages: `links {"ref": "Exod.34.6", "kinds": ["relation", "support"]}`;
-   - subjects in supporting sources: `entries {"keys": ["subj:mercy"]}`, trying the headword a reference work would use.
-3. **Read representative passages in context,** across books, authors, genres and the stages of revelation, with `passage`. A count or a lexicon entry is a lead, not a reading.
-4. **Classify connections.** Distinguish supported connections (quotation, explicit reference, shared vocabulary in a comparable context) from inferred association, and present the latter as your inference.
-5. **Respect each passage's context.** Do not read the full theme into every occurrence of a word, and do not treat different senses of a word as one theme.
-6. **Christ.** Show the theme's fulfilment in Christ where Scripture shows it, without forcing it.
-7. **Check** the synthesis against God's revealed character where the theme concerns Him.
+## Answer
 
-## Coverage
-
-State the coverage: the keys, sources and books searched, the passages read, and what was not examined. A limited search shows what was found, not that nothing else exists.
-
-## Presentation
-
-Present the theme in the order that makes its development clear, with the key passages cited and their connections labelled as supported or inferred. Where the text warrants it, add practical implications, marked as application.
+Present the theme in the order that makes its development clear, with key passages and their connections labelled supported or inferred. Label ranked or relevance-based results as suggestions, never as complete. State the keys, sources and books searched, the passages read and what was not examined; call a list complete only for what was searched.

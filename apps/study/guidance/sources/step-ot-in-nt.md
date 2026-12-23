@@ -3,4 +3,4 @@
 `step-ot-in-nt` links New Testament passages (`a`) with Old Testament passages (`b`) they quote or allude to.
 
 Ask it with `links`, `kinds: ["relation"]` and `sources: ["step-ot-in-nt"]`, from either passage.
-It does not distinguish quotation from allusion. It is a lead: judge by both passages, and do not take silence as proof that there is no link.
+It does not distinguish quotation from allusion. It is an attributed claim: judge it by both passages, and do not take silence as proof that there is no link.

@@ -4,4 +4,4 @@
 
 - Ask it with `entries`, naming it in `sources`, with the words' identifiers (`l`) or `lemma:<word>`.
 - `morph` classifies the word itself, not one occurrence; `entries {"keys": ["subj:morphology"], "sources": ["tegmc"]}` explains its codes.
-- A gloss is a lead, not the meaning in your passage.
+- A gloss suggests a meaning; it does not fix the meaning in your passage.

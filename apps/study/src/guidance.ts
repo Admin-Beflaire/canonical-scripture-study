@@ -77,11 +77,11 @@ export const rulesPointer = (id: RuledSource) =>
 
 /**
  * The guidance texts: `study` is `study.md`, `tools` is `tools.md`,
- * `reading` is `reading.md`, `characterUse` is `character-use.md`, each topic `methods/<topic>.md` and
+ * `method` is `method.md`, `characterUse` is `character-use.md`, each topic `methods/<topic>.md` and
  * `sources` holds each `sources/<id>.md`.
  */
 export type Guidance = Readonly<
-  Record<'study' | 'tools' | 'reading' | 'characterUse' | Topic, string> & {
+  Record<'study' | 'tools' | 'method' | 'characterUse' | Topic, string> & {
     sources: Record<RuledSource, string>;
   }
 >;
@@ -144,6 +144,17 @@ export function toolsFor(guidance: Guidance, work: readonly Topic[]) {
 const isTopic = (name: string): name is Topic =>
   (TOPICS as readonly string[]).includes(name);
 
+/** Kinds whose work includes translating, so they receive the translation method too. */
+const TRANSLATING: readonly Topic[] = ['exegesis', 'comparison'];
+
+/** The method topics the given kinds of work receive, in the order of the kinds. */
+export function methodsFor(work: readonly Topic[]) {
+  const translating = work.some(t => TRANSLATING.includes(t));
+  return TOPICS.filter(
+    t => work.includes(t) || (translating && t === 'translation'),
+  );
+}
+
 const codes = new WeakMap<Guidance, Promise<Record<Topic, string>>>();
 
 /** The code of each kind of work, computed once per guidance object. */
@@ -155,7 +166,9 @@ export function guidanceCodes(guidance: Guidance) {
         guidanceCode(
           t,
           toolsFor(guidance, [t]),
-          `${guidance.reading}\n${guidance[t]}`,
+          [guidance.method, ...methodsFor([t]).map(m => guidance[m])].join(
+            '\n',
+          ),
         ),
       ),
     ).then(
@@ -191,9 +204,9 @@ export async function guidanceResult(guidance: Guidance, raw: unknown) {
   const text = [
     ...(core ? [guidance.study.trimEnd()] : []),
     ...(work.length
-      ? [toolsFor(guidance, work).trimEnd(), guidance.reading.trimEnd()]
+      ? [toolsFor(guidance, work).trimEnd(), guidance.method.trimEnd()]
       : []),
-    ...work.map(t => guidance[t].trimEnd()),
+    ...methodsFor(work).map(t => guidance[t].trimEnd()),
     ...SOURCE_RULES.filter(id => sources.includes(id)).map(id =>
       guidance.sources[id].trimEnd(),
     ),

@@ -313,6 +313,9 @@ test('every example call names an existing tool and runs as written on the test 
           `${file}: \`${span}\` needs a nonempty string cursor`,
         );
       } else {
+        // Lexicon lookups name their aids (tools.md): all together are very long.
+        if (name === 'entries' && /"(strong|lemma|morph-[a-z]+):/.test(args))
+          assert.ok('sources' in parsed, `${file}: \`${span}\` names no aids`);
         // Run through the MCP path, gate included, as a host would call it.
         const result = await evidence(name, {...parsed, ...gated});
         assert.ok(

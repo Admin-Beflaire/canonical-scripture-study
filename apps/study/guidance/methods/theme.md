@@ -4,7 +4,7 @@ Use this method when the question traces a theme, concept or image through Scrip
 
 ## Procedure
 
-1. **Define the concept** and its vocabulary in each original language: the Hebrew, Aramaic and Greek words and forms that express it. Read their lexicon articles with `entries` where the vocabulary is uncertain.
+1. **Define the concept** and its vocabulary in each original language: the Hebrew, Aramaic and Greek words and forms that express it. Where the vocabulary is uncertain, read their lexicon articles with `entries`, naming the lexicons in `sources`.
 2. **Gather leads:**
    - occurrences of each word, for example `occurrences {"key": "lemma:חֶסֶד"}`. Continue for the positions in the books that matter;
    - relationships and supporting sources at key passages: `links {"ref": "Exod.34.6", "kinds": ["relation", "support"]}`;

@@ -194,3 +194,68 @@ test('TIPNR links to a passage only the people without a word there, and omits t
     refused('spec', /not the declared TIPNR/),
   );
 });
+
+test('Translation Words lead from Strong numbers and terms to linked articles', async () => {
+  const {articles, t} = await indexed('uw-tw');
+  assert.deepEqual(
+    [...articles.keys()],
+    ['note:kt/covenant', 'note:names/aaron', 'note:names/bethel'],
+  );
+  assert.deepEqual(
+    keysOf(t).filter(key => /G0802|H0175|subj/.test(key)),
+    [
+      'strong:G0802',
+      'strong:H0175',
+      'subj:aaron',
+      'subj:bethel',
+      'subj:covenant',
+    ],
+  );
+  const covenant = articles.get('note:kt/covenant')!;
+  assert.match(String(covenant.b), /\[covenant\]\(note:kt\/covenant\)/);
+  assert.match(String(covenant.b), /\]\(\.\.\/kt\/promise\.md\)/);
+  assert.doesNotMatch(String(covenant.b), /Bible stories|Word Data/);
+  assert.deepEqual((covenant.refs as Rec[])[3], {
+    s: 'Exodus 34:10-11',
+    n: ['Exod.34.10', 'Exod.34.11'],
+  });
+  // The provider's link has an unknown book code: only its text is kept.
+  const bethel = articles.get('note:names/bethel')!.refs as Rec[];
+  assert.deepEqual(
+    bethel.filter(({n}) => !n),
+    [{s: '1 Kings 12:29-33'}],
+  );
+});
+
+test('Translation Words check compares links and references with the supplied lines', () => {
+  const {adapter, source} = MODULES.get('uw-tw')!;
+  const [{name}] = source.inputs;
+  const elements = adapter.read(new Map([[name, fixture(FIXTURES[name])]]));
+  const stored = () =>
+    new Map(
+      adapter
+        .map(elements)
+        .map(({key, records}) => [
+          key,
+          structuredClone(records.map(({record}) => record)),
+        ]),
+    );
+  assert.deepEqual(adapter.check(elements, stored()), []);
+  const differs = (change: (record: Rec) => void) => {
+    const records = stored();
+    change(records.get('art/uw-tw/kt.ndjson')![0]);
+    return adapter.check(elements, records)[0]?.detail;
+  };
+  assert.match(
+    differs(r => ((r.refs as Rec[])[0].n = 'Gen.9.13'))!,
+    /^refs/,
+  );
+  assert.match(
+    differs(r => delete (r.refs as Rec[])[0].n)!,
+    /^refs/,
+  );
+  assert.match(
+    differs(r => (r.b = String(r.b).replace('note:kt/cov', 'note:kt/con')))!,
+    /^b/,
+  );
+});

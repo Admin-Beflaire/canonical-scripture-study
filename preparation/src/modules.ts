@@ -26,6 +26,8 @@ import {adapter as tipnr} from '../sources/tipnr/adapter.ts';
 import tipnrSource from '../sources/tipnr/source.json' with {type: 'json'};
 import {adapter as uwTn} from '../sources/uw-tn/adapter.ts';
 import uwTnSource from '../sources/uw-tn/source.json' with {type: 'json'};
+import {adapter as uwTw} from '../sources/uw-tw/adapter.ts';
+import uwTwSource from '../sources/uw-tw/source.json' with {type: 'json'};
 
 const modules: [unknown, Adapter][] = [
   [bdbSource, bdb],
@@ -41,6 +43,7 @@ const modules: [unknown, Adapter][] = [
   [tflsjSource, tflsj],
   [tipnrSource, tipnr],
   [uwTnSource, uwTn],
+  [uwTwSource, uwTw],
 ];
 
 export const MODULES: ReadonlyMap<string, SourceModule> = new Map(

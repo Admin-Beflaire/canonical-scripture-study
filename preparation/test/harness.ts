@@ -96,6 +96,7 @@ export const FIXTURES: Record<string, string> = {
   'cross-references.zip': 'cross-references.zip',
   'tn_GEN.tsv': 'tn-gen-excerpt.tsv',
   'tn_JHN.tsv': 'tn-jhn-excerpt.tsv',
+  'en_tw.zip': 'en-tw-excerpt.zip',
 };
 
 /** Upstream responses by URL: each declared input serves its fixture; `routes` adds or overrides. */

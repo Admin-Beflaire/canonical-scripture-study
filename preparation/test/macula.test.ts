@@ -107,6 +107,12 @@ test('phrases, appositions, repeated labels and unnamed participants', () => {
   assert.equal(record.b, 's: α [= β γ]\nv: δ\nadverb phrase: ε');
   assert.deepEqual(record.frame, [['δ 1:2!4', {A0: ['α 1:2!1', '?']}]]);
   assert.equal(outlineOf(`<wg role="p">${word(1, 'α')}</wg>`).b, 'p: α');
+  assert.equal(
+    outlineOf(
+      `<wg class="cl" predication="elided">${word(1, 'α', 'role="s"')}</wg>`,
+    ).b,
+    'clause elided:\n  s: α',
+  );
 });
 
 test('trees outside the declared layout are refused', () => {

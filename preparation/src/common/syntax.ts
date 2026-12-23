@@ -121,11 +121,13 @@ function outline(group: WordGroup, depth: number): string[] {
   return lines;
 }
 
-/** The outline of a sentence, under a heading only where the whole has a role. */
+/** The outline of a sentence, under a heading only where the whole has a role or a mark. */
 function outlineOf(tree: WordGroup): string {
   const root = unwrap(tree);
   return outline(
-    root.role ? {role: '', kind: '', marks: [], children: [root]} : root,
+    root.role || root.marks.length
+      ? {role: '', kind: '', marks: [], children: [root]}
+      : root,
     0,
   ).join('\n');
 }

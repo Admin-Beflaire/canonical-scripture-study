@@ -292,7 +292,7 @@ test('sources lists the catalogue and gives rights only on request', async () =>
   const body = await ok('sources', {kinds: ['text']});
   assert.deepEqual(
     body.sources.map((s: Json) => s.id),
-    ['tahot', 'tagnt', 'syn-text'],
+    ['tahot', 'tagnt', 'syn-text', 'rahlfs'],
   );
   assert.ok(body.sources.every((s: Json) => !('rights' in s)));
   const one = await ok('sources', {ids: ['tbesh', 'absent']});

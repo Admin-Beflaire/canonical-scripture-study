@@ -54,6 +54,7 @@ function grow(node: Parent | undefined, delta: number) {
 }
 
 const FIELD_ORDER = [
+  'rules',
   'src',
   'units',
   'view',

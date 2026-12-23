@@ -35,7 +35,15 @@ import {
   type Ref,
 } from '../refs.ts';
 import {codeParts} from './aid-keys.ts';
-import {absence, checkKey, list, page, putSource, type Op} from './common.ts';
+import {
+  absence,
+  checkKey,
+  list,
+  page,
+  putRules,
+  putSource,
+  type Op,
+} from './common.ts';
 import {
   collectNative,
   collectReader,
@@ -429,7 +437,10 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
         const obj = passageObj(draft, list_, from + i, p.ref.text);
         if (p.map) draft.put(obj, 'map', json(p.map));
         if (p.unmapped) draft.put(obj, 'unmapped', json(p.unmapped));
-        if (p.none) draft.put(obj, 'none', json(p.none));
+        if (p.none) {
+          putRules(draft, p.none);
+          draft.put(obj, 'none', json(p.none));
+        }
       });
       absence(draft, missing, []);
     },

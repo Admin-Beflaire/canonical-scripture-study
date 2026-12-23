@@ -112,7 +112,11 @@ test('words keep their supplied values; second texts, order and added notes stay
       {t: 'γγ', lem: 'γγ', m: 'morph-grk:C', sub: 'k'},
     ],
     n: [
-      {t: 'ed', b: 'Kaige, operative range (X)', by: 'CSS-kaige'},
+      {
+        t: 'ed',
+        b: 'Kaige, operative range (X). For the older Greek, use the alternative text where there is one.',
+        by: 'CSS-kaige',
+      },
       {t: 'ed', b: 'Lagarde: ξξ', by: 'CSS-Lagarde'},
     ],
   });

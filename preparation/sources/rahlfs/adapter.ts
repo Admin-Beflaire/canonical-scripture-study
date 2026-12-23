@@ -301,13 +301,17 @@ const record = (w: Word): Rec =>
     sub: w.subverse,
   });
 
+/** The rule an operative kaige note carries, so that the record alone does not mislead. */
+const USE_ALTERNATIVE =
+  '. For the older Greek, use the alternative text where there is one.';
+
 function notes({kaige, lagarde}: Verse): Rec[] {
   return [
     ...(kaige
       ? [
           {
             t: 'ed',
-            b: `Kaige, ${kaige.status} range (${kaige.basis})`,
+            b: `Kaige, ${kaige.status} range (${kaige.basis})${kaige.status === 'operative' ? USE_ALTERNATIVE : ''}`,
             by: 'CSS-kaige',
           },
         ]
@@ -354,7 +358,14 @@ function verseNotes(verse: Verse): Rec[] {
   if (verse.kaige)
     result.push({
       t: 'ed',
-      b: 'Kaige, ' + verse.kaige.status + ' range (' + verse.kaige.basis + ')',
+      b:
+        'Kaige, ' +
+        verse.kaige.status +
+        ' range (' +
+        verse.kaige.basis +
+        (verse.kaige.status === 'operative'
+          ? '). For the older Greek, use the alternative text where there is one.'
+          : ')'),
       by: 'CSS-kaige',
     });
   if (verse.lagarde !== undefined)

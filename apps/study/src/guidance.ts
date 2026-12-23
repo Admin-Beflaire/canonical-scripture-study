@@ -22,12 +22,23 @@ export const TOPICS = [
 ] as const;
 export type Topic = (typeof TOPICS)[number];
 
+/** The sources with their own rules, one file each under `guidance/sources/`. */
+export const SOURCE_RULES = ['rahlfs'] as const;
+export type RuledSource = (typeof SOURCE_RULES)[number];
+
+/** The line in `rules` of results that involve a source with rules (Study Guidance §2.7). */
+export const rulesPointer = (id: RuledSource) =>
+  `Before using ${id}, call \`guidance\` with \`sources\` ["${id}"] if its result is not in this conversation.`;
+
 /**
  * The guidance texts: `study` is `study.md`, `tools` is `tools.md`,
- * `characterUse` is `character-use.md`, each topic `methods/<topic>.md`.
+ * `characterUse` is `character-use.md`, each topic `methods/<topic>.md` and
+ * `sources` holds each `sources/<id>.md`.
  */
 export type Guidance = Readonly<
-  Record<'study' | 'tools' | 'characterUse' | Topic, string>
+  Record<'study' | 'tools' | 'characterUse' | Topic, string> & {
+    sources: Record<RuledSource, string>;
+  }
 >;
 
 export const INSTRUCTIONS =
@@ -40,16 +51,24 @@ export const POINTER =
   'Needs `work` and its `code` from `guidance`; call `guidance` first if its result is not in this conversation. ';
 
 export const GUIDANCE_DESCRIPTION =
-  'Study guidance: how to study Scripture with these tools. Returns the core guidance with core: true (first call of a study), the guidance for each requested kind of work, and the code that evidence calls for that kind need.';
+  'Study guidance: how to study Scripture with these tools. Returns the core guidance with core: true (first call of a study), the guidance for each requested kind of work, and the code that evidence calls for that kind need. ' +
+  'With sources, returns the rules of those sources; results that involve such a source point to them in `rules`.';
 
-export const guidanceSchema = z.strictObject({
-  work: z
-    .array(z.enum(TOPICS))
+const distinct = <const T extends readonly string[]>(values: T) =>
+  z
+    .array(z.enum(values))
     .min(1)
-    .max(TOPICS.length)
-    .refine(work => new Set(work).size === work.length, 'distinct kinds'),
-  core: z.boolean().optional(),
-});
+    .max(values.length)
+    .refine(list => new Set(list).size === list.length, 'distinct values')
+    .optional();
+
+export const guidanceSchema = z
+  .strictObject({
+    work: distinct(TOPICS),
+    core: z.boolean().optional(),
+    sources: distinct(SOURCE_RULES),
+  })
+  .refine(args => args.work ?? args.sources, 'work or sources');
 
 /** The evidence-call arguments the gate checks and removes. */
 export const gateShape = {
@@ -113,17 +132,25 @@ export async function guidanceResult(guidance: Guidance, raw: unknown) {
   if (!parsed.success)
     return failure(
       'invalid_input',
-      `work: a list of distinct kinds of work from ${TOPICS.join(', ')}; core: true for the core guidance`,
+      `work: a list of distinct kinds of work from ${TOPICS.join(', ')}; core: true for the core guidance; sources: a list of distinct sources with rules from ${SOURCE_RULES.join(', ')}; work or sources is required`,
     );
+  const {core, work: kinds = [], sources = []} = parsed.data;
   const all = await guidanceCodes(guidance);
-  const work = TOPICS.filter(t => parsed.data.work.includes(t));
+  const work = TOPICS.filter(t => kinds.includes(t));
   const text = [
-    ...(parsed.data.core ? [guidance.study.trimEnd()] : []),
-    toolsFor(guidance, work).trimEnd(),
+    ...(core ? [guidance.study.trimEnd()] : []),
+    ...(work.length ? [toolsFor(guidance, work).trimEnd()] : []),
     ...work.map(t => guidance[t].trimEnd()),
-    '## Guidance codes\n\n' +
-      'Pass `work` and its `code` with every evidence call. Keep a code only together with this guidance; if it is no longer in your context, request that kind of work again.\n\n' +
-      work.map(t => `- ${t}: \`${all[t]}\``).join('\n'),
+    ...SOURCE_RULES.filter(id => sources.includes(id)).map(id =>
+      guidance.sources[id].trimEnd(),
+    ),
+    ...(work.length
+      ? [
+          '## Guidance codes\n\n' +
+            'Pass `work` and its `code` with every evidence call. Keep a code only together with this guidance; if it is no longer in your context, request that kind of work again.\n\n' +
+            work.map(t => `- ${t}: \`${all[t]}\``).join('\n'),
+        ]
+      : []),
   ].join('\n\n');
   return {
     content: [{type: 'text' as const, text: `${text}\n`}],

@@ -46,7 +46,7 @@ Kinds: all
 `rahlfs` is an edited text, not a manuscript.
 
 - Where it prints two texts, a reference returns both, named in `text`. Say which you use.
-- A verse in `gaps` may be absent or printed elsewhere, sometimes chapters away (1 Kings 4:20 stands in 2:46). Search its key words with `occurrences` before you call it an omission.
+- A verse in `gaps` or `none` may be absent or printed elsewhere, even chapters away (1 Kings 4:20 is in 2:46). Search its key words with `occurrences` before calling it an omission.
 - A `CSS-kaige` note marks a Jewish revision of the older Greek toward the Hebrew. In an operative range, use the alternative text for the older Greek where there is one: the `CSS-Lagarde` reading, the Old Greek beside Theodotion, or the A text of Judges beside the B text. Words that are the same in both then come from the alternative. In a boundary range it is possibly kaige; weigh it.
 - Without an alternative, give the kaige wording with its label and say so.
 - Kaige agreeing with the Masoretic Text is never independent support for it.

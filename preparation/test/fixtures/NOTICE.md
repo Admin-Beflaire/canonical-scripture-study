@@ -14,6 +14,8 @@ Short excerpts of real preparation inputs, used as test fixtures under their lic
 | `bdb-excerpt.xml`, `lexical-index-excerpt.xml` | Open Scriptures HebrewLexicon commit `21c9add13bc727d3a951361778e97e3ff7afd1ce` (`BrownDriverBriggs.xml`, `LexicalIndex.xml`) | The BDB entries `b.cw.aa`–`b.cw.ac` and the index entries `bxy`, `bya`, `byx` and `bga`, with the opening and closing tags; all other entries removed. |
 | `cross-references.zip` | OpenBible.info Bible Cross References, snapshot dated 2026-12-14 | Re-zipped with the header and seven rows. |
 | `tn-gen-excerpt.tsv`, `tn-jhn-excerpt.tsv` | Translation Notes, English release v93, commit `bbe78dee31a50730b73b6401733243e554a8402e` (`tn_GEN.tsv`, `tn_JHN.tsv`) | The header and the rows of Genesis `front:intro`, `1:intro` and `1:1`, and of John `1:intro`, `1:1` and `1:40-42`; all other rows removed and each introduction note cut to its first 400 characters. |
+| `macula-john-excerpt.xml` | MACULA Greek, SBLGNT lowfat `04-john.xml`, commit `8423afe47b9e8f24b7772e808af45c7159a6fe7e` | The sentences of John 1:1 and 1:3; all other sentences and the attributes that the reader does not use removed, among them all semantic-domain fields. |
+| `macula-hebrew-excerpt.zip` | MACULA Hebrew, WLC lowfat `01-Gen-002-lowfat.xml`, commit `47db250bd55d0d8577f2a94fba114ef16c35b23c` | Re-zipped with the sentence of Genesis 2:21; all other sentences and the attributes that the reader does not use removed, among them all semantic-domain fields. |
 | `en-tw-excerpt.zip` | Translation Words, English release v93, commit `53753e2288634c04bc3bcdb49c0d7831882cb548` | Re-zipped with the licence, the words `kt/covenant` (one of its story examples), `names/aaron` and `names/bethel`, and the first entry of `config.yaml` without its occurrences. |
 
 `licences/` holds synthetic provider records under the stems the pilot modules name; their terms are test values, not the providers' terms.
@@ -29,3 +31,5 @@ OpenBible.info Bible Cross References, https://www.openbible.info/labs/cross-ref
 Translation Notes: the original work by unfoldingWord is available from https://www.unfoldingword.org/utn. CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/; these excerpts are shared under the same licence.
 
 Translation Words: the original work by unfoldingWord is available from https://www.unfoldingword.org/utw. CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/; these excerpts are shared under the same licence.
+
+MACULA Greek Linguistic Datasets, available at https://github.com/Clear-Bible/macula-greek/, and MACULA Hebrew Linguistic Datasets, available at https://github.com/Clear-Bible/macula-hebrew/: © 2022-2024 Biblica, Inc., CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Greek text: SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software, CC BY 4.0. Hebrew syntax: The J. Alan Groves Center for Advanced Biblical Research, CC BY 4.0.

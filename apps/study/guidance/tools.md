@@ -40,6 +40,8 @@ Kinds: translation, word-study, exegesis, theme
 - **Look up words:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`); `passage` with `keys: true` (and `ns` for one namespace) gives the keys of all words of a verse in batches, one per `entries` call.
 - **Name the aids in `sources`;** all together are very long. For a verse the brief `tbesh` or `tbesg` and the morphology `tehmc` or `tegmc` (`subj:morphology` explains their codes and the lexicons' `morph`); for a word in depth `bdb` (Hebrew; `status` shows incomplete entries) or `tflsj` (Greek, mostly classical use). `tipnr` identifies people and places, `uw-tw` explains biblical terms, also by name: `subj:damascus`.
 - An article under `strong:H7225` for `strong:H7225G` covers all senses.
+- **Follow the grammar of a verse:** `links` with the aid `macula-hebrew` or `macula-greek` gives the clause structure and the words to which pronouns and verbs refer.
+- **Compare the Hebrew with its Greek translation:** `links` with `kinds` `relation` and `sources` `catss` aligns their words; it holds no parallel passages.
 - **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or a form or lemma. Results give native verse labels and zero-based word positions by chapter, with any variant index. Read the `passage` for the wording and its witnesses.
 
 ## Working efficiently and continuation

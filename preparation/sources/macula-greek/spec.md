@@ -1,0 +1,50 @@
+# MACULA Greek — preparation specification
+
+Syntax trees of the SBL Greek New Testament with the referents of pronouns and the participants of verbs: the 27 files of `SBLGNT/lowfat/` of `Clear-Bible/macula-greek` at the declared commit. Kind `aid`, `refscheme` `grk-na`. The reader (`src/readers/macula.ts`) and the records (`src/common/syntax.ts`) are shared with `macula-hebrew`.
+
+It adds to TAGNT and the lexicons the structure of clauses and phrases, what pronouns refer to, the subjects of verbs without one, and who does what in a clause.
+
+## Retention
+
+Each sentence becomes one article:
+
+| Field   | Value                                                                                        |
+| ------- | -------------------------------------------------------------------------------------------- |
+| `id`    | `note:syntax.<first verse>`, with `.2`, `.3` … for further sentences that begin in the verse |
+| `p`     | its verse, or the first and last                                                             |
+| `b`     | the outline                                                                                  |
+| `by`    | `MACULA`                                                                                     |
+| `ref`   | `[pronoun, words it refers to …]`                                                            |
+| `subj`  | `[verb, words of its subject …]`                                                             |
+| `frame` | `[verb, {label: [words]}]`, with the supplied labels `A0`, `A1`, `A2`, `AA`                  |
+
+Parts are book and chapter of the first verse, in the order of the files.
+
+The outline has a line for each part with a function, and deeper parts are indented. The line begins with the supplied role, or else the kind of group, then the marks `apposition`, `nominalized`, `verbless` and `elided`. A phrase without inner functions stands on one line, with inner groups of several words in brackets and `=` before an apposition. A group that holds only one group is shown as one with it. Words stand in the order of the tree.
+
+## Transformation
+
+Word identifiers become the word with its chapter, verse and supplied word number, and with the book when it is another one. An identifier without a word becomes `?`; `n00000000000` is the source's own sign for an unnamed participant.
+
+## Omission
+
+- Lemma, morphology, Strong's numbers, glosses and transliteration: in TAGNT and the lexicons.
+- The semantic domains `ln` and `domain`: used in MACULA with permission only.
+- Names of the grammar rules, heads, and marks that restate the tree. Five roles that hold an error message (`err_…`).
+- The trees of Nestle 1904: the same analysis of another text.
+
+## References
+
+The labels are those of the source; all exist in TAGNT.
+
+## Enrichment and witnesses
+
+None.
+
+## Check
+
+The files are read again. The words of every outline are compared with the words of the source in their order, the lists with the number of words that carry the attribute, and every field with the stored record.
+
+## Attribution
+
+`cite.by.MACULA` labels each record. Licence, attribution and provider conditions come from the `macula` record of `collection/licences/`; the change note is in `notices`.

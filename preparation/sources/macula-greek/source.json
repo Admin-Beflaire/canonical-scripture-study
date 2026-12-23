@@ -1,0 +1,137 @@
+{
+  "id": "macula-greek",
+  "kind": "aid",
+  "identity": {
+    "name": "MACULA Greek syntax trees and participants",
+    "author": "Biblica, Inc. (Clear Bible)",
+    "edition": "macula-greek, SBLGNT lowfat trees, commit 8423afe47b9e8f24b7772e808af45c7159a6fe7e",
+    "origin": "https://github.com/Clear-Bible/macula-greek",
+    "language": ["grc"]
+  },
+  "licences": [
+    {
+      "record": "macula",
+      "input": "macula-greek"
+    }
+  ],
+  "notices": [
+    "Changes: each sentence tree is shown as an outline, and the word identifiers of referents, subjects and participants are replaced by the words. Morphology, glosses and semantic domains are not included."
+  ],
+  "cite": {
+    "c": "MACULA Greek Linguistic Datasets (Biblica, Inc.), available at https://github.com/Clear-Bible/macula-greek/; text of the SBL Greek New Testament",
+    "by": {
+      "MACULA": "MACULA syntax trees and participant annotations (Biblica, Inc.)"
+    }
+  },
+  "refscheme": "grk-na",
+  "inputs": [
+    {
+      "name": "01-matthew.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/01-matthew.xml"
+    },
+    {
+      "name": "02-mark.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/02-mark.xml"
+    },
+    {
+      "name": "03-luke.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/03-luke.xml"
+    },
+    {
+      "name": "04-john.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/04-john.xml"
+    },
+    {
+      "name": "05-acts.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/05-acts.xml"
+    },
+    {
+      "name": "06-romans.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/06-romans.xml"
+    },
+    {
+      "name": "07-1corinthians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/07-1corinthians.xml"
+    },
+    {
+      "name": "08-2corinthians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/08-2corinthians.xml"
+    },
+    {
+      "name": "09-galatians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/09-galatians.xml"
+    },
+    {
+      "name": "10-ephesians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/10-ephesians.xml"
+    },
+    {
+      "name": "11-philippians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/11-philippians.xml"
+    },
+    {
+      "name": "12-colossians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/12-colossians.xml"
+    },
+    {
+      "name": "13-1thessalonians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/13-1thessalonians.xml"
+    },
+    {
+      "name": "14-2thessalonians.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/14-2thessalonians.xml"
+    },
+    {
+      "name": "15-1timothy.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/15-1timothy.xml"
+    },
+    {
+      "name": "16-2timothy.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/16-2timothy.xml"
+    },
+    {
+      "name": "17-titus.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/17-titus.xml"
+    },
+    {
+      "name": "18-philemon.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/18-philemon.xml"
+    },
+    {
+      "name": "19-hebrews.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/19-hebrews.xml"
+    },
+    {
+      "name": "20-james.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/20-james.xml"
+    },
+    {
+      "name": "21-1peter.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/21-1peter.xml"
+    },
+    {
+      "name": "22-2peter.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/22-2peter.xml"
+    },
+    {
+      "name": "23-1john.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/23-1john.xml"
+    },
+    {
+      "name": "24-2john.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/24-2john.xml"
+    },
+    {
+      "name": "25-3john.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/25-3john.xml"
+    },
+    {
+      "name": "26-jude.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/26-jude.xml"
+    },
+    {
+      "name": "27-revelation.xml",
+      "url": "https://raw.githubusercontent.com/Clear-Bible/macula-greek/8423afe47b9e8f24b7772e808af45c7159a6fe7e/SBLGNT/lowfat/27-revelation.xml"
+    }
+  ]
+}

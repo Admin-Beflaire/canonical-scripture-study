@@ -1,0 +1,33 @@
+{
+  "id": "macula-hebrew",
+  "kind": "aid",
+  "identity": {
+    "name": "MACULA Hebrew syntax trees and participants",
+    "author": "Biblica, Inc. (Clear Bible) and the J. Alan Groves Center",
+    "edition": "macula-hebrew, WLC lowfat trees, commit 47db250bd55d0d8577f2a94fba114ef16c35b23c",
+    "origin": "https://github.com/Clear-Bible/macula-hebrew",
+    "language": ["hbo", "arc"]
+  },
+  "licences": [
+    {
+      "record": "macula",
+      "input": "macula-hebrew"
+    }
+  ],
+  "notices": [
+    "Changes: each sentence tree is shown as an outline, and the word identifiers of referents, subjects and participants are replaced by the words. Morphology, glosses, sense numbers, Greek equivalents and semantic domains are not included."
+  ],
+  "cite": {
+    "c": "MACULA Hebrew Linguistic Datasets (Biblica, Inc.), available at https://github.com/Clear-Bible/macula-hebrew/; syntax trees of the Westminster Leningrad Codex after the J. Alan Groves Center",
+    "by": {
+      "MACULA": "MACULA syntax trees and participant annotations (Biblica, Inc.)"
+    }
+  },
+  "refscheme": "heb-mt",
+  "inputs": [
+    {
+      "name": "macula-hebrew.zip",
+      "url": "https://codeload.github.com/Clear-Bible/macula-hebrew/zip/47db250bd55d0d8577f2a94fba114ef16c35b23c"
+    }
+  ]
+}

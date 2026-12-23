@@ -7,6 +7,8 @@ import study from '../guidance/study.md';
 import tools from '../guidance/tools.md';
 import characterUse from '../guidance/character-use.md';
 import catss from '../guidance/sources/catss.md';
+import maculaGreek from '../guidance/sources/macula-greek.md';
+import maculaHebrew from '../guidance/sources/macula-hebrew.md';
 import rahlfs from '../guidance/sources/rahlfs.md';
 import translation from '../guidance/methods/translation.md';
 import wordStudy from '../guidance/methods/word-study.md';
@@ -29,5 +31,10 @@ export const GUIDANCE: Guidance = {
   doctrine,
   character,
   tensions,
-  sources: {catss, rahlfs},
+  sources: {
+    catss,
+    'macula-greek': maculaGreek,
+    'macula-hebrew': maculaHebrew,
+    rahlfs,
+  },
 };

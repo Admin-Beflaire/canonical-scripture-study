@@ -1,0 +1,33 @@
+{
+  "provider": "Biblica, Inc. (Clear Bible)",
+  "scopes": [
+    {
+      "inputs": ["macula-hebrew"],
+      "revision": "LICENSE.md at commit 47db250bd55d0d8577f2a94fba114ef16c35b23c",
+      "evidence": [
+        "https://github.com/Clear-Bible/macula-hebrew/blob/47db250bd55d0d8577f2a94fba114ef16c35b23c/LICENSE.md"
+      ],
+      "licence": "CC BY 4.0",
+      "attribution": "MACULA Hebrew Linguistic Datasets, available at https://github.com/Clear-Bible/macula-hebrew/. © 2022-2024 Biblica, Inc. Westminster Hebrew Syntax without Morphology © 1991-2018 The J. Alan Groves Center for Advanced Biblical Research (CC BY 4.0). Text: Westminster Leningrad Codex.",
+      "conditions": [
+        "Give the attribution as prescribed, link the licence, keep applicable notices and identify modifications; do not suggest endorsement."
+      ],
+      "scope_note": "The Semantic Dictionary of Biblical Hebrew fields sdbh, lexdomain, coredomain and contextualdomain are © United Bible Societies, used there with permission, and are not covered.",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "inputs": ["macula-greek"],
+      "revision": "LICENSE.md at commit 8423afe47b9e8f24b7772e808af45c7159a6fe7e",
+      "evidence": [
+        "https://github.com/Clear-Bible/macula-greek/blob/8423afe47b9e8f24b7772e808af45c7159a6fe7e/LICENSE.md"
+      ],
+      "licence": "CC BY 4.0",
+      "attribution": "MACULA Greek Linguistic Datasets, available at https://github.com/Clear-Bible/macula-greek/. © 2022-2024 Biblica, Inc. Text: SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software (CC BY 4.0).",
+      "conditions": [
+        "Give the attribution as prescribed, link the licence, keep applicable notices and identify modifications; do not suggest endorsement."
+      ],
+      "scope_note": "The MARBLE/Louw-Nida fields ln and domain are © United Bible Societies, used there with permission, and are not covered.",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ]
+}

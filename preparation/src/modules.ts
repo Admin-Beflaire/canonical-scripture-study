@@ -6,6 +6,10 @@ import {adapter as catss} from '../sources/catss/adapter.ts';
 import catssSource from '../sources/catss/source.json' with {type: 'json'};
 import {adapter as characterStudy} from '../sources/character-study/adapter.ts';
 import characterStudySource from '../sources/character-study/source.json' with {type: 'json'};
+import {adapter as maculaGreek} from '../sources/macula-greek/adapter.ts';
+import maculaGreekSource from '../sources/macula-greek/source.json' with {type: 'json'};
+import {adapter as maculaHebrew} from '../sources/macula-hebrew/adapter.ts';
+import maculaHebrewSource from '../sources/macula-hebrew/source.json' with {type: 'json'};
 import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
 import openbibleXrefsSource from '../sources/openbible-xrefs/source.json' with {type: 'json'};
 import {adapter as rahlfs} from '../sources/rahlfs/adapter.ts';
@@ -35,6 +39,8 @@ const modules: [unknown, Adapter][] = [
   [bdbSource, bdb],
   [catssSource, catss],
   [characterStudySource, characterStudy],
+  [maculaGreekSource, maculaGreek],
+  [maculaHebrewSource, maculaHebrew],
   [openbibleXrefsSource, openbibleXrefs],
   [rahlfsSource, rahlfs],
   [tagntSource, tagnt],

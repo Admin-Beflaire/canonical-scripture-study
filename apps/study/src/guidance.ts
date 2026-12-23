@@ -23,7 +23,12 @@ export const TOPICS = [
 export type Topic = (typeof TOPICS)[number];
 
 /** The sources with their own rules, one file each under `guidance/sources/`. */
-export const SOURCE_RULES = ['catss', 'rahlfs'] as const;
+export const SOURCE_RULES = [
+  'catss',
+  'macula-greek',
+  'macula-hebrew',
+  'rahlfs',
+] as const;
 export type RuledSource = (typeof SOURCE_RULES)[number];
 
 /** The line in `rules` of results that involve a source with rules (Study Guidance §2.7). */

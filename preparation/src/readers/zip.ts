@@ -1,8 +1,12 @@
-/** Read one named member of a ZIP archive through its central directory (stored or deflated). */
+/** Read a ZIP archive through its central directory (stored or deflated members). */
 import {inflateRawSync} from 'node:zlib';
 import {OpError} from '../errors.ts';
 
-export function zipMember(archive: Uint8Array, name: string): Uint8Array {
+/** The members of an archive in directory order, each decompressed only when read. */
+export function* zipMembers(
+  archive: Uint8Array,
+  name: string,
+): Generator<[string, () => Uint8Array]> {
   const view = new DataView(
     archive.buffer,
     archive.byteOffset,
@@ -27,23 +31,33 @@ export function zipMember(archive: Uint8Array, name: string): Uint8Array {
       view.getUint16(at + 30, true) +
       view.getUint16(at + 32, true);
     const local = view.getUint32(at + 42, true);
-    if (
-      decoder.decode(archive.subarray(at + 46, at + 46 + nameLength)) === name
-    ) {
-      const start =
-        local +
-        30 +
-        view.getUint16(local + 26, true) +
-        view.getUint16(local + 28, true);
-      const data = archive.subarray(start, start + size);
-      if (method === 0) return data;
-      if (method === 8) return inflateRawSync(data);
-      throw new OpError('spec', `Unsupported ZIP compression ${method}`, [
-        {at: name, detail: 'member'},
-      ]);
-    }
+    const member = decoder.decode(
+      archive.subarray(at + 46, at + 46 + nameLength),
+    );
+    yield [
+      member,
+      () => {
+        const start =
+          local +
+          30 +
+          view.getUint16(local + 26, true) +
+          view.getUint16(local + 28, true);
+        const data = archive.subarray(start, start + size);
+        if (method === 0) return data;
+        if (method === 8) return inflateRawSync(data);
+        throw new OpError('spec', `Unsupported ZIP compression ${method}`, [
+          {at: member, detail: 'member'},
+        ]);
+      },
+    ];
     at += 46 + skip;
   }
+}
+
+/** Read one named member. */
+export function zipMember(archive: Uint8Array, name: string): Uint8Array {
+  for (const [member, data] of zipMembers(archive, name))
+    if (member === name) return data();
   throw new OpError('spec', 'ZIP archive lacks its declared member', [
     {at: name, detail: 'member missing'},
   ]);

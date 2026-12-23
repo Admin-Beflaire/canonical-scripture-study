@@ -1,5 +1,5 @@
 /**
- * Reader and mapping of STEP's brief Extended Strong's lexicons (TBESH, TBESG):
+ * Reader and mapping of STEP's Extended Strong's lexicons (TBESH, TBESG, TFLSJ):
  * one element per entry row after the declared eight-column header, one
  * article per native dStrong, parted by the thousands of the Strong's number.
  */
@@ -22,24 +22,21 @@ export interface Entry extends Element {
   cells: string[];
 }
 
-export function readLexicon(
-  header: string,
-  name: string,
-  bytes: Uint8Array,
-): Entry[] {
+export interface Lexicon {
+  /** The complete eight-column header row. */
+  header: string;
+  /** Text without content, removed from the eighth column; `null` omits the column. */
+  inert?: string | null;
+}
+
+function readLexicon(header: string, name: string, bytes: Uint8Array): Entry[] {
   const lines = text(bytes)
     .replace(/^\uFEFF/, '')
     .split('\n')
     .map(line => line.replace(/\r$/, ''));
-  const start = lines.findIndex(
-    line => line.split('\t').slice(0, 7).join('\t') === header,
-  );
-  const final = header.startsWith('eStrong#\t')
-    ? 'Meaning'
-    : 'Abbott-Smith lexicon (AS), with gaps occationally filled from edited versions of  Middle LSJ';
+  const start = lines.findIndex(line => line.trimEnd() === header);
   if (
     start < 0 ||
-    lines[start].trimEnd() !== `${header}\t${final}` ||
     lines.slice(0, start).some(line => STRONG.test(line.split('\t')[0]))
   )
     throw new OpError('spec', 'Lexicon has no declared eight-column header', [
@@ -59,8 +56,8 @@ export function readLexicon(
   return entries;
 }
 
-/** One article from an entry row; `meaning` keeps or omits the eighth column. */
-function article(entry: Entry, meaning: boolean): Rec {
+/** One article from an entry row. */
+function article(entry: Entry, inert?: string | null): Rec {
   const [eStrong, dField, uStrong, form, translit, morph, gloss, definition] =
     entry.cells;
   const [, dStrong, relation] = DSTRONG.exec(dField.trim())!;
@@ -73,7 +70,10 @@ function article(entry: Entry, meaning: boolean): Rec {
       ...new Set([...keys, ...(form.trim() ? [`lemma:${form.trim()}`] : [])]),
     ],
     h: form,
-    b: meaning ? definition.trim() : undefined,
+    b:
+      inert === null
+        ? undefined
+        : (inert ? definition.replaceAll(inert, '') : definition).trim(),
     by: 'STEP',
     rel: relation,
     u: STRONG.test(uStrong.trim()) ? undefined : uStrong,
@@ -83,16 +83,12 @@ function article(entry: Entry, meaning: boolean): Rec {
   });
 }
 
-export function lexiconAdapter(
-  id: string,
-  header: string,
-  meaning: boolean,
-): Adapter {
+export function lexiconAdapter(id: string, {header, inert}: Lexicon): Adapter {
   const map = (elements: readonly Element[]): Mapped[] => {
     const parts = new Map<string, Mapped>();
     const seen = new Set<string>();
     for (const entry of elements as Entry[]) {
-      const record = article(entry, meaning);
+      const record = article(entry, inert);
       if (seen.has(String(record.id)))
         throw new OpError('spec', 'Duplicate native entry', [
           {at: entry.at, detail: String(record.id)},
@@ -141,7 +137,14 @@ export function lexiconAdapter(
                 ['id', `strong:${dStrong}`],
                 ['k', [...keys]],
                 ['h', form],
-                ['b', meaning ? definition.trim() : undefined],
+                [
+                  'b',
+                  inert === null
+                    ? undefined
+                    : inert
+                      ? definition.trim().split(inert).join('')
+                      : definition.trim(),
+                ],
                 ['by', 'STEP'],
                 ['rel', relation],
                 ['u', STRONG.test(uStrong.trim()) ? undefined : uStrong],

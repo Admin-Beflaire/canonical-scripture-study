@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<lexicon xsi:schemaLocation="http://openscriptures.github.com/morphhb/namespace BdbSchema.xsd" 
+		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+		 xmlns="http://openscriptures.github.com/morphhb/namespace">
+	<part id="b" title="ב" xml:lang="heb">
+		<section id="b.cw">
+			<entry id="b.cw.aa" type="root" cite="full" mod="I"><w>בָּרָא</w> 53 <pos>vb</pos>. <def>shape</def>, <def>create</def>
+				<sense><stem>Qal</stem> <asp>Pf</asp>.—<def>shape</def>, <def>fashion</def>, <def>create</def></sense>
+				<sense><stem>Niph</stem>.—<em>Pass</em>.
+					<sense n="1"><def>be created</def></sense>
+					<sense n="2">with reference to birth</sense>
+					<sense n="3">of something new, astonishing</sense>
+				</sense>
+				<sense><stem>Pi</stem>.
+					<sense n="1"><def>cut down</def></sense>
+					<sense n="2"><def>cut out</def></sense>
+				</sense>
+				<status p="135">base</status>
+			</entry>
+			<entry id="b.cw.ab" cite="full"><w>בְּרִיאָה</w> <pos>n.f</pos>. <def>a creation</def>, <def>thing created</def>, as preternatural, unparalleled; <ref r="Num.16.30">Nu 16:30</ref>
+				<status p="135">ref</status>
+			</entry>
+			<entry id="b.cw.ac" cite="full"><w>בְּרָאיָה</w> <pos>n.pr.m</pos>. (<w>י׳</w> <def>hath created</def>) a Benjamite <ref r="1Chr.8.21">1 Ch 8:21</ref>.
+				<status p="135">done</status>
+			</entry>
+		</section>
+	</part>
+</lexicon>

@@ -1,0 +1,12 @@
+{
+  "provider": "Test provider E",
+  "scopes": [
+    {
+      "inputs": ["tflsj-0-5624", "tflsj-extra"],
+      "revision": "test-e",
+      "licence": "CC BY-SA 3.0 US",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/us/",
+      "attribution": "Test attribution E"
+    }
+  ]
+}

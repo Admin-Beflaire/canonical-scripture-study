@@ -1,0 +1,304 @@
+/** The language aids of W11d, prepared from excerpts of their real inputs. */
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {entryKey, readRecords} from '@css/contracts/src/data/index.ts';
+import type {Rec} from '../src/context.ts';
+import {OpError} from '../src/errors.ts';
+import {MODULES} from '../src/modules.ts';
+import {ADMISSION, FIXTURES, fixture, instance} from './harness.ts';
+
+const text = new TextDecoder();
+
+/** Run a source to its index; returns the instance and its articles by id. */
+async function indexed(id: string, t = instance()) {
+  await t.step('register', id, {admission: ADMISSION});
+  await t.step('acquire', id);
+  for (const op of ['prepare', 'check', 'index'] as const) await t.step(op, id);
+  assert.equal(t.present(id, t.saids.db), true);
+  const articles = new Map(
+    [...t.evidence.objects]
+      .filter(([key]) => key.startsWith(`art/${id}/`))
+      .flatMap(([, bytes]) => readRecords(bytes))
+      .map(({record}) => [String(record.id), record]),
+  );
+  return {t, articles};
+}
+
+/** The keys under which a source's entry index leads to an article. */
+const keysOf = (t: ReturnType<typeof instance>) =>
+  t.saids.db
+    .prepare('SELECT k FROM entry ORDER BY k')
+    .all()
+    .map(row => String(row.k));
+
+/** Prepare a source from its fixture after a change to the text of one input. */
+function altered(id: string, name: string, change: (input: string) => string) {
+  const t = instance();
+  const input = MODULES.get(id)!.source.inputs.findIndex(i => i.name === name);
+  const {url} = MODULES.get(id)!.source.inputs[input];
+  const body = change(text.decode(fixture(FIXTURES[name])));
+  t.web.routes.set(url!, () => new Response(body));
+  return indexed(id, t);
+}
+const refused = (code: string, message: RegExp) => (error: unknown) =>
+  error instanceof OpError &&
+  error.code === code &&
+  message.test(error.message);
+
+test('morphology codes become one article each with all four supplied lines', async () => {
+  const {articles, t} = await indexed('tehmc');
+  assert.deepEqual(keysOf(t), [
+    'morph-heb:HNcfsa',
+    'morph-heb:HR',
+    'morph-heb:HVqp3ms',
+    'note:tehmc/brief',
+    'note:tehmc/elements',
+    'subj:brief lexical morphology codes',
+    'subj:morphology',
+    'subj:the elements of morphology',
+  ]);
+  assert.match(
+    String(articles.get('note:tehmc/elements')!.b),
+    /^These codes are used in the tagged texts.*Voice, Determined by Stem/s,
+  );
+  await assert.rejects(
+    altered('tehmc', 'tehmc.txt', s => s.replace('THE ELEMENTS OF', 'X')),
+    refused('spec', /explanatory section/),
+  );
+  const brief = articles.get('note:tehmc/brief')!;
+  assert.match(
+    String(brief.b),
+    /^These codes .*\nN:N--LG\tJudean\tProper Name of a Location in Gentilic sense$/s,
+  );
+  const verb: Rec = articles.get('morph-heb:HVqp3ms')!;
+  assert.deepEqual(Object.keys(verb), ['id', 'h', 'b', 'by', 'el', 'ex']);
+  assert.match(String(verb.h), /Qal .*Perfect/);
+  assert.match(String(verb.el), /^Function=Verb/);
+});
+
+test('TEGMC omits only the working-layout table and refuses any other irregular record', async () => {
+  const {articles} = await indexed('tegmc');
+  assert.deepEqual(
+    [...articles.keys()],
+    [
+      'note:tegmc/brief',
+      ...['N-NSM', 'N-DSF', 'PREP', 'V-PMO-1S', 'CONJ'].map(
+        c => `morph-grk:${c}`,
+      ),
+    ],
+  );
+  await assert.rejects(
+    altered('tegmc', 'tegmc.txt', s => s.replace('BRIEF LEXICAL', 'X')),
+    refused('spec', /explanatory section/),
+  );
+  await assert.rejects(
+    altered('tegmc', 'tegmc.txt', s => s.replace('\fV-PMO-3P', 'V-PMO-3P')),
+    refused('spec', /declared layout/),
+  );
+  await assert.rejects(
+    altered('tegmc', 'tegmc.txt', s => s.replace('N-DSF\t', 'N-NSM\t')),
+    refused('spec', /Duplicate/),
+  );
+});
+
+test('TFLSJ joins its two files and removes only the inactive link target', async () => {
+  const {articles, t} = await indexed('tflsj');
+  assert.deepEqual([...articles.keys()].sort(), [
+    'strong:G0026',
+    'strong:G6000',
+  ]);
+  const love = articles.get('strong:G0026')!;
+  assert.match(String(love.b), /\[<a title=" LXX\.Jer\.2\.2, /);
+  assert.doesNotMatch(String(love.b), /javascript/);
+  assert.ok(keysOf(t).includes(entryKey('lemma:ἀγάπη')));
+  await assert.rejects(
+    altered('tflsj', 'tflsj-0-5624.txt', s => s.replace('LSJ Meaning', 'X')),
+    refused('spec', /no declared eight-column header/),
+  );
+});
+
+test('BDB entries carry their index data and are found by both Strong forms', async () => {
+  const {articles, t} = await indexed('bdb');
+  assert.deepEqual(
+    [...articles.keys()],
+    ['bdb:b.cw.aa', 'bdb:b.cw.ab', 'bdb:b.cw.ac'],
+  );
+  assert.deepEqual(
+    keysOf(t).filter(key => key.startsWith('strong:')),
+    ['strong:H1254', 'strong:H1254A', 'strong:H1256', 'strong:H1278'],
+  );
+  const create = articles.get('bdb:b.cw.aa')!;
+  assert.equal(create.status, 'base');
+  assert.match(String(create.b), /<stem>Qal<\/stem> <asp>Pf<\/asp>/);
+  assert.doesNotMatch(String(create.b), /<status|\s\s/);
+  const [index] = create.ix as Rec[];
+  assert.equal(index.twot, '278');
+  assert.deepEqual(index.rel, ['bdb:b.cw.ab']);
+});
+
+test('BDB refuses an unknown layout, a dangling index entry and a changed record', async () => {
+  const input = 'brown-driver-briggs.xml';
+  await assert.rejects(
+    altered('bdb', input, s => s.replace('cite="full" mod', 'cite="full" x')),
+    refused('spec', /declared layout/),
+  );
+  await assert.rejects(
+    altered('bdb', input, s => s.replace('</section>', 'text</section>')),
+    refused('spec', /not the declared XML/),
+  );
+  await assert.rejects(
+    altered('bdb', 'lexical-index.xml', s => s.replace('b.cw.ac', 'b.cw.zz')),
+    refused('spec', /unknown BDB entry/),
+  );
+  const {t} = await indexed('bdb');
+  const key = 'art/bdb/b.ndjson';
+  const stored = text.decode(t.evidence.objects.get(key));
+  const {adapter, source} = MODULES.get('bdb')!;
+  const inputs = new Map(
+    source.inputs.map(({name}) => [name, fixture(FIXTURES[name])]),
+  );
+  const records = readRecords(new TextEncoder().encode(stored)).map(
+    ({record}) => record,
+  );
+  const elements = adapter.read(inputs);
+  assert.deepEqual(adapter.check(elements, new Map([[key, records]])), []);
+  (records[0].ix as Rec[])[0].twot = '1';
+  const [item] = adapter.check(elements, new Map([[key, records]]));
+  assert.match(item.detail!, /^ix: /);
+});
+
+test('TIPNR gives each individual its numbers, names, relations and complete references', async () => {
+  const {articles, t} = await indexed('tipnr');
+  assert.deepEqual(
+    [...articles.values()].map(({h}) => String(h).split('@')[0]),
+    [
+      'Abijah',
+      'Unnamed#1',
+      'Asher',
+      'father_of_Lazarus',
+      'Damascus',
+      'Beth-gader',
+      'Purim',
+    ],
+  );
+  const abijah = articles.get('strong:H0029L')!;
+  assert.deepEqual(abijah.k, ['strong:G0007H', 'subj:abijah', 'subj:abia']);
+  const damascus = articles.get('strong:H1834')!;
+  assert.equal(damascus.map, '33.519299,36.31344999999999');
+  const [named] = damascus.forms as Rec[];
+  assert.match(
+    String(named.refs),
+    /^Gen\.14\.15; 15\.2; 2Sa\.8\.5,6; 1Ki\.11\.24a,24b;/,
+  );
+  const asher = articles.get('strong:H0836')!.forms as Rec[];
+  assert.equal(asher[2].name, 'pine(?)');
+  assert.equal(articles.get('strong:H1013')!.map, undefined);
+  assert.equal(articles.get('strong:H1013')!.founder, 'Hareph@1Ch.2.51 +');
+  assert.ok(keysOf(t).includes('subj:father of lazarus'));
+});
+
+test('TIPNR links to a passage only the people without a word there, and omits the AI prose', async () => {
+  const {articles} = await indexed('tipnr');
+  const linked = [...articles.values()].filter(({p}) => p);
+  assert.deepEqual(
+    linked.map(({id, p}) => [id, (p as Rec[])[0].n]),
+    [
+      ['note:Unnamed#1@1Ki.2.27', '1Kgs.2.27'],
+      ['strong:G2976I', 'Luke.10.39'],
+    ],
+  );
+  const input = text.decode(fixture('tipnr-excerpt.txt'));
+  const stored = JSON.stringify([...articles.values()]);
+  for (const [, prose] of input.matchAll(/@(?:Brief|Short|Article)= *(\S.*)/g))
+    assert.ok(!stored.includes(prose.trim()), prose);
+  assert.doesNotMatch(stored, /EXCLUDED|@Brief/);
+  assert.equal(articles.get('strong:H0836')!.brief, 'Son of Israel');
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s =>
+      s.replace('of a feastival\t', 'of a feastival\tunexpected'),
+    ),
+    refused('spec', /column the section does not use/),
+  );
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s =>
+      s.replace(/(palopenmaps\.org\/view\/9999\/@)0?\t/, '$11.5,2.5\t'),
+    ),
+    refused('spec', /column the section does not use/),
+  );
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s => s.replace('Gen.15.2;', 'Gex.15.2;')),
+    refused('spec', /Reference outside/),
+  );
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s => s.replace('EXCLUDED to', 'X')),
+    refused('spec', /not the declared TIPNR/),
+  );
+});
+
+test('Translation Words lead from Strong numbers and terms to linked articles', async () => {
+  const {articles, t} = await indexed('uw-tw');
+  assert.deepEqual(
+    [...articles.keys()],
+    ['note:kt/covenant', 'note:names/aaron', 'note:names/bethel'],
+  );
+  assert.deepEqual(
+    keysOf(t).filter(key => /G0802|H0175|subj/.test(key)),
+    [
+      'strong:G0802',
+      'strong:H0175',
+      'subj:aaron',
+      'subj:bethel',
+      'subj:covenant',
+    ],
+  );
+  const covenant = articles.get('note:kt/covenant')!;
+  assert.match(
+    String(covenant.b),
+    /\(See also: covenant \[\[note:kt\/covenant\]\], /,
+  );
+  assert.match(String(covenant.b), /\]\(\.\.\/kt\/promise\.md\)/);
+  assert.doesNotMatch(String(covenant.b), /Bible stories|Word Data/);
+  assert.deepEqual((covenant.refs as Rec[])[3], {
+    s: 'Exodus 34:10-11',
+    n: ['Exod.34.10', 'Exod.34.11'],
+  });
+  // The provider's link has an unknown book code: only its text is kept.
+  const bethel = articles.get('note:names/bethel')!.refs as Rec[];
+  assert.deepEqual(
+    bethel.filter(({n}) => !n),
+    [{s: '1 Kings 12:29-33'}],
+  );
+});
+
+test('Translation Words check compares links and references with the supplied lines', () => {
+  const {adapter, source} = MODULES.get('uw-tw')!;
+  const [{name}] = source.inputs;
+  const elements = adapter.read(new Map([[name, fixture(FIXTURES[name])]]));
+  const stored = () =>
+    new Map(
+      adapter
+        .map(elements)
+        .map(({key, records}) => [
+          key,
+          structuredClone(records.map(({record}) => record)),
+        ]),
+    );
+  assert.deepEqual(adapter.check(elements, stored()), []);
+  const differs = (change: (record: Rec) => void) => {
+    const records = stored();
+    change(records.get('art/uw-tw/kt.ndjson')![0]);
+    return adapter.check(elements, records)[0]?.detail;
+  };
+  assert.match(
+    differs(r => ((r.refs as Rec[])[0].n = 'Gen.9.13'))!,
+    /^refs/,
+  );
+  assert.match(
+    differs(r => delete (r.refs as Rec[])[0].n)!,
+    /^refs/,
+  );
+  assert.match(
+    differs(r => (r.b = String(r.b).replace('note:kt/cov', 'note:kt/con')))!,
+    /^b/,
+  );
+});

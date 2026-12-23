@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<index xsi:schemaLocation="http://openscriptures.github.com/morphhb/namespace LiSchema.xsd" 
+	   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	   xmlns="http://openscriptures.github.com/morphhb/namespace">
+	<part xml:lang="heb">
+		<entry id="bxy">
+			<w xlit="bārāʾ">בָּרָא</w> <pos>V</pos> <def>shape</def>
+			<xref bdb="b.cw.aa" strong="1254" aug="a" twot="278"/>
+			<etym root="ברא" type="main">byx</etym>
+		</entry>
+		<entry id="bya">
+			<w xlit="bĕrāʾyâ">בְּרָאיָה</w> <pos>Np</pos> <def>Beraiah</def>
+			<xref bdb="b.cw.ac" strong="1256"/>
+		</entry>
+		<entry id="byx">
+			<w xlit="bĕrîʾâ">בְּרִיאָה</w> <pos>N</pos> <def>a creation</def>
+			<xref bdb="b.cw.ab" strong="1278" twot="278a"/>
+			<etym type="sub">bxy</etym>
+		</entry>
+		<entry id="bga">
+			<w xlit="ʾšk">אשׁך</w>
+			<xref/>
+		</entry>
+	</part>
+</index>

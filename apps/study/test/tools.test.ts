@@ -299,3 +299,89 @@ test('sources lists the catalogue and gives rights only on request', async () =>
   assert.ok(one.sources[0].rights.license);
   assert.deepEqual(one.none, ['absent']);
 });
+
+test('a joined morphology code leads to the article of each part, from a verse and from the caller', async () => {
+  const body = await ok('entries', {
+    keys: ['morph-heb:HR/Ncfsa', 'morph-heb:HR/Xx', 'morph-grk:CONJ+N-NSM'],
+  });
+  assert.deepEqual(
+    body.entries.map((e: Json) => [e.src, e.k]),
+    [
+      ['tehmc', 'morph-heb:HR'],
+      ['tehmc', 'morph-heb:HNcfsa'],
+      ['tegmc', 'morph-grk:CONJ'],
+      ['tegmc', 'morph-grk:N-NSM'],
+    ],
+  );
+  assert.deepEqual(body.missing, [['morph-heb:HXx', 'none']]);
+  const verse = await ok('passage', {
+    refs: ['Gen.1.1'],
+    sources: ['tahot'],
+    keys: true,
+    ns: ['morph-heb'],
+    context: 'none',
+  });
+  const keys = texts(verse, 'Gen.1.1')[0].keys.flat();
+  assert.ok(keys.includes('morph-heb:HNcfsa'));
+  assert.ok(keys.every((k: string) => !/[/\\]/.test(k)));
+});
+
+test('an extended Strong number falls back to the plain one only in sources that lack it', async () => {
+  const sources = ['tbesh', 'bdb', 'tipnr', 'uw-tw'];
+  const found = async (keys: string[]) => {
+    const body = await ok('entries', {keys, sources});
+    return [
+      body.entries.map((e: Json) => [
+        e.k,
+        e.src,
+        e.a.map((a: Json) => a.id ?? a),
+      ]),
+      body.missing ?? [],
+    ];
+  };
+  // BDB has H1254A itself; for H1278G it only knows the plain number.
+  assert.deepEqual(await found(['strong:H1254A', 'strong:H1278G']), [
+    [
+      ['strong:H1254A', 'bdb', ['bdb:b.cw.aa']],
+      ['strong:H1278', 'bdb', ['bdb:b.cw.ab']],
+    ],
+    [],
+  ]);
+  // TBESH has H0001G and lists it under H0001 too: the plain number adds nothing.
+  assert.deepEqual(await found(['strong:H0001G', 'strong:H9999Z']), [
+    [['strong:H0001G', 'tbesh', ['strong:H0001G']]],
+    [['strong:H9999Z', 'none']],
+  ]);
+  // A plain number that was requested keeps all its articles.
+  const [both] = await found(['strong:H0001G', 'strong:H0001']);
+  assert.deepEqual(
+    both.map(([k]: string[]) => k),
+    ['strong:H0001G', 'strong:H0001'],
+  );
+});
+
+test('names and terms lead to individuals, places and word articles', async () => {
+  const body = await ok('entries', {
+    keys: ['subj:Aaron', 'subj:damascus', 'strong:H1834'],
+  });
+  const codes = await ok('entries', {
+    keys: ['subj:morphology'],
+  });
+  assert.deepEqual(
+    codes.entries.map((e: Json) => e.src),
+    ['tehmc', 'tegmc'],
+  );
+  assert.deepEqual(
+    body.entries.map((e: Json) => [e.k, e.src]),
+    [
+      ['subj:aaron', 'uw-tw'],
+      ['subj:damascus', 'tipnr'],
+      ['strong:H1834', 'tipnr'],
+    ],
+  );
+  const links = await ok('links', {ref: 'Luke.10.39', sources: ['tipnr']});
+  assert.deepEqual(
+    links.links.map((l: Json) => l.rec.id),
+    ['strong:G2976I'],
+  );
+});

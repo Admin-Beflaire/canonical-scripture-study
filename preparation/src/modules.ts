@@ -1,5 +1,7 @@
 /** The source modules of `preparation/sources/` (Preparation §2.4), bundled into `run.js`. */
 import type {Adapter, SourceJson, SourceModule} from './context.ts';
+import {adapter as bdb} from '../sources/bdb/adapter.ts';
+import bdbSource from '../sources/bdb/source.json' with {type: 'json'};
 import {adapter as characterStudy} from '../sources/character-study/adapter.ts';
 import characterStudySource from '../sources/character-study/source.json' with {type: 'json'};
 import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
@@ -14,10 +16,21 @@ import {adapter as tbesg} from '../sources/tbesg/adapter.ts';
 import tbesgSource from '../sources/tbesg/source.json' with {type: 'json'};
 import {adapter as tbesh} from '../sources/tbesh/adapter.ts';
 import tbeshSource from '../sources/tbesh/source.json' with {type: 'json'};
+import {adapter as tegmc} from '../sources/tegmc/adapter.ts';
+import tegmcSource from '../sources/tegmc/source.json' with {type: 'json'};
+import {adapter as tehmc} from '../sources/tehmc/adapter.ts';
+import tehmcSource from '../sources/tehmc/source.json' with {type: 'json'};
+import {adapter as tflsj} from '../sources/tflsj/adapter.ts';
+import tflsjSource from '../sources/tflsj/source.json' with {type: 'json'};
+import {adapter as tipnr} from '../sources/tipnr/adapter.ts';
+import tipnrSource from '../sources/tipnr/source.json' with {type: 'json'};
 import {adapter as uwTn} from '../sources/uw-tn/adapter.ts';
 import uwTnSource from '../sources/uw-tn/source.json' with {type: 'json'};
+import {adapter as uwTw} from '../sources/uw-tw/adapter.ts';
+import uwTwSource from '../sources/uw-tw/source.json' with {type: 'json'};
 
 const modules: [unknown, Adapter][] = [
+  [bdbSource, bdb],
   [characterStudySource, characterStudy],
   [openbibleXrefsSource, openbibleXrefs],
   [rahlfsSource, rahlfs],
@@ -25,7 +38,12 @@ const modules: [unknown, Adapter][] = [
   [tahotSource, tahot],
   [tbesgSource, tbesg],
   [tbeshSource, tbesh],
+  [tegmcSource, tegmc],
+  [tehmcSource, tehmc],
+  [tflsjSource, tflsj],
+  [tipnrSource, tipnr],
   [uwTnSource, uwTn],
+  [uwTwSource, uwTw],
 ];
 
 export const MODULES: ReadonlyMap<string, SourceModule> = new Map(

@@ -1,0 +1,69 @@
+TEGMC - Translators Expansion of Greek Morphhology Codes - STEPBible.org CC BY
+=========================================================================
+Greek morphology codes with expanded explanations in terms of parsing, meaning and example
+Brief morphology codes - as used in the Greek lexicons
+Full morphology codes    - as used in tagged Greek texts
+
+	==============================================================												
+	Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0)												
+	==============================================================												
+	This licence allows you to:												
+	* Include any part of this data in software or publications and send it to AI servers  without requesting permission 												
+	* Download the data and reformat it for your application												
+	* Send any proposed corrections to STEPBible@Gmail.com to be verified 												
+	  (You MAY make changes yourself, but you should include a note of changes that can be viewed by those who use your new data)												
+	* Attribute the data to Tyndale House and STEPBible.org, and include a link to STEPBible.github.io/STEPBible-Data as the source of this data. 												
+	 Please do not post copies of this data file elsewhere, so that this remains the single up-to-date source"												
+	* We'd love to hear about your project and add it to our Partners Page when you make it available. Email us at STEPBible@Gmail.com.												
+	==============================================================												
+
+
+BRIEF LEXICAL MORPHOLOGY CODES: 
+================
+These codes are used in the Lexicon. They are used to define the the word, and not each individual instance of the word.
+
+Form is:   Language:Function-Gender-Type
+Example: "a Samaritan" is "N:N-M-LG" where "N:" is a "Name" (a special form of 'language' because it isn't restricted to one language); "N" is the function "Noun"; "M" is "Male"; "L" is Location, G=Gentilic (i.e. defining a group of people). 
+
+Code	Example in English	Meaning
+====================================================
+G:N-F	woman	Greek Noun (Feminine)	
+N:N--LG	German	Proper Name of a Location in Gentilic sense	
+
+
+FULL MORPHOLOGY CODES:
+================
+$
+N-NSM	Function=Noun; Case=Nominative; Number=Singular; Gender=Masculine
+	Noun Nominative Singular Masculine 
+	a male PERSON OR THING that is doing something 
+	"a _man_ giving teachings"
+$
+N-DSF	Function=Noun; Case=Dative; Number=Singular; Gender=Feminine
+	Noun Dative Singular Feminine 
+	"a female PERSON OR THING that something is done for‚ or in relation to "
+	"giving them to a _woman_"
+$
+PREP	Function=Preposition
+	Preposition 
+	relating it to another person or thing
+	"_of‚ from‚ by‚ in_"
+$
+V-PMO-1S	Function=Verb; Tense=Present; Voice=Middle; Mood=Optative; Person=1st; Number=Singular
+	Verb Present Middle Optative 1st Singular 
+	an ACTION that hopefully happens to or for a person or thing that is speaking or writing 
+	"_I hopefully am taught myself_"
+V-PMO-3P
+V-PMO-3P	-1	Verb	Present	Middle	Optative	3rd		Plural			
+V-PMO-3P	-2	Verb	Tense	Voice	Mood	Person		Number			
+V-PMO-3P	-3	an action or activity	it is happening in the present	it is something one does to oneself or for oneself	saying that an action is desired or expected	they are people or things being spoken or written about		there are two or more of them			
+V-PMO-3P	-4	an ACTION	happens	to or for	that hopefully	being discussed		people or things			
+V-PMO-3P	-5	an ACTION that hopefully happens to or for people or things being discussed 	142375	"_they hopefully teach themselves_"	"_they hopefully do themselves_ good"	Verb Present Middle Optative 3rd Plural 	1 2 3 4 5 7 9	Function=Verb; Tense=Present; Voice=Middle; Mood=Optative; Person=3rd; Number=Plural		
+$
+CONJ	Function=Conjunction
+	Conjunction 
+	a conjunction
+	"giving to‚ rich _and_ poor"
+
+
+HEB	KJV

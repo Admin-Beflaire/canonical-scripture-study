@@ -1,0 +1,34 @@
+{
+  "id": "uw-tw",
+  "kind": "aid",
+  "identity": {
+    "name": "Translation Words (original work by unfoldingWord)",
+    "author": "unfoldingWord and the Door43 World Missions Community",
+    "edition": "Translation Words, English, release v93",
+    "origin": "https://git.door43.org/unfoldingWord/en_tw",
+    "language": ["en"]
+  },
+  "licences": [
+    {
+      "record": "unfoldingword",
+      "input": "unfoldingword-tw-v93"
+    }
+  ],
+  "notices": [
+    "Changes: each word file of release v93 is reformatted into a Canonical Scripture Study article as stated in the source's preparation specification; links between words become article identifiers, the Strong's numbers become keys, and the retold examples from Open Bible Stories are left out; the wording is otherwise unchanged. This modified form does not use the unfoldingWord® trademark.",
+    "The articles explain Bible terms for translators in simple English; their suggestions for wording address translation into other languages."
+  ],
+  "cite": {
+    "c": "Translation Words, English release v93, original work by unfoldingWord available from https://www.unfoldingword.org/utw",
+    "by": {
+      "uW": "Translation Words, original work by unfoldingWord"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "en_tw.zip",
+      "url": "https://git.door43.org/unfoldingWord/en_tw/archive/53753e2288634c04bc3bcdb49c0d7831882cb548.zip"
+    }
+  ]
+}

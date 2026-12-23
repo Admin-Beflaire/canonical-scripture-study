@@ -1,0 +1,97 @@
+TIPNR - Translators Individualised Proper Names with all References = STEPBible.org CC BY 						>																															
+===========================================================																																					
+Proper Nouns in the ESV (+ differences in KJV & NIV) with unique tag for each individual and location.    																																					
+Lists all forms of the names with Hebrew/Greek and an exhaustive list of occurences																																					
+Strong numbers are Disambiguated Strongs  - see the description at		www.TinyURL.com/STEP-Disambiguated				>																															
+Spreadsheet version at:	https://docs.google.com/spreadsheets/d/1ye5ujH_YutNfz1yYy7aiM_TBz3vMVACPpqKgNz0iH0Y/edit#gid=0
+JSON for People at 	https://drive.google.com/file/d/1cLAdAbwo_iFhzp-UwTL8IYCLW-M15rh9/view?usp=drive_link																																			
+JSON for Places at 	https://drive.google.com/file/d/1sZAvzYfP5qG7TqmlJdMbxAytli3VUgkn/view?usp=drive_link																																			
+JSON for Othes at 	https://drive.google.com/file/d/1QzCf-8Q4inZ8ukMpR_iuZW50_wkOyT1p/view?usp=drive_link																																			
+–																																					
+	==============================================================																																				
+	Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0)																																				
+	==============================================================																																				
+	This licence allows you to:												
+	* Include any part of this data in software or publications and send it to AI servers  without requesting permission 												
+	* Download the data and reformat it for your application												
+	* Send any proposed corrections to STEPBibleATGmail.com to be verified 												
+	  (You MAY make changes yourself, but you should include a note of changes that can be viewed by those who use your new data)												
+	* Refer others to STEPBible.github.io/STEPBible-Data as the source of the data. 												
+	 Please do not post copies of this data file elsewhere, so that this remains the single up-to-date source"												
+	* We'd love to hear about your project when you make it available. Email us at STEPBible@Gmail.com.												
+	==============================================================																																				
+$========== PERSON(s)																																					
+Abijah@1Ch.24.10-Luk=H0029L	Man living at the time of Divided Monarchy	 + 				>	#A man living at the time of Divided Monarchy, first mentioned at <ref="1Ch.24.10">1Ch.24.10</ref>) <br>referred to as <strong="H0029L">Abijah</strong> (אֲבִיָּה), or <strong="G0007H">Abijah</strong>   (Ἀβιά).	Male																													
+– Named	Abijah@1Ch.24.10-Luk	H0029L«H0029=אֲבִיָּה	Abijah	1Ch.24.10																																
+– Greek	Abijah@1Ch.24.10-Luk	G0007H«G0007=Ἀβιά	Abijah =ESV,NIV; Abia =KJV	Luk.1.5																																
+– Total	Abijah or Abia	Abijah	H0029L, G0007H	1Ch.24.10; Luk.1.5	2
+@Briefest= 
+@Brief= Head of a priestly division during David's reign
+@Short= Abijah was the head of the eighth priestly division establi
+@Article= Abijah was the head of one of the twenty-four priestly divi
+@Ambiguity=																																					
+$========== PERSON(s)																																					
+father_of_Lazarus@Luk.10.39=G2976I	Man living at the time of the New Testament - unnamed father	 + 			Martha@Luk.10.38-Jhn, Mary@Luk.10.39-Jhn, Lazarus@Jhn.11.1-	>	#A man living at the time of the New Testament, inferred at Luk.10.39; <br>only referred to as <strong="G2976I">father of Lazarus</strong> (.); <br> unnamed father of: <strong="G3136">Martha</strong>, <strong="G3137J">Mary</strong> and <strong="G2976H">Lazarus</strong>.	Male																													
+– Mentioned	father_of_Lazarus@Luk.10.39	G2976I=.	[ ]	Luk.10.39																																
+– Total	father of Lazarus	father of Lazarus	G2976I	Luk.10.39; 	1
+@Briefest= 
+@Brief= The father of Mary, Martha and Lazarus of Bethany.
+@Short= The unnamed father of Mary, Martha and Lazarus, who lived i
+@Article= The father of Mary, Martha and Lazarus is mentioned only on
+@Ambiguity=																																					
+$========== PERSON(s)																																					
+Unnamed#1@1Ki.2.27=H0000	Priest living at the time of Conquest	Ithamar@Exo.6.23-Ezr + 			Unnamed#2@1Ki.2.27	Tribe of Levi	#A priest from the tribe of Levi living at the time of Egypt and Wilderness, inferred from 1Ki.2.27; <br>a descendant of  <strong="H0385">Ithamar</strong> (אִיתָמָר), a son of <strong="H0175">Aaron</strong>; <br>an ancestor of <strong="H5941">Eli</strong>.	Male																													
+– Mentioned	Unnamed#1@1Ki.2.27	H0000=.	[ ]	1Ki.2.27																																
+– Total	Unnamed#1	Unnamed	H0000	1Ki.2.27	1
+@Briefest= A priest
+@Brief= A descendant of Ithamar the son of Aaron.
+@Short= This unnamed descendant of Ithamar was an ancestor of Eli w
+@Article= Ithamar was the ancestor of Eli who acted as High Priest (<
+@Ambiguity=																																					
+$========== PERSON(s)																																					
+Asher@Gen.30.13-Rev=H0836	Jacob's son living at the time of the Patriarchs	Israel@Gen.25.26-Rev + Zilpah@Gen.29.24-	Reuben@Gen.29.32-Rev, Simeon@Gen.29.33-Rev, Levi@Gen.29.34-Rev, Judah@Gen.29.35-Rev, Dan@Gen.30.6-1Ch, Naphtali@Gen.30.8-Rev, Gad@Gen.30.11-Rev, Issachar@Gen.30.18-Rev, Zebulun@Gen.30.20-Rev, Dinah@Gen.30.21-, Joseph@Gen.30.24-Rev, Benjamin@Gen.35.18-Rev		Imnah@Gen.46.17-1Ch, Ishvah@Gen.46.17-1Ch, Ishvi@Gen.46.17-1Ch, Beriah@Gen.46.17-1Ch, Serah@Gen.46.17-1Ch	Tribe of Asher	#A man who founded the tribe of Asher  living at the time of the Patriarchs, first mentioned at <ref="Gen.30.13">Gen.30.13</ref>) <br>referred to as <strong="H0836">Asher</strong> (אָשֵׁר), or <strong="H0843">Asherite or "pine"</strong>   (אָשֵׁרִי), or <strong="H0805B">Ashurite</strong> (אֲשׁוּרִי), or <strong="G0768">Asher</strong> (Ἀσήρ); <br> son of <strong="H3478">Israel</strong> and <strong="H2153">Zilpah</strong>; <br>a brother of <strong="H1410G">Gad</strong>; <br> half-brother of: <strong="H7205">Reuben</strong>, <strong="H8095G">Simeon</strong>, <strong="H3878">Levi</strong>, <strong="H3063G">Judah</strong>, <strong="H1835H">Dan</strong>, <strong="H5321G">Naphtali</strong>, <strong="H3485G">Issachar</strong>, <strong="H2074">Zebulun</strong>, <strong="H1783">Dinah</strong>, <strong="H3130G">Joseph</strong> and <strong="H1144G">Benjamin</strong>; <br> father of <strong="H3232G">Imnah</strong>, <strong="H3438">Ishvah</strong>, <strong="H3440G">Ishvi</strong>, <strong="H1283G">Beriah</strong> and <strong="H8294">Serah</strong>.<BR> 	Male																													
+– Named	Asher@Gen.30.13-Rev	H0836«H0836=אָשֵׁר	Asher =ESV,NIV	Gen.30.13; Gen.35.26; Gen.46.17; Gen.49.20; Exo.1.4; Num.1.13; Num.1.40; Num.1.41; Num.2.27a; Num.2.27b; Num.7.72; Num.10.26; Num.13.13; Num.26.44; Num.26.46; Num.26.47; Num.34.27; Deu.27.13; Deu.33.24a; Deu.33.24b; Jos.17.7; Jos.17.10; Jos.17.11; Jos.19.24; Jos.19.31; Jos.19.34; Jos.21.6; Jos.21.30; Jdg.1.31; Jdg.5.17; Jdg.6.35; Jdg.7.23; 1Ki.4.16; 1Ch.2.2; 1Ch.6.62; 1Ch.6.74; 1Ch.7.30; 1Ch.7.40; 1Ch.12.36; 2Ch.30.11; Ezk.48.2; Ezk.48.3; Ezk.48.34																																
+– Group	Asher@Gen.30.13-Rev	H0843«H0843=אָשֵׁרִי	Asherite	Jdg.1.32																																
+– (same form with alt. meaning)	pine|Asher@Gen.30.13-Rev(?)	H0843«H0843=אָשֵׁרִי	Ashurite =KJV; pine =ESV; cypress wood =NIV	Ezk.27.6																																
+– Group	Ashurite|Asher@Gen.30.13-Rev(?)	H0805B«H0805b=אֲשׁוּרִי	Ashurite =ESV,KJV; Ashuri =NIV	2Sa.2.9																																
+– Greek	Asher@Gen.30.13-Rev	G0768«G0768=Ἀσήρ	Asher =ESV,NIV; Aser =KJV	Luk.2.36; Rev.7.6																																
+– Total	Asher or Ashurite or Asherite or Ashurites or Aser	Asher	H0836, H0843, G0768, H0805B	Gen.30.13; 35.26; 46.17; 49.20; Exo.1.4; Num.1.13ff; 2.27; 7.72; 10.26; 13.13; 26.44ff; 34.27; Deu.27.13; 33.24; Jos.17.7ff; 19.24ff; 21.6,30; Jdg.1.31; 5.17; 6.35; 7.23; 2Sa.2.9; 1Ki.4.16; 1Ch.2.2; 6.62,74; 7.30,40; 12.36; 2Ch.30.11; Ezk.48.2ff; Jdg.1.32; Ezk.27.6; Luk.2.36; Rev.7.6	48
+@Briefest= Son of Israel
+@Brief= Son of Jacob and Zilpah, founder of the tribe of Asher
+@Short= Asher was the eighth son of Jacob, born to Zilpah, Leah's m
+@Article= Asher was the eighth son of Israel (or 'Jacob') and the sec
+@Ambiguity=																																					
+$==========PLACE																																					
+UniqueName=uStrong	OpenBible name=Near	Founder / origin	People living there	GoogleMap URL	Palopenmaps URL	Geographical area	#Summary description.	Type																													
+$========== PLACE																																					
+Damascus@Gen.14.15-Gal=H1834	Damascus			https://www.google.com/maps/@33.519299,36.31344999999999,14z	https://palopenmaps.org/view/9999/@33.519299,36.31344999999999	>	#A location first mentioned at <ref="Gen.14.15">Gen.14.15</ref>) <br>referred to as <strong="H1834">Damascus</strong> (דַּמֶּ֫שֶׂק), or <strong="G1153">Damascus</strong> (Δαμασκηνός), or <strong="G1154">Damascus</strong> (Δαμασκός). 	Place																													
+– Named	Damascus@Gen.14.15-Gal	H1834«H1834=דַּמֶּ֫שֶׂק	Damascus	Gen.14.15; Gen.15.2; 2Sa.8.5; 2Sa.8.6; 1Ki.11.24a; 1Ki.11.24b; 1Ki.15.18; 1Ki.19.15; 1Ki.20.34; 2Ki.5.12; 2Ki.8.7; 2Ki.8.9; 2Ki.14.28; 2Ki.16.9; 2Ki.16.10a; 2Ki.16.10b; 2Ki.16.11a; 2Ki.16.11b; 2Ki.16.12; 1Ch.18.5; 1Ch.18.6; 2Ch.16.2; 2Ch.24.23; 2Ch.28.5; 2Ch.28.23; Sng.7.4; Isa.7.8a; Isa.7.8b; Isa.8.4; Isa.10.9; Isa.17.1a; Isa.17.1b; Isa.17.3; Jer.49.23; Jer.49.24; Jer.49.27; Ezk.27.18; Ezk.47.16; Ezk.47.17; Ezk.47.18; Ezk.48.1; Amo.1.3; Amo.1.5; Amo.5.27; Zec.9.1																																
+– Greek	Damascus@Gen.14.15-Gal	G1153«G1153=Δαμασκηνός	Damascus	2Co.11.32																																
+– Spelled	Damascus@Gen.14.15-Gal	G1154«G1154=Δαμασκός	Damascus	Act.9.2; Act.9.3; Act.9.8; Act.9.10; Act.9.19; Act.9.22; Act.9.27; Act.22.5; Act.22.6; Act.22.10; Act.22.11; Act.26.12; Act.26.20; 2Co.11.32; Gal.1.17																																
+– Total	Damascus	Damascus	H1834, G1153, G1154	Gen.14.15; 15.2; 2Sa.8.5,6; 1Ki.11.24; 15.18; 19.15; 20.34; 2Ki.5.12; 8.7,9; 14.28; 16.9ff; 1Ch.18.5,6; 2Ch.16.2; 24.23; 28.5,23; Sng.7.4; Isa.7.8; 8.4; 10.9; 17.1,3; Jer.49.23ff; Ezk.27.18; 47.16ff; 48.1; Amo.1.3,5; 5.27; Zec.9.1; 2Co.11.32; Act.9.2ff; 22.5ff; 26.12,20; Gal.1.17	6
+@Briefest= 
+@Brief= Ancient city, capital of Syria, important in biblical histo
+@Short= Damascus, an ancient city in Syria, played a significant ro
+@Article= Damascus is one of the oldest continuously inhabited cities
+@Ambiguity=																																					
+$========== PLACE+PERSON																																					
+Beth-gader@1Ch.2.51=H1013		Hareph@1Ch.2.51 + 		https://www.google.com/maps/@0,14z	https://palopenmaps.org/view/9999/@0	Judea	#A location in Judea only mentioned at <ref="1Ch.2.51">1Ch.2.51</ref>) <br>only referred to as <strong="H1013">Beth-gader</strong> (בֵּית־גָּדֵר); <br> founded by <strong="H2780">Hareph</strong>. 	Place																													
+– Named	Beth-gader@1Ch.2.51	H1013«H1013=בֵּית־גָּדֵר	Beth-gader =ESV,KJV; Beth Gader =NIV	1Ch.2.51																																
+– Total	Beth-gader	Beth Gader	H1013	1Ch.2.51; 	1
+@Briefest= In Judea
+@Brief= Town associated with the descendants of Hareph.
+@Short= Beth-gader was a town associated with the descendants of Ha
+@Article= Beth-gader is mentioned only once in the Bible, in 1Ch.2.51
+@Ambiguity=																																					
+$========== OTHER																																					
+Purim@Est.3.7-=H6332	Name of a feastival					>	#Name of a feastival; <br>called <strong="H6332">Purim or Pur</strong> (פּוּר) 	Time																													
+– Named	Purim@Est.3.7-	H6332«H6332=פּוּר	Purim (festival)	Est.9.26; Est.9.28; Est.9.29; Est.9.31; Est.9.32																																
+– (same form with alt. meaning)	Pur|Purim@Est.3.7-	H6332«H6332=פּוּר	Pur (lot)	Est.3.7; Est.9.24; Est.9.26																																
+– Total	Purim or Pur	Purim, Pur	H6332	Est.3.7; Est.9.26,28,29,31,32; 3.7; 9.24,26	9
+@Briefest= 
+@Brief= Jewish festival commemorating the events in the book of Est
+@Short= Purim is the Jewish festival celebrating the deliverance of
+@Article= Purim is a Jewish festival that commemorates the events rec
+@Ambiguity=																																					
+EXCLUDED to become Concepts:
+$========== EXCLUDED OTHER																																					

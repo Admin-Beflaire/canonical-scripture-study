@@ -1,0 +1,50 @@
+{
+  "id": "tflsj",
+  "kind": "aid",
+  "identity": {
+    "name": "Translators Formatted full LSJ Bible lexicon (TFLSJ)",
+    "author": "STEPBible.org / Tyndale House Cambridge",
+    "edition": "TFLSJ, STEPBible-Data; Liddell-Scott-Jones, 9th edition",
+    "origin": "https://github.com/STEPBible/STEPBible-Data",
+    "language": ["grc", "en"]
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "tflsj-0-5624"
+    },
+    {
+      "record": "stepbible",
+      "input": "tflsj-extra"
+    },
+    {
+      "record": "perseus-lsj",
+      "input": "tflsj-0-5624"
+    },
+    {
+      "record": "perseus-lsj",
+      "input": "tflsj-extra"
+    }
+  ],
+  "notices": [
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the inactive link target of the reference marks is removed; supplied wording and values are otherwise unchanged.",
+    "The entries are the full Liddell-Scott-Jones lexicon in the Perseus electronic edition, formatted by Tyndale House scholars for the words of STEP's Extended Strong's list, with abbreviations expanded and dates of the references added."
+  ],
+  "cite": {
+    "c": "Translators Formatted full LSJ Bible lexicon (TFLSJ), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data; from Liddell, Scott and Jones, A Greek-English Lexicon, 9th edition, electronic edition of the Perseus Project, Tufts University",
+    "by": {
+      "STEP": "STEPBible.org, based on work at Tyndale House Cambridge"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tflsj-0-5624.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TFLSJ%20%200-5624%20-%20Translators%20Formatted%20full%20LSJ%20Bible%20lexicon%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tflsj-extra.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TFLSJ%20extra%20-%20Translators%20Formatted%20full%20LSJ%20Bible%20lexicon%20-%20STEPBible.org%20CC%20BY.txt"
+    }
+  ]
+}

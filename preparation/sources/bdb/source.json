@@ -1,0 +1,43 @@
+{
+  "id": "bdb",
+  "kind": "aid",
+  "identity": {
+    "name": "Brown-Driver-Briggs Hebrew and English Lexicon (BDB)",
+    "author": "Francis Brown, S. R. Driver, Charles A. Briggs; Open Scriptures Hebrew Bible Project",
+    "edition": "HebrewLexicon, BrownDriverBriggs.xml with LexicalIndex.xml",
+    "origin": "https://github.com/openscriptures/HebrewLexicon",
+    "language": ["hbo", "arc", "en"]
+  },
+  "licences": [
+    {
+      "record": "openscriptures",
+      "input": "oshb-bdb-21c9add1"
+    },
+    {
+      "record": "openscriptures",
+      "input": "oshb-index-21c9add1"
+    }
+  ],
+  "notices": [
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the entries of the Lexical Index are attached to the BDB entries they name; supplied wording and values are unchanged.",
+    "The digital edition is work in progress, and most entries do not give the full text of the printed lexicon. `status` is the provider's mark: `done`, the entry fully represents BDB; `ref`, Scripture references are added but the entry is incomplete; `base`, basic definitions only; `made`, a cross-reference to the actual entry; `new`, a root without a corresponding entry in Strong; `added`, a root the provider had to add. `cite` `full` means that BDB lists every occurrence, `form` `false` that the headword form does not occur in the Hebrew Bible. `page` is the page of the printed lexicon.",
+    "References in the entries follow the verse numbering of the Hebrew Bible, as BDB gives them; a few are malformed in the file."
+  ],
+  "cite": {
+    "c": "Brown, Driver and Briggs, A Hebrew and English Lexicon of the Old Testament, digital edition of the Open Scriptures Hebrew Bible Project (HebrewLexicon)",
+    "by": {
+      "OSHL": "Open Scriptures Hebrew Bible Project, HebrewLexicon, from Brown, Driver and Briggs"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "brown-driver-briggs.xml",
+      "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/21c9add13bc727d3a951361778e97e3ff7afd1ce/BrownDriverBriggs.xml"
+    },
+    {
+      "name": "lexical-index.xml",
+      "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/21c9add13bc727d3a951361778e97e3ff7afd1ce/LexicalIndex.xml"
+    }
+  ]
+}

@@ -34,6 +34,7 @@ import {
   runs,
   type Ref,
 } from '../refs.ts';
+import {codeParts} from './aid-keys.ts';
 import {absence, checkKey, list, page, putSource, type Op} from './common.ts';
 import {
   collectNative,
@@ -348,7 +349,8 @@ export function verseKeys(
     if (typeof value !== 'string') return;
     try {
       const key = entryKey(value);
-      if (!ns || ns.includes(key.slice(0, key.indexOf(':')))) keys.push(key);
+      if (!ns || ns.includes(key.slice(0, key.indexOf(':'))))
+        keys.push(...codeParts(key));
     } catch {
       // A value outside a registered namespace is not a key.
     }

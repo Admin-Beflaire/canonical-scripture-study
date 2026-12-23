@@ -3,7 +3,8 @@
   "scopes": [
     {
       "inputs": [
-        "unfoldingword-tn-v93"
+        "unfoldingword-tn-v93",
+        "unfoldingword-tw-v93"
       ],
       "revision": "test-d",
       "licence": "CC BY-SA 4.0",

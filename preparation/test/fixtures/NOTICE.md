@@ -8,13 +8,24 @@ Short excerpts of real preparation inputs, used as test fixtures under their lic
 | `tagnt-excerpt.txt` | TAGNT Mat–Jhn, same commit | The first 20 lines, the column heading, every row of John 1:1 and 7:53, and Mark 12:14 words 30–36 with Mark 12:15 words 1–7; all other lines removed. |
 | `tbesh-excerpt.txt` | TBESH, same commit | The first 20 lines, the column heading and the H0001 and H0430 entries. The `Meaning` cells (Abridged BDB by Online Bible, which needs Online Bible's permission) are emptied. |
 | `tbesg-excerpt.txt` | TBESG, same commit | The first 20 lines, the column heading and the G0746 and G3056 entries, each definition cut to its first 400 characters. |
+| `tehmc-excerpt.txt`, `tegmc-excerpt.txt` | TEHMC and TEGMC, same commit | The first 19 lines, the beginning of the introduction to the brief codes with two rows of their table, the heading of the full codes (from TEHMC also the first line of its introduction and the lines on Voice from the section on the elements) and the records of `HR`, `HVqp3ms` and `HNcfsa`, and of `N-NSM`, `N-DSF`, `PREP`, `V-PMO-1S` (with the `V-PMO-3P` table that follows it) and `CONJ`; from TEGMC also one line of its closing list. |
+| `tflsj-excerpt.txt`, `tflsj-extra-excerpt.txt` | TFLSJ 0–5624 and TFLSJ extra, same commit | The first 24 lines, the column heading and the G0026 and G6000 entries, each meaning cut to its first 400 characters. |
+| `tipnr-excerpt.txt` | TIPNR, same commit | The first 22 lines, seven records (Abijah of 1Ch.24.10, the father of Lazarus, the first unnamed priest of 1Ki.2.27, Asher, Damascus, Beth-gader and Purim), one line that describes the columns of a place, and the heading of the closing list with its first line. The `@Brief`, `@Short` and `@Article` lines are cut to their first 60 characters. |
+| `bdb-excerpt.xml`, `lexical-index-excerpt.xml` | Open Scriptures HebrewLexicon commit `21c9add13bc727d3a951361778e97e3ff7afd1ce` (`BrownDriverBriggs.xml`, `LexicalIndex.xml`) | The BDB entries `b.cw.aa`–`b.cw.ac` and the index entries `bxy`, `bya`, `byx` and `bga`, with the opening and closing tags; all other entries removed. |
 | `cross-references.zip` | OpenBible.info Bible Cross References, snapshot dated 2026-12-14 | Re-zipped with the header and seven rows. |
 | `tn-gen-excerpt.tsv`, `tn-jhn-excerpt.tsv` | Translation Notes, English release v93, commit `bbe78dee31a50730b73b6401733243e554a8402e` (`tn_GEN.tsv`, `tn_JHN.tsv`) | The header and the rows of Genesis `front:intro`, `1:intro` and `1:1`, and of John `1:intro`, `1:1` and `1:40-42`; all other rows removed and each introduction note cut to its first 400 characters. |
+| `en-tw-excerpt.zip` | Translation Words, English release v93, commit `53753e2288634c04bc3bcdb49c0d7831882cb548` | Re-zipped with the licence, the words `kt/covenant` (one of its story examples), `names/aaron` and `names/bethel`, and the first entry of `config.yaml` without its occurrences. |
 
 `licences/` holds synthetic provider records under the stems the pilot modules name; their terms are test values, not the providers' terms.
 
 STEPBible data: Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0), https://STEPBible.github.io/STEPBible-Data.
 
+TFLSJ: Liddell, Scott, Jones, 9th edition; electronic edition Perseus Project, Tufts University; formatted by STEPBible.org. The LSJ content is under CC BY-SA 3.0 US, https://creativecommons.org/licenses/by-sa/3.0/us/; these excerpts are shared under the same licence.
+
+HebrewLexicon: Open Scriptures Hebrew Bible Project, https://github.com/openscriptures/HebrewLexicon, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+
 OpenBible.info Bible Cross References, https://www.openbible.info/labs/cross-references/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
 
 Translation Notes: the original work by unfoldingWord is available from https://www.unfoldingword.org/utn. CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/; these excerpts are shared under the same licence.
+
+Translation Words: the original work by unfoldingWord is available from https://www.unfoldingword.org/utw. CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/; these excerpts are shared under the same licence.

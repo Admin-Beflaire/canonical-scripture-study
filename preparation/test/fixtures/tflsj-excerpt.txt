@@ -1,0 +1,27 @@
+﻿TFLSJ - Translators Formatted full LSJ Bible lexicon 0-5624 - STEPBible.org CC BY
+See also:
+TFLSJ - Translators Formatted full LSJ Bible lexicon extra - STEPBible.org CC BY
+TBESG - Translators Brief lexicon of Extended Strongs for Greek - STEPBible.org CC BY
+=======================================================
+Lexicons for the tagged texts used by STEPBible, based on BHS for OT and LSJ for NT, backwardly compatible for any tagging based on Strong numbers. 
+Extended Strongs for Greek is backwardly compatible with original Strong and NASB, and extended to include all NT variants and LXX + variants.
+The Brief lexicon is based on the Abbott-Smith definitions, and edited to conform with the extended Strongs. For a few words where Abbott-Smith lacks a definition, one is supplied  from MiddleLiddel (MD) or https://www.billmounce.com/greek-dictionary (Teknia)
+The Full lexicon is edited from the Full LSJ by Tyndale House scholars, formatted to make it easy to read, with expansion of abbreviations and revealing examples from Greek literature on hover over dates of the earliest source (added by Tyndale House)
+
+	==============================================================												
+	Data created by www.STEPBible.org based on work at  Tyndale House Cambridge (CC BY 4.0)												
+	==============================================================												
+	This licence allows you to:												
+	* Include any part of this data in software or publications and send it to AI servers  without requesting permission 												
+	* Download the data and reformat it for your application												
+	* Send any proposed corrections to STEPBible@Gmail.com to be verified 												
+	  (You MAY make changes yourself, but you should include a note of changes that can be viewed by those who use your new data)												
+	* Attribute the data to Tyndale House and STEPBible.org, and include a link to STEPBible.github.io/STEPBible-Data as the source of this data. 												
+	 Please do not post copies of this data file elsewhere, so that this remains the single up-to-date source"												
+	* We'd love to hear about your project and add it to our Partners Page when you make it available. Email us at STEPBible@Gmail.com.												
+	==============================================================												
+
+
+eStrong	dStrong	uStrong	Greek	Transliteration	Morph	Gloss	LSJ Meaning
+===============================================================================================================================
+G0026	G0026 =	G0026	ἀγάπη	agapē	G:N-F	love	<b> ἀγάπ-η</b>, ἡ, <br /> <b>love,</b> [<a href="javascript:void(0)" title=" LXX.Jer.2.2, LXX.Cant.2.7, +others; ἀ. καὶ μῖσος LXX.Eccl.Ec.; uncertain reading in “PBerol.” 9859 (2nd c.BC), 1st c.BC: Philodemus Philosophus “περὶ παρρησίας” p.52">LXX+2nd c.BC+</a>] O; of the love of husband and wife, [<a href="javascript:void(0)" title="Scholia 2nd c.AD: Ptolemaeus Mathematicus “Tetrabiblos” 52. ">Re

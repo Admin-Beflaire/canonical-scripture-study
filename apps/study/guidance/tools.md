@@ -50,7 +50,7 @@ Kinds: all
 - A `CSS-kaige` note marks a Jewish revision of the older Greek toward the Hebrew. In an operative range, use the alternative text for the older Greek where there is one: the `CSS-Lagarde` reading, the Old Greek beside Theodotion, or the A text of Judges beside the B text. Words that are the same in both then come from the alternative. In a boundary range it is possibly kaige; weigh it.
 - Without an alternative, give the kaige wording with its label and say so.
 - Kaige agreeing with the Masoretic Text is never independent support for it.
-- Lagarde's text is a reconstruction and counts as one edition. A word marked `(?)` is unchecked and does not establish a reading.
+- Lagarde's text is a reconstruction and counts as one edition. A word marked `(?)` is the same word as in Rahlfs, but Lagarde's scan was not checked there. Use it, and say that it is unchecked if a conclusion depends on it.
 
 ## Working efficiently and continuation
 Kinds: all

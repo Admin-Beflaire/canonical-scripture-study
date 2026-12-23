@@ -13,9 +13,9 @@ Kinds: all
 ## Passages and results
 Kinds: all
 
-- **Sources:** `sources` lists the catalogue; with `ids` it adds their rights and notices. Optional.
+- **Sources:** before choosing sources, look in `sources`, once per conversation: `use` says what each is for, and `rules: true` that it has its own rules; with `ids` it adds rights and notices.
 - **A passage with its literary context:** `passage` with `refs` such as `John.3.16`, `Rom.3.21-26`, `Ps.23` or `Ps.51.0`, and `sources` to choose texts. Begin with the original-language text; add witnesses and editions when comparing. `context: "none"` when the context is already in the conversation; `detail: "text"` for many passages read for their wording; `detail: "full"` to analyse the context's words.
-- `rules` points to a source's own rules: read them before you use that source, and again when they are no longer in your context.
+- **Source rules:** read them (`guidance` with `sources`, several at once) before you use the source, and again when they are no longer in your context. Results point to them in `rules`.
 - `src` gives with a source's first item (in `passage`, its first record per reference) its `kind`, `scheme` (a text's native numbering; otherwise the scheme of its records' references) and citation: `cite.c` the citation, `cite.by` attribution labels in full, `cite.w` witness sigla names.
 - In `passage`, `req` lists each source's requested verses as `[native label, reader correspondence, unit key]`: correspondence `null` means the identical reader verse, `[]` none, and a word range marks a partial verse; the unit key names the context block in `units`, `null` where no literary unit is recorded. All other records are context.
 - `gaps` lists the parts of the request a source does not hold; `part` the reader verses of which it holds only some contributions, naming those missing.
@@ -33,16 +33,15 @@ Kinds: all
 Kinds: exegesis, comparison, theme, doctrine, character, tensions
 
 - **Quotations, parallels, commentary and background on a passage:** `links {"ref": "Isa.7.14", "kinds": ["relation"]}`, `kinds` choosing relations, supporting sources (`support`) or aids (`aid`). Follow a reference in a record with `passage` or `links`: a label that names its scheme as given, otherwise `<scheme>:<label>` with the record source's `scheme` from `src`, unqualified when that is `nrsva`.
-- **Choose the relations in `sources`:** `step-ot-in-nt` and `bible-quotations` give Old Testament passages (`b`) used in New Testament ones (`a`), also mere allusions; `step-ot-parallels` Old Testament parallels; `openbible-xrefs` thematic links. They are leads: judge by both passages.
+- **Relations** are leads: judge by both passages.
 
 ## Language aids
 Kinds: translation, word-study, exegesis, theme
 
 - **Look up words:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`); `passage` with `keys: true` (and `ns` for one namespace) gives the keys of all words of a verse in batches, one per `entries` call.
-- **Name the aids in `sources`;** all together are very long. For a verse the brief `tbesh` or `tbesg` and the morphology `tehmc` or `tegmc` (`subj:morphology` explains their codes and the lexicons' `morph`); for a word in depth `bdb` (Hebrew; `status` shows incomplete entries) or `tflsj` (Greek, mostly classical use). `tipnr` identifies people and places, `uw-tw` explains biblical terms, also by name: `subj:damascus`.
+- **Name the aids in `sources`,** chosen by their `use`; all together are very long.
 - An article under `strong:H7225` for `strong:H7225G` covers all senses.
-- **Follow the grammar of a verse:** `links` with the aid `macula-hebrew` or `macula-greek` gives the clause structure and the words to which pronouns and verbs refer.
-- **Compare the Hebrew with its Greek translation:** `links` with `kinds` `relation` and `sources` `catss` aligns their words; it holds no parallel passages.
+- **Aids on a passage,** such as grammar: `links` with `kinds` `aid` or `relation`, naming them in `sources`.
 - **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or a form or lemma. Results give native verse labels and zero-based word positions by chapter, with any variant index. Read the `passage` for the wording and its witnesses.
 
 ## Working efficiently and continuation

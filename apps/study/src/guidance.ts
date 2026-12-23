@@ -24,12 +24,52 @@ export type Topic = (typeof TOPICS)[number];
 
 /** The sources with their own rules, one file each under `guidance/sources/`. */
 export const SOURCE_RULES = [
+  'bdb',
+  'bible-quotations',
   'catss',
   'macula-greek',
   'macula-hebrew',
+  'openbible-xrefs',
   'rahlfs',
+  'step-ot-in-nt',
+  'step-ot-parallels',
+  'tbesg',
+  'tbesh',
+  'tegmc',
+  'tehmc',
+  'tflsj',
+  'tipnr',
+  'uw-tn',
+  'uw-tw',
 ] as const;
 export type RuledSource = (typeof SOURCE_RULES)[number];
+
+/** What each source is for, as `sources` says it (Study Guidance §2.7). */
+export const SOURCE_USES: Readonly<Record<string, string>> = {
+  tahot: 'Hebrew and Aramaic text of the Old Testament',
+  tagnt: 'Greek text of the New Testament, with its witnesses',
+  rahlfs: 'Greek Old Testament (Septuagint)',
+  tbesh: 'brief Hebrew lexicon: the words of a verse',
+  tbesg: 'brief Greek lexicon: the words of a verse',
+  bdb: 'full Hebrew lexicon: a word in depth',
+  tflsj: 'full Greek lexicon, mostly classical use: a word in depth',
+  tehmc: 'Hebrew morphology codes',
+  tegmc: 'Greek morphology codes',
+  tipnr: 'who and where: people and places',
+  'uw-tw': 'biblical terms and names explained',
+  'uw-tn': "translators' notes on a verse",
+  catss: 'which Greek words render which Hebrew words',
+  'macula-hebrew': 'grammar of a Hebrew verse: clauses, who is meant',
+  'macula-greek': 'grammar of a Greek NT verse: clauses, who is meant',
+  'step-ot-in-nt': 'Old Testament quoted or alluded to in the New',
+  'bible-quotations': 'two more lists of Old Testament use in the New',
+  'step-ot-parallels': 'parallel Old Testament passages',
+  'openbible-xrefs': 'thematic cross references',
+  'character-study': "God's character, read with `character:reference`",
+};
+
+export const isRuled = (id: string): id is RuledSource =>
+  (SOURCE_RULES as readonly string[]).includes(id);
 
 /** The line in `rules` of results that involve a source with rules (Study Guidance §2.7). */
 export const rulesPointer = (id: RuledSource) =>

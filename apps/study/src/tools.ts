@@ -111,7 +111,7 @@ const CURSOR =
   ' A result with next continues by calling the tool again with only {cursor: next, work, code}.';
 export const DESCRIPTIONS: Record<Name, string> = {
   sources:
-    'Lists the available sources with kind, reference scheme, literary division, identity, citation and date; with ids also their rights and notices. kinds filters by text, aid, support or relation.',
+    'Lists the available sources with what each is for (use), whether it has its own rules (rules), kind, reference scheme, literary division, identity, citation and date; with ids also their rights and notices. kinds filters by text, aid, support or relation.',
   passage:
     'Returns the stored text of passages from the text sources, with their literary context, headings, citations, gaps and correspondences. refs are reader references in NRSVA numbering (John.3.16, Rom.3.21-26, Gen.1.1-2.3, Ps.23, Ps.51.0) or native references <scheme>:<label> (heb-mt:Ps.51.3); context block (default) or none; detail standard (default), text or full; keys: true adds the language-aid keys of the requested verses in batches for entries.' +
     CURSOR,

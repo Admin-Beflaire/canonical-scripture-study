@@ -6,10 +6,23 @@ import type {Guidance} from './guidance.ts';
 import study from '../guidance/study.md';
 import tools from '../guidance/tools.md';
 import characterUse from '../guidance/character-use.md';
+import bdb from '../guidance/sources/bdb.md';
+import bibleQuotations from '../guidance/sources/bible-quotations.md';
 import catss from '../guidance/sources/catss.md';
 import maculaGreek from '../guidance/sources/macula-greek.md';
 import maculaHebrew from '../guidance/sources/macula-hebrew.md';
+import openbibleXrefs from '../guidance/sources/openbible-xrefs.md';
 import rahlfs from '../guidance/sources/rahlfs.md';
+import stepOtInNt from '../guidance/sources/step-ot-in-nt.md';
+import stepOtParallels from '../guidance/sources/step-ot-parallels.md';
+import tbesg from '../guidance/sources/tbesg.md';
+import tbesh from '../guidance/sources/tbesh.md';
+import tegmc from '../guidance/sources/tegmc.md';
+import tehmc from '../guidance/sources/tehmc.md';
+import tflsj from '../guidance/sources/tflsj.md';
+import tipnr from '../guidance/sources/tipnr.md';
+import uwTn from '../guidance/sources/uw-tn.md';
+import uwTw from '../guidance/sources/uw-tw.md';
 import translation from '../guidance/methods/translation.md';
 import wordStudy from '../guidance/methods/word-study.md';
 import exegesis from '../guidance/methods/exegesis.md';
@@ -32,9 +45,22 @@ export const GUIDANCE: Guidance = {
   character,
   tensions,
   sources: {
+    bdb,
+    'bible-quotations': bibleQuotations,
     catss,
     'macula-greek': maculaGreek,
     'macula-hebrew': maculaHebrew,
+    'openbible-xrefs': openbibleXrefs,
     rahlfs,
+    'step-ot-in-nt': stepOtInNt,
+    'step-ot-parallels': stepOtParallels,
+    tbesg,
+    tbesh,
+    tegmc,
+    tehmc,
+    tflsj,
+    tipnr,
+    'uw-tn': uwTn,
+    'uw-tw': uwTw,
   },
 };

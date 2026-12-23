@@ -33,6 +33,7 @@ Kinds: all
 Kinds: exegesis, comparison, theme, doctrine, character, tensions
 
 - **Quotations, parallels, commentary and background on a passage:** `links {"ref": "Isa.7.14", "kinds": ["relation"]}`, `kinds` choosing relations, supporting sources (`support`) or aids (`aid`). Follow a reference in a record with `passage` or `links`: a label that names its scheme as given, otherwise `<scheme>:<label>` with the record source's `scheme` from `src`, unqualified when that is `nrsva`.
+- **Choose the relations in `sources`:** `step-ot-in-nt` and `bible-quotations` give Old Testament passages (`b`) used in New Testament ones (`a`), also mere allusions; `step-ot-parallels` Old Testament parallels; `openbible-xrefs` thematic links. They are leads: judge by both passages.
 
 ## Language aids
 Kinds: translation, word-study, exegesis, theme

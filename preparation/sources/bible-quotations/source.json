@@ -1,0 +1,33 @@
+{
+  "id": "bible-quotations",
+  "kind": "relation",
+  "identity": {
+    "name": "Bible Quotation Database",
+    "author": "Luke Plant",
+    "edition": "quotations_range.json, commit 4ef8a13",
+    "origin": "https://github.com/spookylukey/bible-quotation-database",
+    "language": []
+  },
+  "licences": [
+    {
+      "record": "bible-quotation-database"
+    }
+  ],
+  "notices": [
+    "Changes: each pair of passages is converted to a relation record; references are unchanged."
+  ],
+  "cite": {
+    "c": "Luke Plant, Bible Quotation Database, https://github.com/spookylukey/bible-quotation-database",
+    "by": {
+      "bible-researcher": "List of bible-researcher.com in the Bible Quotation Database: a is the New Testament passage, b an Old Testament passage it quotes or alludes to",
+      "kalvesmaki": "Table of Joel Kalvesmaki (kalvesmaki.com) in the Bible Quotation Database: a is the New Testament passage, b the Old Testament passage it quotes; allusions are left out"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "quotations_range.json",
+      "url": "https://raw.githubusercontent.com/spookylukey/bible-quotation-database/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/quotations_range.json"
+    }
+  ]
+}

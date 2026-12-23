@@ -1,0 +1,34 @@
+{
+  "id": "step-ot-in-nt",
+  "kind": "relation",
+  "identity": {
+    "name": "STEPBible OT in NT",
+    "author": "STEPBible",
+    "edition": "Table \"Old Testament used in New Testament\" of the STEPBible web application, commit 1bf931f",
+    "origin": "https://github.com/STEPBible/step",
+    "language": []
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "step-ot-in-nt"
+    }
+  ],
+  "notices": [
+    "Changes: each pair of passages is converted to a relation record. The English wording of the table is not included. Nine Hebrew verse numbers are marked as such, and one wrong book is corrected with a note."
+  ],
+  "cite": {
+    "c": "STEPBible, Old Testament used in New Testament",
+    "by": {
+      "STEP": "STEPBible, Old Testament used in New Testament: a is the New Testament passage, b an Old Testament passage it quotes or alludes to",
+      "CSS": "Correction by Canonical Scripture Study"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "ot_in_nt_refs.json",
+      "url": "https://raw.githubusercontent.com/STEPBible/step/1bf931faaf9284604bf575131267c6becc78ac10/step-web/src/main/webapp/html/json/ot_in_nt_refs.json"
+    }
+  ]
+}

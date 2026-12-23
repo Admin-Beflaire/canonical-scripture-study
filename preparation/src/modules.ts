@@ -2,6 +2,8 @@
 import type {Adapter, SourceJson, SourceModule} from './context.ts';
 import {adapter as bdb} from '../sources/bdb/adapter.ts';
 import bdbSource from '../sources/bdb/source.json' with {type: 'json'};
+import {adapter as bibleQuotations} from '../sources/bible-quotations/adapter.ts';
+import bibleQuotationsSource from '../sources/bible-quotations/source.json' with {type: 'json'};
 import {adapter as catss} from '../sources/catss/adapter.ts';
 import catssSource from '../sources/catss/source.json' with {type: 'json'};
 import {adapter as characterStudy} from '../sources/character-study/adapter.ts';
@@ -14,6 +16,10 @@ import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
 import openbibleXrefsSource from '../sources/openbible-xrefs/source.json' with {type: 'json'};
 import {adapter as rahlfs} from '../sources/rahlfs/adapter.ts';
 import rahlfsSource from '../sources/rahlfs/source.json' with {type: 'json'};
+import {adapter as stepOtInNt} from '../sources/step-ot-in-nt/adapter.ts';
+import stepOtInNtSource from '../sources/step-ot-in-nt/source.json' with {type: 'json'};
+import {adapter as stepOtParallels} from '../sources/step-ot-parallels/adapter.ts';
+import stepOtParallelsSource from '../sources/step-ot-parallels/source.json' with {type: 'json'};
 import {adapter as tagnt} from '../sources/tagnt/adapter.ts';
 import tagntSource from '../sources/tagnt/source.json' with {type: 'json'};
 import {adapter as tahot} from '../sources/tahot/adapter.ts';
@@ -37,12 +43,15 @@ import uwTwSource from '../sources/uw-tw/source.json' with {type: 'json'};
 
 const modules: [unknown, Adapter][] = [
   [bdbSource, bdb],
+  [bibleQuotationsSource, bibleQuotations],
   [catssSource, catss],
   [characterStudySource, characterStudy],
   [maculaGreekSource, maculaGreek],
   [maculaHebrewSource, maculaHebrew],
   [openbibleXrefsSource, openbibleXrefs],
   [rahlfsSource, rahlfs],
+  [stepOtInNtSource, stepOtInNt],
+  [stepOtParallelsSource, stepOtParallels],
   [tagntSource, tagnt],
   [tahotSource, tahot],
   [tbesgSource, tbesg],

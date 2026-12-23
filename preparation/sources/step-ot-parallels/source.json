@@ -1,0 +1,33 @@
+{
+  "id": "step-ot-parallels",
+  "kind": "relation",
+  "identity": {
+    "name": "STEPBible OT Parallels",
+    "author": "STEPBible",
+    "edition": "Table \"Old Testament parallels\" of the STEPBible web application, commit 1bf931f",
+    "origin": "https://github.com/STEPBible/step",
+    "language": []
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "step-ot-parallels"
+    }
+  ],
+  "notices": [
+    "Changes: each pair of passages is converted to a relation record. The headings of the table are not included."
+  ],
+  "cite": {
+    "c": "STEPBible, Old Testament parallels",
+    "by": {
+      "STEP": "STEPBible, Old Testament parallels: a and b are parallel passages, without direction"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "ot_parallel.json",
+      "url": "https://raw.githubusercontent.com/STEPBible/step/1bf931faaf9284604bf575131267c6becc78ac10/step-web/src/main/webapp/html/json/ot_parallel.json"
+    }
+  ]
+}

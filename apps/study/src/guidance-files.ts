@@ -6,6 +6,7 @@ import type {Guidance} from './guidance.ts';
 import study from '../guidance/study.md';
 import tools from '../guidance/tools.md';
 import characterUse from '../guidance/character-use.md';
+import catss from '../guidance/sources/catss.md';
 import rahlfs from '../guidance/sources/rahlfs.md';
 import translation from '../guidance/methods/translation.md';
 import wordStudy from '../guidance/methods/word-study.md';
@@ -28,5 +29,5 @@ export const GUIDANCE: Guidance = {
   doctrine,
   character,
   tensions,
-  sources: {rahlfs},
+  sources: {catss, rahlfs},
 };

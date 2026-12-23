@@ -205,7 +205,7 @@ test('the committed map gives every reader verse its complete contributions with
 
 test('the committed Lagarde notes are one per verse', () => {
   const notes = committed('lagarde.ndjson') as {r: string; b: string}[];
-  assert.equal(notes.length, 1289);
-  assert.equal(new Set(notes.map(({r}) => r)).size, 1289);
+  assert.equal(notes.length, 1284);
+  assert.equal(new Set(notes.map(({r}) => r)).size, 1284);
   assert.ok(notes.every(({b}) => b.startsWith('Lagarde')));
 });

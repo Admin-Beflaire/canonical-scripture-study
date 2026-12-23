@@ -23,7 +23,7 @@ Where the text warrants it, add practical implications, marked as application an
 
 ## Example
 
-"What does John 3:16 mean?" at Standard depth (each call also carries `work` and `code`; add `sources` with a Greek text's identifier from `sources` or from a `src` already in the conversation):
+"What does John 3:16 mean?" at Standard depth (each call also carries `work` and `code`; add `sources` to the `passage` calls with a Greek text's identifier from `sources` or from a `src` already in the conversation):
 
 1. `passage {"refs": ["John.3.16"]}`: the requested verse analysed, its block in the text view, its unit key.
 2. `passage {"refs": ["John.3.16"], "context": "none", "keys": true, "ns": ["strong"]}`: the verse's keys in batches.

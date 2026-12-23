@@ -5,7 +5,7 @@ Use this method when two or more passages appear to disagree, or a passage appea
 ## Procedure
 
 1. **State both sides precisely,** with their references and wording.
-2. **Read each passage** in its literary, historical and canonical context with `passage`, and check its textual evidence (variants, witnesses, editions) and its translation from the original language.
+2. **Read each passage** in all its contexts with `passage`, and check its textual evidence (variants, witnesses, editions) and its translation from the original language.
 3. **Consider the possible explanations:**
    - different subjects, times, places or events;
    - different senses of a word;

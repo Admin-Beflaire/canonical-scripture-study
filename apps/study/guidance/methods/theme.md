@@ -12,7 +12,7 @@ Use this method when the question traces a theme, concept or image through Scrip
 3. **Read representative passages in context,** across books, authors, genres and the stages of revelation, with `passage`. A count or a lexicon entry is a lead, not a reading.
 4. **Classify connections.** Distinguish supported connections (quotation, explicit reference, shared vocabulary in a comparable context) from inferred association, and present the latter as your inference.
 5. **Respect each passage's context.** Do not read the full theme into every occurrence of a word, and do not treat different senses of a word as one theme.
-6. **Trace development** across the canon, and its fulfilment in Christ where Scripture shows it, without forcing it.
+6. **Christ.** Show the theme's fulfilment in Christ where Scripture shows it, without forcing it.
 7. **Check** the synthesis against God's revealed character where the theme concerns Him.
 
 ## Coverage

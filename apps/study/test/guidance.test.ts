@@ -84,13 +84,22 @@ test('initialize sends the pointer; guidance returns the core on request, the to
     assert.equal(result.content.length, 1);
     const text = result.content[0].text;
     const tools = toolsFor(GUIDANCE, [topic]);
-    const code = await guidanceCode(topic, tools, GUIDANCE[topic]);
+    const code = await guidanceCode(
+      topic,
+      tools,
+      `${GUIDANCE.reading}\n${GUIDANCE[topic]}`,
+    );
     assert.ok(text.startsWith(tools.trimEnd()), topic);
     assert.doesNotMatch(text, /^Kinds: /m, topic);
     assert.ok(!text.includes(GUIDANCE.study.trimEnd()), 'no core by default');
     const first = (await guidance({work: [topic], core: true})).content[0].text;
     assert.equal(first, `${GUIDANCE.study.trimEnd()}\n\n${text}`, topic);
-    assert.ok(text.includes(GUIDANCE[topic].trimEnd()), topic);
+    assert.ok(
+      text.includes(
+        `${GUIDANCE.reading.trimEnd()}\n\n${GUIDANCE[topic].trimEnd()}`,
+      ),
+      topic,
+    );
     assert.ok(text.endsWith(`- ${topic}: \`${code}\`\n`), topic);
     assert.equal(text.indexOf(code), text.lastIndexOf(code), 'code once');
     assert.ok(
@@ -154,6 +163,10 @@ test('a change to the tool guidance or a method changes exactly the affected cod
     ),
   });
   const AIDS = ['translation', 'word-study', 'exegesis', 'theme'];
+  const reading = await guidanceCodes({
+    ...GUIDANCE,
+    reading: GUIDANCE.reading + ' ',
+  });
   const method = await guidanceCodes({
     ...GUIDANCE,
     theme: GUIDANCE.theme + ' ',
@@ -162,6 +175,7 @@ test('a change to the tool guidance or a method changes exactly the affected cod
     assert.match(base[topic], /^[0-9a-f]{12}$/);
     assert.equal(core[topic], base[topic], topic);
     assert.notEqual(tools[topic], base[topic], topic);
+    assert.notEqual(reading[topic], base[topic], topic);
     assert.equal(aids[topic] === base[topic], !AIDS.includes(topic), topic);
     assert.equal(method[topic] === base[topic], topic !== 'theme', topic);
   }
@@ -304,6 +318,7 @@ const dir = new URL('../guidance/', import.meta.url);
 const FILES: [string, string][] = [
   ['study.md', GUIDANCE.study],
   ['tools.md', GUIDANCE.tools],
+  ['reading.md', GUIDANCE.reading],
   ['character-use.md', GUIDANCE.characterUse],
   ...TOPICS.map(t => [`methods/${t}.md`, GUIDANCE[t]] as [string, string]),
   ...SOURCE_RULES.map(
@@ -321,8 +336,12 @@ test('the guidance files are exactly the core, tools, character rules, topics an
   );
   for (const [file, text] of FILES) {
     const limit =
-      {'study.md': 8, 'tools.md': 8, 'character-use.md': 3}[file] ??
-      (file.startsWith('sources/') ? 3 : 6);
+      {
+        'study.md': 8,
+        'tools.md': 8,
+        'reading.md': 3,
+        'character-use.md': 3,
+      }[file] ?? (file.startsWith('sources/') ? 3 : 6);
     assert.ok(
       Buffer.byteLength(text) <= limit * 1024,
       `${file} exceeds ${limit} KiB`,

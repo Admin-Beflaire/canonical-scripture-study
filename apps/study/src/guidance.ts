@@ -77,11 +77,11 @@ export const rulesPointer = (id: RuledSource) =>
 
 /**
  * The guidance texts: `study` is `study.md`, `tools` is `tools.md`,
- * `characterUse` is `character-use.md`, each topic `methods/<topic>.md` and
+ * `reading` is `reading.md`, `characterUse` is `character-use.md`, each topic `methods/<topic>.md` and
  * `sources` holds each `sources/<id>.md`.
  */
 export type Guidance = Readonly<
-  Record<'study' | 'tools' | 'characterUse' | Topic, string> & {
+  Record<'study' | 'tools' | 'reading' | 'characterUse' | Topic, string> & {
     sources: Record<RuledSource, string>;
   }
 >;
@@ -151,7 +151,13 @@ export function guidanceCodes(guidance: Guidance) {
   let found = codes.get(guidance);
   if (!found) {
     found = Promise.all(
-      TOPICS.map(t => guidanceCode(t, toolsFor(guidance, [t]), guidance[t])),
+      TOPICS.map(t =>
+        guidanceCode(
+          t,
+          toolsFor(guidance, [t]),
+          `${guidance.reading}\n${guidance[t]}`,
+        ),
+      ),
     ).then(
       values =>
         Object.fromEntries(TOPICS.map((t, i) => [t, values[i]])) as Record<
@@ -184,7 +190,9 @@ export async function guidanceResult(guidance: Guidance, raw: unknown) {
   const work = TOPICS.filter(t => kinds.includes(t));
   const text = [
     ...(core ? [guidance.study.trimEnd()] : []),
-    ...(work.length ? [toolsFor(guidance, work).trimEnd()] : []),
+    ...(work.length
+      ? [toolsFor(guidance, work).trimEnd(), guidance.reading.trimEnd()]
+      : []),
     ...work.map(t => guidance[t].trimEnd()),
     ...SOURCE_RULES.filter(id => sources.includes(id)).map(id =>
       guidance.sources[id].trimEnd(),

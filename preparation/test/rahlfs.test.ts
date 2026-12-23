@@ -122,7 +122,9 @@ test('words keep their supplied values; second texts, order and added notes stay
   });
   assert.equal(all.get('Judg.1.1')!.text, 'A text');
   assert.equal(all.get('Judg.1B.1')!.text, 'B text');
-  assert.equal((all.get('Judg.1B.1')!.w as Rec[])[0].t, 'ζζ');
+  // The supplied text has the B text of Judges first.
+  assert.equal((all.get('Judg.1B.1')!.w as Rec[])[0].t, 'δδ');
+  assert.equal((all.get('Judg.1.1')!.w as Rec[])[0].t, 'ζζ');
   assert.equal(all.get('Dan.3Th.24')!.text, 'Theodotion');
   assert.deepEqual(
     [...all.keys()].filter(label => label.startsWith('Jer')),

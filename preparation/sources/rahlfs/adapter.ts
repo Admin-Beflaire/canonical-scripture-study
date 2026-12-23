@@ -46,8 +46,11 @@ const SECOND: Record<string, string> = {
   SusTh: 'Th',
   BelTh: 'Th',
 };
-/** Chapter suffix of a second text supplied after the first under one book code. */
-const REPEATED: Record<string, string> = {Judg: 'B', Josh: 'A'};
+/** Chapter suffixes of two texts supplied one after the other under one book code. */
+const REPEATED: Record<string, readonly [string, string]> = {
+  Judg: ['B', ''],
+  Josh: ['', 'A'],
+};
 /** The name of each text where Rahlfs prints two. */
 const TEXTS: Record<string, string> = {
   Judg: 'A text',
@@ -147,7 +150,7 @@ function verses(f: Features): Verse[] {
   const result = new Map<string, Verse>();
   let previous = '';
   let current: Verse | undefined;
-  let repeated = '';
+  let text: 0 | 1 = 0;
   for (let node = 1; node < f.word.length; node++) {
     const [code, chapter, verse] = [
       f.book[node],
@@ -158,12 +161,12 @@ function verses(f: Features): Verse[] {
     if (!current || place !== previous) {
       if (!code || !NUMBER.test(chapter) || !NUMBER.test(verse))
         throw fail('Word without a reference', `node ${node}`, place);
-      if (!previous.startsWith(`${code}.`)) repeated = '';
+      if (!previous.startsWith(`${code}.`)) text = 0;
       const book = BOOKS[code] ?? code;
       const label = (suffix: string) => `${book}.${chapter}${suffix}.${verse}`;
-      if (result.has(label(SECOND[code] ?? repeated)))
-        repeated ||= REPEATED[code] ?? '';
-      const suffix = SECOND[code] ?? repeated;
+      const pair = REPEATED[code];
+      if (pair && result.has(label(pair[text]))) text = 1;
+      const suffix = SECOND[code] ?? pair?.[text] ?? '';
       const r = label(suffix);
       if (result.has(r))
         throw fail('Verse supplied in two places', `node ${node}`, r);

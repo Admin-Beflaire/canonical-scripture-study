@@ -117,21 +117,20 @@ async function givenUnits(
       'input',
       `collection/divisions/${a.division}.ndjson is not in the application commit`,
     );
-  const units = await as(
-    'division',
-    () => parseNdjson(bytes) as unknown as Unit[],
-  );
-  checkUnits(units, a.books!);
-  const book = (unit: Unit) => parseLabel(firstLabel(unit)).book;
-  const supplied = new Set(units.map(book));
-  const missing = a.books!.filter(name => !supplied.has(name));
-  // A book the file lacks would lose its stored blocks unnoticed.
-  if (missing.length)
-    throw new OpError(
-      'input',
-      `The units file has no block of ${missing.join(', ')}`,
-    );
-  return units.filter(unit => a.books!.includes(book(unit)));
+  return as('division', () => {
+    const units = parseNdjson(bytes) as unknown as Unit[];
+    checkUnits(units, a.books!);
+    const book = (unit: Unit) => parseLabel(firstLabel(unit)).book;
+    const supplied = new Set(units.map(book));
+    const missing = a.books!.filter(name => !supplied.has(name));
+    // A book the file lacks would lose its stored blocks unnoticed.
+    if (missing.length)
+      throw new OpError(
+        'input',
+        `The units file has no block of ${missing.join(', ')}`,
+      );
+    return units.filter(unit => a.books!.includes(book(unit)));
+  });
 }
 
 export const division: Handler = async (ctx, step) => {
@@ -173,7 +172,10 @@ export const division: Handler = async (ctx, step) => {
     basis: a.basis ?? meta?.basis,
     by: meta?.by ?? AI,
   } satisfies Partial<DivisionMeta>);
-  return {affected: ids(affected)};
+  return {
+    affected: ids(affected),
+    ...(a.file && {units: units.length}),
+  };
 };
 
 interface SchemeArgs {

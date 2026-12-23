@@ -43,7 +43,7 @@ These step lists are examples, not fixed sequences:
 - Preparation specifications and adapters are reviewed code changes, not task arguments. An error in our own preparation is fixed there, never recorded as a correction.
 - Evidence for judgement: read available sources through Study; use `extract` for a source not yet available or to compare stored records with the supplied elements.
 - Literary divisions: determine context blocks and known units from literary evidence; record disputed divisions as attributed alternatives.
-- Units too large for a task go into `collection/divisions/<division>.ndjson` of the application repository by a reviewed change. A `division` step with `file` then takes the units of `books` from it, with the same checks as `units`. That repository is public: the owner decides whether the units may be published.
+- Units too large for a task go into `collection/divisions/<division>.ndjson` of the application repository by a reviewed change. A `division` step with `file` then takes the units of `books` from it, with the same checks as `units`. The result counts the units taken. Bring earlier changes made with `units` into the file first, or list only the changed books: the file replaces their blocks. That repository is public: the owner decides whether the units may be published.
 - Corrections: state the evidence and reason. Never supersede a correction without the owner's decision.
 - Classify a source as valuable when its inputs or prepared content are difficult to reproduce: an origin that may disappear, material supplied by the owner, or substantial AI enrichment. State the reason with `valuable`.
 

@@ -389,7 +389,7 @@ test('a division step takes the units of its books from the committed file', asy
       e.code === 'input' && /not in the application/.test(e.message),
   );
   file(unit('Gen.1.1', 'Gen.2.3'), unit('Exod.1.1', 'Exod.1.7'));
-  await step(['Gen']);
+  assert.deepEqual(await step(['Gen']), {affected: [], units: 1});
   assert.deepEqual(stored(), ['heb-mt-1:Gen.1.1']);
   await step(['Exod']);
   assert.deepEqual(stored(), ['heb-mt-1:Exod.1.1', 'heb-mt-1:Gen.1.1']);
@@ -403,6 +403,8 @@ test('a division step takes the units of its books from the committed file', asy
     (e: OpError) =>
       e.code === 'division' && /Invalid unit range/.test(e.message),
   );
+  t.ctx.divisionFile = () => new TextEncoder().encode('null\n');
+  await assert.rejects(step(['Gen']), (e: OpError) => e.code === 'division');
   assert.equal(stored().length, 2, 'an invalid file changes nothing');
 });
 

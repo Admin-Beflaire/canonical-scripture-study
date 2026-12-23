@@ -45,7 +45,7 @@ Kinds: translation, word-study, exegesis, theme
 ## Working efficiently and continuation
 Kinds: all
 
-Request only what the study needs, combine adjacent verses into one range, choose sources when not comparing, and reuse evidence already in the conversation.
+Request only what the study needs, combine adjacent verses into one range, when not comparing, name only the sources you need, and reuse evidence already in the conversation.
 
 Continuation: when `next` is present and you need the rest, call the same tool with only `cursor`, `work` and `code`. Later responses of the same window do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference. The next window, for example the next references or page, gives them all again and may repeat a record. Skip what the study does not need; say what was not read when it matters.
 

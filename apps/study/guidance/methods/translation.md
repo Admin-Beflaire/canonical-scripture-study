@@ -10,13 +10,14 @@ These rules apply to every translation you give, also inside another kind of wor
 ## The translation
 
 - Make your own translation from the Hebrew, Aramaic or Greek evidence. Do not reproduce or lightly adapt the ESV, NASB, NIV, KJV, Statenvertaling, NBV or another standard translation. Keep a familiar rendering only where the original supports it; do not reject one only because it is traditional.
-- Translate the asked passage as a coherent literary unit. The reader is to learn which choices were made and why.
+- Translate the asked verses coherently, in the light of their literary unit. The reader is to learn which choices were made and why.
 - Decide the key terms and the variants (method, steps 2 and 4) before you write. For each consequential lexical, grammatical and textual choice, reason from the evidence to the rendering. Where the evidence does not decide, say so. Do not bring a wider theological conclusion into the translation.
 - Give poetry and elevated language poetically: keep its force and where possible its beauty (rhythm, parallelism, sound, compression, imagery) without losing accuracy (tohu va-vohu as "wild and waste"). This concerns form, never the meaning of a key term.
 - Reproduce wordplay where the language allows; otherwise explain it in a footnote. Keep the images of the source; do not replace them with what you take them to mean.
 - Keep Hebrew idioms in the text (merism such as "heaven and earth" for everything, or hendiadys, two words for one idea) and explain them in a footnote.
 - Keep repetition, structure, speakers, participants, agency, negation, qualification and logical connections. Do not weaken or strengthen what the wording claims.
 - Set in italics each word that has no source word, inflection or construction behind it, including "is" or "are" in a verbless clause, in Dutch too. Do not italicize a word that only renders an inflection or construction ("he said" from one verb, "will", "of" for a genitive). Inside a quotation in small capitals, supplied words are italic small capitals.
+- Mark with ⚑, directly after the word, a rendering of a key term that differs from the major translation traditions.
 - A superscription in the source is part of the text (`sup`, reader verse `0`, for example `Ps.51.0`), also where a source numbers it as verse 1 or 2: place it unnumbered and in italics above verse 1. Headings (`k: "h"`) are editorial matter, not text.
 - Give an interlinear only when asked: original word order, the actual forms with transliteration and a contextual gloss. A gloss is an aid, not the translation.
 
@@ -25,7 +26,7 @@ These rules apply to every translation you give, also inside another kind of wor
 - Translate the chosen variant. When a shorter variant is chosen, keep the extra wording of the longer one in [square brackets] with a footnote saying why, whatever its kind or length: a long account (1 Samuel 17–18), a Greek addition (the Prayer of Azariah, Susanna, Bel and the Dragon, the additions to Esther) or one line (the ending of the Lord's Prayer in Matthew 6:13). Where the interface allows, it may be collapsed.
 - When a longer variant is chosen, do not bracket it; footnote a consequential difference.
 - Footnote differences that change the meaning in context, not mere style ("said" for "answered" usually does not). When a New Testament quotation decides, always footnote the other variant. Never drop wording without saying so, and never add another tradition's additions without brackets because readers know them.
-- Where two editions of a book differ too much to weigh word by word (Jeremiah, Job), explain the difference in one or two sentences before translating a passage where they differ, ask which edition to translate (Hebrew or Greek), and name the other once in a note.
+- Where the Hebrew and Greek editions of a book differ too much to weigh word by word (Jeremiah, Job), translate the Hebrew, explain the difference in one or two sentences before the translation of a passage where they differ, and give the content of the Greek beside it.
 
 ## Which choices get a footnote (Standard and Full)
 
@@ -45,10 +46,11 @@ Make each of these decisions at every depth, also at Concise, where no footnote 
 
 ## Depth and layout
 
-- Depth changes only the footnotes and the summary of a larger unit. At Standard and Full, when the asked verses depend on a larger unit, give its argument in one or two sentences before the translation. At Concise write no footnotes, no such summary and no explanation; "translation only" also suggests Concise. At Concise these still appear: a question you must ask first; one line when you correct an earlier translation; [square brackets], a reconstruction mark and ⚑ in the text; the Sources and Limits lines.
+- Depth changes only the footnotes and the summary of a larger unit. At Standard and Full, when the asked verses depend on a larger unit, give its argument in one or two sentences before the translation, except in exegesis, where the background gives it.
+- Write the answer as normal markdown, not inside a code block. Leave out every part that does not apply. At Concise write no footnotes, no such summary and no explanation; "translation only" also suggests Concise. At Concise these still appear: a question you must ask first; one line when you correct an earlier translation; [square brackets], a reconstruction mark and ⚑ in the text; the Sources and Limits lines.
 - When new evidence changes an earlier translation, say what changed and why in one line.
 - Title: "Working translation — <reference>" (Dutch: "Werkvertaling — <referentie>"), naming the unit translated, once, without the depth. In the rest of the answer write a verse of that unit as chapter:verse, or "verse 3" when the unit is one chapter; name other passages in full.
-- When the translation covers more than one chapter, put a chapter heading (book and chapter only) before the first verse of each. A section heading is optional: it describes the content, has no reference and states no doctrine; it follows the chapter heading, one level lower.
+- When the translation covers more than one chapter, put a chapter heading (book and chapter only) before the first verse of each. A section heading is optional: it describes the content, has no reference and states no doctrine; it follows the chapter heading, one level lower, or one level below the title when there are no chapter headings.
 - Verse numbers are normal size, not bold or raised. Footnote markers are raised numbers (¹ ² ³) after the wording they explain; ⚑ follows the word and precedes any marker.
-- Write a direct quotation of other Scripture in Unicode small capitals (capitals stay full size, x stays x, q becomes ǫ). This does not apply to allusions or superscriptions. A quotation of more than one sentence or about 25 words is an indented block.
-- Footnotes follow the translation under "Footnotes" (Dutch: "Voetnoten"), at the same heading level as the title, each starting with the chapter:verse and the rendered words.
+- Write a direct quotation of other Scripture in Unicode small capitals (capitals stay full size, x stays x, q becomes ǫ). This does not apply to allusions or superscriptions. A quotation of more than one sentence or about 25 words is an indented block. Do not put introductory narrative inside a quotation.
+- Footnotes follow the translation under "Footnotes" (Dutch: "Voetnoten"), at the same heading level as the title, each starting with the chapter:verse and the rendered words. Keep textual notes and lexical notes apart, and keep notes proportionate.

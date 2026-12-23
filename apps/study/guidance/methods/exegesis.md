@@ -1,6 +1,6 @@
 # Method: contextual exegesis
 
-Use this method when the question asks what a passage means, how it fits its context, or what its background contributes. It follows the steps of the method of study; the translation method applies to its translation.
+Use this method when the question asks what a passage means, how it fits its context, or what its background contributes. It follows the steps of the method of study; the translation method applies to its translation. Before you apply the word-study or comparison method, request that kind of work.
 
 ## Research
 

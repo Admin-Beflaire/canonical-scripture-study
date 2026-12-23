@@ -1,4 +1,5 @@
 /** `run.js`: claim the task, run its steps and write the results (Preparation §2.2). */
+import {existsSync, readFileSync} from 'node:fs';
 import {database} from './clients/d1.ts';
 import {upstream} from './clients/http.ts';
 import {r2Bucket, r2Client} from './clients/r2.ts';
@@ -13,6 +14,9 @@ import {required, EnvError} from './env.ts';
 import {HANDLERS} from './handlers.ts';
 import {MODULES} from './modules.ts';
 import {executeTask} from './runner.ts';
+
+/** `dist/run.js` and `src/run.ts` both sit two levels below the checkout root. */
+const COLLECTION = new URL('../../collection/', import.meta.url);
 
 async function main(): Promise<number> {
   const env = required([
@@ -63,10 +67,11 @@ async function main(): Promise<number> {
       token: articleToken,
     }),
     modules: MODULES,
-    // `dist/run.js` and `src/run.ts` both sit two levels below the checkout root.
-    licences: loadLicences(
-      new URL('../../collection/licences/', import.meta.url),
-    ),
+    licences: loadLicences(new URL('licences/', COLLECTION)),
+    divisionFile: (division: string) => {
+      const file = new URL(`divisions/${division}.ndjson`, COLLECTION);
+      return existsSync(file) ? new Uint8Array(readFileSync(file)) : null;
+    },
     list: NRSVA,
   };
   const outcome = await executeTask({

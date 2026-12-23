@@ -85,7 +85,8 @@ const structural = (step: Step) =>
   step.op === 'division' || step.op === 'scheme';
 /** A step that makes the sources naming its division or scheme absent. */
 const restructures = (step: Step) =>
-  step.op === 'scheme' || (step.op === 'division' && 'units' in step.args);
+  step.op === 'scheme' ||
+  (step.op === 'division' && ('units' in step.args || 'file' in step.args));
 
 /** Every source a step names: its target, the replaced source and a scheme's `from`. */
 function named(step: Step): string[] {

@@ -401,6 +401,13 @@ test('a structure change appends one index per affected available source', async
     (own.steps as {source?: string}[]).map(s => s.source),
     [undefined, 'src-a', 'src-b'],
   );
+  const file = await c.call('plan_task', {
+    note: 'n',
+    steps: [
+      step('division', undefined, {...units, units: undefined, file: true}),
+    ],
+  });
+  assert.deepEqual(file.derived, planned.derived);
   const reload = await c.call('plan_task', {
     note: 'n',
     steps: [step('division', undefined, {division: 'd'})],

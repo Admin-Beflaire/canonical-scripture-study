@@ -171,6 +171,7 @@ export function instance(
     fetch: web.fetch,
     modules,
     licences: LICENCES,
+    divisionFile: () => null,
     list: NRSVA,
     counters: newCounters(),
     room: EXTRACT_BYTES,

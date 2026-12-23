@@ -32,6 +32,13 @@ test('the registry refuses unknown operations and arguments and missing decision
     [{op: 'division', args: {division: 'd', units: [{u: 1}]}}],
     /scheme, basis and books/,
   );
+  const whole = {scheme: 's', basis: 'b', books: ['Gen'], file: true};
+  for (const [args, message] of [
+    [{division: 'd', file: true}, /scheme, basis and books/],
+    [{...whole, division: 'd', units: []}, /not both/],
+    [{...whole, division: '../d'}, /division must match/],
+  ] as const)
+    refuses([{op: 'division', args}], message);
   refuses(
     [
       {op: 'prepare', source: 'heb-ot'},

@@ -1,13 +1,10 @@
-/** `entries` (Study MCP §2.6): L5 for the keys at the window's page, then the article ranges. */
-import {
-  articleKey,
-  entryKey,
-  NAMESPACES,
-} from '@css/contracts/src/data/index.ts';
+/** `entries` (Study MCP §2.6): L5 for the aid keys at the window's page, then the article ranges. */
+import {articleKey, NAMESPACES} from '@css/contracts/src/data/index.ts';
 import {invalid} from '../context.ts';
 import {idFilter, lookups} from '../db.ts';
 import {Arr, Obj, SKIP, json, type Draft, type Node} from '../envelope.ts';
 import {Reader} from '../evidence.ts';
+import {aidKeys, selectRows} from './aid-keys.ts';
 import {
   absence,
   addressed,
@@ -27,39 +24,27 @@ export interface EntriesArgs {
 
 const FORM = `a key is <ns>:<value> with ns one of ${NAMESPACES.join(', ')}, or subj:<subject>`;
 
-/** Normalize host keys by the contracts' key function, keeping their order. */
-export function normalizeKeys(keys: readonly string[]) {
-  const result = new Map<string, string>();
-  for (const key of keys) {
-    let normal: string;
-    try {
-      normal = entryKey(key);
-    } catch {
-      throw invalid(`${JSON.stringify(key)}: ${FORM}`);
-    }
-    if (!result.has(normal)) result.set(normal, key);
-  }
-  return result;
-}
-
 export const entries: Op<EntriesArgs> = async (call, args, w, k) => {
   const pg = page(w);
   checkKey(k, [true, true, true]);
-  const normal = normalizeKeys(args.keys);
-  const keys = [...normal.keys()];
-  const [rows] = await lookups(call, 'saids', [
-    ['L5', [idFilter(args.sources), JSON.stringify(keys), pg]],
-  ]);
-  rows.sort(
-    (a, b) =>
-      keys.indexOf(String(a.k)) - keys.indexOf(String(b.k)) ||
-      Number(a.source_no) - Number(b.source_no),
+  const keys = aidKeys(args.keys, key =>
+    invalid(`${JSON.stringify(key)}: ${FORM}`),
   );
+  const at = (number: number): Parameters<typeof lookups>[2][number] => [
+    'L5',
+    [idFilter(args.sources), JSON.stringify(keys.order), number],
+  ];
+  const [found, first = found] = await lookups(
+    call,
+    'saids',
+    pg && keys.standsFor.size ? [at(pg), at(0)] : [at(pg)],
+  );
+  const {rows, position: positionOf, missing} = selectRows(keys, found, first);
   const window: Addressed[] = [];
   const firstOfSource = new Set<number>();
   for (const row of rows) {
     const source = sourceOf(row);
-    const position = keys.indexOf(String(row.k));
+    const position = positionOf(row);
     const addresses = JSON.parse(String(row.v)) as [string, number, number][];
     addresses.forEach(([part, offset, length], i) => {
       const introducesSource = !firstOfSource.has(source.no);
@@ -90,19 +75,16 @@ export const entries: Op<EntriesArgs> = async (call, args, w, k) => {
       });
     });
   }
-  const found = new Set(rows.map(row => String(row.k)));
   const sources = new Set(rows.map(row => String(row.id)));
   const more = rows.some(row => Number(row.np) > pg + 1);
   return {
     start(draft, first) {
       list(draft, 'entries');
       if (!first || pg) return;
-      draft.put(draft.root, 'keys', json(keys));
+      draft.put(draft.root, 'keys', json([...keys.given.keys()]));
       absence(
         draft,
-        keys
-          .filter(key => !found.has(key))
-          .map(key => [normal.get(key)!, 'none']),
+        missing.map(key => [key, 'none']),
         (args.sources ?? []).filter(id => !sources.has(id)),
       );
     },

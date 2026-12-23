@@ -19,7 +19,7 @@ const REFERENCES = '## Bible References:';
 /** Sections after the references: retold stories, and the Strong's numbers that become keys. */
 const EXAMPLES = '## Examples from the Bible stories:';
 const DATA = '## Word Data:';
-const LINK = /\]\(\.\.\/((?:kt|names|other)\/[a-z0-9_-]+)\.md\)/g;
+const LINK = /\[([^\]]*)\]\(\.\.\/((?:kt|names|other)\/[a-z0-9_-]+)\.md\)/g;
 const LINKED =
   /^\* \[(?:[1-3]? ?[A-Z][A-Za-z ]+ )?(\d+):(\d+)(?:-(\d+))?\]\(rc:\/\/en\/tn\/help\/([a-z0-9]{3})\/(\d+)\/(\d+)\)$/;
 /** Book codes of the links, in canonical order. */
@@ -128,17 +128,28 @@ function article(word: Word): Rec {
       ]),
     ],
     h: word.title,
-    b: word.body.replace(LINK, (link, slug: string) =>
-      word.slugs.has(slug) ? `](note:${slug})` : link,
+    b: word.body.replace(LINK, (link, shown: string, slug: string) =>
+      word.slugs.has(slug) ? `${shown} [[note:${slug}]]` : link,
     ),
     refs: word.references.map(line => reference(line, word.at)),
     by: 'uW',
   });
 }
 
-/** Links to other words written back as the file has them. */
-const linked = (body: unknown) =>
-  String(body).replaceAll(/\]\(note:([^)]+)\)/g, '](../$1.md)');
+/** The stored body when it gives every supplied piece and link in order, otherwise the supplied one. */
+function suppliedBody(word: Word, stored: unknown): unknown {
+  let rest = String(stored);
+  for (const piece of word.body.split(/(\[[^\]]*\]\([^)]*\))/)) {
+    const link = /^\[(.*)\]\(\.\.\/(.*)\.md\)$/s.exec(piece);
+    const expected =
+      link && word.slugs.has(link[2])
+        ? `${link[1]} [[note:${link[2]}]]`
+        : piece;
+    if (!rest.startsWith(expected)) return word.body;
+    rest = rest.slice(expected.length);
+  }
+  return rest ? word.body : stored;
+}
 
 /** Whether the stored references give the supplied lines, by their text and first verse. */
 function sameReferences(word: Word, refs: unknown): boolean {
@@ -192,7 +203,7 @@ export const adapter: Adapter = {
               ['id', `note:${row.slug}`],
               ['k', [...keys]],
               ['h', row.title],
-              ['b', linked(record.b) === row.body ? record.b : row.body],
+              ['b', suppliedBody(row, record.b)],
               [
                 'refs',
                 sameReferences(row, record.refs) ? record.refs : row.references,

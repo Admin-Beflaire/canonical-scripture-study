@@ -286,6 +286,17 @@ function dense(t: Prepared) {
   publish(t.text.db, 52, 'syn-text', 'text', 'syn');
 }
 
+const AIDS = [
+  'tbesh',
+  'tbesg',
+  'tehmc',
+  'tegmc',
+  'tflsj',
+  'bdb',
+  'tipnr',
+  'uw-tw',
+];
+
 /** Prepare, check and index every pilot source as Maintenance does. */
 async function prepareAll(t: Prepared) {
   const steps = async (id: string, ...ops: string[]) => {
@@ -337,7 +348,7 @@ async function prepareAll(t: Prepared) {
     from: 'tagnt',
   });
   await steps('tagnt', 'prepare', 'check', 'index');
-  for (const id of ['tbesh', 'tbesg'])
+  for (const id of AIDS)
     await steps(id, 'register', 'acquire', 'prepare', 'check', 'index');
   await steps('uw-tn', 'register');
   await t.step('acquire', 'uw-tn', notesInputs);

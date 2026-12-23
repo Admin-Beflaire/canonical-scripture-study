@@ -29,4 +29,4 @@ export const BOUNDS = {
 export type Bounds = typeof BOUNDS;
 
 /** Raised by any change to windows, order, resume points or the cursor's form. */
-export const CURSOR_VERSION = 2;
+export const CURSOR_VERSION = 3;

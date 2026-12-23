@@ -16,7 +16,7 @@ Parts are the three groups, words in the order of their names.
 ## Transformation
 
 - The provider writes a Greek number with a fifth digit for its own additions (`G08020`). The key has the four digits of the Strong's number. At the pinned commit every number but two, G5910 and H8689, is in STEP's lexicons.
-- A link to another word becomes its article identifier: `(../kt/promise.md)` is `(note:kt/promise)`. A link to a word the release does not have (221) stays as supplied.
+- A link to another word names its article: `[promise](../kt/promise.md)` is `promise [[note:kt/promise]]`. A link to a word the release does not have (221) stays as supplied.
 - Spaces at the end of a line are removed.
 
 ## Omission

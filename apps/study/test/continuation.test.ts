@@ -507,7 +507,7 @@ test('a begun window is still planned within the per-call bounds, from an edited
   // Ps 119 (176 verses) and Num 7 (89) each fit, but not together.
   const args = {refs: ['Ps.119', 'Num.7']};
   const forged = encode({
-    v: 2,
+    v: 3,
     t: 'passage',
     a: args,
     w: [0, 2],
@@ -521,7 +521,7 @@ test('a begun window is still planned within the per-call bounds, from an edited
   assert.deepEqual(decode(first.next), {...decode(forged), k: [1, 0, '', 0]});
   const second = (await c.call('passage', {cursor: first.next})).body;
   assert.equal(second.next, undefined);
-  const windowOnly = encode({v: 2, t: 'passage', a: args, w: [0, 2]});
+  const windowOnly = encode({v: 3, t: 'passage', a: args, w: [0, 2]});
   assert.equal(
     (await c.call('passage', {cursor: windowOnly})).body.error.code,
     'invalid_input',

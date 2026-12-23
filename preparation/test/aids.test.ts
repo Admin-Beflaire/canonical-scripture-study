@@ -212,7 +212,10 @@ test('Translation Words lead from Strong numbers and terms to linked articles', 
     ],
   );
   const covenant = articles.get('note:kt/covenant')!;
-  assert.match(String(covenant.b), /\[covenant\]\(note:kt\/covenant\)/);
+  assert.match(
+    String(covenant.b),
+    /\(See also: covenant \[\[note:kt\/covenant\]\], /,
+  );
   assert.match(String(covenant.b), /\]\(\.\.\/kt\/promise\.md\)/);
   assert.doesNotMatch(String(covenant.b), /Bible stories|Word Data/);
   assert.deepEqual((covenant.refs as Rec[])[3], {

@@ -7,6 +7,8 @@ import {z} from 'zod';
 
 /** Source identifiers (Source Records §2.1). */
 export const SOURCE_ID = /^[a-z][a-z0-9-]{1,39}$/;
+/** Division ids name the committed units file, `collection/divisions/<id>.ndjson`. */
+const DIVISION_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const MAX_TASK_BYTES = 256 * 1024;
 export const MAX_RESULT_BYTES = 512 * 1024;
 export const MAX_NOTE_CHARS = 2000;
@@ -141,7 +143,7 @@ export const OPERATIONS = {
     z.strictObject({force}),
   ),
   division: entry(
-    'Create or change a literary division, or without units reload its stored units.',
+    'Create or change a literary division, or without units or file reload its stored units.',
     'none',
     z
       .strictObject({
@@ -150,24 +152,40 @@ export const OPERATIONS = {
           .array(line)
           .optional()
           .describe(
-            'units.ndjson lines replacing the blocks of books (an empty list removes them); requires scheme, basis and books. Omit to reload the stored units',
+            'units.ndjson lines replacing the blocks of books (an empty list removes them); requires scheme, basis and books. Omit units and file to reload the stored units',
           ),
-        scheme: name.optional().describe('Required with units'),
-        basis: name.optional().describe('Required with units'),
+        file: z
+          .literal(true)
+          .optional()
+          .describe(
+            'Instead of units, when they are too large for a task: take them from the reviewed file collection/divisions/<division>.ndjson on main; requires scheme, basis and books',
+          ),
+        scheme: name.optional().describe('Required with units or file'),
+        basis: name.optional().describe('Required with units or file'),
         books: z
           .array(name)
           .min(1)
           .optional()
-          .describe('Required with units: the books whose blocks are replaced'),
+          .describe(
+            'Required with units or file: the books whose blocks are replaced',
+          ),
       })
       .refine(
         a =>
-          a.units === undefined ||
+          (a.units === undefined && a.file === undefined) ||
           (a.scheme !== undefined &&
             a.basis !== undefined &&
             a.books !== undefined),
-        requires('scheme, basis and books', 'units'),
-      ),
+        requires('scheme, basis and books', 'units or file'),
+      )
+      .refine(a => a.units === undefined || a.file === undefined, {
+        message: 'give units or file, not both',
+        path: ['file'],
+      })
+      .refine(a => a.file === undefined || DIVISION_ID.test(a.division), {
+        message: `division must match ${DIVISION_ID} with file`,
+        path: ['division'],
+      }),
   ),
   scheme: entry(
     'Change a reference-scheme map.',

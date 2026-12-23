@@ -11,7 +11,7 @@ import {
 import type {MapLine, Unit} from '@css/contracts/src/data/index.ts';
 import type {Context, Rec} from '../context.ts';
 import {OpError, as} from '../errors.ts';
-import {divisionKey, schemeKey} from '../common/keys.ts';
+import {divisionKey, parseNdjson, schemeKey} from '../common/keys.ts';
 import {readAllManifests, readManifest} from '../common/manifest.ts';
 import {
   readElements,
@@ -39,9 +39,18 @@ const ids = (list: readonly {id: string}[]) => list.map(m => m.id);
 interface DivisionArgs {
   division: string;
   units?: Unit[];
+  file?: true;
   scheme?: string;
   basis?: string;
   books?: string[];
+}
+
+/** The first verse label of a unit. */
+function firstLabel(unit: Unit): string {
+  const first = unit.r?.[0]?.[0];
+  if (typeof first !== 'string')
+    throw new OpError('division', `Unit ${String(unit.u)} has no range`);
+  return first;
 }
 
 /** Keep the blocks of other books, replace those of `books`, in canonical order. */
@@ -50,22 +59,18 @@ function merged(
   units: readonly Unit[],
   books: readonly string[],
 ): Unit[] {
-  const start = (unit: Unit) => {
-    const first = unit.r?.[0]?.[0];
-    if (typeof first !== 'string')
-      throw new OpError('division', `Unit ${String(unit.u)} has no range`);
-    return first;
-  };
   for (const unit of units)
-    if (!books.includes(parseLabel(start(unit)).book))
+    if (!books.includes(parseLabel(firstLabel(unit)).book))
       throw new OpError(
         'division',
         `Unit ${unit.u} starts outside the listed books`,
       );
   const kept = stored.filter(
-    unit => !books.includes(parseLabel(start(unit)).book),
+    unit => !books.includes(parseLabel(firstLabel(unit)).book),
   );
-  return [...kept, ...units].sort((a, b) => compareLabels(start(a), start(b)));
+  return [...kept, ...units].sort((a, b) =>
+    compareLabels(firstLabel(a), firstLabel(b)),
+  );
 }
 
 /** The stored division's scheme, or the given one for a new division. */
@@ -100,10 +105,40 @@ function checkUnits(units: readonly Unit[], books: readonly string[]): void {
       ]);
 }
 
+/** The units a step gives: its own, or those of `books` in the committed units file. */
+async function givenUnits(
+  ctx: Context,
+  a: DivisionArgs,
+): Promise<Unit[] | undefined> {
+  if (!a.file) return a.units;
+  const bytes = ctx.divisionFile(a.division);
+  if (!bytes)
+    throw new OpError(
+      'input',
+      `collection/divisions/${a.division}.ndjson is not in the application commit`,
+    );
+  const units = await as(
+    'division',
+    () => parseNdjson(bytes) as unknown as Unit[],
+  );
+  checkUnits(units, a.books!);
+  const book = (unit: Unit) => parseLabel(firstLabel(unit)).book;
+  const supplied = new Set(units.map(book));
+  const missing = a.books!.filter(name => !supplied.has(name));
+  // A book the file lacks would lose its stored blocks unnoticed.
+  if (missing.length)
+    throw new OpError(
+      'input',
+      `The units file has no block of ${missing.join(', ')}`,
+    );
+  return units.filter(unit => a.books!.includes(book(unit)));
+}
+
 export const division: Handler = async (ctx, step) => {
   const a = args<DivisionArgs>(step);
+  const units = await givenUnits(ctx, a);
   const {meta, stored, scheme, maps} = await divisionScheme(ctx, a);
-  if (!a.units) {
+  if (!units) {
     if (!stored)
       throw new OpError('input', `Division ${a.division} has no stored units`);
     const reload = {id: a.division, scheme, units: stored};
@@ -113,11 +148,11 @@ export const division: Handler = async (ctx, step) => {
     return {affected: []};
   }
   const books = a.books!;
-  checkUnits(a.units, books);
+  checkUnits(units, books);
   const next = {
     id: a.division,
     scheme,
-    units: merged(stored ?? [], a.units, books),
+    units: merged(stored ?? [], units, books),
   };
   await as('division', () =>
     buildUnitRows(next.id, scheme, next.units, maps, ctx.list),

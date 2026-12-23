@@ -126,6 +126,8 @@ export interface Context {
   modules: ReadonlyMap<string, SourceModule>;
   /** Provider licence records by file stem. */
   licences: ReadonlyMap<string, LicenceRecord>;
+  /** The committed units file of a division, null when there is none. */
+  divisionFile(division: string): Uint8Array | null;
   list: VerseList;
   counters: Counters;
   /** UTF-8 bytes this step's output may add to the task result. */

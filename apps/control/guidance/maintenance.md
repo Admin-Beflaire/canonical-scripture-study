@@ -18,21 +18,21 @@ Call `plan_task` with the note and steps. It checks them against the current sou
 
 These step lists are examples, not fixed sequences:
 
-| Work                                            | Steps                                                                                                                                                                               |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Add a tagged Hebrew Bible                       | `register`, `acquire`, `scheme` (with `from`), `prepare`, `check`, `index`                                                                                                          |
-| Correct one word                                | `extract` to see the evidence; then `record`, `prepare`, `check`, `index`. Batch corrections to one source into one task.                                                           |
-| New upstream revision, identical evidence       | `acquire` with `fresh` and `version`, `prepare`, `check`, `index`                                                                                                                   |
-| Add a nested unit, rename a unit or add a link  | `division`                                                                                                                                                                          |
-| Divisions for a whole testament                 | several `division` steps, a few books each; Control adds the `index` steps                                                                                                          |
-| Specification or adapter change                 | per affected source: `prepare`, `check` with `force`, `index`                                                                                                                       |
-| New edition replacing a source                  | `register` with `replaces`, `acquire`, `prepare`, `check`, `index`; later a removal task for the replaced source                                                                    |
-| Owner-supplied material                         | after the owner places the file: `register` with `valuable`, `acquire`, `prepare`, `check`, `index`                                                                                 |
-| New approved character-study version            | `register` with `admission`, `version` and `pins`, `acquire`, `prepare`, `check`, `index`                                                                                           |
-| Recheck for a concrete reason                   | `check` with `force`, `index`                                                                                                                                                       |
-| Look at a source's records or supplied elements | `extract`                                                                                                                                                                           |
-| Remove a relationship source                    | `remove`, `cleanup`                                                                                                                                                                 |
-| Restore all sources                             | `division` without `units` for each stored division before any `index`; per source `restore`, `check` with `force`, `index`, or `acquire` with `fresh`, `prepare`, `check`, `index` |
+| Work                                            | Steps                                                                                                                                                                                  |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add a tagged Hebrew Bible                       | `register`, `acquire`, `scheme` (with `from`), `prepare`, `check`, `index`                                                                                                             |
+| Correct one word                                | `extract` to see the evidence; then `record`, `prepare`, `check`, `index`. Batch corrections to one source into one task.                                                              |
+| New upstream revision, identical evidence       | `acquire` with `fresh` and `version`, `prepare`, `check`, `index`                                                                                                                      |
+| Add a nested unit, rename a unit or add a link  | `division`                                                                                                                                                                             |
+| Divisions for a whole testament                 | one `division` step with `file`, after the units file is merged; Control adds the `index` steps                                                                                        |
+| Specification or adapter change                 | per affected source: `prepare`, `check` with `force`, `index`                                                                                                                          |
+| New edition replacing a source                  | `register` with `replaces`, `acquire`, `prepare`, `check`, `index`; later a removal task for the replaced source                                                                       |
+| Owner-supplied material                         | after the owner places the file: `register` with `valuable`, `acquire`, `prepare`, `check`, `index`                                                                                    |
+| New approved character-study version            | `register` with `admission`, `version` and `pins`, `acquire`, `prepare`, `check`, `index`                                                                                              |
+| Recheck for a concrete reason                   | `check` with `force`, `index`                                                                                                                                                          |
+| Look at a source's records or supplied elements | `extract`                                                                                                                                                                              |
+| Remove a relationship source                    | `remove`, `cleanup`                                                                                                                                                                    |
+| Restore all sources                             | `division` with only its name for each stored division before any `index`; per source `restore`, `check` with `force`, `index`, or `acquire` with `fresh`, `prepare`, `check`, `index` |
 
 - For unfinished work, `task_status` gives `next`: its `reissue` holds the remaining steps and names the earlier task in `reissues`, so the original cutoff is kept. Plan and start it once the cause is resolved; adjust the steps only where resolving the cause requires it. The failed step is included again; completed work is reused.
 - After a reviewed builder change without a migration, `index` with `force` for each affected source. After a reviewed specification or adapter change, `prepare` then `check` with `force` for each affected source.
@@ -43,6 +43,7 @@ These step lists are examples, not fixed sequences:
 - Preparation specifications and adapters are reviewed code changes, not task arguments. An error in our own preparation is fixed there, never recorded as a correction.
 - Evidence for judgement: read available sources through Study; use `extract` for a source not yet available or to compare stored records with the supplied elements.
 - Literary divisions: determine context blocks and known units from literary evidence; record disputed divisions as attributed alternatives.
+- Units too large for a task go into `collection/divisions/<division>.ndjson` of the application repository by a reviewed change. A `division` step with `file` then takes the units of `books` from it, with the same checks as `units`. That repository is public: the owner decides whether the units may be published.
 - Corrections: state the evidence and reason. Never supersede a correction without the owner's decision.
 - Classify a source as valuable when its inputs or prepared content are difficult to reproduce: an origin that may disappear, material supplied by the owner, or substantial AI enrichment. State the reason with `valuable`.
 

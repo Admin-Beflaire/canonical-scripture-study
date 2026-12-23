@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
 import type {Rec} from '../src/context.ts';
 import {EDITIONS} from '../sources/tagnt/adapter.ts';
+import {ndjson} from '../src/common/keys.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
 import {
@@ -356,6 +357,53 @@ test('literary divisions exist before texts; a metadata-only change keeps source
   // Reloading the stored units writes nothing further.
   await t.step('division', undefined, {division: 'heb-mt-1'});
   assert.equal(t.ctx.counters.objects.put, 0);
+});
+
+test('a division step takes the units of its books from the committed file', async () => {
+  const t = await loaded();
+  const unit = (verse: string, to: string) => ({
+    u: `heb-mt-1:${verse}`,
+    name: 'Block',
+    r: [[verse, to]],
+    by: 'CSS-AI',
+  });
+  const step = (books: string[]) =>
+    t.step('division', undefined, {
+      division: 'heb-mt-1',
+      file: true,
+      scheme: 'heb-mt',
+      basis: 'test',
+      books,
+    });
+  const file = (...units: object[]) => {
+    t.ctx.divisionFile = id => (id === 'heb-mt-1' ? ndjson(units) : null);
+  };
+  const stored = () =>
+    t.text.db
+      .prepare('SELECT unit FROM literary_unit ORDER BY unit')
+      .all()
+      .map(row => row.unit);
+  await assert.rejects(
+    step(['Gen']),
+    (e: OpError) =>
+      e.code === 'input' && /not in the application/.test(e.message),
+  );
+  file(unit('Gen.1.1', 'Gen.2.3'), unit('Exod.1.1', 'Exod.1.7'));
+  await step(['Gen']);
+  assert.deepEqual(stored(), ['heb-mt-1:Gen.1.1']);
+  await step(['Exod']);
+  assert.deepEqual(stored(), ['heb-mt-1:Exod.1.1', 'heb-mt-1:Gen.1.1']);
+  await assert.rejects(
+    step(['Gen', 'Lev']),
+    (e: OpError) => e.code === 'input' && /no block of Lev/.test(e.message),
+  );
+  file(unit('Gen.1.1', 'Gen.1.999'));
+  await assert.rejects(
+    step(['Gen']),
+    (e: OpError) =>
+      e.code === 'division' && /Invalid unit range/.test(e.message),
+  );
+  assert.equal(stored().length, 2, 'an invalid file changes nothing');
 });
 
 test('extract returns stored records and supplied elements within the result room', async () => {

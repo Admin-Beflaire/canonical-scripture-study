@@ -139,3 +139,58 @@ test('BDB refuses an unknown layout, a dangling index entry and a changed record
   const [item] = adapter.check(elements, new Map([[key, records]]));
   assert.match(item.detail!, /^ix: /);
 });
+
+test('TIPNR gives each individual its numbers, names, relations and complete references', async () => {
+  const {articles, t} = await indexed('tipnr');
+  assert.deepEqual(
+    [...articles.values()].map(({h}) => String(h).split('@')[0]),
+    [
+      'Abijah',
+      'Unnamed#1',
+      'Asher',
+      'father_of_Lazarus',
+      'Damascus',
+      'Beth-gader',
+      'Purim',
+    ],
+  );
+  const abijah = articles.get('strong:H0029L')!;
+  assert.deepEqual(abijah.k, ['strong:G0007H', 'subj:abijah', 'subj:abia']);
+  const damascus = articles.get('strong:H1834')!;
+  assert.equal(damascus.map, '33.519299,36.31344999999999');
+  const [named] = damascus.forms as Rec[];
+  assert.match(
+    String(named.refs),
+    /^Gen\.14\.15; 15\.2; 2Sa\.8\.5,6; 1Ki\.11\.24a,24b;/,
+  );
+  const asher = articles.get('strong:H0836')!.forms as Rec[];
+  assert.equal(asher[2].name, 'pine(?)');
+  assert.equal(articles.get('strong:H1013')!.map, undefined);
+  assert.equal(articles.get('strong:H1013')!.founder, 'Hareph@1Ch.2.51 +');
+  assert.ok(keysOf(t).includes('subj:father of lazarus'));
+});
+
+test('TIPNR links to a passage only the people without a word there, and omits the AI prose', async () => {
+  const {articles} = await indexed('tipnr');
+  const linked = [...articles.values()].filter(({p}) => p);
+  assert.deepEqual(
+    linked.map(({id, p}) => [id, (p as Rec[])[0].n]),
+    [
+      ['note:Unnamed#1@1Ki.2.27', '1Kgs.2.27'],
+      ['strong:G2976I', 'Luke.10.39'],
+    ],
+  );
+  const input = text.decode(fixture('tipnr-excerpt.txt'));
+  const stored = JSON.stringify([...articles.values()]);
+  for (const [, prose] of input.matchAll(/@(?:Brief|Short|Article)= *(\S.*)/g))
+    assert.ok(!stored.includes(prose.trim()), prose);
+  assert.doesNotMatch(stored, /EXCLUDED|@Brief/);
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s => s.replace('Gen.15.2;', 'Gex.15.2;')),
+    refused('spec', /Reference outside/),
+  );
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s => s.replace('EXCLUDED to', 'X')),
+    refused('spec', /not the declared TIPNR/),
+  );
+});

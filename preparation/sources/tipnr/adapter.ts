@@ -1,0 +1,339 @@
+/**
+ * TIPNR: one article per individual person, group, place or other name, with
+ * its relations, its forms and their references. See spec.md in this directory.
+ */
+import {articleKey} from '@css/contracts/src/data/index.ts';
+import type {Adapter, Element, Mapped, Rec} from '../../src/context.ts';
+import {OpError} from '../../src/errors.ts';
+import {
+  compareFields,
+  compareObjects,
+  fieldsWithPreserved,
+  groupObjects,
+} from '../../src/checks/compare.ts';
+import type {Fields} from '../../src/checks/compare.ts';
+import {text} from '../../src/common/keys.ts';
+import {compact} from '../../src/common/text.ts';
+import {STEP_BOOKS} from '../../src/readers/step-tagged.ts';
+
+const SECTION = /^\$==========\s*(PERSON\(s\)|PLACE|PLACE\+PERSON|OTHER)\t*$/;
+/** The provider's list of names it moved to another work, with private notes. */
+const END = 'EXCLUDED to become Concepts:';
+const NAME = /^(\S+@\S+)=([HG]\d{4,5}[A-Za-z]?)$/;
+/** The number of the inferred people for whom the provider has no name or number. */
+const UNNUMBERED = /^[HG]0000$/;
+const REF = /^((?:LXX\.)?([1-4]?[A-Z][A-Za-z]{1,2}))\.(\d+)\.(\d+[a-e]?)$/;
+const COORDINATES =
+  /^https:\/\/www\.google\.com\/maps\/@(?:(-?[\d.]+, ?-?[\d.]+)|0?),14z$/;
+
+/** One line of a name's forms: kind, unique name, tagged form, translation, references. */
+interface Form {
+  kind: string;
+  name: string;
+  tagged: string;
+  translated: string;
+  /** Every reference in full, as supplied. */
+  refs: string[];
+}
+
+interface Name extends Element {
+  person: boolean;
+  place: boolean;
+  name: string;
+  strong: string;
+  /** The cells after the name, without the fillers of empty cells. */
+  cells: string[];
+  forms: Form[];
+  /** All names in translation and all Strong's numbers of the closing line. */
+  names: string[];
+  strongs: string[];
+  ambiguity: string;
+}
+
+const spec = (message: string, at: string, detail: string) =>
+  new OpError('spec', message, [{at, detail}]);
+
+/** The references of a cell; a bare verse number continues the chapter before it. */
+function references(cell: string): string[] {
+  const refs: string[] = [];
+  for (const token of cell.split(/[;,]/).map(ref => ref.trim())) {
+    if (!token) continue;
+    const before = /^\d+$/.test(token) && REF.exec(refs.at(-1) ?? '');
+    refs.push(before ? `${before[1]}.${before[3]}.${token}` : token);
+  }
+  return refs;
+}
+
+function form(line: string, at: string): Form {
+  const cells = line.split('\t').map(cell => cell.trim());
+  const [kind, name, tagged, translated, refs, ...rest] = cells;
+  if (!name || !tagged || rest.some(cell => cell && cell !== '@'))
+    throw spec('Name form outside the declared layout', at, kind);
+  const found = references(refs);
+  if (found.some(ref => ref !== 'etc' && !STEP_BOOKS[REF.exec(ref)?.[2] ?? '']))
+    throw spec('Reference outside the declared form', at, refs.slice(0, 80));
+  return {kind: kind.replace(/^– /, ''), name, tagged, translated, refs: found};
+}
+
+function readName(section: string, lines: string[], at: string): Name {
+  const [first, ...cells] = lines[0]
+    .split('\t')
+    .map(cell => cell.trim().replace(/^>$/, ''));
+  const match = NAME.exec(first);
+  const forms = lines.filter(line => line.startsWith('– '));
+  const total = forms.pop()?.split('\t') ?? [];
+  const strongs = (total[3] ?? '').split(',').map(value => value.trim());
+  if (
+    !match ||
+    !cells[6]?.startsWith('#') ||
+    total[0] !== '– Total' ||
+    !forms.length ||
+    strongs.some(value => !/^[HG]\d{4,5}[A-Za-z]?$/.test(value))
+  )
+    throw spec('Name record outside the declared layout', at, first);
+  const ambiguity = lines.find(line => line.startsWith('@Ambiguity='));
+  return {
+    object: match[2].slice(0, 2),
+    at,
+    person: section === 'PERSON(s)',
+    place: section.startsWith('PLACE'),
+    name: match[1],
+    strong: match[2],
+    cells,
+    forms: forms.map(line => form(line, at)),
+    names: total[1].split(' or ').map(value => value.trim()),
+    strongs,
+    ambiguity: ambiguity?.slice('@Ambiguity='.length).trim() ?? '',
+  };
+}
+
+function read(name: string, bytes: Uint8Array): Name[] {
+  const lines = text(bytes)
+    .replace(/^\uFEFF/, '')
+    .split('\n')
+    .map(line => line.replace(/\r$/, ''));
+  const end = lines.findIndex(line => line.trim() === END);
+  const starts = lines.flatMap((line, i) =>
+    line.startsWith('$=====') && i < end ? [i] : [],
+  );
+  if (!lines[0].startsWith('TIPNR - ') || !starts.length)
+    throw spec('Input is not the declared TIPNR file', name, 'title or end');
+  const names: Name[] = [];
+  const seen = new Set<string>();
+  for (const [i, start] of starts.entries()) {
+    const at = `${name}:${start + 1}`;
+    const section = SECTION.exec(lines[start]);
+    if (!section) throw spec('Unknown section', at, lines[start].trim());
+    // The first record of a section can be the provider's description of its columns.
+    if (/^(?:UnifiedName|UniqueName)=uStrong\t/.test(lines[start + 1]))
+      continue;
+    const row = readName(
+      section[1],
+      lines.slice(start + 1, starts[i + 1] ?? end),
+      at,
+    );
+    const id = identifier(row);
+    if (seen.has(id)) throw spec('Duplicate name', at, id);
+    seen.add(id);
+    names.push(row);
+  }
+  return names;
+}
+
+const identifier = ({name, strong}: Name) =>
+  UNNUMBERED.test(strong) ? `note:${name}` : `strong:${strong}`;
+
+/** The references of a form with each book and chapter given once. */
+function grouped(refs: readonly string[]): string {
+  let result = '';
+  let last: RegExpExecArray | null = null;
+  for (const ref of refs) {
+    const match = REF.exec(ref);
+    if (match && match[1] === last?.[1])
+      result +=
+        match[3] === last[3] ? `,${match[4]}` : `; ${match[3]}.${match[4]}`;
+    else result += `${result && '; '}${ref}`;
+    last = match;
+  }
+  return result;
+}
+
+/** The complete references of a grouped list. */
+function ungrouped(value: string): string[] {
+  const refs: string[] = [];
+  let book = '';
+  for (const group of value ? value.split('; ') : []) {
+    const [head, ...verses] = group.split(',');
+    const full = /^\d/.test(head) && /^\d+\.\d+[a-e]?$/.test(head);
+    refs.push(full ? `${book}.${head}` : head);
+    const chapter = refs[refs.length - 1].replace(/\.[^.]*$/, '');
+    book = chapter.replace(/\.[^.]*$/, '');
+    refs.push(...verses.map(verse => `${chapter}.${verse}`));
+  }
+  return refs;
+}
+
+/** The verses of an individual who is only implied: no word there carries a number. */
+const mentions = (row: Name): Rec[] =>
+  row.forms
+    .filter(({tagged}) => tagged.endsWith('=.'))
+    .flatMap(({refs}) => refs)
+    .map(ref => {
+      const [, , book, chapter, verse] = REF.exec(ref)!;
+      return {
+        s: ref,
+        n: `${STEP_BOOKS[book]}.${chapter}.${verse.replace(/\D$/, '')}`,
+      };
+    });
+
+const alternative = (name: string, unified: string) =>
+  name === unified ? undefined : name.replace(`|${unified}`, '');
+
+const coordinates = (row: Name) => {
+  const match = COORDINATES.exec(row.cells[3]);
+  if (!match) throw spec('Map link outside the form', row.at, row.cells[3]);
+  return match[1];
+};
+
+/** The cells whose meaning depends on the section, in field order. */
+function sectionFields(row: Name): Rec {
+  const [one, two, three, four, five, area] = row.cells;
+  const own = row.person
+    ? {
+        desc: one,
+        parents: two,
+        siblings: three,
+        partners: four,
+        offspring: five,
+      }
+    : row.place
+      ? {openbible: one, founder: two, people: three, map: coordinates(row)}
+      : {desc: one};
+  return {...own, area};
+}
+
+function article(row: Name): Rec {
+  const fields = sectionFields(row);
+  if (fields.parents === '+') delete fields.parents;
+  if (fields.founder === '+') delete fields.founder;
+  const strongs = [...row.strongs, row.strong].filter(
+    value => !UNNUMBERED.test(value) && value !== row.strong,
+  );
+  const names = [row.name.split('@')[0].replaceAll('_', ' '), ...row.names];
+  return compact({
+    id: identifier(row),
+    k: [
+      ...new Set([
+        ...strongs.map(value => `strong:${value}`),
+        ...names.map(name => `subj:${name.toLowerCase()}`),
+      ]),
+    ],
+    p: mentions(row),
+    h: row.name,
+    b: row.cells[6].slice(1).trim(),
+    by: 'STEP',
+    type: row.cells[7],
+    ...fields,
+    forms: row.forms.map(({kind, name, tagged, translated, refs}) =>
+      compact({
+        kind,
+        name: alternative(name, row.name),
+        s: tagged,
+        t: translated,
+        refs: grouped(refs),
+      }),
+    ),
+    amb: row.ambiguity,
+  });
+}
+
+/** Forms with their references written out, to compare with the supplied lines. */
+const written = (forms: unknown) =>
+  (Array.isArray(forms) ? (forms as Rec[]) : []).map(form => [
+    form.kind,
+    form.name ?? null,
+    form.s,
+    form.t ?? '',
+    ...ungrouped(String(form.refs ?? '')),
+  ]);
+
+function supplied(row: Name, record: Rec): Fields {
+  const [one, two, three, four, five, area] = row.cells.map(cell =>
+    cell === '+' ? '' : cell,
+  );
+  const keys = row.strongs
+    .filter(value => value !== row.strong && !/0000$/.test(value))
+    .map(value => `strong:${value}`);
+  for (const name of [
+    row.name.slice(0, row.name.indexOf('@')).split('_').join(' '),
+    ...row.names,
+  ])
+    keys.push('subj:' + name.toLowerCase());
+  const forms = row.forms.map(line => [
+    line.kind,
+    line.name === row.name ? null : line.name.split(`|${row.name}`).join(''),
+    line.tagged,
+    line.translated,
+    ...line.refs,
+  ]);
+  const same = JSON.stringify(written(record.forms)) === JSON.stringify(forms);
+  const relations: Fields = row.person
+    ? [
+        ['desc', one],
+        ['parents', two],
+        ['siblings', three],
+        ['partners', four],
+        ['offspring', five],
+      ]
+    : row.place
+      ? [
+          ['openbible', one],
+          ['founder', two],
+          ['people', three],
+          ['map', four.split('@')[1].slice(0, -4).replace(/^0$/, '')],
+        ]
+      : [['desc', one]];
+  return [
+    ['id', identifier(row)],
+    ['k', keys.filter((key, i) => keys.indexOf(key) === i)],
+    ['p', mentions(row)],
+    ['h', row.name],
+    ['b', row.cells[6].replace(/^#\s*/, '')],
+    ['by', 'STEP'],
+    ['type', row.cells[7]],
+    ...relations,
+    ['area', area],
+    ['forms', same ? record.forms : forms],
+    ['amb', row.ambiguity],
+  ];
+}
+
+const key = (row: Element) => articleKey('tipnr', row.object);
+
+export const adapter: Adapter = {
+  read: inputs => [...inputs].flatMap(([name, bytes]) => read(name, bytes)),
+  map: elements =>
+    [...groupObjects(elements as Name[], key)].map(
+      ([object, rows]): Mapped => ({
+        key: object,
+        records: rows.map(row => ({form: 'article', record: article(row)})),
+      }),
+    ),
+  check: (elements, stored, options) =>
+    compareObjects(
+      groupObjects(elements as Name[], key),
+      stored,
+      (row, record, items) =>
+        compareFields(
+          record,
+          fieldsWithPreserved(
+            record,
+            supplied(row, record),
+            options?.preserved,
+            'by',
+          ),
+          row.at,
+          items,
+        ),
+    ),
+};

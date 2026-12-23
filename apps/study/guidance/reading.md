@@ -4,7 +4,7 @@
 
 **Its world.** Hear it as its first readers did, in their language, history and culture: ancient Near Eastern, Second Temple Jewish, Greek or Roman. Name the evidence for background claims.
 
-**Its form.** Recognize genre, literary design and style; they show how literally the words are meant, so show figure, symbol or hyperbole from the text, do not assume it. Stories often judge by showing: through what follows, echoes and contrast, within the design of the whole; what happens next is not by itself a verdict. Silence is not approval. A story can teach without stating a verdict, and what it records being said or done is not for that reason endorsed.
+**Its form.** Recognize genre, literary design and style. They show how literally the words are meant; assume neither a literal nor a figurative meaning. Stories often judge by showing: through what follows, echoes and contrast, within the design of the whole; what follows is not by itself a verdict. Silence is not approval. A story can teach without stating a verdict. What a text records being said or done is not for that reason endorsed.
 
 **Its book.** Follow the argument or story beyond chapter and verse divisions, and ask what this passage does here.
 

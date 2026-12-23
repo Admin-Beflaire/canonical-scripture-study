@@ -114,6 +114,8 @@ test('initialize sends the pointer; guidance returns the core on request, the to
       two.indexOf(GUIDANCE.tensions.trimEnd()),
     'methods in the order of the kinds of work',
   );
+  const reading = GUIDANCE.reading.trimEnd();
+  assert.equal(two.indexOf(reading), two.lastIndexOf(reading), 'once');
   assert.match(
     two,
     /- exegesis: `[0-9a-f]{12}`\n- tensions: `[0-9a-f]{12}`\n$/,

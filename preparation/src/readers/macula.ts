@@ -19,6 +19,8 @@ export interface SyntaxWord {
   /** Whether the next part belongs to the same written word. */
   joined: boolean;
   role: string;
+  kind: string;
+  marks: string[];
   /** Word identifiers of what a pronoun refers to, and of a verb's subject. */
   referents: string[];
   subjects: string[];
@@ -30,6 +32,8 @@ export interface WordGroup {
   role: string;
   kind: string;
   marks: string[];
+  /** Whether the last part is an apposition, which Hebrew trees say here. */
+  apposed: boolean;
   children: (WordGroup | SyntaxWord)[];
 }
 
@@ -79,6 +83,13 @@ const roleOf = (value = '', at: string) => {
   return value;
 };
 
+const marksOf = (a: Attributes) =>
+  [
+    a.junction,
+    a.clauseType ?? a.clausetype?.replace(/-clause$/, ''),
+    a.predication,
+  ].filter(value => value !== undefined);
+
 function wordOf(a: Attributes, t: string, at: string): SyntaxWord {
   const ref = REF.exec(a.ref ?? '');
   // STEP writes the same codes with small letters after the first.
@@ -93,6 +104,8 @@ function wordOf(a: Attributes, t: string, at: string): SyntaxWord {
     t: t.trim(),
     joined: false,
     role: roleOf(a.role, at),
+    kind: a.class ?? '',
+    marks: marksOf(a),
     referents: identifiers(a.participantref ?? a.referent),
     subjects: identifiers(a.subjref),
     frame: frameOf(a.frame, at),
@@ -103,11 +116,8 @@ function groupOf(a: Attributes, at: string): WordGroup {
   return {
     role: roleOf(a.role, at),
     kind: a.class ?? '',
-    marks: [
-      a.junction,
-      a.clauseType ?? a.clausetype?.replace(/-clause$/, ''),
-      a.predication,
-    ].filter(value => value !== undefined),
+    marks: marksOf(a),
+    apposed: a.rule === 'Np-Appos',
     children: [],
   };
 }
@@ -133,7 +143,13 @@ function start(state: State, tag: string, a: Attributes): void {
   const {name, open, sentences} = state;
   const at = `${name}:${sentences.length}`;
   if (tag === 'sentence') {
-    const tree: WordGroup = {role: '', kind: '', marks: [], children: []};
+    const tree: WordGroup = {
+      role: '',
+      kind: '',
+      marks: [],
+      apposed: false,
+      children: [],
+    };
     sentences.push({
       object: '',
       at: `${name}:${sentences.length + 1}`,
@@ -142,7 +158,7 @@ function start(state: State, tag: string, a: Attributes): void {
     });
     state.open = [tree];
   } else if (tag === 'wg' || tag === 'c') {
-    const group = groupOf(tag === 'c' ? {class: 'name'} : a, at);
+    const group = groupOf(tag === 'c' ? {...a, class: 'name'} : a, at);
     if (!open.length) throw fail(at, 'group outside a sentence');
     open.at(-1)!.children.push(group);
     open.push(group);
@@ -161,8 +177,10 @@ function end(state: State, tag: string): void {
     open.at(-1)!.children.push(word);
     sentences.at(-1)!.words.push(word);
     state.word = undefined;
-  } else if (tag === 'wg' || tag === 'c' || tag === 'sentence') open.pop();
-  else if (tag === 'p') state.prose = false;
+  } else if (tag === 'wg' || tag === 'c' || tag === 'sentence') {
+    const group = open.pop();
+    if (group?.apposed) group.children.at(-1)?.marks.unshift('apposition');
+  } else if (tag === 'p') state.prose = false;
 }
 
 /** The sentences of one file, in its order. */

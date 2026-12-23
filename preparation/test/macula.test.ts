@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MODULES} from '../src/modules.ts';
+import {syntaxAdapter} from '../src/common/syntax.ts';
 import {loadLicences} from '../src/common/licences.ts';
-import {readTrees} from '../src/readers/macula.ts';
 import type {Rec} from '../src/context.ts';
 import {ADMISSION, instance} from './harness.ts';
 
@@ -79,32 +79,34 @@ test('Hebrew joins the parts of a word; the article in the vowels counts in iden
     plain((record.frame as unknown[])[0]),
     '["יפל 2:21!1",{"AA":["יהוה 2:21!2"],"A0":["תרדמה 2:21!4"]}]',
   );
-  const part = (id: string, no: number, t: string, attributes = '') =>
-    `<w ref="GEN 1:1!${no}" xml:id="o0100100100${id}" ${attributes}>${t}</w>`;
-  const [sentenceOf] = readTrees(
-    'x.xml',
-    encode(
-      sentence(
-        `<wg class="cl">${part('11', 1, 'ל')}${part('11ה', 1, '')}${part('12', 1, 'אב')}${part('21', 2, 'הוא', 'participantref="010010010013"')}</wg>`,
-      ),
-    ),
-  );
-  assert.deepEqual(
-    sentenceOf.words.map(({t, joined}) => [t, joined]),
-    [
-      ['ל', true],
-      ['', true],
-      ['אב', false],
-      ['הוא', false],
-    ],
-  );
+});
+
+const hebrewWord = (id: string, t: string, attributes = '') =>
+  `<w ref="GEN 1:1!${Number(id.slice(0, 2))}" xml:id="o010010010${id}" ${attributes}>${t}</w>`;
+const hebrewArticle = (content: string): Rec => {
+  const {read, map} = syntaxAdapter('macula-hebrew', inputs => inputs);
+  const inputs = new Map([['x.xml', encode(sentence(content))]]);
+  return map(read(inputs))[0].records[0].record;
+};
+
+test('Hebrew references count a compound name as one word and an unwritten article as a part', () => {
+  const content = (reference: string) =>
+    `<wg class="cl" rule="Np-Appos">${hebrewWord('011', 'ל', 'class="prep"')}<c role="adv">${hebrewWord('012', 'בית', 'class="noun"')}${hebrewWord('021', 'אל', 'class="noun"')}</c>${hebrewWord('031', 'ב', 'class="prep"')}${hebrewWord('031ה', '', 'class="art"')}${hebrewWord('032', 'אב', 'class="noun"')}${hebrewWord('041', 'הוא', `class="pron" participantref="${reference}"`)}</wg>`;
+  const record = hebrewArticle(content('010010010012 010010010023'));
+  assert.equal(record.b, 'ל/\nadv: בית אל\nב/אב = הוא');
+  assert.deepEqual(record.ref, [['הוא 1:1!4', 'בית אל 1:1!1', 'אב 1:1!3']]);
+  // One reference that cannot be right makes all of its verse unsure.
+  for (const wrong of ['010010010024', '010010010021'])
+    assert.deepEqual(hebrewArticle(content(`010010010012 ${wrong}`)).ref, [
+      ['הוא 1:1!4', '?', '?'],
+    ]);
 });
 
 test('phrases, appositions, repeated labels and unnamed participants', () => {
   const record = outlineOf(
-    `<wg><wg role="s" class="np">${word(1, 'α')}<wg class="np" junction="apposition">${word(2, 'β')}${word(3, 'γ')}</wg></wg>${word(4, 'δ', 'role="v" frame="A0:n43001002001; A0:n00000000000; A1:;"')}<wg role="err_x" class="adv">${word(5, 'ε')}</wg></wg>`,
+    `<wg><wg role="s" class="np">${word(1, 'α')}<wg class="np" junction="apposition">${word(2, 'β')}${word(3, 'γ')}</wg>${word(6, 'ζ', 'junction="apposition"')}</wg>${word(4, 'δ', 'role="v" frame="A0:n43001002001; A0:n00000000000; A1:;"')}<wg role="err_x" class="adv">${word(5, 'ε')}</wg></wg>`,
   );
-  assert.equal(record.b, 's: α [= β γ]\nv: δ\nadverb phrase: ε');
+  assert.equal(record.b, 's: α [= β γ] = ζ\nv: δ\nadverb phrase: ε');
   assert.deepEqual(record.frame, [['δ 1:2!4', {A0: ['α 1:2!1', '?']}]]);
   assert.equal(outlineOf(`<wg role="p">${word(1, 'α')}</wg>`).b, 'p: α');
   assert.equal(

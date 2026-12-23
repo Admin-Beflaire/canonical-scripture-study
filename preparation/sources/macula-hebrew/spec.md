@@ -6,14 +6,16 @@ Retention, outline, check and attribution are those of [`macula-greek`](../macul
 
 ## Transformation
 
-The parts of one written word are joined with `/`, as in TAHOT, and have one word number. An article that Hebrew writes only in the vowels has no text and is not shown. A part number beyond the last part of its word counts that article and means the last part. `name` holds the words of a proper name.
+The parts of one written word are joined with `/`, as in TAHOT, and have one word number. An article that Hebrew writes only in the vowels has no text and is not shown. `name` is a compound name, which the text writes as several words. Apposition is marked where the rule of the group is `Np-Appos`; the source marks no verbless or elided clauses.
+
+The identifiers in the annotations follow an earlier numbering (`src/readers/macula-references.ts`): a compound name counts as one word, and an unwritten article counts as a part. They are converted, and a reference to such a name gives the whole name. After this 89 verses still have references that cannot be right: to a part that does not exist, or to a preposition, conjunction, article, particle or object marker. In these verses the numbering differs in a way that the source does not state, so every reference to them is `?` (1,237 references, 0.6%). A wrong number that meets a noun, pronoun or verb cannot be found this way.
 
 ## Omission
 
 - Lemma, morphology, Strong's numbers, glosses and transliteration: in TAHOT and the lexicons.
 - Greek equivalents: `catss` aligns the Hebrew with the Septuagint.
 - Sense numbers: numbers without definitions, computed from translations; TAHOT and `bdb` distinguish the senses.
-- `sources/` lists of similar words: distances computed from translations, which also bring opposites together.
+- Lists of similar words (`Proximity.tsv`): distances computed from translations, which also bring opposites together.
 - Figures of speech: in `uw-tn`.
 - The fields `sdbh`, `lexdomain`, `coredomain` and `contextualdomain`: used in MACULA with permission only.
 

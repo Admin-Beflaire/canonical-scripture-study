@@ -16,7 +16,7 @@ Each sentence becomes one article:
 | `by`    | `MACULA`                                                                                     |
 | `ref`   | `[pronoun, words it refers to …]`                                                            |
 | `subj`  | `[verb, words of its subject …]`                                                             |
-| `frame` | `[verb, {label: [words]}]`, with the supplied labels `A0`, `A1`, `A2`, `AA`                  |
+| `frame` | `[verb, {label: [words]}]`, with the supplied labels `A0`, `A1`, `A2`, `AA2`; `AA` in Hebrew |
 
 Parts are book and chapter of the first verse, in the order of the files.
 
@@ -30,6 +30,8 @@ Word identifiers become the word with its chapter, verse and supplied word numbe
 
 - Lemma, morphology, Strong's numbers, glosses and transliteration: in TAGNT and the lexicons.
 - The semantic domains `ln` and `domain`: used in MACULA with permission only.
+- Word senses and synonyms: numbers without definitions, and lists computed from translations, as in `macula-hebrew`.
+- Adjunct types: one-word labels in a separate file, without definitions; the most frequent, `Relation` and `Projection`, say little beyond the preposition or conjunction itself.
 - Names of the grammar rules, heads, and marks that restate the tree. Five roles that hold an error message (`err_…`).
 - The trees of Nestle 1904: the same analysis of another text.
 

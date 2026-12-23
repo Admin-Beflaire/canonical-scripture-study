@@ -12,6 +12,8 @@ import {
   fieldsWithPreserved,
   groupObjects,
 } from '../checks/compare.ts';
+import {references} from '../readers/macula-references.ts';
+import type {Named, Resolve} from '../readers/macula-references.ts';
 import {readTrees} from '../readers/macula.ts';
 import type {Sentence, SyntaxWord, WordGroup} from '../readers/macula.ts';
 import {compact} from './text.ts';
@@ -24,7 +26,7 @@ interface Placed extends Sentence {
   id: string;
   first: string;
   last: string;
-  index: ReadonlyMap<string, SyntaxWord>;
+  resolve: Resolve;
 }
 
 /** Groups that hold one group only say nothing of their own unless they have a role. */
@@ -49,8 +51,8 @@ const divided = (group: WordGroup): boolean =>
   );
 
 /** The parts of a written word joined by `/`, as in TAHOT. */
-const surface = (word: SyntaxWord) =>
-  word.t && word.joined ? `${word.t}/` : word.t;
+const surface = ({t, joined, marks}: SyntaxWord) =>
+  t && (marks.includes('apposition') ? '= ' : '') + t + (joined ? '/' : '');
 const spaced = (parts: readonly string[]) =>
   parts.filter(Boolean).join(' ').replaceAll('/ ', '/');
 
@@ -126,38 +128,24 @@ function outlineOf(tree: WordGroup): string {
   const root = unwrap(tree);
   return outline(
     root.role || root.marks.length
-      ? {role: '', kind: '', marks: [], children: [root]}
+      ? {role: '', kind: '', marks: [], apposed: false, children: [root]}
       : root,
     0,
   ).join('\n');
 }
 
 /** Name a word by its text and place; the book only where it is another one. */
-function named(word: SyntaxWord, book: string): string {
+function named(word: Named, book: string): string {
   const [own, chapter, verse] = word.verse.split('.');
   const place = `${chapter}:${verse}!${word.no}`;
   return `${word.t} ${own === book ? place : `${own} ${place}`}`;
 }
 
-/**
- * The word of an identifier. A Hebrew part beyond the last one of its word
- * counts the article that is not written; it is the last part.
- */
-function target(index: ReadonlyMap<string, SyntaxWord>, id: string) {
-  const found = index.get(id);
-  if (found?.t) return found;
-  for (let part = Number(id.slice(11)); id.length === 12 && part > 0; part--) {
-    const before = index.get(id.slice(0, 11) + part);
-    if (before) return before;
-  }
-  return undefined;
-}
-
-function links({words, index, first}: Placed) {
+function links({words, resolve, first}: Placed) {
   const book = first.split('.')[0];
   const names = (ids: readonly string[]) =>
     ids.map(id => {
-      const word = target(index, id);
+      const word = resolve(id);
       return word ? named(word, book) : '?';
     });
   const list = (pick: (word: SyntaxWord) => string[]) =>
@@ -182,15 +170,14 @@ const passage = ({first, last}: Placed) => ({
 });
 
 function place(sentences: readonly Sentence[]): Placed[] {
-  const index = new Map<string, SyntaxWord>();
+  const known = new Set<string>();
   for (const {words, at} of sentences)
-    for (const word of words) {
-      if (index.has(word.id))
-        throw new OpError('spec', 'Word supplied twice', [
-          {at, detail: word.id},
-        ]);
-      index.set(word.id, word);
+    for (const {id} of words) {
+      if (known.has(id))
+        throw new OpError('spec', 'Word supplied twice', [{at, detail: id}]);
+      known.add(id);
     }
+  const resolve = references(sentences);
   const counts = new Map<string, number>();
   return sentences.map(sentence => {
     const verses = sentence.words.map(word => word.verse).sort(compareLabels);
@@ -203,7 +190,7 @@ function place(sentences: readonly Sentence[]): Placed[] {
       id: `note:syntax.${first}${count > 1 ? `.${count}` : ''}`,
       first,
       last: verses.at(-1)!,
-      index,
+      resolve,
     };
   });
 }
@@ -224,7 +211,7 @@ const outlined = (b: unknown) =>
     .flatMap(line =>
       line
         .replace(/^ *(?:[a-z][a-z0-9 ]*:(?: |$))?/, '')
-        .replace(/\[(?:= )?|\]|(?<=^|\s)= /g, '')
+        .replace(/\[(?:= )?|\]|(?<=^|[\s/])= /g, '')
         .split(/[ /]/)
         .filter(Boolean),
     )

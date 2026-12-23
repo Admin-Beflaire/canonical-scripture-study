@@ -21,6 +21,7 @@ import tegmc from '../guidance/sources/tegmc.md';
 import tehmc from '../guidance/sources/tehmc.md';
 import tflsj from '../guidance/sources/tflsj.md';
 import tipnr from '../guidance/sources/tipnr.md';
+import uwTn from '../guidance/sources/uw-tn.md';
 import uwTw from '../guidance/sources/uw-tw.md';
 import translation from '../guidance/methods/translation.md';
 import wordStudy from '../guidance/methods/word-study.md';
@@ -59,6 +60,7 @@ export const GUIDANCE: Guidance = {
     tehmc,
     tflsj,
     tipnr,
+    'uw-tn': uwTn,
     'uw-tw': uwTw,
   },
 };

@@ -39,6 +39,7 @@ export const SOURCE_RULES = [
   'tehmc',
   'tflsj',
   'tipnr',
+  'uw-tn',
   'uw-tw',
 ] as const;
 export type RuledSource = (typeof SOURCE_RULES)[number];
@@ -55,13 +56,13 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   tehmc: 'Hebrew morphology codes',
   tegmc: 'Greek morphology codes',
   tipnr: 'who and where: people and places',
-  'uw-tw': 'biblical terms explained',
+  'uw-tw': 'biblical terms and names explained',
   'uw-tn': "translators' notes on a verse",
   catss: 'which Greek words render which Hebrew words',
   'macula-hebrew': 'grammar of a Hebrew verse: clauses, who is meant',
   'macula-greek': 'grammar of a Greek NT verse: clauses, who is meant',
   'step-ot-in-nt': 'Old Testament quoted or alluded to in the New',
-  'bible-quotations': 'Old Testament quoted or alluded to in the New',
+  'bible-quotations': 'two more lists of Old Testament use in the New',
   'step-ot-parallels': 'parallel Old Testament passages',
   'openbible-xrefs': 'thematic cross references',
   'character-study': "God's character, read with `character:reference`",

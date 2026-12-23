@@ -33,6 +33,12 @@ N:N--LG	Judean	Proper Name of a Location in Gentilic sense
 
 FULL MORPHOLOGY CODES:
 ================
+These codes are used in the tagged texts. They are used to define each individual instance of the word.
+
+THE ELEMENTS OF MORPHOLOGY:
+Voice, Determined by Stem: 	Active, Passive, Reflexive/iterative. 
+	In explanations these are done "by", "to" and "to or for themselves by" 
+
 $
 HR	Function=Preposition 
 	Preposition

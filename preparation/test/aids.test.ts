@@ -52,8 +52,19 @@ test('morphology codes become one article each with all four supplied lines', as
     'morph-heb:HR',
     'morph-heb:HVqp3ms',
     'note:tehmc/brief',
+    'note:tehmc/elements',
     'subj:brief lexical morphology codes',
+    'subj:morphology',
+    'subj:the elements of morphology',
   ]);
+  assert.match(
+    String(articles.get('note:tehmc/elements')!.b),
+    /^These codes are used in the tagged texts.*Voice, Determined by Stem/s,
+  );
+  await assert.rejects(
+    altered('tehmc', 'tehmc.txt', s => s.replace('THE ELEMENTS OF', 'X')),
+    refused('spec', /explanatory section/),
+  );
   const brief = articles.get('note:tehmc/brief')!;
   assert.match(
     String(brief.b),
@@ -78,7 +89,7 @@ test('TEGMC omits only the working-layout table and refuses any other irregular 
   );
   await assert.rejects(
     altered('tegmc', 'tegmc.txt', s => s.replace('BRIEF LEXICAL', 'X')),
-    refused('spec', /table of brief codes/),
+    refused('spec', /explanatory section/),
   );
   await assert.rejects(
     altered('tegmc', 'tegmc.txt', s => s.replace('\fV-PMO-3P', 'V-PMO-3P')),
@@ -205,6 +216,12 @@ test('TIPNR links to a passage only the people without a word there, and omits t
   await assert.rejects(
     altered('tipnr', 'tipnr.txt', s =>
       s.replace('of a feastival\t', 'of a feastival\tunexpected'),
+    ),
+    refused('spec', /column the section does not use/),
+  );
+  await assert.rejects(
+    altered('tipnr', 'tipnr.txt', s =>
+      s.replace(/(palopenmaps\.org\/view\/9999\/@)0?\t/, '$11.5,2.5\t'),
     ),
     refused('spec', /column the section does not use/),
   );

@@ -6,9 +6,9 @@ Translators Expansion of Greek Morphology Codes, STEPBible-Data at the declared 
 
 Each record of the section `FULL MORPHOLOGY CODES`, four lines after a `$` line, becomes one article. Common fields: `id` `morph-grk:<code>`; `h` the second line, the parsing in words; `b` the third line, the explanation; `by` `STEP`. Source-specific fields, in this order: `el`, the elements of the code from the first line, and `ex`, the example of the fourth line.
 
-The section `BRIEF LEXICAL MORPHOLOGY CODES` explains the `morph` values of the lexicons, such as `G:N-M`, which are not morphology identifiers of a text. It becomes one article, whole and as supplied: `id` `note:tegmc/brief`, `k` `subj:brief lexical morphology codes`, `h` the heading, `b` the introduction and the table.
+The section `BRIEF LEXICAL MORPHOLOGY CODES` explains the `morph` values of the lexicons, such as `G:N-M`, which are not morphology identifiers of a text. It becomes one article, whole and as supplied: `id` `note:tegmc/brief`, `k` `subj:morphology` and `subj:brief lexical morphology codes`, `h` the heading, `b` the introduction and the table.
 
-Parts follow the first letter of the code, records in file order; the table is the part `brief`.
+Parts follow the first letter of the code, records in file order; the table is the part `notes`.
 
 ## Transformation
 

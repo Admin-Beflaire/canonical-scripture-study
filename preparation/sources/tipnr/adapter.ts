@@ -135,7 +135,10 @@ function unused({person, place, cells}: Name): string[] {
   return [
     ...rest,
     ...between.filter(cell =>
-      place ? !cell.includes(repeated) : !repeated.includes(cell),
+      place
+        ? cell.replace(/@0$/, '@') !==
+          `https://palopenmaps.org/view/9999/@${repeated}`
+        : !repeated.includes(cell),
     ),
   ];
 }

@@ -11,6 +11,7 @@ import {
   type Window,
 } from '../envelope.ts';
 import {changed, invalid} from '../context.ts';
+import {SOURCE_RULES, rulesPointer} from '../guidance.ts';
 import type {Row} from '../db.ts';
 import type {Range, Reader} from '../evidence.ts';
 
@@ -31,8 +32,20 @@ export const sourceOf = (row: Row): Source => ({
   cite: String(row.cite),
 });
 
-/** `{"kind","scheme","cite"}` exactly as the lookup returned them. */
+/** `rules`: the pointer to each named source's own rules, for those that have them. */
+export function putRules(draft: Draft, ids: readonly string[]) {
+  for (const id of SOURCE_RULES)
+    if (ids.includes(id))
+      draft.put(
+        draft.field('rules', () => new Obj()),
+        id,
+        json(rulesPointer(id)),
+      );
+}
+
+/** `{"kind","scheme","cite"}` exactly as the lookup returned them, with the pointer to the source's rules. */
 export function putSource(draft: Draft, source: Source) {
+  putRules(draft, [source.id]);
   draft.introduce(
     () => draft.field('src', () => new Obj()),
     source.id,
@@ -52,6 +65,7 @@ export function absence(
   missing: readonly [string, string][],
   none: readonly string[],
 ) {
+  putRules(draft, none);
   if (none.length) draft.put(draft.root, 'none', json(none));
   if (missing.length) draft.put(draft.root, 'missing', json(missing));
 }

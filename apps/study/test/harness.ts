@@ -27,20 +27,25 @@ import {BOUNDS, type Bounds} from '../src/config.ts';
 import {NRSVA} from '../src/refs.ts';
 import type {Deps} from '../src/context.ts';
 import {tool, type Name} from '../src/tools.ts';
-import {TOPICS, type Guidance} from '../src/guidance.ts';
+import {SOURCE_RULES, TOPICS, type Guidance} from '../src/guidance.ts';
 
 /** The guidance files as the Worker bundles them. */
-export const GUIDANCE: Guidance = Object.fromEntries(
-  [
-    ['study', 'study.md'],
-    ['tools', 'tools.md'],
-    ['characterUse', 'character-use.md'],
-    ...TOPICS.map(t => [t, `methods/${t}.md`]),
-  ].map(([name, file]) => [
-    name,
-    readFileSync(new URL(`../guidance/${file}`, import.meta.url), 'utf8'),
-  ]),
-) as Guidance;
+const read = (file: string) =>
+  readFileSync(new URL(`../guidance/${file}`, import.meta.url), 'utf8');
+
+export const GUIDANCE = {
+  ...Object.fromEntries(
+    [
+      ['study', 'study.md'],
+      ['tools', 'tools.md'],
+      ['characterUse', 'character-use.md'],
+      ...TOPICS.map(t => [t, `methods/${t}.md`]),
+    ].map(([name, file]) => [name, read(file)]),
+  ),
+  sources: Object.fromEntries(
+    SOURCE_RULES.map(id => [id, read(`sources/${id}.md`)]),
+  ),
+} as Guidance;
 
 /** A parsed tool result; its shape is what the assertions check. */
 export type Json = ReturnType<typeof JSON.parse>;
@@ -284,6 +289,16 @@ function dense(t: Prepared) {
     buildSearchRows(52, [{chapter: 'John.3', bytes: text}]),
   );
   publish(t.text.db, 52, 'syn-text', 'text', 'syn');
+  // A source with its own rules, found by one lemma only.
+  const ruled = serializeObject([
+    {form: 'verse', record: {r: 'Gen.1.1', w: [{t: 'ἀρχῇ', lem: 'ἀρχή'}]}},
+  ]);
+  insert(
+    t.text.db,
+    'search',
+    buildSearchRows(90, [{chapter: 'Gen.1', bytes: ruled}]),
+  );
+  publish(t.text.db, 90, 'rahlfs', 'text', 'lxx');
 }
 
 const AIDS = [

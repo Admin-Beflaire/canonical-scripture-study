@@ -13,11 +13,13 @@ import {
   GUIDANCE_DESCRIPTION,
   INSTRUCTIONS,
   POINTER,
+  SOURCE_RULES,
   TOPICS,
   guidanceCodes,
+  rulesPointer,
   toolsFor,
 } from '../src/guidance.ts';
-import {DESCRIPTIONS} from '../src/tools.ts';
+import {DESCRIPTIONS, type Name} from '../src/tools.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, collection, type Json} from './harness.ts';
 
@@ -114,6 +116,10 @@ test('initialize sends the pointer; guidance returns the core on request, the to
     {topic: 'translation'},
     {work: ['theme'], depth: 1},
     {work: ['theme'], core: 'yes'},
+    {core: true},
+    {sources: []},
+    {sources: ['tagnt']},
+    {work: ['theme'], sources: ['rahlfs', 'rahlfs']},
   ]) {
     const refused = await guidance(args);
     assert.equal(refused.isError, true);
@@ -159,6 +165,46 @@ test('a change to the tool guidance or a method changes exactly the affected cod
     assert.equal(method[topic] === base[topic], topic !== 'theme', topic);
   }
   assert.equal(new Set(Object.values(base)).size, TOPICS.length);
+});
+
+test('source rules come only when requested, alone or before the codes', async () => {
+  const rules = GUIDANCE.sources.rahlfs.trimEnd();
+  const plain = (await guidance({work: [...TOPICS], core: true})).content[0]
+    .text;
+  assert.doesNotMatch(plain, /rahlfs|kaige|Septuagint/i);
+  const alone = (await guidance({sources: ['rahlfs']})).content[0].text;
+  assert.equal(alone, `${rules}\n`);
+  const theme = (await guidance({work: ['theme']})).content[0].text;
+  const both = (await guidance({work: ['theme'], sources: ['rahlfs']}))
+    .content[0].text;
+  assert.equal(
+    both,
+    theme.replace('## Guidance codes', () => `${rules}\n\n## Guidance codes`),
+  );
+});
+
+test('every result that involves a source with rules points to them; others do not', async () => {
+  const pointer = {rahlfs: rulesPointer('rahlfs')};
+  const rules = async (name: Name, args: object) => {
+    const {body, error, text} = await c.call(name, args);
+    assert.ok(!error, text);
+    if (body.rules) assert.ok(text.startsWith('{"rules":'), 'first');
+    return body.rules;
+  };
+  const refs = ['John.3.16'];
+  const sources = ['rahlfs'];
+  assert.deepEqual(
+    await rules('occurrences', {key: 'lemma:ἀρχή', sources}),
+    pointer,
+  );
+  assert.deepEqual(
+    await rules('occurrences', {key: 'lemma:λόγος', sources}),
+    pointer,
+  );
+  assert.deepEqual(await rules('passage', {refs, sources}), pointer);
+  assert.equal(await rules('passage', {refs}), undefined);
+  assert.equal(await rules('occurrences', {key: 'lemma:λόγος'}), undefined);
+  assert.equal(await rules('sources', {}), undefined);
 });
 
 const evidence = async (name: string, args: object) =>
@@ -259,19 +305,23 @@ const FILES: [string, string][] = [
   ['tools.md', GUIDANCE.tools],
   ['character-use.md', GUIDANCE.characterUse],
   ...TOPICS.map(t => [`methods/${t}.md`, GUIDANCE[t]] as [string, string]),
+  ...SOURCE_RULES.map(
+    id => [`sources/${id}.md`, GUIDANCE.sources[id]] as [string, string],
+  ),
 ];
 
-test('the guidance files are exactly the core, tools, character rules and topics, within their sizes and without URLs', () => {
+test('the guidance files are exactly the core, tools, character rules, topics and source rules, within their sizes and without URLs', () => {
   assert.deepEqual(
     readdirSync(dir, {recursive: true, encoding: 'utf8'})
       .filter(f => f.endsWith('.md'))
       .sort(),
     FILES.map(([f]) => f).sort(),
-    'every file has a topic and every topic a file',
+    'every file has a topic or source and every topic and source a file',
   );
   for (const [file, text] of FILES) {
     const limit =
-      {'study.md': 8, 'tools.md': 8, 'character-use.md': 3}[file] ?? 6;
+      {'study.md': 8, 'tools.md': 8, 'character-use.md': 3}[file] ??
+      (file.startsWith('sources/') ? 3 : 6);
     assert.ok(
       Buffer.byteLength(text) <= limit * 1024,
       `${file} exceeds ${limit} KiB`,

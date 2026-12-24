@@ -1,6 +1,6 @@
 # Method: word study
 
-Use this method when the question concerns the meaning, usage or significance of a word, a root or a grammatical form. A question about a word's usual meaning is answered from the lexicon articles and the context. A deeper question investigates usage. At Full depth, cover usage systematically.
+Use this method when the question concerns the meaning, usage or significance of a word, a root or a grammatical form. A question about a word's usual meaning is answered from the lexicon articles and the context. A deeper question investigates usage, and covers it systematically.
 
 ## Workflow
 

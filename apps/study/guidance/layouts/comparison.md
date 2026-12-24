@@ -9,6 +9,8 @@
 <each difference, its witnesses and what it changes>
 ### What can and cannot be concluded
 <resolutions, what stays unresolved, what was not returned or compared; label gaps and uncertain coverage>
+### For today
+<application, only where the text warrants it>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

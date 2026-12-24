@@ -4,14 +4,14 @@ Use this method for every translation you give, also inside another kind of work
 
 ## Workflow
 
-Take the steps in this order. Within a step, follow what the evidence raises. When this method is used inside another kind of work, leave out the last step: the layout of that kind applies.
+Take the steps in this order. Within a step, follow what the evidence raises. Do not call a guide tool again whose guidance you already hold. When this method is used only as part of another kind of work, leave out the last step: that kind's last step covers it.
 
 1. **Call `guide_reading`** with the ticket at the end of this result. It gives the code for every evidence call.
 2. Read the requested verses in their context with the original-language text: `passage {"refs": ["Ps.51.1-2"]}`, with `sources` naming the Hebrew or Greek text. Follow every continuation and note what Study reports missing.
 3. **Call `guide_words`.** Analyse the wording (`t`) with lemma (`lem`), identifiers (`l`) and morphology (`m`). Read lexicon articles through `entries`, naming the aids in `sources`; `passage` with `keys: true` (and `ns`) gives a verse's keys in batches. Treat glosses (`g`) as suggestions. A lexicon gives possible senses; context decides.
 4. Where witnesses differ, **call `guide_variants`.**
 5. Translate by the rules below.
-6. **Call `guide_presentation`** with `work` ["translation"], then write the answer in its layout.
+6. **Call `guide_presentation`** once, with `work` naming every kind of work the question asked for (here `["translation"]` and any other); then write the answer in the layout.
 
 ## The translation
 
@@ -26,13 +26,6 @@ Take the steps in this order. Within a step, follow what the evidence raises. Wh
 - Mark with ⚑, directly after the word, a rendering of a key term that differs from the major translation traditions.
 - A superscription in the source is part of the text (`sup`, reader verse `0`, for example `Ps.51.0`), also where a source numbers it as verse 1 or 2: place it unnumbered and in italics above verse 1. Headings (`k: "h"`) are editorial matter, not text.
 - Give an interlinear only when asked: original word order, the actual forms with transliteration and a contextual gloss. A gloss is an aid, not the translation.
-
-## Variants in the translation
-
-- Translate the chosen variant. When a shorter variant is chosen, keep the extra wording of the longer one in [square brackets] with a footnote saying why, whatever its kind or length: a long account (1 Samuel 17–18), a Greek addition (the Prayer of Azariah, Susanna, Bel and the Dragon, the additions to Esther) or one line (the ending of the Lord's Prayer in Matthew 6:13). Where the interface allows, it may be collapsed.
-- When a longer variant is chosen, do not bracket it; footnote a consequential difference.
-- Footnote differences that change the meaning in context, not mere style ("said" for "answered" usually does not). When a New Testament quotation decides, always footnote the other variant. Never drop wording without saying so, and never add another tradition's additions without brackets because readers know them.
-- Where the Hebrew and Greek editions of a book differ too much to weigh word by word (Jeremiah, Job), translate the Hebrew, explain the difference in one or two sentences before the translation of a passage where they differ, and translate the differing Greek text beside it; do not only describe it. When the reader asks for the Greek, translate the Greek.
 
 ## Variants in the translation
 

@@ -10,6 +10,8 @@
 <each with its evidence, the best first; rejected ones with reason and verses>
 ### What stays open
 <what stays uncertain and what it affects>
+### For today
+<application, only where the text warrants it>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

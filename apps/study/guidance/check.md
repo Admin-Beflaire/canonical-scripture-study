@@ -6,3 +6,4 @@ Use this when the reader asks to see how interpretations were judged, or to chec
 - Take every serious interpretation or conclusion, not only the favoured one: a check of one alone is incomplete.
 - For each, say what it implies about God, where that fits His character and where it conflicts, or why you find no conflict, with the trait and the Bible verses.
 - Name the reference and its version.
+- Then call `guide_presentation` with the kinds the conclusions belong to.

@@ -110,7 +110,7 @@ export const SHARED = {
   guide_interpretations: {
     file: 'interpretations',
     description:
-      'How to form, compare and weigh interpretations and state certainty. Call before you interpret.',
+      'How to form, compare and weigh interpretations. Call before you interpret.',
   },
 } as const;
 

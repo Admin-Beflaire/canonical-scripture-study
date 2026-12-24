@@ -1,6 +1,6 @@
 # Presentation
 
-These rules and the layout of the kind of work are binding. Follow the layout exactly: its parts, their order and their headings, in the answer's language. Leave out a part only where the layout says so or nothing belongs in it. Answer a limited follow-up question directly, without the full layout, and still end with Sources. A question of several kinds follows the layout of its main kind, adds the parts it needs from the others, and ends with one Sources line and one Limits line. A heading for the owner about the reference on God's character comes after these lines. Write normal markdown, not a code block.
+These rules and the layout of the kind of work are binding. Follow the layout exactly: its parts, their order and their headings, in the answer's language. Leave out a part only where the layout says so or nothing belongs in it. Answer a limited follow-up question directly, without the full layout, and still end with Sources. A question of several kinds follows the layout of its main kind, adds the parts it needs from the others, and ends with one Sources line and one Limits line. A translated passage follows the translation layout in every kind of work. If a layout you need is not in your context, call `guide_presentation` with that kind. A heading for the owner about the reference on God's character comes after these lines. Write normal markdown, not a code block.
 
 ## Every answer
 

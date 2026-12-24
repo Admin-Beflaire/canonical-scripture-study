@@ -23,5 +23,5 @@ For smoothing, embarrassment, exaggeration and theological change, follow establ
 - God's character never decides a variant or a translation.
 - Do not show points or checks unless the reader asks how a variant was chosen; then show the points that decided it.
 
-- In Samuel–Kings the Old Latin and Josephus may preserve the Greek from before the kaige revision. Use them only after checking their wording and source at that passage.
+- In kaige sections the Old Latin and Josephus may preserve the Greek from before that revision. Weigh them as evidence only where you have checked their wording and source at that passage; otherwise they are witnesses that are not loaded (reading guidance).
 - A `CSS-kaige` note: follow the rules of `rahlfs`.

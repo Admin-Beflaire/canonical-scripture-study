@@ -11,6 +11,8 @@
 <examples with references, grouped by sense>
 ### What was searched
 <keys, sources and books; only when usage was surveyed>
+### For today
+<application, only where the text warrants it>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

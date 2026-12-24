@@ -4,15 +4,17 @@ Use this method when the question compares the witnesses or editions of one pass
 
 ## Workflow
 
-Take the steps in this order. Within a step, follow what the evidence raises. When this method is used inside another kind of work, leave out the last step: the layout of that kind applies.
+Take the steps in this order. Within a step, follow what the evidence raises. Do not call a guide tool again whose guidance you already hold. When this method is used only as part of another kind of work, leave out the last step: that kind's last step covers it.
 
 1. **Call `guide_reading`** with the ticket at the end of this result. It gives the code for every evidence call.
-2. **Call `guide_words`.**
-3. For witnesses and editions of one passage, follow "Witnesses and editions" below; for distinct passages, "Distinct passages".
-4. Where you translate the wording, **call `guide_translation`.**
-5. Where witnesses differ, **call `guide_variants`.**
-6. Where you interpret a difference, **call `guide_gods_character`,** then read the reference it names, and **call `guide_interpretations`.**
-7. **Call `guide_presentation`** with `work` ["comparison"], then write the answer in its layout.
+2. Where you will interpret a difference, **call `guide_gods_character`,** then read the reference it names, and work in its light from here on.
+3. **Call `guide_words`.**
+4. **Call `guide_context`.** Read each passage in its world, form, book and story.
+5. For witnesses and editions of one passage, follow "Witnesses and editions" below; for distinct passages, "Distinct passages".
+6. Where you translate the wording, **call `guide_translation`.**
+7. Where witnesses differ, **call `guide_variants`.**
+8. Where you interpret a difference, **call `guide_interpretations`.**
+9. **Call `guide_presentation`** once, with `work` naming every kind of work the question asked for (here `["comparison"]` and any other), and `translation` if you translated a passage; then write the answer in the layout.
 
 ## Witnesses and editions
 

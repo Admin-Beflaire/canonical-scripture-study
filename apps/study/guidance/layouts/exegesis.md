@@ -1,15 +1,17 @@
 # Layout: exegesis
 
-## Skeleton, for each literary unit
+## Skeleton
+
+The parts from the translation to "Where this leads" are given for each literary unit; Sources and Limits once, at the end.
 
 ```
-### Working translation — <reference>
 <the translation skeleton, without unit argument, Sources and Limits>
 ### Background
 ### The text
 ### Interpretation
 ### Comparison
 ### Where this leads
+
 **Sources:** <one line>
 **Limits:** <one line>
 ```

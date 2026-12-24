@@ -12,7 +12,7 @@ import {
 } from '@css/contracts/src/data/index.ts';
 import type {Row} from '../db.ts';
 import type {Range} from '../evidence.ts';
-import {READER_ORDER, runs, within, type Ref} from '../refs.ts';
+import {READER_ORDER, inReaderOrder, runs, within, type Ref} from '../refs.ts';
 import {sourceOf, type Source} from './common.ts';
 
 export type Corr = (string | number)[];
@@ -281,7 +281,7 @@ export function throughMap(
     if (!targets.length) unmapped.push(native);
     for (const line of targets) readers.add(line.r!);
   }
-  const ordered = READER_ORDER.filter(label => readers.has(label));
+  const ordered = inReaderOrder(readers);
   const map = ordered.flatMap(reader => {
     const contributions = lines.filter(line => line.r === reader);
     return contributions.length

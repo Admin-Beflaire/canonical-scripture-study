@@ -20,8 +20,11 @@ import type {SourceModule} from '../../../preparation/src/context.ts';
 import {
   PUBLISH,
   buildAidRows,
+  buildPassageRows,
   buildSearchRows,
   serializeObject,
+  textKey,
+  type MapLine,
 } from '@css/contracts/src/data/index.ts';
 import {BOUNDS, type Bounds} from '../src/config.ts';
 import {NRSVA} from '../src/refs.ts';
@@ -371,7 +374,11 @@ const STEP_SOURCES = [
   },
   {
     id: 'step-ot-in-nt',
-    records: [relation('John.1.1', 'Gen.31.55', 'STEP')],
+    records: [
+      relation('John.1.1', 'Gen.31.55', 'STEP'),
+      // A side in the text's own numbering: reader verse Gen.31.55.
+      relation('Mark.12.14', 'heb-mt:Gen.32.1', 'STEP'),
+    ],
   },
   {
     id: 'step-ot-parallels',
@@ -388,6 +395,11 @@ const STEP_SOURCES = [
 ];
 
 function stepSources(t: Prepared) {
+  const hebrew = new TextDecoder()
+    .decode(t.evidence.objects.get('schemes/heb-mt/Gen.ndjson'))
+    .split('\n')
+    .filter(Boolean)
+    .map(line => JSON.parse(line) as MapLine);
   STEP_SOURCES.forEach(({id, records}, i) => {
     const no = 100 + i;
     const relations = records[0].form === 'relation';
@@ -400,13 +412,123 @@ function stepSources(t: Prepared) {
     const rows = buildAidRows(
       {no, id, kind, refscheme: 'nrsva'},
       [{part: 'p0001', bytes}],
-      new Map(),
+      new Map([['heb-mt', hebrew]]),
       NRSVA,
     );
     insert(t.saids.db, 'passage_ref', rows.passage_ref);
     insert(t.saids.db, 'entry', rows.entry ?? []);
     publish(t.saids.db, no, id, kind, 'nrsva');
   });
+}
+
+/** A book in the text's own numbering only, and one with a verse that has no reader verse. */
+export const SEPTUAGINT = {
+  'Sir.1': [
+    ['1', 'σοφία', 'strong:G4678', 'N-NSF'],
+    ['2', 'λόγος', 'strong:G3056', 'N-NSM'],
+    ['3', 'λόγος', 'strong:G3056', 'N-NSM'],
+    ['4', 'ἔκτισεν', 'strong:G2936', 'V-AAI3S'],
+  ],
+  'PssSol.17': [
+    ['1', 'κύριε', 'strong:G2962', 'N-VSM'],
+    ['2', 'θεός', 'strong:G2316', 'N-NSM'],
+  ],
+};
+
+function septuagint(t: Prepared) {
+  const map = [
+    {n: 'Sir.1.3', r: null},
+    {n: 'PssSol.17.1', r: null},
+    {n: 'PssSol.17.2', r: null},
+  ];
+  const parts = Object.entries(SEPTUAGINT).map(([chapter, verses]) => ({
+    chapter,
+    bytes: serializeObject(
+      verses.map(([v, word, l, m]) => ({
+        form: 'verse',
+        record: {
+          r: `${chapter}.${v}`,
+          w: [{t: word, l: [l], m: `morph-grk:${m}`}],
+        },
+      })) as never,
+    ),
+  }));
+  for (const {chapter, bytes} of parts) {
+    const book = chapter.split('.')[0];
+    t.evidence.objects.set(textKey('rahlfs', chapter), bytes);
+    t.evidence.objects.set(
+      `schemes/lxx/${book}.ndjson`,
+      new TextEncoder().encode(
+        map
+          .filter(({n}) => n.startsWith(book))
+          .map(line => `${JSON.stringify(line)}\n`)
+          .join(''),
+      ),
+    );
+  }
+  insert(
+    t.text.db,
+    'passage',
+    buildPassageRows({sourceNo: 90, parts, map, list: NRSVA}),
+  );
+  insert(t.text.db, 'search', buildSearchRows(90, parts));
+}
+
+/** Articles and uses beside those of the excerpts: a name, a word's relatives and a second sense letter. */
+function supplements(t: Prepared) {
+  const add = (id: string, records: object[]) => {
+    const {source_no: no, kind} = t.saids.db
+      .prepare('SELECT source_no, kind FROM source WHERE id = ?')
+      .get(id) as {source_no: number; kind: string};
+    const bytes = serializeObject(
+      records.map(record => ({form: 'article', record})) as never,
+    );
+    t.evidence.objects.set(`art/${id}/x0001.ndjson`, bytes);
+    const {entry} = buildAidRows(
+      {no, id, kind, refscheme: 'nrsva'} as never,
+      [{part: 'x0001', bytes}],
+      new Map(),
+      NRSVA,
+    );
+    insert(t.saids.db, 'entry', entry);
+  };
+  add('tipnr', [{id: 'strong:H7014B', h: 'Cain', b: 'A man', by: 'STEP'}]);
+  const word = (n: number, more: object) => ({
+    id: `strong:H890${n}`,
+    h: `word ${n}`,
+    b: `<def>sense ${n}</def>`,
+    ...more,
+    by: 'OSHB',
+  });
+  const rel = (n: number, ...to: number[]) => ({
+    ix: [{def: `sense ${n}`, rel: to.map(i => `strong:H890${i}`)}],
+  });
+  add('bdb', [
+    word(1, rel(1, 2)),
+    word(2, {type: 'root', ...rel(2, 1, 3)}),
+    word(3, rel(3)),
+    word(4, rel(4)),
+  ]);
+  const {source_no} = t.text.db
+    .prepare("SELECT source_no FROM source WHERE id = 'tahot'")
+    .get() as {source_no: number};
+  const bytes = serializeObject([
+    {
+      form: 'verse',
+      record: {
+        r: 'Gen.4.8',
+        w: [
+          {t: 'a', l: ['strong:H1254B']},
+          {t: 'b', l: ['strong:H1254v']},
+        ],
+      },
+    },
+  ]);
+  insert(
+    t.text.db,
+    'search',
+    buildSearchRows(source_no, [{chapter: 'Gen.4', bytes}]),
+  );
 }
 
 const AIDS = [
@@ -492,6 +614,8 @@ async function prepareAll(t: Prepared) {
   await steps('openbible-xrefs', 'prepare', 'check', 'index');
   dense(t);
   stepSources(t);
+  septuagint(t);
+  supplements(t);
 }
 
 /** The collection prepared and indexed, with tool calls over local D1 and R2. */

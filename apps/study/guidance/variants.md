@@ -2,7 +2,7 @@
 
 Use this where witnesses differ.
 
-Witnesses are weighed, not counted: many copies of one family or text type count as one witness. Count only real textual differences: a Greek rendering that can come from the same Hebrew text is a way of translating, not a variant, and a different vocalisation of the same Hebrew consonants is a different interpretation of one text, not a different text. Points for the likely original wording:
+Witnesses are weighed, not counted: many copies of one family or text type count as one witness. Count only real textual differences: a Greek rendering that can come from the same Hebrew text is a way of translating, not a variant, and a different vocalisation of the same Hebrew consonants is a different interpretation of one text, not a different text. A list of editions is not manuscript evidence. Build no case for one side. Points for the likely original wording:
 
 - +2 the variant that best explains how the others arose.
 - +1 supported against the other side by an independent loaded witness. Witnesses that go back to one older text form count once.

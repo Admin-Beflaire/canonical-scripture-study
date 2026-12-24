@@ -2,12 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {STEPS, questions, type Kind, type Step} from '../src/guidance.ts';
-import {
-  citedAs,
-  isContent,
-  outline,
-  readingText,
-} from '../src/ops/study-words.ts';
+import {isContent, outline, readingText} from '../src/ops/study-words.ts';
 import {GUIDANCE, answersFor, collection, type Json} from './harness.ts';
 
 const c = await collection();
@@ -113,7 +108,7 @@ test('meaning: the words whole, every use, and the verses of the chosen books in
     words,
     books: ['Mark'],
   });
-  assert.deepEqual(mark.missing, [['strong:G0746', 'no use found']]);
+  assert.deepEqual(mark.missing, [['strong:G0746', 'no use in these books']]);
   assert.equal(mark.wording, undefined);
   // Without words a translation goes on.
   const plain = await ask('translation', 'meaning', {refs});
@@ -144,6 +139,196 @@ test('word: every lexicon, its passage and unit, and its use in both Testaments'
   assert.equal(use.aligned.links.length, 1, 'how the Septuagint renders it');
 });
 
+/** The values of one group over all responses of a step. */
+const all = async (kind: Kind, step: Step, args: object, group: string) =>
+  (
+    await c.follow('study', {kind, step, ...args, ...answersFor(kind, step)})
+  ).flatMap(body => body[group] ?? []);
+const reasons = (body: Json, reason: string) =>
+  (body.missing ?? [])
+    .filter((m: Json) => m[1] === reason)
+    .map((m: Json) => m[0]);
+
+test('every content word and form of the verses is given or named as missing', async () => {
+  // Read by hand from the excerpts: ἐν ἀρχή εἰμί λόγος πρός θεός; ב ראשית ברא אלהים את שמים ו ארץ.
+  for (const [ref, words, forms] of [
+    [
+      'John.1.1',
+      ['G1722', 'G0746', 'G1510', 'G3056', 'G4314', 'G2316'],
+      'PREP N-DSF V-IAI-3S T-NSM N-NSM CONJ T-ASM N-ASM-T N-NSM-T',
+    ],
+    [
+      'Gen.1.1',
+      ['H7225G', 'H1254A', 'H0430G', 'H8064', 'H0776G'],
+      'HR HNcfsa HVqp3ms HNcmpa HTo HTd HC',
+    ],
+    ['lxx:Sir.1.1-4', ['G4678', 'G3056', 'G2936'], 'N-NSF N-NSM V-AAI3S'],
+  ] as const) {
+    const body = await ask('explanation', 'text', {refs: [ref]});
+    const given = (body.words ?? []).map((w: Json) => w.k);
+    const without = reasons(body, 'no article');
+    assert.ok(given.length && without.length, ref);
+    assert.deepEqual(
+      [...given, ...without].sort(),
+      words.map(word => `strong:${word}`).sort(),
+      ref,
+    );
+    const ns = ref === 'Gen.1.1' ? 'morph-heb:' : 'morph-grk:';
+    assert.deepEqual(
+      [...Object.keys(body.forms), ...reasons(body, 'no name')].sort(),
+      forms
+        .split(' ')
+        .map(code => ns + code)
+        .sort(),
+      ref,
+    );
+  }
+});
+
+test('the grammar record keeps every participant and subject as stored', async () => {
+  const {body} = await c.call('links', {
+    ref: 'John.1.1',
+    sources: ['macula-greek'],
+  });
+  const stored = body.links[0].rec;
+  const text = await ask('explanation', 'text', {refs: ['John.1.1']});
+  const {frame, subj, b} = text.clauses.links[0].rec;
+  assert.deepEqual(
+    {frame, subj, b},
+    {frame: stored.frame, subj: stored.subj, b: stored.b},
+  );
+  assert.deepEqual(frame, [['ἦν 1:1!3', {A0: ['λόγος 1:1!5']}]]);
+});
+
+test('a relation recorded in the numbering of the text is found from its reader verse', async () => {
+  const body = await ask('explanation', 'text', {refs: ['Gen.31.55']});
+  assert.deepEqual(body.allusions, [
+    {
+      src: 'step-ot-in-nt',
+      by: 'STEP',
+      p: [['Gen.31.55', ['John.1.1', 'Mark.12.14']]],
+    },
+  ]);
+  const other = await ask('explanation', 'text', {refs: ['Mark.12.14']});
+  assert.deepEqual(
+    other.allusions.map((a: Json) => a.p),
+    [[['Mark.12.14', ['Gen.31.55']]]],
+  );
+});
+
+test('verses without a reader verse are read in every step', async () => {
+  const refs = ['lxx:Sir.1.1-4'];
+  const verses = ['Sir.1.1', 'Sir.1.2', 'Sir.1.3', 'Sir.1.4'];
+  for (const [step, group] of [
+    ['text', 'text'],
+    ['setting', 'sections'],
+  ] as const) {
+    const body = await ask('explanation', step, {refs});
+    assert.deepEqual(records(body[group], 'rahlfs'), verses, group);
+  }
+  // The word is searched in the Septuagint, the only text of the book.
+  const body = await ask('explanation', 'meaning', {
+    refs,
+    words: ['strong:G3056'],
+  });
+  const own = body.uses.find((use: Json) => use.src === 'rahlfs');
+  assert.deepEqual(own.p, [
+    [
+      'Sir.1',
+      [
+        ['2', 0],
+        ['3', 0],
+      ],
+    ],
+  ]);
+  assert.deepEqual(records(body.wording, 'rahlfs'), ['Sir.1.2', 'Sir.1.3']);
+  // A book outside the reader's Bible.
+  const psalm = await ask('explanation', 'setting', {refs: ['lxx:PssSol.17']});
+  assert.deepEqual(records(psalm.sections, 'rahlfs'), [
+    'PssSol.17.1',
+    'PssSol.17.2',
+  ]);
+});
+
+test('names and the relatives of a word, each once', async () => {
+  const names = await all(
+    'explanation',
+    'setting',
+    {refs: ['Gen.4.8']},
+    'names',
+  );
+  assert.deepEqual(
+    names.map((n: Json) => n.k),
+    ['strong:H7014B'],
+  );
+  assert.deepEqual(
+    names[0].t.map((t: string) => t.replace(/[^א-ת]/g, '')),
+    ['קין', 'קין'],
+    'with its wordings in the verse',
+  );
+  // Its article names the root, and the root another word; an unrelated word stays out.
+  const family = await all('word', 'text', {words: ['strong:H8901']}, 'family');
+  assert.deepEqual(
+    family.map((f: Json) => [f.id, f.def]),
+    [
+      ['strong:H8902', 'sense 2'],
+      ['strong:H8903', 'sense 3'],
+    ],
+  );
+});
+
+test('uses are found under every sense letter, and what is missing is said for each word', async () => {
+  const words = ['strong:H1254A', 'strong:H1254B'];
+  const body = await ask('word', 'meaning', {words, books: ['Gen']});
+  assert.deepEqual(
+    body.uses.map((u: Json) => [u.key, u.p]),
+    [
+      ['strong:H1254A', [['Gen.1', [['1', 1]]]]],
+      ['strong:H1254B', [['Gen.4', [['8', 0]]]]],
+      ['strong:H1254v', [['Gen.4', [['8', 1]]]]],
+    ],
+  );
+  assert.equal(body.missing, undefined);
+  const mark = await ask('explanation', 'meaning', {
+    refs: ['John.1.1'],
+    words: ['strong:G9999', 'strong:G0746'],
+    books: ['Mark'],
+  });
+  assert.deepEqual(mark.missing, [
+    ['strong:G9999', 'no article'],
+    ['strong:G9999', 'no use found'],
+    ['strong:G0746', 'no use in these books'],
+  ]);
+  // A book without a use does not end a survey book by book; a word without any does.
+  const survey = await ask('word', 'meaning', {
+    words: ['strong:G0746'],
+    books: ['Rom'],
+  });
+  assert.doesNotMatch(survey.then, /Nothing was found/);
+  const unknown = await ask('word', 'meaning', {
+    words: ['strong:G9999'],
+    books: ['Rom'],
+  });
+  assert.match(unknown.then, /Nothing was found/);
+});
+
+test('many uses of a word stay cheap: a scheme map is prepared once', async () => {
+  const {t} = c;
+  const reads: string[] = [];
+  const objects = t.evidence.objects;
+  const get = objects.get.bind(objects);
+  objects.get = key => {
+    reads.push(key);
+    return get(key);
+  };
+  await ask('word', 'meaning', {
+    words: ['strong:G3056', 'strong:G4678', 'strong:G2936'],
+    books: ['Sir'],
+  });
+  objects.get = get;
+  assert.equal(reads.filter(key => key === 'schemes/lxx/Sir.ndjson').length, 1);
+});
+
 test('scripture gives parallels as references; weigh and conclude bring no evidence', async () => {
   const body = await ask('explanation', 'scripture', {refs: ['Gen.1.1']});
   assert.deepEqual(body.parallels, [
@@ -163,7 +348,7 @@ test('nothing found is said, and the study does not go on', async () => {
   assert.deepEqual(body.text.missing, [['John.3.16', 'none']]);
   const word = await ask('word', 'text', {words: ['strong:G9999']});
   assert.match(word.then, /Nothing was found/);
-  assert.deepEqual(word.missing, [['strong:G9999', 'none']]);
+  assert.deepEqual(word.missing, [['strong:G9999', 'no article']]);
 });
 
 test('arguments a kind or step does not take are refused with what to do', async () => {
@@ -242,6 +427,14 @@ test('each step needs an answer to every question of the step before; answers go
   assert.ok(!JSON.stringify(logged).includes(secret));
   for (const line of logged)
     assert.deepEqual([line.kind, line.step], ['explanation', 'setting']);
+  await refused({...step, answers: [secret]});
+  const failed = c.logs.at(-1)!;
+  assert.deepEqual(
+    [failed.outcome, failed.kind, failed.step],
+    ['error', 'explanation', 'setting'],
+  );
+  await refused({kind: secret, step: secret});
+  assert.ok(!JSON.stringify(c.logs.at(-1)).includes(secret));
   assert.ok(!JSON.stringify(logged).includes('Gen.4.8'), 'no reference');
 });
 
@@ -374,20 +567,29 @@ test('content words, reading text and the outline of a brief lexicon', () => {
     'אֵשׁ 377 fire\n1. fire, of war\nQal\nend Refs',
   );
   const body =
-    "<b>one</b>: <ref='Mat.6.25'>Mat.6:25</ref>, al.<BR />two: <ref='Mrk.3.4; 9.42, 48'>Mrk.3:4</ref>, end<BR />three";
+    "<b>one</b>: <ref='Mat.6.25'>Mat.6:25</ref>, al.; of <b>angels</b>, <ref='Rev.1.20-2:1'>Rev.1:20-2:1</ref>, <ref='Heb.1.4'>Heb.1:4;</ref> end<BR />two: <ref='Mrk.3.4; 9.42-44, 48'>Mrk.3:4</ref>, end<BR />three <ref='Jude.6'>Ju 6</ref>, <ref='3Jn.11'>3Jn.11</ref>";
   const cited = (verse: string) =>
-    readingText(outline(body, citedAs([verse]))).split('\n');
-  assert.deepEqual(cited('Mark.9.48'), [
-    'one: …',
+    readingText(outline(body, new Set([verse]))).split('\n');
+  const short = ['one: … al.; of angels, … end', 'two: … end', 'three …'];
+  assert.deepEqual(cited('Mark.4.8'), short, 'every sense, no references');
+  const whole = [
+    'one: Mat.6:25, al.; of angels, Rev.1:20-2:1, Heb.1:4; end',
     'two: Mrk.3:4, end',
-    'three',
-  ]);
-  assert.deepEqual(cited('Matt.6.25'), [
-    'one: Mat.6:25, al.',
-    'two: …',
-    'three',
-  ]);
-  assert.deepEqual(cited('Mark.4.8'), ['one: …', 'two: …', 'three']);
+    'three Ju 6, 3Jn.11',
+  ];
+  for (const [verse, line] of [
+    ['Matt.6.25', 0],
+    ['Rev.2.1', 0],
+    ['Mark.9.43', 1],
+    ['Mark.9.48', 1],
+    ['Jude.1.6', 2],
+    ['3John.1.11', 2],
+  ] as const)
+    assert.deepEqual(
+      cited(verse),
+      short.map((sense, i) => (i === line ? whole[i] : sense)),
+      verse,
+    );
 });
 
 test('every kind begins with text and ends with its conclusion', () => {

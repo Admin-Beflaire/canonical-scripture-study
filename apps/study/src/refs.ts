@@ -102,9 +102,25 @@ export function readerVerses(ref: Ref): string[] {
   );
 }
 
+/** Every NRSVA verse label in list order. */
+export const READER_ORDER = Object.entries(NRSVA).flatMap(([book, chapters]) =>
+  chapters.flatMap(([c, verses]) => verses.map(v => `${book}.${c}.${v}`)),
+);
+const readerPosition = new Map(READER_ORDER.map((label, i) => [label, i]));
+
+/** The NRSVA verse labels among these, in list order. */
+export const inReaderOrder = (labels: Iterable<string>) =>
+  [...labels]
+    .filter(label => readerPosition.has(label))
+    .sort((a, b) => readerPosition.get(a)! - readerPosition.get(b)!);
+
 /** Group consecutive labels of one ordered list into `[from, to]` ranges. */
 export function runs(labels: readonly string[], order: readonly string[]) {
-  const index = new Map(order.map((label, i) => [label, i]));
+  if (!labels.length) return [];
+  const index =
+    order === READER_ORDER
+      ? readerPosition
+      : new Map(order.map((label, i) => [label, i]));
   const result: [string, string][] = [];
   let previous = -2;
   for (const label of labels) {
@@ -160,37 +176,49 @@ export function checkSize(
     );
 }
 
-/** The map resolution indexing uses, for one scheme's section lines. */
-export function resolveNative(lines: readonly MapLine[], ref: Ref): Resolved[] {
-  return createNativeResolver(lines, NRSVA)(ref.from, ref.to);
+/** One book's section of a scheme map, with the map resolution indexing uses. */
+export interface Section {
+  lines: readonly MapLine[];
+  natives(ref: Ref): Resolved[];
+  /** Reference intervals as indexing keyed records; none when nothing is known. */
+  intervals(ref: Ref): Interval[];
 }
 
-/** Reference intervals of a native reference, as indexing keyed records; none when nothing is known. */
-export function nativeIntervals(
+/**
+ * Prepare a section once for all its references. Only the verse lists of its
+ * own book and of the books its lines point to can take part.
+ */
+export function readSection(
   scheme: string,
-  lines: readonly MapLine[],
-  ref: Ref,
-): Interval[] {
-  try {
-    return createIntervalResolver(new Map([[scheme, lines]]), NRSVA)(
-      ref.from === ref.to ? ref.from : [ref.from, ref.to],
-      scheme,
-    );
-  } catch {
-    return [];
-  }
-}
-
-/** Parse a map section's lines. */
-export function mapLines(bytes: Uint8Array): MapLine[] {
-  return new TextDecoder()
+  book: string,
+  bytes: Uint8Array,
+): Section {
+  const lines = new TextDecoder()
     .decode(bytes)
     .split('\n')
     .filter(Boolean)
     .map(line => JSON.parse(line) as MapLine);
+  const books = new Set([
+    book,
+    ...lines.flatMap(({r}) => (r === null ? [] : [r.split('.')[0]])),
+  ]);
+  const verses = Object.fromEntries(
+    Object.entries(NRSVA).filter(([name]) => books.has(name)),
+  );
+  const natives = createNativeResolver(lines, verses);
+  const intervals = createIntervalResolver(new Map([[scheme, lines]]), verses);
+  return {
+    lines,
+    natives: ref => natives(ref.from, ref.to),
+    intervals(ref) {
+      try {
+        return intervals(
+          ref.from === ref.to ? ref.from : [ref.from, ref.to],
+          scheme,
+        );
+      } catch {
+        return [];
+      }
+    },
+  };
 }
-
-/** Every NRSVA verse label in list order, for grouping reader runs. */
-export const READER_ORDER = Object.entries(NRSVA).flatMap(([book, chapters]) =>
-  chapters.flatMap(([c, verses]) => verses.map(v => `${book}.${c}.${v}`)),
-);

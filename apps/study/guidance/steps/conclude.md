@@ -11,7 +11,7 @@
 
 Answer them for yourself before you write to the reader. Correct or drop every conclusion that its statement does not carry.
 
-- Ask of each conclusion: what did I assume, and would someone who reads only this text find it there?
+- Ask of each conclusion: what did I assume, and would someone who reads only this text find it there? Did I use a rule outside its purpose?
 - State what is supported plainly and what is uncertain as uncertain. A limited search shows what was found, not that nothing else exists.
 - Derive the application from the original meaning, and only where the text warrants it.
 - Check the whole answer the same way before you give it, footnotes, application and follow-ups included, and once more against God's character.

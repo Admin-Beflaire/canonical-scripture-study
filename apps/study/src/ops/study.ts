@@ -20,21 +20,26 @@ import {Reader} from '../evidence.ts';
 import {INTERPRETS, STEPS, hasStep, type Kind, type Step} from '../guidance.ts';
 import {
   READER_ORDER,
-  mapLines,
+  inReaderOrder,
   parseRef,
   readerVerses,
-  resolveNative,
   runs,
   type Ref,
 } from '../refs.ts';
-import {checkKey, list, plain, putSource, type Source} from './common.ts';
+import {
+  checkKey,
+  list,
+  plain,
+  putRules,
+  putSource,
+  type Source,
+} from './common.ts';
 import {linksOf, type LinkSet} from './links.ts';
 import {passage, verseKeys, type PassageArgs} from './passage.ts';
 import {
   articleItems,
   articleRows,
   checkWord,
-  citedAs,
   contentKeys,
   hitItems,
   hitsOf,
@@ -63,15 +68,18 @@ interface Group {
   field: string;
   /** Finding nothing here means that the request itself found nothing. */
   primary?: boolean;
+  /** Whether the request found something that is not among the items. */
+  elsewhere?: () => boolean;
   /** The group's own fields stand in an object under `field`; otherwise it writes `field` itself. */
   nested?: boolean;
   open(w: unknown, k: Key | undefined): Promise<Window>;
 }
 
-/** The step's passage in reader references, by testament. */
+/** The step's passage, by testament. */
 interface Passage {
   /** Every reference, overlapping verses once. */
   all: string[];
+  /** Its verses: reader labels, and `<scheme>:<label>` for a verse without a reader verse. */
   verses: Set<string>;
   hebrew: string[];
   greek: string[];
@@ -89,47 +97,76 @@ const DEUTEROCANON = new Set(
 );
 const bookOf = (ref: string) => ref.replace(/^[^:]*:/, '').split('.')[0];
 const inNT = (ref: string) => NT.has(bookOf(ref));
+const isDeuterocanon = (book: string) => DEUTEROCANON.has(book);
 
-/** Reader verses as references: one per unbroken range within a book. */
-const toRanges = (verses: readonly string[]) => {
-  const byBook = new Map<string, string[]>();
-  for (const verse of verses)
-    byBook.set(bookOf(verse), [...(byBook.get(bookOf(verse)) ?? []), verse]);
-  return [...byBook.values()].flatMap(list_ =>
-    runs(list_, READER_ORDER).map(([from, to]) =>
-      from === to ? from : `${from}-${to.slice(to.indexOf('.') + 1)}`,
-    ),
+const rangeOf = ([from, to]: readonly [string, string]) =>
+  from === to ? from : `${from}-${to.slice(to.indexOf('.') + 1)}`;
+
+/** Whether a native verse follows another by its number, in the same chapter. */
+const follows = (label: string, previous: string) => {
+  const at = label.lastIndexOf('.') + 1;
+  return (
+    label.slice(0, at) === previous.slice(0, previous.lastIndexOf('.') + 1) &&
+    /^\d+$/.test(label.slice(at)) &&
+    label.slice(at) === String(Number(previous.slice(at)) + 1)
   );
 };
 
-/** A record's label or range of labels as one reference. */
-const refOf = (n: string | [string, string]) =>
-  typeof n === 'string' || n[0] === n[1]
-    ? String(typeof n === 'string' ? n : n[0])
-    : `${n[0]}-${n[1].slice(n[1].indexOf('.') + 1)}`;
-
-/** The reader verses of a reference, a native one through its map; none when it has no reader verse. */
-async function readerVersesOf(reader: Reader, ref: Ref): Promise<string[]> {
-  if (!ref.scheme) return readerVerses(ref);
-  const bytes = await reader.section(
-    `schemes/${ref.scheme}/${ref.book}.ndjson`,
-  );
-  if (!bytes) return [];
-  const lines = resolveNative(mapLines(bytes), ref).flatMap(r => r.lines);
-  const wanted = new Set(
-    lines.flatMap(({r}) => (r === null ? [] : [r.replace(/#.*$/, '')])),
-  );
-  return READER_ORDER.filter(verse => wanted.has(verse));
+/** Verses in their order as references, one per unbroken range within a book. */
+function toRanges(verses: readonly string[]): string[] {
+  const result: string[] = [];
+  const isNative = (verse: string) => verse.includes(':');
+  const kind = (verse: string) => isNative(verse) || bookOf(verse);
+  for (let i = 0; i < verses.length;) {
+    let end = i + 1;
+    while (end < verses.length && kind(verses[end]) === kind(verses[i])) end++;
+    const same = verses.slice(i, end);
+    i = end;
+    if (!isNative(same[0])) {
+      result.push(...runs(same, READER_ORDER).map(rangeOf));
+      continue;
+    }
+    const native: [string, string][] = [];
+    for (const verse of same) {
+      const last = native.at(-1);
+      if (last && follows(verse, last[1])) last[1] = verse;
+      else native.push([verse, verse]);
+    }
+    result.push(...native.map(rangeOf));
+  }
+  return result;
 }
 
-/** Resolve `refs` to reader references, within the step's bounds. */
+/** A record's label or range of labels as one reference. */
+const refOf = (n: string | [string, string]) =>
+  typeof n === 'string' ? n : rangeOf(n);
+
+/**
+ * The verses of a reference in its order: reader verses, a native reference's
+ * through its map, and `<scheme>:<label>` for a native verse without one; none
+ * when its scheme has no map.
+ */
+async function versesOf(reader: Reader, ref: Ref): Promise<string[]> {
+  if (!ref.scheme) return readerVerses(ref);
+  const section = await reader.section(ref.scheme, ref.book);
+  return [
+    ...new Set(
+      (section?.natives(ref) ?? []).flatMap(({native, lines}) => {
+        const readers = lines.flatMap(({r}) => (r === null ? [] : [r]));
+        return readers.length ? readers : [`${ref.scheme}:${native}`];
+      }),
+    ),
+  ];
+}
+
+/** Resolve `refs` to the verses they name, within the step's bounds. */
 async function resolve(call: Call, refs: readonly string[]): Promise<Passage> {
   const {MAX_STEP_VERSES} = call.bounds;
   const reader = new Reader(call);
   const verses = new Set<string>();
   const all: string[] = [];
   for (const ref of refs.map(parseRef)) {
-    const found = await readerVersesOf(reader, ref);
+    const found = await versesOf(reader, ref);
     const fresh = found.filter(verse => !verses.has(verse));
     fresh.forEach(verse => verses.add(verse));
     all.push(...(found.length ? toRanges(fresh) : [ref.text]));
@@ -205,6 +242,18 @@ const sourceIn = (found: Json, id: string): Source => ({
   cite: JSON.stringify(found.src[id].cite),
 });
 
+/** Add to what the request has no evidence of: `missing` words or codes, `none` sources. */
+function lacks(
+  draft: Draft,
+  field: 'missing' | 'none',
+  values: readonly unknown[],
+) {
+  if (field === 'none') putRules(draft, values as string[]);
+  for (const value of values) draft.push(list(draft, field), json(value));
+}
+const withReason = (keys: readonly string[], reason: string) =>
+  keys.map(key => [key, reason]);
+
 /** One value under `field`, with the source it is from. */
 const valueItem = (
   i: number,
@@ -221,16 +270,42 @@ const valueItem = (
   },
 });
 
-/** Each side of a relation as a reference, by whether it touches the passage. */
-function sides(record: Fields, verses: ReadonlySet<string>) {
-  const near: string[] = [];
-  const far: string[] = [];
-  for (const side of [record.a, record.b] as {n: string}[]) {
-    const ref = parseRef(refOf(side.n));
-    const touches = !ref.scheme && readerVerses(ref).some(v => verses.has(v));
-    (touches ? near : far).push(ref.text);
-  }
-  return {near, far};
+/** A record of a relation, with the source it is from. */
+interface Relation {
+  src: string;
+  rec: Fields;
+  /** The side in the passage, the first when both are. */
+  near?: string;
+  /** The verses of each side outside the passage, and as references the side that `near` is related to. */
+  outside: string[];
+  other: string[];
+}
+
+/** A relation with its sides in reader numbering, by which of them touch the passage. */
+async function related(
+  reader: Reader,
+  {src, rec}: {src: string; rec: Fields},
+  passage: ReadonlySet<string>,
+): Promise<Relation> {
+  const sides = await Promise.all(
+    [rec.a, rec.b].map(async side => {
+      const ref = parseRef(refOf((side as {n: string}).n));
+      const verses = await versesOf(reader, ref);
+      return {
+        refs: verses.length ? toRanges(verses) : [ref.text],
+        verses: verses.length ? verses : [ref.text],
+        touches: verses.some(verse => passage.has(verse)),
+      };
+    }),
+  );
+  const near = sides.find(side => side.touches);
+  return {
+    src,
+    rec,
+    near: near?.refs.join(', '),
+    outside: sides.flatMap(side => (side.touches ? [] : side.verses)),
+    other: sides.find(side => side !== near)!.refs,
+  };
 }
 
 /** What the groups of one call share, each read once. */
@@ -276,10 +351,13 @@ class Evidence {
       const found = await collect((w, k) =>
         linksOf(unbounded(this.call), {refs: this.passage.all, sources}, w, k),
       );
-      const records = (found.links as Json[]).filter(
-        ({rec}) => typeof rec === 'object',
-      ) as {src: string; rec: Fields}[];
-      return {found, records};
+      const reader = new Reader(unbounded(this.call));
+      const records = await Promise.all(
+        (found.links as Json[])
+          .filter(({rec}) => typeof rec === 'object')
+          .map(link => related(reader, link, this.passage.verses)),
+      );
+      return {found, records, none: (found.none ?? []) as string[]};
     });
   }
 }
@@ -288,22 +366,18 @@ class Evidence {
 function referenceItems(
   field: string,
   found: Json,
-  records: readonly {src: string; rec: Fields}[],
-  verses: ReadonlySet<string>,
+  records: readonly Relation[],
 ): Item[] {
   const lists = new Map<
     string,
     {src: string; by: unknown; p: Map<string, string[]>}
   >();
-  for (const {src, rec} of records) {
-    const {near, far} = sides(rec, verses);
-    if (!near.length) continue;
-    // A relation inside the passage is given from its first side.
-    const others = far.length ? far : [near[1]];
+  for (const {src, rec, near, other} of records) {
+    if (!near) continue;
     const name = `${src} ${String(rec.by)}`;
     if (!lists.has(name)) lists.set(name, {src, by: rec.by, p: new Map()});
     const p = lists.get(name)!.p;
-    p.set(near[0], [...new Set([...(p.get(near[0]) ?? []), ...others])]);
+    p.set(near, [...new Set([...(p.get(near) ?? []), ...other])]);
   }
   return [...lists.values()].map(({src, by, p}, i) =>
     valueItem(i, field, {src, by, p: [...p]}, sourceIn(found, src), true),
@@ -327,7 +401,7 @@ const title: LinkSet['show'] = ({id, h}) => ({id, h});
 
 /** The evidence of `text`, and for a word study with `refs` its passage. */
 function textGroups(call: Call, ev: Evidence): Group[] {
-  const {all, verses, hebrew, greek} = ev.passage;
+  const {all, hebrew, greek} = ev.passage;
   const read = (args: PassageArgs) => (w: unknown, k: Key | undefined) =>
     passage(call, {expect: expected, context: 'none', ...args}, w, k);
   const linked = (set: LinkSet) => (w: unknown, k: Key | undefined) =>
@@ -365,7 +439,7 @@ function textGroups(call: Call, ev: Evidence): Group[] {
     {
       field: 'quotes',
       open: async (_, k) => {
-        const {found, records} = await relations();
+        const {found, records, none} = await relations();
         return ready(
           k,
           records
@@ -373,6 +447,7 @@ function textGroups(call: Call, ev: Evidence): Group[] {
             .map(({src, rec}, i) =>
               valueItem(i, 'quotes', rec, sourceIn(found, src), i === 0),
             ),
+          draft => lacks(draft, 'none', none),
         );
       },
     },
@@ -381,15 +456,12 @@ function textGroups(call: Call, ev: Evidence): Group[] {
       nested: true,
       open: async (w, k) => {
         const {records} = await relations();
-        const far = records
-          .filter(isQuote)
-          .flatMap(({rec}) => sides(rec, verses).far.map(parseRef));
-        const wanted = new Set(
-          far.flatMap(ref => (ref.scheme ? [] : readerVerses(ref))),
+        const outside = new Set(
+          records.filter(isQuote).flatMap(record => record.outside),
         );
         const refs = [
-          ...toRanges(READER_ORDER.filter(v => wanted.has(v))),
-          ...new Set(far.flatMap(ref => (ref.scheme ? [ref.text] : []))),
+          ...toRanges(inReaderOrder(outside)),
+          ...toRanges([...outside].filter(verse => verse.includes(':'))),
         ];
         return refs.length
           ? read({refs, sources: textsOf(refs), detail: 'text'})(w, k)
@@ -401,7 +473,7 @@ function textGroups(call: Call, ev: Evidence): Group[] {
       open: async (_, k) => {
         const {found, records} = await relations();
         const others = records.filter(record => !isQuote(record));
-        return ready(k, referenceItems('allusions', found, others, verses));
+        return ready(k, referenceItems('allusions', found, others));
       },
     },
   ];
@@ -419,7 +491,7 @@ function wordGroups(call: Call, ev: Evidence): Group[] {
             verseKeys(record, null, ['morph-heb', 'morph-grk']),
           ),
         );
-        const {rows} = await articleRows(call, [...codes], code => [
+        const {rows, missing} = await articleRows(call, [...codes], code => [
           code.startsWith('morph-heb:') ? 'tehmc' : 'tegmc',
         ]);
         const named = articleItems(call, rows, checkKey(k, [true]), {
@@ -427,7 +499,8 @@ function wordGroups(call: Call, ev: Evidence): Group[] {
           shape: ({h}) => ({h}),
         });
         return {
-          start() {},
+          start: draft =>
+            lacks(draft, 'missing', withReason(missing, 'no name')),
           items: formItems(
             named,
             rows.map(row => String(row.k)),
@@ -439,14 +512,17 @@ function wordGroups(call: Call, ev: Evidence): Group[] {
       field: 'words',
       open: async (_, k) => {
         const {records} = await ev.verses();
-        const {rows} = await articleRows(call, contentKeys(records), key => [
-          isGreek(key) ? 'tbesg' : 'bdb',
-        ]);
+        const {rows, missing} = await articleRows(
+          call,
+          contentKeys(records),
+          key => [isGreek(key) ? 'tbesg' : 'bdb'],
+        );
         return {
-          start() {},
+          start: draft =>
+            lacks(draft, 'missing', withReason(missing, 'no article')),
           items: articleItems(call, rows, checkKey(k, [true]), {
             field: 'words',
-            shape: inShort(citedAs([...ev.passage.verses])),
+            shape: inShort(ev.passage.verses),
           }),
         };
       },
@@ -488,9 +564,10 @@ function sectionGroup(call: Call, ev: Evidence): Group {
       const loose: string[] = [];
       for (const {src, req} of texts)
         for (const [native, readers, unit] of (req ?? []) as Json[]) {
-          if (!unit) loose.push(readers?.[0]?.[0] ?? native);
-          else if (!units.has(unit))
-            starts.push(`${found.src[src].scheme}:${native}`);
+          const own = `${found.src[src].scheme}:${native}`;
+          // Without correspondences the verse has its reader label.
+          if (!unit) loose.push(readers ? (readers[0]?.[0] ?? own) : native);
+          else if (!units.has(unit)) starts.push(own);
           if (unit) units.add(unit);
         }
       const refs = [...starts, ...toRanges(loose)];
@@ -547,6 +624,7 @@ function settingGroups(call: Call, ev: Evidence): Group[] {
               i === 0,
             ),
           ),
+          draft => lacks(draft, 'none', rows.length ? [] : ['tipnr']),
         );
       },
     },
@@ -576,14 +654,8 @@ function entriesGroup(
     open: async (_, k) => {
       const {rows, missing} = await articleRows(call, words, sources);
       return {
-        start: draft => {
-          if (missing.length)
-            draft.put(
-              draft.root,
-              'missing',
-              json(missing.map(word => [word, 'none'])),
-            );
-        },
+        start: draft =>
+          lacks(draft, 'missing', withReason(missing, 'no article')),
         items: articleItems(call, rows, checkKey(k, [true]), {
           field: 'entries',
           shape: inShort(),
@@ -617,7 +689,7 @@ interface Index {
   rel?: string[];
 }
 const indexOf = (article: Fields) => (article.ix ?? []) as Index[];
-const related = (found: readonly Fields[]) =>
+const relatives = (found: readonly Fields[]) =>
   found.flatMap(article => indexOf(article).flatMap(({rel}) => rel ?? []));
 
 /** The Hebrew words the lexicon's index relates to the requested ones, directly or by their root. */
@@ -640,9 +712,9 @@ function familyGroup(call: Call, words: readonly string[]): Group {
         for (const article of result) seen.set(String(article.id), article);
         return result;
       };
-      const near = await read(related(own.result));
+      const near = await read(relatives(own.result));
       const roots = [...own.result, ...near].filter(a => a.type === 'root');
-      await read(related(roots));
+      await read(relatives(roots));
       const [row] = own.rows;
       const source: Source = {
         no: 0,
@@ -674,16 +746,45 @@ function familyGroup(call: Call, words: readonly string[]): Group {
   };
 }
 
+/** Where the words are used, by chapter. */
+function usesGroup(words: readonly string[], all: () => Promise<Hit[]>): Group {
+  let elsewhere = false;
+  return {
+    field: 'uses',
+    primary: true,
+    elsewhere: () => elsewhere,
+    open: async (_, k) => {
+      const hits = await all();
+      const here = hits.filter(hit => hit.chapters.length);
+      elsewhere = hits.length > 0;
+      const has = (found: readonly Hit[], word: string) =>
+        found.some(({use}) => use.words.includes(word));
+      const missing = words
+        .filter(word => !has(here, word))
+        .map(word => [
+          word,
+          has(hits, word) ? 'no use in these books' : 'no use found',
+        ]);
+      return {
+        start: draft => lacks(draft, 'missing', missing),
+        items: plain(hitItems(here), checkKey(k, [true, true])),
+      };
+    },
+  };
+}
+
 /** Where the words are used, then the verses of the chosen books in wording. */
 function usesGroups(call: Call, args: StudyArgs, books: string[]): Group[] {
   const words = args.words!;
   const wordStudy = args.kind === 'word';
-  const hits = once(async () =>
-    hitsOf(call, await usesFor(call, words, wordStudy), args.books),
+  const septuagint =
+    wordStudy || [...books, ...(args.books ?? [])].some(isDeuterocanon);
+  const all = once(async () =>
+    hitsOf(call, await usesFor(call, words, septuagint), args.books),
   );
   const verses = async (of: (hit: Hit) => boolean) => [
     ...new Set(
-      (await hits())
+      (await all())
         .filter(of)
         .flatMap(({source, chapters}) =>
           chapters
@@ -695,26 +796,7 @@ function usesGroups(call: Call, args: StudyArgs, books: string[]): Group[] {
     ),
   ];
   return [
-    {
-      field: 'uses',
-      primary: true,
-      open: async (_, k) => {
-        const found = await hits();
-        const has = (word: string) => found.some(({use}) => use.word === word);
-        const missing = words.filter(word => !has(word));
-        return {
-          start: draft => {
-            if (missing.length)
-              draft.put(
-                draft.root,
-                'missing',
-                json(missing.map(word => [word, 'no use found'])),
-              );
-          },
-          items: plain(hitItems(found), checkKey(k, [true, true])),
-        };
-      },
-    },
+    usesGroup(words, all),
     {
       field: 'wording',
       nested: true,
@@ -770,21 +852,18 @@ function meaningGroups(
 }
 
 function scriptureGroups(ev: Evidence): Group[] {
-  const {hebrew, verses} = ev.passage;
+  const {hebrew} = ev.passage;
   if (!hebrew.length) return [];
   const parallels = ev.relations(['step-ot-parallels']);
   return [
     {
       field: 'parallels',
       open: async (_, k) => {
-        const {found, records} = await parallels();
-        return ready(
-          k,
-          referenceItems('parallels', found, records, verses),
-          draft => {
-            if (!records.length) list(draft, 'parallels');
-          },
-        );
+        const {found, records, none} = await parallels();
+        return ready(k, referenceItems('parallels', found, records), draft => {
+          list(draft, 'parallels');
+          lacks(draft, 'none', none);
+        });
       },
     },
   ];
@@ -949,6 +1028,6 @@ export async function study(
         found ||= !!group.primary;
       }),
     },
-    found: () => found,
+    found: () => found || groups.some(group => group.elsewhere?.()),
   };
 }

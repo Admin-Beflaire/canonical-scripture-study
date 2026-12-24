@@ -4,6 +4,7 @@
  * used.
  */
 import {
+  BOOKS,
   articleKey,
   compareLabels,
   comparePart,
@@ -116,45 +117,65 @@ export function readingText(body: string): string {
     .join('\n');
 }
 
-/** The STEP book codes that differ from the first three letters of the OSIS identifier. */
-const STEP_CODES: Readonly<Record<string, string>> = Object.fromEntries(
-  'Judg Jdg 1Sam 1Sa 2Sam 2Sa 1Kgs 1Ki 2Kgs 2Ki 1Chr 1Ch 2Chr 2Ch Ps Psa Song Sng Ezek Ezk Joel Jol Nah Nam Mark Mrk John Jhn 1Cor 1Co 2Cor 2Co Phil Php 1Thess 1Th 2Thess 2Th 1Tim 1Ti 2Tim 2Ti Phlm Phm 1Pet 1Pe 2Pet 2Pe 1John 1Jn 2John 2Jn 3John 3Jn Jude Jud 1Macc 1Ma 2Macc 2Ma 3Macc 3Ma 4Macc 4Ma'
-    .split(' ')
-    .flatMap((osis, i, all) => (i % 2 ? [] : [[osis, all[i + 1]]])),
-);
+/** The books as the brief lexicon's references name them: by STEP's codes, their identifiers and a few older names. */
+const CITED_BOOKS = (() => {
+  const codes: Record<string, string> = Object.fromEntries(
+    'Judg Jdg Song Sng Ezek Ezk Joel Jol Nah Nam Mark Mrk John Jhn Phil Php Phlm Phm 1John 1Jn 2John 2Jn 3John 3Jn'
+      .split(' ')
+      .flatMap((osis, i, all) => (i % 2 ? [] : [[osis, all[i + 1]]])),
+  );
+  const books = new Map(
+    BOOKS.flatMap((osis): [string, string][] => [
+      [codes[osis] ?? osis.slice(0, 3), osis],
+      [osis.replace('Macc', 'Mac'), osis],
+      [osis, osis],
+    ]),
+  );
+  return books.set('3Ki', '1Kgs').set('4Ki', '2Kgs').set('1Jo', '1John');
+})();
 
-/** Whether a line of a brief lexicon cites one of the verses. */
+/** One place or range of a brief lexicon's reference, after its book: `9.42`, `48`, `42-48`, `20-2:1`. */
+const CITED = /^(?:(\d+)[.:])?(\d+)(?:-(?:(\d+)[.:])?(\d+))?/;
+
+/**
+ * Whether a line of a brief lexicon cites one of the verses. A verse without a
+ * chapter is in the chapter before it, or in a book of one chapter.
+ */
 function cites(line: string, verses: ReadonlySet<string>): boolean {
+  if (!verses.size) return false;
+  const wanted = [...verses].map(label => {
+    const [book, chapter, verse] = label.split('.');
+    return {book, at: Number(chapter) * 1000 + Number(verse)};
+  });
   for (const [, reference] of line.matchAll(/<ref='([^']*)'/g)) {
     const dot = reference.indexOf('.');
-    const book = reference.slice(0, dot);
-    for (const group of reference.slice(dot + 1).split(';')) {
-      const [chapter, numbers = ''] = group.trim().split('.');
-      for (const verse of numbers.split(','))
-        if (verses.has(`${book}.${chapter}.${parseInt(verse, 10)}`))
-          return true;
+    const book = CITED_BOOKS.get(reference.slice(0, dot));
+    const own = wanted.filter(w => w.book === book);
+    if (!own.length) continue;
+    let chapter = 1;
+    for (const place of reference.slice(dot + 1).split(/[;,]/)) {
+      const [, c, from, endChapter, to] = place.trim().match(CITED) ?? [];
+      if (!from) continue;
+      chapter = Number(c ?? chapter);
+      const first = chapter * 1000 + Number(from);
+      const last = to
+        ? Number(endChapter ?? chapter) * 1000 + Number(to)
+        : first;
+      if (own.some(({at}) => first <= at && at <= last)) return true;
     }
   }
   return false;
 }
 
-/** Reader verse labels as the brief lexicon's references write them. */
-export const citedAs = (verses: readonly string[]) =>
-  new Set(
-    verses.map(label => {
-      const [book, chapter, verse] = label.split('.');
-      return `${STEP_CODES[book] ?? book.slice(0, 3)}.${chapter}.${verse}`;
-    }),
-  );
-
-/** A brief lexicon's senses, each cut before its first reference unless it cites one of the verses. */
+/** A brief lexicon's senses in full wording, `…` in place of the references of a sense that cites none of the verses. */
 export function outline(body: string, verses: ReadonlySet<string>): string {
   return body
     .split(/<br\s*\/?>/i)
-    .map(line => {
-      const at = line.search(/<ref='/);
-      return at < 0 || cites(line, verses) ? line : `${line.slice(0, at)}…`;
-    })
+    .map(line =>
+      cites(line, verses)
+        ? line
+        : line.replace(/(?:<ref='[^']*'>.*?<\/ref>[\s,;]*)+/g, '… '),
+    )
     .join('\n');
 }
 
@@ -285,16 +306,16 @@ export async function* articleItems(
 
 /** One word in one text, with the search keys that find it. */
 export interface Use {
-  /** The word as requested. */
-  word: string;
+  /** The requested words it stands for. */
+  words: string[];
   key: string;
   src: string;
   search: string[];
 }
 
-const LETTERS = ['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const LETTERS = ['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'];
 
-/** Where to look for a word: each identifier of its number in the own text, and for a word study the Septuagint too. */
+/** Where to look for a word: each identifier of its number in the own text, and with `septuagint` a Greek word there too. */
 export async function usesFor(
   call: Call,
   words: readonly string[],
@@ -304,7 +325,7 @@ export async function usesFor(
     const src = isGreek(word) ? 'tagnt' : 'tahot';
     const number = word.match(/^(strong:[HG]\d{4,5})[A-Za-z]?$/)?.[1];
     return (number ? LETTERS.map(l => number + l) : [word]).map(key => ({
-      word,
+      words: [word],
       key,
       src,
       search: [searchKey(key)],
@@ -319,7 +340,7 @@ export async function usesFor(
     ...greek.map(word => {
       const number = word.replace(/[A-Za-z]$/, '');
       return {
-        word,
+        words: [word],
         key: word.startsWith('strong:') ? number : word,
         src: 'rahlfs',
         search: [
@@ -331,9 +352,17 @@ export async function usesFor(
   ]);
 }
 
-const distinctUses = (uses: Use[]) => [
-  ...new Map(uses.map(use => [`${use.src} ${use.key}`, use])).values(),
-];
+/** Each identifier and text once, for all requested words it stands for. */
+function distinctUses(uses: Use[]) {
+  const found = new Map<string, Use>();
+  for (const use of uses) {
+    const name = `${use.src} ${use.key}`;
+    const same = found.get(name);
+    if (same) same.words.push(...use.words);
+    else found.set(name, use);
+  }
+  return [...found.values()];
+}
 
 /** The lemma search keys of the articles, under the plain number of each. */
 async function headwords(call: Call, rows: readonly Row[]) {
@@ -366,7 +395,7 @@ const bookOf = (chapter: string) => chapter.slice(0, chapter.indexOf('.'));
 const byPosition = (a: Position, b: Position) =>
   comparePart(a[0], b[0]) || a[1] - b[1] || (a[2] ?? -1) - (b[2] ?? -1);
 
-/** All positions of the words, each once per word and text, from every index page. */
+/** All positions of the words, each once per word and text, from every index page; a word used only outside `books` is left without chapters. */
 export async function hitsOf(
   call: Call,
   uses: readonly Use[],
@@ -401,7 +430,6 @@ export async function hitsOf(
         chapters.set(chapter, held);
         for (const position of positions) held.set(position.join(), position);
       }
-    if (!chapters.size) return [];
     return [
       {
         use,

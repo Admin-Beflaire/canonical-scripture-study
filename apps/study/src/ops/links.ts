@@ -23,13 +23,10 @@ import {
 import {Reader} from '../evidence.ts';
 import {
   checkSize,
-  mapLines,
   nativeChapters,
-  nativeIntervals,
   parseRef,
   readerChapters,
   readerVerses,
-  resolveNative,
   within,
   type Ref,
 } from '../refs.ts';
@@ -118,16 +115,12 @@ async function chapterKeys(
     for (const [chapter] of chapters) add(chapter, spanIn(ref, chapter));
     return;
   }
-  const bytes = await reader.section(
-    `schemes/${ref.scheme}/${ref.book}.ndjson`,
-  );
-  const lines = bytes ? mapLines(bytes) : [];
-  const natives = bytes ? resolveNative(lines, ref).map(r => r.native) : [];
-  const chapters = nativeChapters(ref, natives, !!bytes, call.bounds);
-  if (!bytes) maplessBound(ref, chapters, call.bounds);
-  if (bytes)
-    for (const [ch, from, to] of nativeIntervals(ref.scheme, lines, ref))
-      add(ch, [from, to]);
+  const section = await reader.section(ref.scheme, ref.book);
+  const natives = section?.natives(ref).map(r => r.native) ?? [];
+  const chapters = nativeChapters(ref, natives, !!section, call.bounds);
+  if (!section) maplessBound(ref, chapters, call.bounds);
+  for (const [ch, from, to] of section?.intervals(ref) ?? [])
+    add(ch, [from, to]);
   for (const chapter of chapters)
     add(`${ref.scheme}:${chapter}`, spanIn(ref, chapter));
 }

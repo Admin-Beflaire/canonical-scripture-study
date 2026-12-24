@@ -27,12 +27,10 @@ import {
 import {Reader, type Line} from '../evidence.ts';
 import {
   checkSize,
-  mapLines,
   nativeChapters,
   parseRef,
   readerChapters,
   readerVerses,
-  resolveNative,
   runs,
   type Ref,
 } from '../refs.ts';
@@ -72,7 +70,7 @@ export interface PassageArgs {
 interface Planned {
   ref: Ref;
   chapters: string[];
-  lines: MapLine[] | null;
+  lines: readonly MapLine[] | null;
   natives: string[];
   resolved: Map<string, {r: string | null}[]>;
 }
@@ -87,11 +85,9 @@ async function planOne(call: Call, reader: Reader, ref: Ref): Promise<Planned> {
     checkSize(ref, chapters.length, natives.length, call.bounds);
     return {ref, chapters, lines: null, natives, resolved: new Map()};
   }
-  const bytes = await reader.section(
-    `schemes/${ref.scheme}/${ref.book}.ndjson`,
-  );
-  const lines = bytes ? mapLines(bytes) : null;
-  const resolved = lines ? resolveNative(lines, ref) : [];
+  const section = await reader.section(ref.scheme, ref.book);
+  const lines = section && section.lines;
+  const resolved = section?.natives(ref) ?? [];
   const natives = resolved.map(r => r.native);
   return {
     ref,

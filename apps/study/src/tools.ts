@@ -257,11 +257,19 @@ async function run(call: Call, name: Name, raw: unknown, guidance: Guidance) {
   return {...result, args, text: resumed ? undefined : text};
 }
 
+/** The kind and step of a call for its log line, and no other text a host sends. */
+const stepOf = ({kind, step}: Partial<Pick<StudyArgs, 'kind' | 'step'>>) => ({
+  ...(KINDS.includes(kind!) ? {kind} : {}),
+  ...(ALL_STEPS.includes(step!) ? {step} : {}),
+});
+
 /** Validate, run, and return the result or a `{code, message}` failure with one safe log line. */
 export function tool(deps: Deps, name: Name, guidance: Guidance) {
   return async (raw: unknown) => {
     const started = Date.now();
     const call = newCall(deps);
+    const about =
+      name === 'study' ? stepOf((raw as Partial<StudyArgs> | null) ?? {}) : {};
     const counts = () => ({
       ms: Date.now() - started,
       d1: call.stats.d1,
@@ -271,11 +279,10 @@ export function tool(deps: Deps, name: Name, guidance: Guidance) {
     });
     try {
       const result = await run(call, name, raw, guidance);
-      const {kind, step} = result.args;
       deps.log?.({
         component: 'study',
         tool: name,
-        ...(name === 'study' ? {kind, step} : {}),
+        ...(name === 'study' ? stepOf(result.args) : {}),
         outcome: 'ok',
         ...counts(),
         bytes: utf8(result.body),
@@ -298,6 +305,7 @@ export function tool(deps: Deps, name: Name, guidance: Guidance) {
       deps.log?.({
         component: 'study',
         tool: name,
+        ...about,
         outcome: 'error',
         code: failure.code,
         ...(failure.stage ? {stage: failure.stage} : {}),

@@ -1,5 +1,6 @@
 /** What one Study call needs: bindings, bounds, per-call counters and its failure form. */
 import {BOUNDS, type Bounds} from './config.ts';
+import type {Section} from './refs.ts';
 
 export interface Deps {
   text: D1Database;
@@ -57,6 +58,8 @@ export interface Call {
   deps: Deps;
   bounds: Bounds;
   stats: Stats;
+  /** The scheme-map sections read by this call, by object key. */
+  sections: Map<string, Promise<Section | null>>;
 }
 
 export function newCall(deps: Deps): Call {
@@ -64,5 +67,6 @@ export function newCall(deps: Deps): Call {
     deps,
     bounds: {...BOUNDS, ...deps.bounds},
     stats: {d1: 0, rows: 0, r2: 0, bytes: 0},
+    sections: new Map(),
   };
 }

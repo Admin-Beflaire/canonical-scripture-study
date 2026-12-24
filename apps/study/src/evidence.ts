@@ -5,6 +5,7 @@
  */
 import {changed, type Call} from './context.ts';
 import {retried} from './db.ts';
+import {readSection, type Section} from './refs.ts';
 
 export interface Range {
   key: string;
@@ -39,7 +40,6 @@ function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
 
 export class Reader {
   private chunks = new Map<string, Chunk[]>();
-  private sections = new Map<string, Promise<Uint8Array | null>>();
   private call: Call;
   constructor(call: Call) {
     this.call = call;
@@ -89,10 +89,16 @@ export class Reader {
     });
   }
 
-  /** A scheme-map section, read whole once per call; null when the scheme has no map copy. */
-  section(key: string): Promise<Uint8Array | null> {
-    if (!this.sections.has(key)) this.sections.set(key, this.read(key));
-    return this.sections.get(key)!;
+  /** A book's section of a scheme map, read whole once per call; null when there is no copy. */
+  section(scheme: string, book: string): Promise<Section | null> {
+    const {sections} = this.call;
+    const key = `schemes/${scheme}/${book}.ndjson`;
+    if (!sections.has(key))
+      sections.set(
+        key,
+        this.read(key).then(bytes => bytes && readSection(scheme, book, bytes)),
+      );
+    return sections.get(key)!;
   }
 
   private covering(key: string, at: number): Chunk | undefined {

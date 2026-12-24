@@ -11,6 +11,6 @@
 
 Answer each in few words, with the verses it rests on. Where you looked and found nothing, say so.
 
-- `uses` gives the positions by chapter, as `[verse, word counted from zero]`; `aligned` how the Septuagint renders a Hebrew word there. Ask this step again with `books` for the wording, book by book, as far as the question needs, across writers, periods and kinds of writing. Read a verse in its unit with `passage` before anything rests on it.
+- `uses` gives the positions by chapter, as `[verse, word]`; `aligned` how the Septuagint renders a Hebrew word there. Ask this step again with `books` for the wording, book by book, as far as the question needs, across writers, periods and kinds of writing. Read a verse in its unit with `passage` before anything rests on it.
 - Do not treat different senses as one, and do not read a whole theme into every occurrence.
-- Keep track of what you examined: the sources, the books and the verses you rely on. A list is complete only for what was searched. A missing result does not show that a witness omits the word.
+- Keep track of what you examined: the sources, the books and the verses you rely on. A list is complete only for what was searched. A missing result does not show that a witness omits the word: check a claim about a witness in `passage`.

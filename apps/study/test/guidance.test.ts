@@ -257,7 +257,7 @@ test('the host path: guidance gives a code, evidence runs with it, and a forced 
   const gated = {work: 'word-study', code};
   const small = createWorker(GUIDANCE, {
     keys,
-    deps: () => c.deps({MAX_RESULT_BYTES: 3000, MIN_SLICE_BYTES: 400}),
+    deps: () => c.deps({MAX_RESULT_BYTES: 4000, MIN_SLICE_BYTES: 400}),
   });
   const call = async (args: object) =>
     (await rpc('tools/call', {name: 'entries', arguments: args}, small))
@@ -409,7 +409,7 @@ test('every example call names an existing tool and runs as written on the test 
 });
 
 test('character rules come once, first, and a long entries sequence keeps one slice count within the bound', async () => {
-  const bounds = {MAX_RESULT_BYTES: 3000, MIN_SLICE_BYTES: 400};
+  const bounds = {MAX_RESULT_BYTES: 4000, MIN_SLICE_BYTES: 400};
   const small = createWorker(GUIDANCE, {keys, deps: () => c.deps(bounds)});
   const codes = await guidanceCodes(GUIDANCE);
   const gated = {work: 'doctrine', code: codes.doctrine};

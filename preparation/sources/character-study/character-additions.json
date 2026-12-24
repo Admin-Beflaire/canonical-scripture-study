@@ -1,7 +1,7 @@
 {
   "additions_format": "character-additions/1",
   "name": "God's Character",
-  "version": "0.3",
+  "version": "0.4",
   "governing_principle": "God's character as revealed in Scripture is the standard for testing every interpretation, doctrine and theological system, regardless of its traditional or ecclesiastical authority.\n\n- **Test the interpretation, never the passage.** Do not soften or set aside what Scripture says to remove a tension.\n- **Apply all attributes together.** None cancels or overrides another.\n- **Apparent contradiction:** re-examine both the passage in its context and our understanding of God's character.\n- **Confirmed contradiction:** If the investigation shows that the interpretation conflicts with what Scripture clearly reveals about God, reject the interpretation, correct any doctrine or system built on it, and reassess every conclusion that depends on it.\n- **Unresolved:** If the investigation does not settle it, say so, and do not treat the contradiction as confirmed.\n\nGod's revealed character is authoritative. Our description of it remains subject to Scripture.\n\n**“Conflicts if”** below means: an interpretation that says or implies this is an apparent contradiction.",
   "attributes": [
     {
@@ -84,7 +84,7 @@
     },
     {
       "attribute": "God Is Righteous and Just",
-      "interpretive_significance": "Conflicts if God judges arbitrarily, with favoritism or out of proportion, holds someone guilty for another's sin, or commits the injustice He condemns in people. Distinguish guilt from consequences. Throughout Scripture, His judgment has a purpose and comes to an end: it disciplines to restore, or it destroys. Treat any reading that breaks this pattern as an apparent contradiction.",
+      "interpretive_significance": "Conflicts if God judges arbitrarily, with favoritism or out of proportion, holds someone guilty for another's sin, or commits the injustice He condemns in people. Distinguish guilt from consequences.",
       "references": [
         "Gen 18:25",
         "Ps 89:14",
@@ -93,10 +93,7 @@
         "Deut 10:17–18",
         "Ps 103:6",
         "Lev 19:15",
-        "Acts 3:14",
-        "Ps 103:9",
-        "Isa 57:16",
-        "Lam 3:31–33"
+        "Acts 3:14"
       ]
     },
     {

@@ -19,7 +19,7 @@ ORDER BY s.source_no, ${order}`;
 /**
  * Binding order: L1 source ids; L2 ids/chapters; L3 ids/chapters/scheme;
  * L4 units; L5 ids/keys/page; L6 ids/chapter; L6p ids/chapter/pages/source id;
- * L7 ids/key/page. All lists are JSON arrays; null ids means all.
+ * L7 ids/key/page; L7k ids/keys/page. All lists are JSON arrays; null ids means all.
  */
 export const LOOKUPS = {
   L1: 'SELECT source_no, id, kind, scheme, division, cite, ident, rights, since FROM source WHERE ?1 IS NULL OR id IN (SELECT value FROM json_each(?1)) ORDER BY source_no',
@@ -63,6 +63,13 @@ export const LOOKUPS = {
     'search',
     't.k, t.pg, t.np, t.p',
     't.k = ?2 AND t.pg = ?3',
+    "s.kind = 'text'",
+    't.k, t.pg',
+  ),
+  L7k: joined(
+    'search',
+    't.k, t.pg, t.np, t.p',
+    `${keyList('k', 2)} AND t.pg = ?3`,
     "s.kind = 'text'",
     't.k, t.pg',
   ),

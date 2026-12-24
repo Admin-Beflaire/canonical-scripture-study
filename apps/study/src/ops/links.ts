@@ -18,17 +18,15 @@ import {
   type Draft,
   type Key,
   type Node,
+  type Window,
 } from '../envelope.ts';
 import {Reader} from '../evidence.ts';
 import {
   checkSize,
-  mapLines,
   nativeChapters,
-  nativeIntervals,
   parseRef,
   readerChapters,
   readerVerses,
-  resolveNative,
   within,
   type Ref,
 } from '../refs.ts';
@@ -49,6 +47,15 @@ export interface LinksArgs {
   ref: string;
   kinds?: Kind[];
   sources?: string[];
+}
+
+/** What a links window covers: one reference as `links` gives it, or several for a study step. */
+export interface LinkSet {
+  refs: readonly string[];
+  kinds?: readonly Kind[];
+  sources?: readonly string[];
+  /** The form in which a record is given, when not as stored. */
+  show?: Addressed['show'];
 }
 
 /** A verse span within one chapter key; an absent end is open. */
@@ -94,9 +101,10 @@ function maplessBound(
 /** The chapter keys of the request with their verse spans, as indexing keyed the records. */
 async function chapterKeys(
   call: Call,
+  reader: Reader,
   ref: Ref,
-): Promise<Map<string, VerseSpan[]>> {
-  const keys = new Map<string, VerseSpan[]>();
+  keys: Map<string, VerseSpan[]>,
+) {
   const add = (key: string, span: VerseSpan) => {
     if (!keys.has(key)) keys.set(key, []);
     keys.get(key)!.push(span);
@@ -105,21 +113,16 @@ async function chapterKeys(
     const chapters = readerChapters(ref);
     checkSize(ref, chapters.length, readerVerses(ref).length, call.bounds);
     for (const [chapter] of chapters) add(chapter, spanIn(ref, chapter));
-    return keys;
+    return;
   }
-  const bytes = await new Reader(call).section(
-    `schemes/${ref.scheme}/${ref.book}.ndjson`,
-  );
-  const lines = bytes ? mapLines(bytes) : [];
-  const natives = bytes ? resolveNative(lines, ref).map(r => r.native) : [];
-  const chapters = nativeChapters(ref, natives, !!bytes, call.bounds);
-  if (!bytes) maplessBound(ref, chapters, call.bounds);
-  if (bytes)
-    for (const [ch, from, to] of nativeIntervals(ref.scheme, lines, ref))
-      add(ch, [from, to]);
+  const section = await reader.section(ref.scheme, ref.book);
+  const natives = section?.natives(ref).map(r => r.native) ?? [];
+  const chapters = nativeChapters(ref, natives, !!section, call.bounds);
+  if (!section) maplessBound(ref, chapters, call.bounds);
+  for (const [ch, from, to] of section?.intervals(ref) ?? [])
+    add(ch, [from, to]);
   for (const chapter of chapters)
     add(`${ref.scheme}:${chapter}`, spanIn(ref, chapter));
-  return keys;
 }
 
 interface Page {
@@ -141,7 +144,7 @@ type IndexEntry = [string, string, string, number, number];
 function pageList(
   rows: Row[][],
   keys: [string, VerseSpan[]][],
-  kinds: Kind[],
+  kinds: readonly Kind[],
 ): {pages: Page[]; holding: Set<string>} {
   const pages: Page[] = [];
   const holding = new Set<string>();
@@ -196,10 +199,41 @@ function checkBoundary(w: unknown): Key | undefined {
 }
 
 export const links: Op<LinksArgs> = async (call, args, w, k) => {
-  const ref = parseRef(args.ref);
+  const {ref, ...set} = args;
+  const {window, holding, first} = await linkWindow(
+    call,
+    {...set, refs: [ref]},
+    w,
+    k,
+  );
+  return {
+    ...window,
+    start(draft, whole) {
+      draft.put(draft.root, 'ref', json(ref));
+      window.start(draft, whole);
+      if (whole && first && !holding.size)
+        draft.put(draft.root, 'missing', json([[ref, 'none']]));
+    },
+  };
+};
+
+/** The links window of a study step, without the fields of the tool `links`. */
+export const linksOf: Op<LinkSet> = async (call, set, w, k) =>
+  (await linkWindow(call, set, w, k)).window;
+
+async function linkWindow(
+  call: Call,
+  args: LinkSet,
+  w: unknown,
+  k: Key | undefined,
+) {
+  const refs = args.refs.map(parseRef);
   checkKey(k, [true, true, true, true]);
   let start = checkBoundary(w);
-  const keys = [...(await chapterKeys(call, ref))];
+  const reader = new Reader(call);
+  const found = new Map<string, VerseSpan[]>();
+  for (const ref of refs) await chapterKeys(call, reader, ref, found);
+  const keys = [...found];
   const ids = idFilter(args.sources);
   const rows = await lookups(
     call,
@@ -216,23 +250,24 @@ export const links: Op<LinksArgs> = async (call, args, w, k) => {
     win = windowPages(pages, start, call.bounds.MAX_DIR_PAGES);
   }
   const further = await furtherPages(call, ids, win.result);
-  const window = entriesOf(win.result, further, keys, ref);
+  const entries = entriesOf(win.result, further, keys, refs, args.show);
   addHolding(holding, pages, win.result, further, keys);
-  return {
+  const window: Window = {
     start(draft, first) {
-      draft.put(draft.root, 'ref', json(args.ref));
       list(draft, 'links');
       if (first && !start)
         absence(
           draft,
-          holding.size ? [] : [[args.ref, 'none']],
+          [],
           (args.sources ?? []).filter(id => !holding.has(id)),
         );
     },
-    items: addressed(new Reader(call), window, k),
+    items: addressed(reader, entries, k),
     following: win.following,
+    leads: pages.some(p => p.source.kind === 'relation'),
   };
-};
+  return {window, holding, first: !start};
+}
 
 /**
  * Add the sources whose further pages may hold overlapping evidence: a page
@@ -302,8 +337,11 @@ function entriesOf(
   pages: Page[],
   further: Map<string, Row>,
   keys: [string, VerseSpan[]][],
-  ref: Ref,
+  refs: readonly Ref[],
+  show: Addressed['show'],
 ): Addressed[] {
+  // Only the tool `links` asks for one native reference and reports its match.
+  const ref = refs.length === 1 && !show && refs[0].scheme ? refs[0] : null;
   const window: Addressed[] = [];
   const introduced = new Set<number>();
   for (const p of pages) {
@@ -329,8 +367,9 @@ function entriesOf(
           length,
         },
         read: record => {
-          if (ref.scheme) exact = isExact(record, p.source, ref);
+          if (ref) exact = isExact(record, p.source, ref);
         },
+        show,
         place: (draft: Draft, node: Node, introduce: boolean) => {
           if (introduce && intro) putSource(draft, p.source);
           if (node === SKIP) return;

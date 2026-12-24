@@ -2,7 +2,14 @@
 import {Leaf} from '../envelope.ts';
 import {idFilter, lookups, type Row} from '../db.ts';
 import {SOURCE_USES, isRuled} from '../guidance.ts';
-import {absence, checkKey, list, plain, type Op} from './common.ts';
+import {
+  absence,
+  checkKey,
+  creditField,
+  list,
+  plain,
+  type Op,
+} from './common.ts';
 
 export interface SourcesArgs {
   ids?: string[];
@@ -12,11 +19,12 @@ export interface SourcesArgs {
 const raw = (row: Row, column: string) =>
   `${JSON.stringify(column)}:${row[column] === null ? 'null' : String(row[column])}`;
 
-/** `use` and `rules`, for the sources that have them. */
-const use = (id: string) => [
+/** `use`, `credit` and `rules`, for the sources that have them. */
+const use = (id: string, cite: string) => [
   ...(Object.hasOwn(SOURCE_USES, id)
     ? [`"use":${JSON.stringify(SOURCE_USES[id])}`]
     : []),
+  ...creditField(id, cite),
   ...(isRuled(id) ? ['"rules":true'] : []),
 ];
 
@@ -43,7 +51,7 @@ export const sources: Op<SourcesArgs> = async (call, {ids, kinds}, _w, k) => {
       `"kind":${JSON.stringify(row.kind)}`,
       `"scheme":${JSON.stringify(row.scheme)}`,
       `"division":${JSON.stringify(row.division)}`,
-      ...use(String(row.id)),
+      ...use(String(row.id), String(row.cite)),
       raw(row, 'ident'),
       raw(row, 'cite'),
       `"since":${JSON.stringify(row.since)}`,

@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BIG, collection, type Collection} from './harness.ts';
 import type {Json} from './harness.ts';
+import {CURSOR_VERSION} from '../src/config.ts';
 import type {Key} from '../src/envelope.ts';
 
 const SMALL = {
@@ -275,7 +276,7 @@ test('a source withdrawn between parts is absent from later parts; every remaini
     const whole = await fresh.follow(tool, args);
     const first = await fresh.call(tool, args, bounds);
     withdraw();
-    const pointsInto = decode(first.body.next).k?.length;
+    const pointsInto = decode(first.body.next).s !== undefined;
     const rest = await fresh.follow(tool, {cursor: first.body.next}, bounds);
     assert.ok(!JSON.stringify(rest).includes(`"src":"${gone}"`));
     const kept = (list: string[]) =>
@@ -308,7 +309,7 @@ test('a source withdrawn between parts is absent from later parts; every remaini
     'syn-aid',
     {},
   );
-  assert.equal(sliceCursor, 6, 'the cursor points into a slice');
+  assert.ok(sliceCursor, 'the cursor points into a slice');
   // Changed bytes: a resume point off a record boundary, and an object shorter than its address.
   const {body} = await fresh.call('passage', {refs: ['Gen.31.55-32.1']}, SMALL);
   const cursor = decode(body.next);
@@ -408,11 +409,13 @@ async function until(
   tool: 'passage',
   args: object,
   bounds: object,
-  stop: (k: Key, body: Json) => boolean,
+  stop: (k: Key, body: Json, sliced: boolean) => boolean,
 ) {
   let part = (await coll.call(tool, args, bounds)).body;
   const seen = [part];
-  while (!stop(decode(part.next).k ?? [], part)) {
+  for (;;) {
+    const {k = [], s} = decode(part.next);
+    if (stop(k, part, s !== undefined)) break;
     part = (await coll.call(tool, {cursor: part.next}, bounds)).body;
     seen.push(part);
   }
@@ -433,9 +436,9 @@ test('another text sharing a unit, withdrawn or made available, never shifts a s
       'passage',
       args,
       bounds,
-      (k, body) =>
+      (k, body, sliced) =>
         k[1] === 54 &&
-        k.length === 7 &&
+        sliced &&
         body.passages.some((p: Json) =>
           p.texts?.some(
             (x: Json) => x.src === 'tahot-b' && x.records?.[0]?.slice,
@@ -480,9 +483,9 @@ test('a passage window keeps its references when a source added before the curso
     'passage',
     args,
     bounds,
-    (k, body) =>
+    (k, body, sliced) =>
       k[0] === 2 &&
-      k.length === 4 &&
+      !sliced &&
       body.passages.some(
         (p: Json) =>
           p.ref === 'Mark.12.14-15' &&
@@ -507,7 +510,7 @@ test('a begun window is still planned within the per-call bounds, from an edited
   // Ps 119 (176 verses) and Num 7 (89) each fit, but not together.
   const args = {refs: ['Ps.119', 'Num.7']};
   const forged = encode({
-    v: 4,
+    v: CURSOR_VERSION,
     t: 'passage',
     a: args,
     w: [0, 2],
@@ -521,7 +524,12 @@ test('a begun window is still planned within the per-call bounds, from an edited
   assert.deepEqual(decode(first.next), {...decode(forged), k: [1, 0, '', 0]});
   const second = (await c.call('passage', {cursor: first.next})).body;
   assert.equal(second.next, undefined);
-  const windowOnly = encode({v: 4, t: 'passage', a: args, w: [0, 2]});
+  const windowOnly = encode({
+    v: CURSOR_VERSION,
+    t: 'passage',
+    a: args,
+    w: [0, 2],
+  });
   assert.equal(
     (await c.call('passage', {cursor: windowOnly})).body.error.code,
     'invalid_input',
@@ -546,7 +554,7 @@ test('sources made available at or after the cursor are delivered once, within t
     'passage',
     args,
     {...verses, MAX_RESULT_BYTES: 2600},
-    k => k[0] === 0 && k.length === 4 && (k[3] as number) > 0,
+    (k, _, sliced) => k[0] === 0 && !sliced && (k[3] as number) > 0,
   );
   restore(db, rows);
   const after = await coll.follow(

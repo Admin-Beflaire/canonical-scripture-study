@@ -27,12 +27,10 @@ import {
 import {Reader, type Line} from '../evidence.ts';
 import {
   checkSize,
-  mapLines,
   nativeChapters,
   parseRef,
   readerChapters,
   readerVerses,
-  resolveNative,
   runs,
   type Ref,
 } from '../refs.ts';
@@ -65,12 +63,14 @@ export interface PassageArgs {
   detail?: 'standard' | 'text' | 'full';
   keys?: boolean;
   ns?: string[];
+  /** The sources expected for a reference, named in `none` when absent; the requested ones when not given. */
+  expect?: (ref: Ref) => readonly string[];
 }
 
 interface Planned {
   ref: Ref;
   chapters: string[];
-  lines: MapLine[] | null;
+  lines: readonly MapLine[] | null;
   natives: string[];
   resolved: Map<string, {r: string | null}[]>;
 }
@@ -85,11 +85,9 @@ async function planOne(call: Call, reader: Reader, ref: Ref): Promise<Planned> {
     checkSize(ref, chapters.length, natives.length, call.bounds);
     return {ref, chapters, lines: null, natives, resolved: new Map()};
   }
-  const bytes = await reader.section(
-    `schemes/${ref.scheme}/${ref.book}.ndjson`,
-  );
-  const lines = bytes ? mapLines(bytes) : null;
-  const resolved = lines ? resolveNative(lines, ref) : [];
+  const section = await reader.section(ref.scheme, ref.book);
+  const lines = section && section.lines;
+  const resolved = section?.natives(ref) ?? [];
   const natives = resolved.map(r => r.native);
   return {
     ref,
@@ -220,6 +218,13 @@ function nativePassage(p: Planned, rows: Packed[], context: boolean) {
   return {passage, readers, count: natives.length};
 }
 
+/** The sources that were asked for and have nothing of the passage. */
+function lacking(passage: Passage, {expect, sources}: PassageArgs) {
+  const present = new Set([...passage.texts.values()].map(t => t.source.id));
+  const wanted = expect?.(passage.ref) ?? sources ?? [];
+  return wanted.filter(id => !present.has(id));
+}
+
 /** Resolve the window's references into passages: texts, gaps, map and absence. */
 async function resolve(
   call: Call,
@@ -262,8 +267,7 @@ async function resolve(
   for (const passage of passages) {
     if (!passage.texts.size && !missing.some(m => m[0] === passage.ref.text))
       missing.push([passage.ref.text, 'none']);
-    const present = new Set([...passage.texts.values()].map(t => t.source.id));
-    const none = (args.sources ?? []).filter(id => !present.has(id));
+    const none = lacking(passage, args);
     if (none.length) passage.none = none;
     passage.texts = new Map([...passage.texts].sort(([a], [b]) => a - b));
     for (const t of passage.texts.values()) finish(t);
@@ -512,6 +516,7 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
     items: records(ctx),
     following: windowEnd < refs.length ? windowEnd : undefined,
     at: [start, windowEnd],
+    leads: args.context === 'none',
     // Bounds stopped this call before the window's end: its next reference follows within it.
     rest: end < windowEnd ? [end, 0, '', 0] : undefined,
   };

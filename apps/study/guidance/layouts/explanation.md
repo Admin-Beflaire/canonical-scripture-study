@@ -1,4 +1,4 @@
-# Layout: exegesis
+# Layout: explanation
 
 ## Skeleton
 
@@ -33,7 +33,7 @@ For each literary unit, in this order. A limited question gets only the parts th
 - Discuss a textual difference here only where it changes the interpretation.
 - Write about the text, not about your work: do not describe this method or your searches, put no source tags or links in the running text, and say plainly where the text leaves a question open.
 
-## Depth
+## Length
 
 - Concise: each part the question needs in a few sentences. A translation is given at Standard with its footnotes. Part 5 gives only the two or three interpretations that matter most, yours included; a rejected one gets one line with its reason and the texts against it.
 - Standard: as above.

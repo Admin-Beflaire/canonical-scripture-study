@@ -11,6 +11,7 @@ import {
   type Window,
 } from '../envelope.ts';
 import {changed, invalid} from '../context.ts';
+import {creditOf} from '../credits.ts';
 import {SOURCE_RULES, rulesPointer} from '../guidance.ts';
 import type {Row} from '../db.ts';
 import type {Range, Reader} from '../evidence.ts';
@@ -43,14 +44,25 @@ export function putRules(draft: Draft, ids: readonly string[]) {
       );
 }
 
-/** `{"kind","scheme","cite"}` exactly as the lookup returned them, with the pointer to the source's rules. */
+/** The source's `credit` field, when it has one. */
+export function creditField(id: string, cite: string) {
+  const credit = creditOf(id, cite);
+  return credit ? [`"credit":${JSON.stringify(credit)}`] : [];
+}
+
+/** `kind`, `scheme` and `cite` exactly as the lookup returned them, with the source's credit and the pointer to its rules. */
 export function putSource(draft: Draft, source: Source) {
   putRules(draft, [source.id]);
   draft.introduce(
     () => draft.field('src', () => new Obj()),
     source.id,
     new Leaf(
-      `{"kind":${JSON.stringify(source.kind)},"scheme":${JSON.stringify(source.scheme)},"cite":${source.cite}}`,
+      `{${[
+        `"kind":${JSON.stringify(source.kind)}`,
+        `"scheme":${JSON.stringify(source.scheme)}`,
+        ...creditField(source.id, source.cite),
+        `"cite":${source.cite}`,
+      ].join(',')}}`,
     ),
   );
 }
@@ -85,6 +97,8 @@ export interface Addressed {
   place: Item['place'];
   /** Sees each record read, before it is placed. */
   read?: (record: Record<string, unknown>) => void;
+  /** The form in which the record is given, when not as stored. */
+  show?: (record: Record<string, unknown>) => unknown;
 }
 
 /**
@@ -115,7 +129,8 @@ export async function* addressed(
         if (line.end !== offset + entry.range.length) throw changed('address');
         loaded = true;
         entry.read?.(line.record);
-        return repeat ? JSON.stringify(line.record.id) : line.text;
+        if (repeat) return JSON.stringify(line.record.id);
+        return entry.show ? JSON.stringify(entry.show(line.record)) : line.text;
       },
     };
     if (!loaded) return;

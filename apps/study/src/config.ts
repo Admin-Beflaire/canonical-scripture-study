@@ -22,6 +22,15 @@ export const BOUNDS = {
   MAX_REF_BYTES: 64,
   MAX_KEY_BYTES: KEY_BYTES,
   MAX_ARGS_BYTES: 4_096,
+  /** One study step: its passage, words, answers and reads (Study MCP §2.13). */
+  MAX_STEP_REFS: 4,
+  MAX_STEP_VERSES: 60,
+  MAX_STEP_WORDS: 10,
+  MAX_ANSWERS_BYTES: 16_384,
+  MAX_STEP_READ_BYTES: 524_288,
+  MAX_STEP_READS: 150,
+  /** Lookup batches after which a step opens no further group. */
+  MAX_STEP_LOOKUPS: 20,
   RANGE_GAP: 4_096,
   MAX_CURSOR: 8_192,
 };
@@ -29,4 +38,4 @@ export const BOUNDS = {
 export type Bounds = typeof BOUNDS;
 
 /** Raised by any change to windows, order, resume points or the cursor's form. */
-export const CURSOR_VERSION = 4;
+export const CURSOR_VERSION = 5;

@@ -1,11 +1,11 @@
 # God's Character — preparation specification
 
-Kind `aid`, scheme `nrsva`. The published article is the source; preparation transforms it into one reference for Study, removing what Study does not use and adding approved enrichment. Both inputs belong to one approved version, 0.3, and are bound by SHA-256 pins at registration. The ordinary register, acquire, prepare, check and index path applies.
+Kind `aid`, scheme `nrsva`. The published article is the source; preparation transforms it into one reference for Study, removing what Study does not use and adding approved enrichment. Both inputs belong to one approved version, 0.4, and are bound by SHA-256 pins at registration. The ordinary register, acquire, prepare, check and index path applies.
 
 | Input | Role | Approved SHA-256 |
 | --- | --- | --- |
 | `gods-character.en.md` | Published manuscript of [What Does the Bible Say About God's Character?](https://what-the-bible-says-about.com/gods-character/) | `6d11983ed15ed90b0a5f51a43114da482fb76c949c23c95e920c53a5a9797fe2` |
-| `character-additions.json` | Approved additions | `0ebe645ee0a5adfaf2ac6e3a2b6b36b55ee860fd08f121b4f67652e374a0da1e` |
+| `character-additions.json` | Approved additions | `d370eb2dc316853e324c58323397256bd65a0e82c22354e4e0ed8525ec6c91d6` |
 
 ## Acquisition
 

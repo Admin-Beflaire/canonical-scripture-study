@@ -11,8 +11,7 @@
     {
       "type": "Text",
       "globs": [
-        "**/guidance/*.md",
-        "**/guidance/methods/*.md"
+        "**/guidance/*.md"
       ],
       "fallthrough": false
     }

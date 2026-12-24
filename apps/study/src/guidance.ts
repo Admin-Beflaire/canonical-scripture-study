@@ -1,27 +1,55 @@
 /**
  * Study guidance delivery (Study Guidance §2.2): the pointer as the
- * `instructions` of `initialize`; `guidance`, returning the core; one guide
- * tool per kind of work, returning its method and a ticket; `guide_reading`,
- * exchanging tickets for the codes of evidence calls; the shared guide tools;
- * and the gate that every evidence call passes with `work` and `code`. The
- * texts are the files of `apps/study/guidance/`, bundled by `guidance-files.ts` and supplied by
- * the Worker's entry point.
+ * `instructions` of `initialize`; `guidance`, returning the method, the tool
+ * guidance and the code of evidence calls; the other guide tools; the texts,
+ * questions and next-step lines of `study`; and the gate every evidence call
+ * passes with `code`. The texts are the files of `apps/study/guidance/`,
+ * bundled by `guidance-files.ts` and supplied by the Worker's entry point.
  */
 import {z} from 'zod';
 import {guidanceCode} from '@css/platform/src/index.ts';
+import {tailOf, type Tail} from './envelope.ts';
 
-/** The kinds of work, one method file each under `guidance/methods/`. */
-export const TOPICS = [
-  'translation',
-  'word-study',
-  'exegesis',
-  'comparison',
-  'theme',
-  'doctrine',
-  'character',
-  'tensions',
+/** The kinds of study, and the steps of each in order. */
+const BASIC = ['text', 'setting', 'meaning', 'conclude'] as const;
+const FULL = [
+  'text',
+  'setting',
+  'meaning',
+  'scripture',
+  'weigh',
+  'conclude',
 ] as const;
-export type Topic = (typeof TOPICS)[number];
+export const STEPS = {
+  translation: BASIC,
+  comparison: BASIC,
+  word: ['text', 'meaning', 'conclude'],
+  explanation: FULL,
+  guided: FULL,
+} as const;
+export type Kind = keyof typeof STEPS;
+export type Step = (typeof FULL)[number];
+export const KINDS = Object.keys(STEPS) as Kind[];
+export const ALL_STEPS: readonly Step[] = FULL;
+
+/** The kinds that interpret, and so need the reference on God's character. */
+export const INTERPRETS: readonly Kind[] = ['explanation', 'guided'];
+
+/** The steps whose text a kind has of its own, under `guidance/steps/<kind>/`. */
+export const OWN_STEPS = [
+  'translation/conclude',
+  'comparison/text',
+  'comparison/conclude',
+  'word/text',
+  'word/meaning',
+  'word/conclude',
+  'guided/conclude',
+] as const;
+type OwnStep = (typeof OWN_STEPS)[number];
+
+/** What `guide_presentation` lays out: a kind of study, a guided study as a whole, or existing views. */
+export const LAYOUTS = [...KINDS, 'views'] as const;
+type Layout = (typeof LAYOUTS)[number];
 
 /** The sources with their own rules, one file each under `guidance/sources/`. */
 export const SOURCE_RULES = [
@@ -41,11 +69,7 @@ export const SOURCE_RULES = [
   'tehmc',
   'tflsj',
   'tipnr',
-  'tyndale-dictionary',
-  'tyndale-notes',
   'ubs-realia',
-  'uw-tn',
-  'uw-tw',
 ] as const;
 export type RuledSource = (typeof SOURCE_RULES)[number];
 
@@ -61,10 +85,6 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   tehmc: 'Hebrew morphology codes',
   tegmc: 'Greek morphology codes',
   tipnr: 'who and where: people and places',
-  'uw-tw': 'biblical terms and names explained',
-  'uw-tn': "translators' notes on a verse",
-  'tyndale-dictionary': 'Bible dictionary: background on a subject',
-  'tyndale-notes': 'study Bible notes and introductions: interpretation',
   'ubs-realia': 'animals, plants and things the Bible names',
   josephus: 'first-century Jewish historian, Greek and English',
   catss: 'which Greek words render which Hebrew words',
@@ -74,7 +94,7 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   'bible-quotations': 'two more lists of Old Testament use in the New',
   'step-ot-parallels': 'parallel Old Testament passages',
   'openbible-xrefs': 'thematic cross references',
-  'character-study': "God's character, read with `character:reference`",
+  'character-study': "God's character, read with `guide_gods_character`",
 };
 
 export const isRuled = (id: string): id is RuledSource =>
@@ -84,97 +104,128 @@ export const isRuled = (id: string): id is RuledSource =>
 export const rulesPointer = (id: RuledSource) =>
   `Before using ${id}, call \`guidance\` with \`sources\` ["${id}"] if its result is not in this conversation.`;
 
-/** The shared guide tools and the file each returns. */
-export const SHARED = {
-  guide_context: {
-    file: 'context',
-    description:
-      'How to read a text in its world, form, book, story and canon. Call before you explain or interpret.',
-  },
-  guide_words: {
-    file: 'words',
-    description:
-      'Word meaning, key terms and fixed renderings. Call before you translate or explain a word that changes the sense.',
-  },
-  guide_websites: {
-    file: 'websites',
-    description:
-      'The only websites that may be consulted. Call before you look anything up outside Study.',
-  },
-  guide_check: {
-    file: 'check',
-    description:
-      'How to check conclusions already made and show how interpretations were judged.',
-  },
-  guide_gods_character: {
-    file: 'godsCharacter',
-    description:
-      "Rules for interpreting in the light of God's character. Call before you interpret.",
-  },
-  guide_variants: {
-    file: 'variants',
-    description: 'How to weigh variants. Call where witnesses differ.',
-  },
-  guide_interpretations: {
-    file: 'interpretations',
-    description:
-      'How to form, compare and weigh interpretations. Call before you interpret.',
-  },
-} as const;
-
-/** The tool that gives the method of a kind of work. */
-export const guideName = (topic: Topic) => `guide_${topic.replace('-', '_')}`;
-
-/** What each kind of work is for, as its tool describes itself. */
-export const PURPOSES: Readonly<Record<Topic, string>> = {
-  translation: 'translating a passage',
-  'word-study': 'the meaning and use of a word or form',
-  exegesis: 'what a passage means in its context',
-  comparison:
-    'witnesses of one passage, or parallels, quotations and related accounts',
-  theme: 'a theme traced through Scripture',
-  doctrine: 'a doctrinal claim and its premises',
-  character: 'who God is',
-  tensions: 'passages that appear to conflict',
-};
+type File =
+  | 'core'
+  | 'tools'
+  | 'godsCharacter'
+  | 'points'
+  | 'plan'
+  | 'conclusion'
+  | 'studyFile'
+  | 'views'
+  | 'variants'
+  | 'websites'
+  | 'presentation';
 
 /**
- * The guidance texts: `core`, `reading`, `tools`, `presentation` and the files
- * of the shared tools, the method of each kind of work under its name, its
- * layout in `layouts`, and the rules of each source in `sources`.
+ * The guidance texts: the files at the top of `guidance/`, the text of each
+ * step, the texts a kind has of its own, the layouts and the source rules.
  */
-export type Guidance = Readonly<
-  Record<
-    | 'core'
-    | 'reading'
-    | 'tools'
-    | 'presentation'
-    | 'godsCharacter'
-    | 'variants'
-    | 'interpretations'
-    | 'context'
-    | 'words'
-    | 'websites'
-    | 'check'
-    | Topic,
-    string
-  > & {
-    layouts: Record<Topic, string>;
-    sources: Record<RuledSource, string>;
-  }
->;
+export type Guidance = Readonly<Record<File, string>> & {
+  readonly steps: Readonly<Record<Step, string>>;
+  readonly own: Readonly<Record<OwnStep, string>>;
+  readonly layouts: Readonly<Record<Layout, string>>;
+  readonly sources: Readonly<Record<RuledSource, string>>;
+};
 
 export const INSTRUCTIONS =
   'Canonical Scripture Study: evidence from Scripture in its original languages, with study aids. ' +
-  'Never answer a question about the Bible or what it teaches, Christian doctrine included, from memory alone: call `guidance` for the rules, then the guide tool of each kind of work the question involves, call the tools its result names, and read with these tools the passages the answer rests on. Guidance and passages still in your context need not be fetched again. ' +
-  'Every evidence call carries `work` and the `code` that `guide_reading` gives for it.';
+  'Never answer a question about the Bible or what it teaches, Christian doctrine included, from memory alone: call `guidance` first, then study the passages the answer rests on with `study`, step by step. Guidance and passages still in your context need not be fetched again. ' +
+  'Every evidence call carries the `code` that `guidance` gives.';
 
 export const POINTER =
-  'Needs `work` and its `code` from `guide_reading`; call `guidance` first if the guidance is not in this conversation. ';
+  'Needs the `code` from `guidance`; call `guidance` first if it is not in this conversation. ';
 
 export const GUIDANCE_DESCRIPTION =
-  'Start here: the fixed rules of Bible study and which guide tool to call for the question. Call it before you answer a question about the Bible or what it teaches, Christian doctrine included, unless it is still in your context. ' +
+  'Start here: how to study the Bible with these tools, and the code they need. Call it before you answer a question about the Bible or what it teaches, Christian doctrine included, unless it is still in your context. ' +
   'With sources, returns only the rules of those sources; results that involve such a source point to them in `rules`.';
+
+/** The line that ends results with wording or passages outside their context (Study Guidance §2.2). */
+export const LEADS =
+  'Verses found here are leads: before an interpretation or a doctrine rests on one, read it in its literary unit with `passage`, unless you have done so in this conversation; otherwise name it as still to study.';
+
+/** Whether a kind has a step. */
+export const hasStep = (kind: Kind, step: Step) =>
+  (STEPS[kind] as readonly Step[]).includes(step);
+
+/** The step before or after a step in its kind. */
+export const stepBeside = (kind: Kind, step: Step, by: 1 | -1) => {
+  const steps = STEPS[kind] as readonly Step[];
+  return steps[steps.indexOf(step) + by] as Step | undefined;
+};
+
+const joined = (parts: readonly string[]) =>
+  `${parts.map(p => p.trimEnd()).join('\n\n')}\n`;
+
+const file = (guidance: Guidance, kind: Kind, step: Step) =>
+  guidance.own[`${kind}/${step}` as OwnStep] ?? guidance.steps[step];
+
+/** The text a step begins with; `weigh` brings the points it weighs by. */
+export const stepText = (guidance: Guidance, kind: Kind, step: Step) =>
+  joined([
+    file(guidance, kind, step),
+    ...(step === 'weigh' ? [guidance.points] : []),
+  ]);
+
+/** The numbered questions under `## Questions` of a step's text. */
+export function questions(guidance: Guidance, kind: Kind, step: Step) {
+  const [, section = ''] = file(guidance, kind, step).split('## Questions\n');
+  return section
+    .split(/^## /m)[0]
+    .split('\n')
+    .filter(line => /^\d+\. /.test(line));
+}
+
+const MORE =
+  'More evidence for this step follows. Call `study` with only `cursor` (the value of `next`) and `code`, and read all of it before you answer the questions.';
+const NOTHING =
+  'Nothing was found for this request. Correct the reference or word and ask this step again, or tell the reader. Do not go on.';
+const AFTER: Record<Kind, string> = {
+  translation:
+    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "translation" and write the answer.',
+  comparison:
+    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "comparison" and write the answer.',
+  word: 'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "word" and write the answer.',
+  explanation:
+    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "explanation" and write the answer.',
+  guided:
+    'Answer the questions of this step for yourself. Then open the passage with the reader as this step says, after `guide_presentation` with `kind` "guided" if it is not in this conversation.',
+};
+
+/** What comes next after a response of a step whose evidence is complete. */
+function next(guidance: Guidance, kind: Kind, step: Step) {
+  const following = stepBeside(kind, step, 1);
+  if (!following) return AFTER[kind];
+  const count = questions(guidance, kind, step).length;
+  const evidence = step === 'weigh' ? '' : 'the evidence, ';
+  return (
+    (step === 'weigh'
+      ? ''
+      : 'Read the source rules named in `rules` that are not in this conversation. ') +
+    `Answer the ${count} questions of this step from ${evidence || 'what you have found, '}each in few words with the verse, word or source it rests on; follow a lead with the other tools where an answer needs it. ` +
+    `Then call \`study\` with \`kind\` "${kind}", \`step\` "${following}" and those ${count} answers in \`answers\`` +
+    (following === 'meaning' && kind !== 'word'
+      ? ', and name in `words` the words the meaning turns on, by identifier'
+      : '') +
+    '.' +
+    (kind === 'word' && step === 'text'
+      ? ' A simple question about the usual meaning can be answered now, after `guide_presentation` with `kind` "word".'
+      : '')
+  );
+}
+
+/** The `then` line of a step's responses; `found` says whether the request found anything. */
+export function stepTail(
+  guidance: Guidance,
+  kind: Kind,
+  step: Step,
+  found: () => boolean,
+): Tail {
+  const on = next(guidance, kind, step);
+  return tailOf('then', [MORE, NOTHING, on], more =>
+    more ? MORE : found() ? on : NOTHING,
+  );
+}
 
 const distinct = <const T extends readonly string[]>(values: T) =>
   z
@@ -187,89 +238,38 @@ export const guidanceSchema = z.strictObject({
   sources: distinct(SOURCE_RULES).optional(),
 });
 export const noArguments = z.strictObject({});
-export const readingSchema = z.strictObject({
-  tickets: z.array(z.string()).min(1).max(TOPICS.length),
-});
-export const presentationSchema = z.strictObject({work: distinct(TOPICS)});
+export const presentationSchema = z.strictObject({kind: z.enum(LAYOUTS)});
 
-/** The evidence-call arguments the gate checks and removes. */
-export const gateShape = {
-  work: z.enum(TOPICS),
-  code: z.string(),
-};
+/** The evidence-call argument the gate checks and removes. */
+export const gateShape = {code: z.string()};
 
-/**
- * The tool guidance for the given kinds of work: the introduction of
- * `tools.md` and each section whose `Kinds:` line names one of them or `all`,
- * in file order and without the `Kinds:` lines. Throws on a section without a
- * valid `Kinds:` line, so a malformed file fails every test.
- */
-export function toolsFor(guidance: Guidance, work: readonly Topic[]) {
-  const [intro, ...sections] = guidance.tools.split(/^(?=## )/m);
-  const kept = sections.flatMap(section => {
-    const [heading, kinds, ...body] = section.split('\n');
-    const names = (kinds ?? '').match(/^Kinds: (.+)$/)?.[1].split(', ') ?? [];
-    if (!names.length || !names.every(n => n === 'all' || isTopic(n)))
-      throw new Error(`tools.md: ${heading} needs a valid Kinds line`);
-    return names.includes('all') || work.some(t => names.includes(t))
-      ? [[heading, ...body].join('\n')]
-      : [];
-  });
-  return intro + kept.join('');
+interface Codes {
+  /** Opens every evidence tool, except a new study that interprets. */
+  evidence: string;
+  /** Comes with the reference on God's character and opens everything. */
+  explaining: string;
 }
+const codes = new WeakMap<Guidance, Promise<Codes>>();
 
-const isTopic = (name: string): name is Topic =>
-  (TOPICS as readonly string[]).includes(name);
-
-/** The kinds of work whose method a kind uses as part of its own. */
-const USES: Partial<Record<Topic, Topic>> = {
-  exegesis: 'translation',
-  comparison: 'translation',
-  doctrine: 'theme',
-};
-
-/** The method topics the given kinds of work receive, in the order of the kinds. */
-export function methodsFor(work: readonly Topic[]) {
-  return TOPICS.filter(t => work.includes(t) || work.some(w => USES[w] === t));
-}
-
-type Marks = Record<Topic, {code: string; ticket: string}>;
-const marks = new WeakMap<Guidance, Promise<Marks>>();
-
-/**
- * The ticket and the code of each kind of work, computed once per guidance
- * object. The ticket covers the method of the kind; the code covers its tool
- * guidance, the reading guidance and its method.
- */
-export function guidanceMarks(guidance: Guidance) {
-  let found = marks.get(guidance);
+/** The two codes, computed once per guidance object. */
+export function guidanceCodes(guidance: Guidance): Promise<Codes> {
+  let found = codes.get(guidance);
   if (!found) {
-    found = Promise.all(
-      TOPICS.map(async t => ({
-        ticket: `${t}:${await guidanceCode(`ticket ${t}`, '', guidance[t])}`,
-        code: await guidanceCode(
-          t,
-          toolsFor(guidance, methodsFor([t])),
-          [guidance.reading, ...methodsFor([t]).map(m => guidance[m])].join(
-            '\n',
-          ),
-        ),
-      })),
-    ).then(
-      values =>
-        Object.fromEntries(TOPICS.map((t, i) => [t, values[i]])) as Marks,
-    );
-    marks.set(guidance, found);
+    found = (async () => {
+      const evidence = await guidanceCode(
+        guidance.core,
+        guidance.tools,
+        ...ALL_STEPS.map(step => guidance.steps[step]),
+        ...OWN_STEPS.map(name => guidance.own[name]),
+      );
+      return {
+        evidence,
+        explaining: await guidanceCode(evidence, guidance.godsCharacter),
+      };
+    })();
+    codes.set(guidance, found);
   }
   return found;
-}
-
-export async function guidanceCodes(guidance: Guidance) {
-  const all = await guidanceMarks(guidance);
-  return Object.fromEntries(TOPICS.map(t => [t, all[t].code])) as Record<
-    Topic,
-    string
-  >;
 }
 
 const failure = (code: string, message: string) => ({
@@ -279,13 +279,8 @@ const failure = (code: string, message: string) => ({
   isError: true as const,
 });
 
-const success = (parts: string[]) => ({
-  content: [
-    {
-      type: 'text' as const,
-      text: `${parts.map(p => p.trimEnd()).join('\n\n')}\n`,
-    },
-  ],
+const success = (parts: readonly string[]) => ({
+  content: [{type: 'text' as const, text: joined(parts)}],
   isError: false,
 });
 
@@ -305,7 +300,7 @@ function guideTool<T>(
   description: string,
   schema: z.ZodType<T>,
   expected: string,
-  parts: (args: T) => Promise<string[] | string>,
+  parts: (args: T) => Promise<string[]> | string[],
 ): GuideTool {
   return {
     name,
@@ -313,22 +308,51 @@ function guideTool<T>(
     schema,
     async result(raw) {
       const parsed = schema.safeParse(raw ?? {});
-      if (!parsed.success) return failure('invalid_input', expected);
-      const found = await parts(parsed.data);
-      return typeof found === 'string'
-        ? failure('invalid_input', found)
-        : success(found);
+      return parsed.success
+        ? success(await parts(parsed.data))
+        : failure('invalid_input', expected);
     },
   };
 }
 
-/** The kinds whose layout `guide_presentation` returns for the given kinds. */
-const LAYOUTS: Partial<Record<Topic, Topic>> = {
-  exegesis: 'translation',
-  comparison: 'translation',
-};
+/** The guide tools without arguments, with the files each returns. */
+const PLAIN: readonly [name: string, description: string, files: File[]][] = [
+  [
+    'guide_plan',
+    'How to plan a larger question with the reader and explain the method. Call before a theme, a doctrine, a question about who God is or an apparent tension.',
+    ['plan'],
+  ],
+  [
+    'guide_conclusion',
+    'How to conclude a guided study. Call when its passages have been studied.',
+    ['conclusion', 'points'],
+  ],
+  [
+    'guide_study_file',
+    'The file in which the reader keeps a guided study, and how to go on from one.',
+    ['studyFile'],
+  ],
+  [
+    'guide_views',
+    'Existing views graded for a reader who wants only the answer, not a study.',
+    ['views', 'points'],
+  ],
+  [
+    'guide_variants',
+    'How to weigh variants. Call where witnesses differ in meaning.',
+    ['variants'],
+  ],
+  [
+    'guide_websites',
+    'The only websites that may be consulted. Call before you look anything up outside Study.',
+    ['websites'],
+  ],
+];
 
-/** The guide tools, `guidance` first. */
+/** The layouts that also need the translation layout. */
+const TRANSLATES: readonly Layout[] = ['explanation', 'comparison', 'guided'];
+
+/** The guide tools, `guidance` first; `guide_gods_character` reads evidence and stands with those tools. */
 export function guideTools(guidance: Guidance): GuideTool[] {
   return [
     guideTool(
@@ -341,91 +365,68 @@ export function guideTools(guidance: Guidance): GuideTool[] {
           ? SOURCE_RULES.filter(id => sources.includes(id)).map(
               id => guidance.sources[id],
             )
-          : [guidance.core],
+          : [
+              guidance.core,
+              guidance.tools,
+              `## Code\n\nPass \`code\` with every evidence call: \`${(await guidanceCodes(guidance)).evidence}\`. Keep it only together with this guidance.`,
+            ],
     ),
-    ...TOPICS.map(t =>
-      guideTool(
-        guideName(t),
-        `The method for ${PURPOSES[t]}, and the tools to call next.`,
-        noArguments,
-        'no arguments',
-        async () => [
-          guidance[t],
-          `## Ticket\n\nPass to \`guide_reading\`: \`${(await guidanceMarks(guidance))[t].ticket}\``,
-        ],
+    ...PLAIN.map(([name, description, files]) =>
+      guideTool(name, description, noArguments, 'no arguments', () =>
+        files.map(f => guidance[f]),
       ),
     ),
     guideTool(
-      'guide_reading',
-      'How to read the text and use the evidence tools. Takes the tickets of guide tools and gives the code of each kind of work for evidence calls.',
-      readingSchema,
-      'tickets: the tickets given by the guide tools of the kinds of work',
-      async ({tickets}) => {
-        const all = await guidanceMarks(guidance);
-        const work = TOPICS.filter(t => tickets.includes(all[t].ticket));
-        if (work.length !== new Set(tickets).size)
-          return 'a ticket is not current: call the guide tool of that kind of work again';
-        return [
-          'If you have not read `guidance` in this conversation, call it now.',
-          toolsFor(guidance, methodsFor(work)),
-          guidance.reading,
-          '## Guidance codes\n\n' +
-            'Pass `work` and its `code` with every evidence call. Keep a code only together with this guidance.\n\n' +
-            work.map(t => `- ${t}: \`${all[t].code}\``).join('\n'),
-        ];
-      },
-    ),
-    ...Object.entries(SHARED).map(([name, {file, description}]) =>
-      guideTool(name, description, noArguments, 'no arguments', async () => [
-        guidance[file],
-      ]),
-    ),
-    guideTool(
       'guide_presentation',
-      'The binding presentation rules and the answer layout of each kind of work. Call just before you write.',
+      'The binding presentation rules and the answer layout. Call just before you write, and for a guided study before you plan.',
       presentationSchema,
-      `work: a list of distinct kinds of work from ${TOPICS.join(', ')}`,
-      async ({work}) => {
-        const wanted = TOPICS.filter(
-          t => work.includes(t) || work.some(w => LAYOUTS[w] === t),
-        );
-        return [guidance.presentation, ...wanted.map(t => guidance.layouts[t])];
-      },
+      `kind: one of ${LAYOUTS.join(', ')}`,
+      ({kind}) => [
+        guidance.presentation,
+        ...(TRANSLATES.includes(kind) ? [guidance.layouts.translation] : []),
+        guidance.layouts[kind],
+      ],
     ),
   ];
 }
 
+/** The evidence tool that brings the reference on God's character and the second code. */
+export const CHARACTER = 'guide_gods_character';
+
 /**
- * Check `work` and `code` of an evidence call before anything else. Returns
- * the remaining arguments, or the `guidance` failure, which never states a code.
+ * Check `code` of an evidence call before anything else. Returns the
+ * remaining arguments, or the `guidance` failure, which never states a code.
  */
 export async function gate(
   guidance: Guidance,
+  tool: string,
   raw: unknown,
 ): Promise<
   {args: Record<string, unknown>} | {refused: ReturnType<typeof failure>}
 > {
-  const {work, code, ...args} = (
-    raw && typeof raw === 'object' ? raw : {}
-  ) as Record<string, unknown>;
-  const kind = TOPICS.find(t => t === work);
-  if (kind && code === (await guidanceCodes(guidance))[kind]) return {args};
-  const request = kind
-    ? `\`${guideName(kind)}\``
-    : `the guide tool of each kind of work of this question (${TOPICS.map(guideName).join(', ')})`;
-  return {
-    refused: failure(
-      'guidance',
-      `Call ${request}, then \`guide_reading\` with its ticket, and repeat this call with \`work\` and the \`code\` given there.`,
-    ),
-  };
-}
-
-/** True when an `entries` call names a key of the study of God's character. */
-export function namesCharacter(name: string, args: Record<string, unknown>) {
-  return (
-    name === 'entries' &&
-    Array.isArray(args.keys) &&
-    args.keys.some(k => typeof k === 'string' && k.startsWith('character:'))
-  );
+  const {code, ...args} = (raw && typeof raw === 'object' ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const {evidence, explaining} = await guidanceCodes(guidance);
+  if (code !== evidence && code !== explaining)
+    return {
+      refused: failure(
+        'guidance',
+        'Call `guidance`, follow it, and repeat this call with the `code` it gives.',
+      ),
+    };
+  if (
+    code === evidence &&
+    tool === 'study' &&
+    !('cursor' in args) &&
+    INTERPRETS.includes(args.kind as Kind)
+  )
+    return {
+      refused: failure(
+        'guidance',
+        `This kind of study needs the reference on God's character: call \`${CHARACTER}\`, read it to its last response, and repeat this call with the \`code\` given there.`,
+      ),
+    };
+  return {args};
 }

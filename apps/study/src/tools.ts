@@ -1,5 +1,5 @@
 /**
- * The Study tools (Study MCP §2.2–§2.3): `guidance` and the five evidence
+ * The Study tools (Study MCP §2.2–§2.3): `guidance` and the evidence
  * tools with their names, descriptions, strict input schemas, read-only
  * annotations, cursors and one log line per call.
  */
@@ -13,20 +13,33 @@ import type {Bounds} from './config.ts';
 import {StudyError, invalid, newCall, type Call, type Deps} from './context.ts';
 import {errorCategory} from './db.ts';
 import {
+  ALL_STEPS,
+  CHARACTER,
   INSTRUCTIONS,
+  KINDS,
+  LEADS,
   POINTER,
   gate,
   gateShape,
+  guidanceCodes,
   guideTools,
-  namesCharacter,
+  hasStep,
+  questions,
+  stepBeside,
+  stepTail,
+  stepText,
   type Guidance,
+  type Kind,
+  type Step,
 } from './guidance.ts';
 import {
   decodeCursor,
   respond,
+  tailOf,
   utf8,
   type Key,
   type SliceAt,
+  type Window,
 } from './envelope.ts';
 import type {Op} from './ops/common.ts';
 import {entries} from './ops/entries.ts';
@@ -34,6 +47,7 @@ import {links} from './ops/links.ts';
 import {occurrences} from './ops/occurrences.ts';
 import {passage} from './ops/passage.ts';
 import {sources} from './ops/sources.ts';
+import {study, type StudyArgs} from './ops/study.ts';
 
 const ID = /^[a-z][a-z0-9-]{1,39}$/;
 const CONTROL = /\p{Cc}/u;
@@ -52,6 +66,15 @@ function schemas(b: Bounds) {
   const ref = bytes(b.MAX_REF_BYTES, 'a reference');
   const key = bytes(b.MAX_KEY_BYTES, 'a key');
   return {
+    study: z.strictObject({
+      kind: z.enum(KINDS as [Kind, ...Kind[]]),
+      step: z.enum(ALL_STEPS as [Step, ...Step[]]),
+      refs: z.array(ref).min(1).max(b.MAX_STEP_REFS).optional(),
+      words: z.array(key).min(1).max(b.MAX_STEP_WORDS).optional(),
+      books: z.array(z.string().max(8)).min(1).max(b.MAX_REFS).optional(),
+      answers: z.array(z.string()).optional(),
+    }),
+    [CHARACTER]: z.strictObject({}),
     sources: z.strictObject({
       ids: ids.optional(),
       kinds: z.array(z.enum(['text', 'aid', 'support', 'relation'])).optional(),
@@ -87,7 +110,8 @@ function schemas(b: Bounds) {
 
 export type Name = keyof ReturnType<typeof schemas>;
 
-const OPS: Record<Name, Op<never>> = {
+type Plain = Exclude<Name, 'study' | typeof CHARACTER>;
+const OPS: Record<Plain, Op<never>> = {
   sources,
   passage,
   entries,
@@ -95,26 +119,22 @@ const OPS: Record<Name, Op<never>> = {
   occurrences,
 };
 
-/** Order-key length per tool; a cursor key three longer resumes inside an item delivered in parts. */
-const keyLength = (name: Name) =>
-  ({
-    sources: 1,
-    passage: 4,
-    entries: 3,
-    links: 4,
-    occurrences: 5,
-  })[name];
-
 const CURSOR =
-  ' A result with next continues by calling the tool again with only {cursor: next, work, code}.';
+  ' A result with next continues by calling the tool again with only {cursor: next, code}.';
 export const DESCRIPTIONS: Record<Name, string> = {
+  study:
+    'The way to study any passage or word, step by step: each step returns its questions, how to answer them, the evidence for them and what comes next. The other evidence tools are for leads. kind: translation, explanation (what a passage means), word, comparison (witnesses of one passage) or guided (a passage of a guided study). step: text, setting, meaning, scripture, weigh, conclude, as each result names the next. refs: the passage, at most 60 verses, in every step. words: the word studied, or in meaning the words the meaning turns on (strong:G4687 or lemma:<word>). books: in meaning, the books whose verses come in wording. answers: from the second step, your answer to each question of the step before, in order.' +
+    CURSOR,
+  [CHARACTER]:
+    "Rules for interpreting in the light of God's character, the reference on His character and, with its last response, the code that explaining a passage needs. Call before you interpret." +
+    CURSOR,
   sources:
-    'Lists the available sources with what each is for (use), whether it has its own rules (rules), kind, reference scheme, literary division, identity, citation and date; with ids also their rights and notices. kinds filters by text, aid, support or relation.',
+    'Lists the available sources with what each is for (use), its line for the Sources of an answer (credit), whether it has its own rules (rules), kind, reference scheme, literary division, identity, citation and date; with ids also their rights and notices. kinds filters by text, aid, support or relation.',
   passage:
     'Returns the stored text of passages from the text sources, with their literary context, headings, citations, gaps and correspondences. refs are reader references in NRSVA numbering (John.3.16, Rom.3.21-26, Gen.1.1-2.3, Ps.23, Ps.51.0) or native references <scheme>:<label> (heb-mt:Ps.51.3); context block (default) or none; detail standard (default), text or full; keys: true adds the language-aid keys of the requested verses in batches for entries.' +
     CURSOR,
   entries:
-    'Returns language-aid, supporting and character-study articles by key: identifiers <ns>:<value> (strong:H7225G, morph-heb:HR/Ncfsa), lemma:<word>, subj:<subject>, character:reference. The parts of a joined morphology code are looked up one by one; a source without an extended Strong number answers with the plain number.' +
+    'Returns language-aid, and supporting articles by key: identifiers <ns>:<value> (strong:H7225G, morph-heb:HR/Ncfsa), lemma:<word>, subj:<subject>. The parts of a joined morphology code are looked up one by one; a source without an extended Strong number answers with the plain number.' +
     CURSOR,
   links:
     'Returns the relations, supporting articles and aids indexed at one reader or native reference, with the indexed range each matched. kinds filters by relation, support or aid.' +
@@ -132,46 +152,124 @@ function validate(call: Call, name: Name, raw: unknown) {
     const issue = parsed.error.issues[0];
     throw invalid(`${issue.path.join('.') || 'arguments'}: ${issue.message}`);
   }
-  if (utf8(JSON.stringify(parsed.data)) > call.bounds.MAX_ARGS_BYTES)
+  const {answers, ...args} = parsed.data as Record<string, unknown>;
+  if (utf8(JSON.stringify(args)) > call.bounds.MAX_ARGS_BYTES)
     throw invalid(`arguments: at most ${call.bounds.MAX_ARGS_BYTES} bytes`);
-  return parsed.data as Record<string, unknown>;
+  return {args, answers: answers as string[] | undefined};
 }
 
-async function run(call: Call, name: Name, raw: unknown) {
+/** A step asks for an answer to each question of the step before it; the answers go no further. */
+function checkAnswers(
+  call: Call,
+  guidance: Guidance,
+  {kind, step}: StudyArgs,
+  answers: string[] = [],
+) {
+  if (!hasStep(kind, step)) return;
+  const before = stepBeside(kind, step, -1);
+  if (!before) {
+    if (answers.length) throw invalid('answers: the first step takes none');
+    return;
+  }
+  const asked = questions(guidance, kind, before);
+  if (utf8(JSON.stringify(answers)) > call.bounds.MAX_ANSWERS_BYTES)
+    throw invalid(
+      `answers: at most ${call.bounds.MAX_ANSWERS_BYTES} bytes; a few words each`,
+    );
+  if (answers.length === asked.length && answers.every(a => a.trim())) return;
+  throw invalid(
+    `answers: the step ${step} needs one answer for each of the ${asked.length} questions of the step ${before}. If the evidence of that step is not in this conversation, ask for it again; otherwise answer its questions:\n${asked.join('\n')}`,
+  );
+}
+
+/** The window of a call, with the fields its responses end with. */
+async function open(
+  call: Call,
+  name: Name,
+  args: Record<string, unknown>,
+  w: unknown,
+  k: Key | undefined,
+  guidance: Guidance,
+): Promise<Window> {
+  if (name === 'study') {
+    const step = args as unknown as StudyArgs;
+    const {window, found} = await study(call, step, k);
+    return {...window, tail: stepTail(guidance, step.kind, step.step, found)};
+  }
+  if (name === CHARACTER) {
+    const {explaining} = await guidanceCodes(guidance);
+    const window = await entries(call, {keys: ['character:reference']}, w, k);
+    return {
+      ...window,
+      tail: tailOf('code', [explaining], more =>
+        more ? undefined : explaining,
+      ),
+    };
+  }
+  const window = await OPS[name](call, args as never, w, k);
+  return window.leads
+    ? {...window, tail: tailOf('then', [LEADS], () => LEADS)}
+    : window;
+}
+
+/** The guidance a tool's first response begins with. */
+function preface(
+  name: Name,
+  args: Record<string, unknown>,
+  guidance: Guidance,
+): string | undefined {
+  if (name === CHARACTER) return guidance.godsCharacter;
+  if (name !== 'study') return undefined;
+  const {kind, step} = args as unknown as StudyArgs;
+  return hasStep(kind, step) ? stepText(guidance, kind, step) : undefined;
+}
+
+async function run(call: Call, name: Name, raw: unknown, guidance: Guidance) {
   const input = (raw ?? {}) as Record<string, unknown>;
   let args: Record<string, unknown>;
   let w: unknown;
   let k: Key | undefined;
-  if ('cursor' in input) {
+  let slice: SliceAt | undefined;
+  const resumed = 'cursor' in input;
+  if (resumed) {
     if (Object.keys(input).length !== 1 || typeof input.cursor !== 'string')
       throw invalid('a call with cursor carries no other argument');
     const cursor = decodeCursor(input.cursor, name, call.bounds.MAX_CURSOR);
-    args = validate(call, name, cursor.a);
+    ({args} = validate(call, name, cursor.a));
     w = cursor.w;
     k = cursor.k;
-  } else args = validate(call, name, input);
-  let slice: SliceAt | undefined;
-  if (k && k.length === keyLength(name) + 3) {
-    const [part, from, index] = k.slice(-3);
-    if (
-      ![part, from, index].every(n => typeof n === 'number') ||
-      (part as number) < 0 ||
-      (from as number) < 0 ||
-      (index as number) < 1
-    )
-      throw invalid('cursor: malformed');
-    slice = {part, from, index} as SliceAt;
-    k = k.slice(0, -3);
+    if (cursor.s) {
+      const [part, from, index] = cursor.s;
+      slice = {part, from, index};
+    }
+  } else {
+    const valid = validate(call, name, input);
+    args = valid.args;
+    if (name === 'study')
+      checkAnswers(call, guidance, args as unknown as StudyArgs, valid.answers);
   }
-  const window = await OPS[name](call, args as never, w, k);
-  return respond(call, name, args, w, k, slice, window);
+  const text = preface(name, args, guidance);
+  // Every call of a request runs at one bound that leaves room for the text of
+  // its first response, so slice counts stay stable.
+  if (text) call.bounds.MAX_RESULT_BYTES -= utf8(text);
+  const window = await open(call, name, args, w, k, guidance);
+  const result = await respond(call, name, args, w, k, slice, window);
+  return {...result, args, text: resumed ? undefined : text};
 }
 
+/** The kind and step of a call for its log line, and no other text a host sends. */
+const stepOf = ({kind, step}: Partial<Pick<StudyArgs, 'kind' | 'step'>>) => ({
+  ...(KINDS.includes(kind!) ? {kind} : {}),
+  ...(ALL_STEPS.includes(step!) ? {step} : {}),
+});
+
 /** Validate, run, and return the result or a `{code, message}` failure with one safe log line. */
-export function tool(deps: Deps, name: Name) {
+export function tool(deps: Deps, name: Name, guidance: Guidance) {
   return async (raw: unknown) => {
     const started = Date.now();
     const call = newCall(deps);
+    const about =
+      name === 'study' ? stepOf((raw as Partial<StudyArgs> | null) ?? {}) : {};
     const counts = () => ({
       ms: Date.now() - started,
       d1: call.stats.d1,
@@ -180,16 +278,22 @@ export function tool(deps: Deps, name: Name) {
       r2_bytes: call.stats.bytes,
     });
     try {
-      const result = await run(call, name, raw);
+      const result = await run(call, name, raw, guidance);
       deps.log?.({
         component: 'study',
         tool: name,
+        ...(name === 'study' ? stepOf(result.args) : {}),
         outcome: 'ok',
         ...counts(),
         bytes: utf8(result.body),
         next: result.next,
       });
-      return reply(result.body);
+      const {content} = reply(result.body);
+      return {
+        content: result.text
+          ? [...reply(result.text).content, ...content]
+          : content,
+      };
     } catch (error) {
       const failure =
         error instanceof StudyError
@@ -201,6 +305,7 @@ export function tool(deps: Deps, name: Name) {
       deps.log?.({
         component: 'study',
         tool: name,
+        ...about,
         outcome: 'error',
         code: failure.code,
         ...(failure.stage ? {stage: failure.stage} : {}),
@@ -246,26 +351,12 @@ function registerEvidenceTools(
   guidance: Guidance,
 ) {
   const shapes = schemas({...newCall(deps).bounds});
-  for (const name of Object.keys(OPS) as Name[]) {
+  for (const name of Object.keys(shapes) as Name[]) {
     const own = (shapes[name] as z.ZodObject).shape;
     const schema = z
       .strictObject({...gateShape, ...own})
       .or(z.strictObject({...gateShape, cursor: z.string()}));
-    // Every `entries` call, its continuations included, runs at one bound that
-    // leaves room for the character rules item, so slice counts stay stable.
-    const cap = newCall(deps).bounds.MAX_RESULT_BYTES;
-    const run = tool(
-      name === 'entries'
-        ? {
-            ...deps,
-            bounds: {
-              ...deps.bounds,
-              MAX_RESULT_BYTES: cap - utf8(guidance.godsCharacter),
-            },
-          }
-        : deps,
-      name,
-    );
+    const run = tool(deps, name, guidance);
     server.registerTool(
       name,
       {
@@ -274,19 +365,8 @@ function registerEvidenceTools(
         annotations: READ_ONLY,
       },
       async (raw: unknown) => {
-        const checked = await gate(guidance, raw);
-        if ('args' in checked) {
-          const result = await run(checked.args);
-          if (!namesCharacter(name, checked.args)) return result;
-          if ('isError' in result && result.isError) return result;
-          return {
-            ...result,
-            content: [
-              {type: 'text' as const, text: guidance.godsCharacter},
-              ...result.content,
-            ],
-          };
-        }
+        const checked = await gate(guidance, name, raw);
+        if ('args' in checked) return run(checked.args);
         deps.log?.({
           component: 'study',
           tool: name,

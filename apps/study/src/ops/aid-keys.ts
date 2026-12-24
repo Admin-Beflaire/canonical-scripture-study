@@ -90,7 +90,7 @@ export function selectRows(
     rows: kept,
     position: (row: Row) => position.get(String(row.k))!,
     missing: [...given].flatMap(([key, asGiven]) =>
-      found.has(key) ? [] : [asGiven],
+      found.has(key) || found.has(plainNumber(key) ?? key) ? [] : [asGiven],
     ),
   };
 }

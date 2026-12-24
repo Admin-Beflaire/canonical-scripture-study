@@ -120,7 +120,7 @@ export function readingText(body: string): string {
 /** The books as the brief lexicon's references name them: by STEP's codes, their identifiers and a few older names. */
 const CITED_BOOKS = (() => {
   const codes: Record<string, string> = Object.fromEntries(
-    'Judg Jdg Song Sng Ezek Ezk Joel Jol Nah Nam Mark Mrk John Jhn Phil Php Phlm Phm 1John 1Jn 2John 2Jn 3John 3Jn'
+    'Judg Jdg 1Kgs 1Ki 2Kgs 2Ki Ps Psa Song Sng Ezek Ezk Joel Jol Nah Nam Mark Mrk John Jhn Phil Php Phlm Phm 1John 1Jn 2John 2Jn 3John 3Jn'
       .split(' ')
       .flatMap((osis, i, all) => (i % 2 ? [] : [[osis, all[i + 1]]])),
   );
@@ -131,7 +131,11 @@ const CITED_BOOKS = (() => {
       [osis, osis],
     ]),
   );
-  return books.set('3Ki', '1Kgs').set('4Ki', '2Kgs').set('1Jo', '1John');
+  return books
+    .set('Est', 'Esth')
+    .set('3Ki', '1Kgs')
+    .set('4Ki', '2Kgs')
+    .set('1Jo', '1John');
 })();
 
 /** One place or range of a brief lexicon's reference, after its book: `9.42`, `48`, `42-48`, `20-2:1`. */

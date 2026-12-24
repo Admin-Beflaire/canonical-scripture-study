@@ -299,6 +299,25 @@ test('uses are found under every sense letter, and what is missing is said for e
     ['strong:G9999', 'no use found'],
     ['strong:G0746', 'no use in these books'],
   ]);
+  // The Greek of an Old Testament book is searched in the Septuagint.
+  for (const refs of [['Gen.1.1'], ['lxx:Sir.1.1-2']]) {
+    const old = await ask('explanation', 'meaning', {
+      refs,
+      words: ['strong:G0746'],
+      books: ['Gen'],
+    });
+    assert.deepEqual(
+      old.uses.map((u: Json) => [u.src, u.p]),
+      [['rahlfs', [['Gen.1', [['1', 0]]]]]],
+      refs[0],
+    );
+    assert.equal(old.missing, undefined);
+  }
+  // An article found under the plain number serves the word with a letter too.
+  const both = await ask('word', 'text', {
+    words: ['strong:G0746', 'strong:G0746G'],
+  });
+  assert.equal(both.missing, undefined);
   // A book without a use does not end a survey book by book; a word without any does.
   const survey = await ask('word', 'meaning', {
     words: ['strong:G0746'],
@@ -567,15 +586,21 @@ test('content words, reading text and the outline of a brief lexicon', () => {
     'אֵשׁ 377 fire\n1. fire, of war\nQal\nend Refs',
   );
   const body =
-    "<b>one</b>: <ref='Mat.6.25'>Mat.6:25</ref>, al.; of <b>angels</b>, <ref='Rev.1.20-2:1'>Rev.1:20-2:1</ref>, <ref='Heb.1.4'>Heb.1:4;</ref> end<BR />two: <ref='Mrk.3.4; 9.42-44, 48'>Mrk.3:4</ref>, end<BR />three <ref='Jude.6'>Ju 6</ref>, <ref='3Jn.11'>3Jn.11</ref>";
+    "<b>one</b>: <ref='Mat.6.25'>Mat.6:25</ref>, al.; of <b>angels</b>, <ref='Rev.1.20-2:1'>Rev.1:20-2:1</ref>, <ref='Heb.1.4'>Heb.1:4;</ref> end<BR />two: <ref='Mrk.3.4; 9.42-44, 48'>Mrk.3:4</ref>, end<BR />three <ref='Jude.6'>Ju 6</ref>, <ref='3Jn.11'>3Jn.11</ref><BR />four <ref='Psa.2.7'>Psa.2:7</ref>, <ref='1Ki.8.3'>1Ki.8:3</ref>, <ref='Est.1.2'>Est.1:2</ref>";
   const cited = (verse: string) =>
     readingText(outline(body, new Set([verse]))).split('\n');
-  const short = ['one: … al.; of angels, … end', 'two: … end', 'three …'];
+  const short = [
+    'one: … al.; of angels, … end',
+    'two: … end',
+    'three …',
+    'four …',
+  ];
   assert.deepEqual(cited('Mark.4.8'), short, 'every sense, no references');
   const whole = [
     'one: Mat.6:25, al.; of angels, Rev.1:20-2:1, Heb.1:4; end',
     'two: Mrk.3:4, end',
     'three Ju 6, 3Jn.11',
+    'four Psa.2:7, 1Ki.8:3, Est.1:2',
   ];
   for (const [verse, line] of [
     ['Matt.6.25', 0],
@@ -584,6 +609,9 @@ test('content words, reading text and the outline of a brief lexicon', () => {
     ['Mark.9.48', 1],
     ['Jude.1.6', 2],
     ['3John.1.11', 2],
+    ['Ps.2.7', 3],
+    ['1Kgs.8.3', 3],
+    ['Esth.1.2', 3],
   ] as const)
     assert.deepEqual(
       cited(verse),

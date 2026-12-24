@@ -97,7 +97,6 @@ const DEUTEROCANON = new Set(
 );
 const bookOf = (ref: string) => ref.replace(/^[^:]*:/, '').split('.')[0];
 const inNT = (ref: string) => NT.has(bookOf(ref));
-const isDeuterocanon = (book: string) => DEUTEROCANON.has(book);
 
 const rangeOf = ([from, to]: readonly [string, string]) =>
   from === to ? from : `${from}-${to.slice(to.indexOf('.') + 1)}`;
@@ -773,12 +772,18 @@ function usesGroup(words: readonly string[], all: () => Promise<Hit[]>): Group {
   };
 }
 
-/** Where the words are used, then the verses of the chosen books in wording. */
-function usesGroups(call: Call, args: StudyArgs, books: string[]): Group[] {
+/** Where the words are used, then the verses of the chosen books in wording; `own` are the books of the passage. */
+function usesGroups(
+  call: Call,
+  args: StudyArgs,
+  books: string[],
+  own: string[],
+): Group[] {
   const words = args.words!;
   const wordStudy = args.kind === 'word';
+  // The Greek of every book outside the New Testament is the Septuagint.
   const septuagint =
-    wordStudy || [...books, ...(args.books ?? [])].some(isDeuterocanon);
+    wordStudy || [...books, ...own].some(book => !NT.has(book));
   const all = once(async () =>
     hitsOf(call, await usesFor(call, words, septuagint), args.books),
   );
@@ -843,8 +848,8 @@ function meaningGroups(
 ): Group[] {
   const {kind, words} = args;
   if (!words) return [];
-  const books = args.books ?? [...new Set((ev?.passage.all ?? []).map(bookOf))];
-  const uses = usesGroups(call, args, books);
+  const own = [...new Set((ev?.passage.all ?? []).map(bookOf))];
+  const uses = usesGroups(call, args, args.books ?? own, own);
   if (kind === 'word') return uses;
   const lexicons = (word: string) =>
     isGreek(word) ? ['tbesg', 'tflsj'] : ['bdb'];

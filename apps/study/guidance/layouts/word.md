@@ -19,4 +19,4 @@
 
 ## What it holds
 
-Give first the meaning in the passage and the evidence for it. Then the other possible senses as attributed lexicon statements, apart from your own conclusions about usage. For usage, list the occurrences you rely on with their wording, and name the sources, books and occurrences examined. If you count positions, include variants and reconstructed words and give the count only for what was examined.
+Give first the meaning in the passage and the evidence for it. Then the other possible senses as attributed lexicon statements, apart from your own conclusions about usage. For usage, list the occurrences you rely on with their wording, and name the sources, books and occurrences examined. If you count positions, include variants and reconstructed words, leave out alternative analyses, and give the count only for what was examined.

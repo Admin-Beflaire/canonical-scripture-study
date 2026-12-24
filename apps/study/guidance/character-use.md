@@ -2,7 +2,7 @@
 
 These rules come with every request for the reference. Follow them whenever you use it.
 
-- Read the reference before you form an interpretation, and use what it says while you form it. The reference is a human statement; Scripture is the authority. Understand it from the whole of Scripture, and use every part of it.
+- Read the reference before you form an interpretation, and use what the reference says while you form the interpretation. The reference is a human statement; Scripture is the authority. Understand the reference from the whole of Scripture, and use every part of it.
 - Derive the meaning from the text. God's character is not evidence for a meaning and does not replace support from the text. Agreement with it does not prove an interpretation.
 - When a possible interpretation clearly conflicts with God's character, do not adopt it. Examine the wording, grammar, context and canon again for an interpretation that accounts for the whole text and does not conflict.
 - Do not change, weaken or omit what the text says to avoid a conflict. If you find no interpretation that accounts for the whole text and does not conflict, say what remains unresolved.

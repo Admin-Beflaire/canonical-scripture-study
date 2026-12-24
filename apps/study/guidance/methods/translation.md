@@ -4,7 +4,7 @@ Use this method for every translation you give, also inside another kind of work
 
 ## Workflow
 
-Take the steps in this order. Within a step, follow what the evidence raises. Do not call a guide tool again whose guidance you already hold. When this method is used only as part of another kind of work, leave out the last step: that kind's last step covers it.
+Take the steps in this order. Within a step, follow what the evidence raises. Do not call a guide tool again whose guidance you already hold; `guide_reading` is still called for each kind whose code you use. When this method is used only as part of another kind of work, leave out the last step: that kind's last step covers it.
 
 1. **Call `guide_reading`** with the ticket at the end of this result. It gives the code for every evidence call.
 2. Read the requested verses in their context with the original-language text: `passage {"refs": ["Ps.51.1-2"]}`, with `sources` naming the Hebrew or Greek text. Follow every continuation and note what Study reports missing.

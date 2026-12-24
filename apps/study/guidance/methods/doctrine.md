@@ -4,7 +4,7 @@ Use this method when the question asks whether a doctrinal claim is true, what S
 
 ## Workflow
 
-Take the steps in this order. Within a step, follow what the evidence raises. Do not call a guide tool again whose guidance you already hold. When this method is used only as part of another kind of work, leave out the last step: that kind's last step covers it.
+Take the steps in this order. Within a step, follow what the evidence raises. Do not call a guide tool again whose guidance you already hold; `guide_reading` is still called for each kind whose code you use. When this method is used only as part of another kind of work, leave out the last step: that kind's last step covers it.
 
 1. **Call `guide_reading`** with the ticket at the end of this result. It gives the code for every evidence call.
 2. **Call `guide_gods_character`,** then read the reference it names, and work in its light from here on.
@@ -16,4 +16,4 @@ Take the steps in this order. Within a step, follow what the evidence raises. Do
 8. **Understand a tradition's position** on its own terms, with its best arguments, before testing it.
 9. **If a premise fails,** say which conclusions no longer hold and which become weaker.
 10. **Conclude** with the conclusion, your certainty and what remains open.
-11. **Call `guide_presentation`** once, with `work` naming every kind of work the question asked for (here `["doctrine"]` and any other), and `translation` if you translated a passage; then write the answer in the layout.
+11. **Call `guide_presentation`** once, with `work` naming every kind of work the question asked for (here `["doctrine"]` and any other), and `translation` if you present a passage as a working translation; then write the answer in the layout.

@@ -131,11 +131,7 @@ const CITED_BOOKS = (() => {
       [osis, osis],
     ]),
   );
-  return books
-    .set('Est', 'Esth')
-    .set('3Ki', '1Kgs')
-    .set('4Ki', '2Kgs')
-    .set('1Jo', '1John');
+  return books.set('3Ki', '1Kgs').set('4Ki', '2Kgs').set('1Jo', '1John');
 })();
 
 /** One place or range of a brief lexicon's reference, after its book: `9.42`, `48`, `42-48`, `20-2:1`. */

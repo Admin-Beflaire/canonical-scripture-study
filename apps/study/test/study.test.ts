@@ -611,7 +611,7 @@ test('content words, reading text and the outline of a brief lexicon', () => {
     ['3John.1.11', 2],
     ['Ps.2.7', 3],
     ['1Kgs.8.3', 3],
-    ['Esth.1.2', 3],
+    ['EsthGr.1.2', 3],
   ] as const)
     assert.deepEqual(
       cited(verse),

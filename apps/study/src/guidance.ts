@@ -88,7 +88,7 @@ export type Guidance = Readonly<
 
 export const INSTRUCTIONS =
   'Canonical Scripture Study: evidence from Scripture in its original languages, with study aids. ' +
-  'Before the first evidence call, call `guidance` with `core: true` and the kinds of work the question involves, and follow the guidance it returns. ' +
+  'Never answer a question about the Bible from memory alone: first call `guidance` with `core: true` and the kinds of work the question involves, unless you already have that guidance in this conversation, follow it, and read the passages with these tools. ' +
   'Every evidence call carries `work` and the `code` that result gives for it. ' +
   'If the guidance of a kind of work is no longer in this conversation, call `guidance` for that kind again.';
 
@@ -96,7 +96,7 @@ export const POINTER =
   'Needs `work` and its `code` from `guidance`; call `guidance` first if its result is not in this conversation. ';
 
 export const GUIDANCE_DESCRIPTION =
-  'Study guidance: how to study Scripture with these tools. Returns the core guidance with core: true (first call of a study), the guidance for each requested kind of work, and the code that evidence calls for that kind need. ' +
+  'Study guidance: how to study Scripture with these tools. Call it before you answer any question about the Bible. Returns the core guidance with core: true (first call of a study), the guidance for each requested kind of work, and the code that evidence calls for that kind need. ' +
   'With sources, returns the rules of those sources; results that involve such a source point to them in `rules`. work or sources is required.';
 
 const distinct = <const T extends readonly string[]>(values: T) =>

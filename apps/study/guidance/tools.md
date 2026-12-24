@@ -42,12 +42,12 @@ Kinds: translation, word-study, exegesis, theme
 - **Aids on a passage,** such as grammar: `links` with `kinds` `aid` or `relation`, naming them in `sources`.
 - **Find other occurrences:** `occurrences {"key": "strong:H1285"}` or a form or lemma. Results give native verse labels and zero-based word positions by chapter, with any variant index. Read the `passage` for the wording and its witnesses.
 
-## Working efficiently and continuation
+## Thoroughness and continuation
 Kinds: all
 
-Ask only for evidence that the question or a step of the method needs. Combine adjacent verses into one range. When you are not comparing sources, name only the ones you need. Reuse evidence that is already in the conversation.
+Be thorough before fast. Never save calls or time. Depth changes only the length and detail of the answer, never the research or the checks. These avoid repetition and never narrow the research: combine adjacent verses into one range; when you are not comparing sources, name only the ones you need; reuse evidence that is already in the conversation.
 
-Continuation: a result with `next` is not complete. Call the same tool with only `cursor`, `work` and `code` until everything the method requires has been read: the asked passage, its literary unit, its witnesses and whatever else a step calls for. Only other material may be left unread; say what was not read when it matters. Later responses of the same window do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference. The next window, for example the next references or page, gives them all again and may repeat a record.
+Continuation: a result with `next` is not complete. Call the same tool with only `cursor`, `work` and `code` until everything the method requires has been read: the asked passage, the literary unit of every passage the answer rests on, its witnesses and whatever else a step calls for. Only other material may be left unread. Later responses of the same window do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference. The next window, for example the next references or page, gives them all again and may repeat a record.
 
 ## When evidence is missing or a call fails
 Kinds: all

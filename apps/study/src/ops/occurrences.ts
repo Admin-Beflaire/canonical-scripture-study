@@ -2,7 +2,7 @@
 import {
   compareLabels,
   comparePart,
-  lemma,
+  lemmaQuery,
   norm,
   parseIdentifier,
   type ChapterPositions,
@@ -46,7 +46,7 @@ export function searchKey(key: string): string {
     const form = norm(key.slice(5));
     if (form) return `f:${form}`;
   } else if (key.startsWith('lemma:')) {
-    const value = lemma(key.slice(6));
+    const value = lemmaQuery(key.slice(6));
     if (value) return `l:lemma:${value}`;
   } else
     try {

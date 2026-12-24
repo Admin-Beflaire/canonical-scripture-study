@@ -44,7 +44,7 @@ For Judges and Joshua the supplied text puts one text after the other under the 
 `correspondences.ndjson` holds the map lines of the scheme (`n`, `i`, `nw`, `r`, `by`). A verse without a line has the identical NRSVA label. `by` gives the basis:
 
 - `TVTMS`: the STEPBible versification data (CC BY 4.0), reviewed for each book against Rahlfs.
-- `Rahlfs`: the texts with a suffix, which share the numbering of the text without one, and `Judg.11.4`, which only the A text has.
+- `Rahlfs`: the texts with a suffix, which share the numbering of the text without one, and `Judg.11.4`, which only the A text has. Also lines set from Rahlfs's own wording where TVTMS does not fit it: Psalm 12, reordered verses, verses that hold the content of another number, and Greek verses without a Hebrew counterpart.
 - `Swete`: Greek Esther. Rahlfs prints the additions A–F within 1:1, 3:13, 4:17, 5:1–2, 8:12 and 10:3. Their verse divisions are those of Swete's edition (First1KGreek), whose words were aligned with Rahlfs's.
 
 NRSVA verses that Rahlfs prints inside a longer verse of another chapter, for example Joshua 8:30–35 within `Josh.9.2` and parts of Exodus 36–38 and 1 Kings, have no line. The supplied text does not mark where they begin.

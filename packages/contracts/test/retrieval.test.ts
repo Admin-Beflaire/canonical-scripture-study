@@ -9,7 +9,10 @@ import {
   articleKey,
   buildAidRows,
   buildPassageRows,
+  correctedKeys,
+  correctedWord,
   buildSearchRows,
+  entryKey,
   buildUnitRows,
   changeDivision,
   changeScheme,
@@ -910,4 +913,48 @@ test('clean rebuild migrations withdraw and empty generated tables on interrupte
     text.db.close();
     saids.db.close();
   }
+});
+
+test('a lemma that lists several forms is indexed under each form', () => {
+  const verse = serializeObject([
+    {
+      form: 'verse' as Form,
+      record: {r: 'Gen.1.1', w: [{t: 'w', lem: 'Δαυείδ, Δαυίδ'}]},
+    },
+  ]);
+  assert.deepEqual(
+    buildSearchRows(1, [{chapter: 'Gen.1', bytes: verse}])
+      .map(row => row.k)
+      .filter(k => k.startsWith('l:lemma:')),
+    ['l:lemma:δαυειδ', 'l:lemma:δαυιδ'],
+  );
+});
+
+test('a proposed reading is searched in place of the supplied one', () => {
+  const note = (f: string, x: unknown, at?: number) => ({
+    t: 'cor',
+    b: 'n',
+    ...(at === undefined ? {} : {at}),
+    f,
+    x,
+  });
+  assert.deepEqual(
+    correctedWord({n: [note('lem', 'גָּדוֹל', 1)]}, 1, {lem: 'גַּל'}),
+    {lem: 'גָּדוֹל'},
+  );
+  assert.deepEqual(correctedWord({n: [note('lem', 'x', 0)]}, 1, {lem: 'y'}), {
+    lem: 'y',
+  });
+  assert.deepEqual(
+    correctedKeys({
+      id: 'strong:H0623G',
+      k: ['strong:H0623G', 'subj:asaph'],
+      n: [note('id', 'strong:H0623H')],
+    }),
+    ['strong:H0623H', 'strong:H0623H', 'subj:asaph'],
+  );
+});
+
+test('a whole listed lemma is looked up by its first form', () => {
+  assert.equal(entryKey('lemma:Δαυείδ, Δαυίδ'), 'lemma:δαυειδ');
 });

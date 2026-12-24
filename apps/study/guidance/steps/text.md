@@ -30,8 +30,10 @@ Answer each in few words, naming the verse, word or source it rests on. Where yo
 - Compare how the Septuagint and, from your own knowledge and marked so, other old and major translations render a word the meaning turns on. A rendering never decides.
 - A word that fits is not avoided because a later idea was attached to it; evidence against that idea is not evidence against the word. Choose another only where wording, grammar or context favour it. Never adjust the evidence to fit a rendering, or use a footnote to justify a word that does not fit.
 - YHWH is always "Yahweh", never LORD or HEERE. Kyrios is Lord, lord or master by context; it means Yahweh only where an Old Testament quotation or strong context warrants it, and you say so.
+- Yahweh is the Father, the Son and the Spirit, and no one else. Elohim is "God" only where Yahweh is meant, as the name, a singular verb or the context shows. Otherwise it is "gods" for false gods and idols, "spiritual beings" for others, and a footnote explains it where a human is called so. Decide el, eloah and Aramaic elah in the same way. The label or number a source gives such a word never decides who is meant.
 - Sheol, Hades, Gehenna and Tartarus keep their names, never "hell"; a footnote explains each. Keep them and the abyss distinct, and bring in no later idea of the afterlife.
-- Aion and aionios are neither always endless nor always age-long: construction and context decide. Decide nephesh/psyche, ruach/pneuma/neshamah and basar/sarx/soma at each occurrence. Torah, hesed, emet and the words for faith, works, righteousness, justification, testing and temptation have no single rendering: follow the argument.
+- Nephesh and psyche are "soul" wherever they name a living creature, human or animal; the footnote says what the word refers to there. Use another word only where "soul" gives the wrong sense, and name nephesh or psyche in the footnote.
+- Aion and aionios are neither always endless nor always age-long: construction and context decide. Decide ruach/pneuma/neshamah and basar/sarx/soma at each occurrence. Torah, hesed, emet and the words for faith, works, righteousness, justification, testing and temptation have no single rendering: follow the argument.
 
 **Witnesses**
 - Keep each witness and edition apart, with its own wording and coverage.

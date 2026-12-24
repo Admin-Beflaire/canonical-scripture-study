@@ -1,0 +1,53 @@
+/**
+ * The credit of each source (Study Guidance §2.8): one Markdown line an answer
+ * copies into its Sources, with the name and edition, the provider linked,
+ * every licence linked and the change made. The sources' registered rights
+ * remain the authority; `sources` with `ids` returns them whole.
+ */
+const STEP =
+  'Tyndale House and [STEPBible.org](https://stepbible.github.io/STEPBible-Data/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reformatted';
+const STEP_LISTS =
+  'Copyright (c) 2012 [STEPBible](https://github.com/STEPBible/step), [BSD-3-Clause](https://github.com/STEPBible/step/blob/1bf931faaf9284604bf575131267c6becc78ac10/LICENSE.md), reformatted';
+const CC_BY =
+  '[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reformatted';
+
+export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
+  tahot: `TAHOT (Hebrew Old Testament), ${STEP}`,
+  tagnt: `TAGNT (Greek New Testament), ${STEP}`,
+  tbesh: `TBESH (brief Hebrew lexicon), ${STEP}`,
+  tbesg: `TBESG (brief Greek lexicon, after Abbott-Smith), ${STEP}`,
+  tehmc: `TEHMC (Hebrew morphology codes), ${STEP}`,
+  tegmc: `TEGMC (Greek morphology codes), ${STEP}`,
+  tipnr: `TIPNR (proper names), ${STEP}`,
+  tflsj:
+    'TFLSJ (Liddell, Scott and Jones, A Greek-English Lexicon, 9th edition), electronic edition of the [Perseus Project](https://www.perseus.tufts.edu/), Tufts University, [CC BY-SA 3.0 US](https://creativecommons.org/licenses/by-sa/3.0/us/), formatted by ' +
+    STEP,
+  'step-ot-in-nt': `Old Testament used in the New Testament, ${STEP_LISTS}`,
+  'step-ot-parallels': `Old Testament parallels, ${STEP_LISTS}`,
+  bdb: `Brown, Driver and Briggs, A Hebrew and English Lexicon of the Old Testament, digital edition of the [Open Scriptures Hebrew Bible Project](https://github.com/openscriptures/HebrewLexicon), ${CC_BY}`,
+  rahlfs:
+    'Septuaginta, ed. Alfred Rahlfs (1935), text and morphology of [CATSS/CCAT](https://ccat.sas.upenn.edu/), University of Pennsylvania ([user declaration](https://ccat.sas.upenn.edu/gopher/text/religion/biblical/lxxmorph/0-user-declaration.txt)), Eliran Wong ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)) and [CenterBLC](https://github.com/CenterBLC/LXX) (Copyright 2021, MIT), with readings of Paul de Lagarde (1883) from [Google Books](https://books.google.com/) (public domain) and [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and verse correspondences of [STEPBible.org](https://stepbible.github.io/STEPBible-Data/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), reformatted',
+  catss:
+    'CATSS Parallel Hebrew-Aramaic and Greek texts, ed. Emanuel Tov, [Center for Computer Analysis of Texts](https://ccat.sas.upenn.edu/), University of Pennsylvania, [user declaration](https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/00.user-declaration.txt), reformatted',
+  'macula-hebrew': `[MACULA Hebrew Linguistic Datasets](https://github.com/Clear-Bible/macula-hebrew/), © 2022-2024 Biblica, Inc., with Westminster Hebrew Syntax without Morphology, © 1991-2018 The J. Alan Groves Center, ${CC_BY}`,
+  'macula-greek': `[MACULA Greek Linguistic Datasets](https://github.com/Clear-Bible/macula-greek/), © 2022-2024 Biblica, Inc., with the SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software, ${CC_BY}`,
+  'bible-quotations':
+    'Luke Plant, [Bible Quotation Database](https://github.com/spookylukey/bible-quotation-database), [public domain](https://github.com/spookylukey/bible-quotation-database/blob/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/LICENSE.txt), from the lists of bible-researcher.com and kalvesmaki.com, reformatted',
+  'openbible-xrefs': `[OpenBible.info](https://www.openbible.info/labs/cross-references/), Bible Cross References, ${CC_BY}`,
+  josephus:
+    'Flavius Josephus, Greek ed. B. Niese, English tr. W. Whiston, [Perseus Digital Library](https://www.perseus.tufts.edu/) ([source files](https://github.com/PerseusDL/canonical-greekLit)), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
+  'ubs-realia':
+    'Animals, Plants and Trees, and Human-made Things in the Bible, © [United Bible Societies](https://github.com/ubsicap/ubs-open-license), 2025, adapted from the handbooks of Edward R. Hope (© 2005), Robert Koops (© 2012) and Ray Pritz (© 2009), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
+  'character-study':
+    "Mark Gatzen, [God's Character](https://what-the-bible-says-about.com/gods-character/), {version}, used with the author's authorization",
+};
+
+/** The credit of a source; the version of the character study comes from its `cite`. */
+export function creditOf(id: string, cite: string): string | undefined {
+  const credit = SOURCE_CREDITS[id];
+  if (!credit?.includes('{version}')) return credit;
+  const version = /version [0-9.]*[0-9]/.exec(cite)?.[0];
+  return version
+    ? credit.replace('{version}', version)
+    : credit.replace(' {version},', '');
+}

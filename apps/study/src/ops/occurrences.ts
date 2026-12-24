@@ -91,6 +91,7 @@ export const occurrences: Op<OccurrencesArgs> = async (call, args, w, k) => {
         );
     },
     items: plain(items, k, compare),
+    leads: true,
     following: rows.some(row => Number(row.np) > pg + 1) ? pg + 1 : undefined,
   };
 };

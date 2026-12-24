@@ -65,6 +65,8 @@ export interface PassageArgs {
   detail?: 'standard' | 'text' | 'full';
   keys?: boolean;
   ns?: string[];
+  /** The sources expected for a reference, named in `none` when absent; the requested ones when not given. */
+  expect?: (ref: Ref) => readonly string[];
 }
 
 interface Planned {
@@ -263,7 +265,8 @@ async function resolve(
     if (!passage.texts.size && !missing.some(m => m[0] === passage.ref.text))
       missing.push([passage.ref.text, 'none']);
     const present = new Set([...passage.texts.values()].map(t => t.source.id));
-    const none = (args.sources ?? []).filter(id => !present.has(id));
+    const wanted = args.expect?.(passage.ref) ?? args.sources ?? [];
+    const none = wanted.filter(id => !present.has(id));
     if (none.length) passage.none = none;
     passage.texts = new Map([...passage.texts].sort(([a], [b]) => a - b));
     for (const t of passage.texts.values()) finish(t);
@@ -512,6 +515,7 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
     items: records(ctx),
     following: windowEnd < refs.length ? windowEnd : undefined,
     at: [start, windowEnd],
+    leads: args.context === 'none',
     // Bounds stopped this call before the window's end: its next reference follows within it.
     rest: end < windowEnd ? [end, 0, '', 0] : undefined,
   };

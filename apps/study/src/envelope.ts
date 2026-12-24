@@ -54,8 +54,20 @@ function grow(node: Parent | undefined, delta: number) {
 }
 
 const FIELD_ORDER = [
+  'contents',
   'rules',
   'src',
+  'text',
+  'sections',
+  'clauses',
+  'aligned',
+  'quotes',
+  'quoted',
+  'allusions',
+  'forms',
+  'words',
+  'names',
+  'things',
   'units',
   'view',
   'keys',
@@ -64,10 +76,16 @@ const FIELD_ORDER = [
   'key',
   'passages',
   'entries',
+  'family',
+  'uses',
+  'wording',
+  'parallels',
   'links',
   'hits',
   'none',
   'missing',
+  'then',
+  'code',
   'next',
 ];
 const rank = (key: string) => {
@@ -88,11 +106,15 @@ export function serialize(node: Node, root = false): string {
 
 /** One response under construction; every change can be rolled back to a mark. */
 export class Draft {
-  readonly root = new Obj();
+  readonly root: Obj;
   private journal: (() => void)[] = [];
   private named = new Map<string, Parent>();
   /** Evidence items placed whole or as slices. */
   items = 0;
+
+  constructor(root = new Obj()) {
+    this.root = root;
+  }
 
   mark() {
     return this.journal.length;
@@ -178,6 +200,47 @@ export class Draft {
   }
 }
 
+/** Root fields every part of a response shares. */
+const COMMON = ['src', 'rules'];
+
+/**
+ * A part of a response with its own root and names, written through the whole
+ * response's draft, so that its size, journal and slices count there.
+ */
+export class Scope extends Draft {
+  private readonly whole: Draft;
+  private readonly prefix: string;
+
+  constructor(whole: Draft, prefix: string, root: Obj) {
+    super(root);
+    this.whole = whole;
+    this.prefix = prefix;
+  }
+  override introduce(obj: Obj | (() => Obj), key: string, node: Node) {
+    this.whole.introduce(obj, key, node);
+  }
+  override introducePush(arr: Arr, node: Node) {
+    this.whole.introducePush(arr, node);
+  }
+  override push(arr: Arr, node: Node) {
+    this.whole.push(arr, node);
+  }
+  override put(obj: Obj, key: string, node: Node) {
+    this.whole.put(obj, key, node);
+  }
+  override has(name: string) {
+    return this.whole.has(this.prefix + name);
+  }
+  override container<T extends Parent>(name: string, make: () => T): T {
+    return this.whole.container(this.prefix + name, make);
+  }
+  override field<T extends Parent>(key: string, make: () => T): T {
+    return COMMON.includes(key)
+      ? this.whole.field(key, make)
+      : super.field(key, make);
+  }
+}
+
 export type Key = (string | number)[];
 
 /** Compare order keys element by element; `compare` orders string elements. */
@@ -205,6 +268,8 @@ export interface Cursor {
   a: Record<string, unknown>;
   w: unknown;
   k?: Key;
+  /** Where the item at `k` resumes: part, offset and slice number. */
+  s?: number[];
 }
 
 function base64url(bytes: Uint8Array): string {
@@ -255,7 +320,13 @@ export function decodeCursor(
     Array.isArray(c.a) ||
     (c.k !== undefined &&
       (!Array.isArray(c.k) ||
-        !c.k.every(x => typeof x === 'string' || Number.isSafeInteger(x))))
+        !c.k.every(x => typeof x === 'string' || Number.isSafeInteger(x)))) ||
+    (c.s !== undefined &&
+      (!c.k ||
+        !Array.isArray(c.s) ||
+        c.s.length !== 3 ||
+        !c.s.every(n => Number.isSafeInteger(n) && n >= 0) ||
+        c.s[2] < 1))
   )
     throw invalid('cursor: malformed');
   return c as Cursor;
@@ -281,7 +352,31 @@ export interface Window {
   at?: unknown;
   /** Where the window continues when this call's items end before it does. */
   rest?: Key;
+  /** The window gives wording or passages without their context. */
+  leads?: boolean;
+  /** Fields a response ends with. */
+  tail?: Tail;
 }
+
+export interface Tail {
+  /** The most bytes the fields can take. */
+  size: number;
+  /** The fields, by whether more follows. */
+  fields(more: boolean): Record<string, string>;
+}
+
+/** A tail that chooses one of the given texts for a field. */
+export const tailOf = (
+  field: string,
+  texts: readonly string[],
+  choose: (more: boolean) => string | undefined,
+): Tail => ({
+  size: Math.max(...texts.map(t => utf8(JSON.stringify({[field]: t})))),
+  fields: more => {
+    const text = choose(more);
+    return text === undefined ? {} : {[field]: text};
+  },
+});
 
 const SLICE_PLACEHOLDER = '{"slice":[99999,99999],"t":""}';
 
@@ -532,21 +627,29 @@ export async function respond(
   sliceAt: SliceAt | undefined,
   window: Window,
 ): Promise<Reply> {
-  const cursor = (next: Cursor['k'], start = window.at ?? w) =>
+  const cursor = (next: Cursor['k'], at?: SliceAt, start = window.at ?? w) =>
     encodeCursor({
       v: CURSOR_VERSION,
       t: tool,
       a: args,
       w: start,
       ...(next ? {k: next} : {}),
+      ...(at ? {s: [at.part, at.from, at.index]} : {}),
     });
+  const widest = {part: 99_999, from: 9_999_999, index: 99_999};
   const reserve = (key: Key) =>
     utf8(`,"next":""`) +
-    cursor([...key, 99_999, 9_999_999, 99_999]).length +
+    cursor(key, widest).length +
+    (window.tail?.size ?? 0) +
     64;
   const draft = new Draft();
   const r: Respond = {call, draft, reserve, window};
-  const done = (next: string | undefined) => finish(call, draft, next);
+  const done = (next: string | undefined) => {
+    const fields = window.tail?.fields(next !== undefined) ?? {};
+    for (const [key, value] of Object.entries(fields))
+      draft.put(draft.root, key, json(value));
+    return finish(call, draft, next);
+  };
   window.start(draft, k === undefined);
   let pending = sliceAt;
   for await (const item of window.items) {
@@ -571,10 +674,7 @@ export async function respond(
       pending ?? {part: 0, from: 0, index: 1},
     );
     draft.items++;
-    if (resume)
-      return done(
-        cursor([...item.key, resume.part, resume.from, resume.index]),
-      );
+    if (resume) return done(cursor(item.key, resume));
     // An item delivered in parts ends its response; the next item starts the following one.
     const following = await nextKey(window.items);
     if (following) return done(cursor(following));
@@ -584,7 +684,7 @@ export async function respond(
   return done(
     window.following === undefined
       ? undefined
-      : cursor(undefined, window.following),
+      : cursor(undefined, undefined, window.following),
   );
 }
 

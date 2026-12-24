@@ -1,0 +1,932 @@
+/**
+ * `study` (Study MCP §2.13): the evidence of one step, put together from the
+ * windows of the other evidence operations, one group after another.
+ */
+import {isBook} from '@css/contracts/src/data/index.ts';
+import {invalid, type Call} from '../context.ts';
+import {
+  Draft,
+  Leaf,
+  Obj,
+  Scope,
+  SKIP,
+  json,
+  serialize,
+  type Item,
+  type Key,
+  type Window,
+} from '../envelope.ts';
+import {Reader} from '../evidence.ts';
+import {INTERPRETS, STEPS, hasStep, type Kind, type Step} from '../guidance.ts';
+import {
+  READER_ORDER,
+  mapLines,
+  parseRef,
+  readerVerses,
+  resolveNative,
+  runs,
+  type Ref,
+} from '../refs.ts';
+import {checkKey, list, plain, putSource, type Source} from './common.ts';
+import {linksOf, type LinkSet} from './links.ts';
+import {passage, verseKeys, type PassageArgs} from './passage.ts';
+import {
+  articleItems,
+  articleRows,
+  checkWord,
+  citedAs,
+  contentKeys,
+  hitItems,
+  hitsOf,
+  inShort,
+  isGreek,
+  readings,
+  usesFor,
+  type Hit,
+  type Shape,
+  type Verse,
+} from './study-words.ts';
+
+export interface StudyArgs {
+  kind: Kind;
+  step: Step;
+  refs?: string[];
+  words?: string[];
+  books?: string[];
+}
+
+type Fields = Record<string, unknown>;
+type Json = ReturnType<typeof JSON.parse>;
+
+/** One group of a step's evidence, under its root field. */
+interface Group {
+  field: string;
+  /** Finding nothing here means that the request itself found nothing. */
+  primary?: boolean;
+  /** The group's own fields stand in an object under `field`; otherwise it writes `field` itself. */
+  nested?: boolean;
+  open(w: unknown, k: Key | undefined): Promise<Window>;
+}
+
+/** The step's passage in reader references, by testament. */
+interface Passage {
+  /** Every reference, overlapping verses once. */
+  all: string[];
+  verses: Set<string>;
+  hebrew: string[];
+  greek: string[];
+}
+
+const NT = new Set(
+  'Matt Mark Luke John Acts Rom 1Cor 2Cor Gal Eph Phil Col 1Thess 2Thess 1Tim 2Tim Titus Phlm Heb Jas 1Pet 2Pet 1John 2John 3John Jude Rev'.split(
+    ' ',
+  ),
+);
+const DEUTEROCANON = new Set(
+  'Tob Jdt EsthGr Wis Sir Bar EpJer PrAzar Sus Bel 1Macc 2Macc 1Esd PrMan AddPs 3Macc 2Esd 4Macc Odes PssSol'.split(
+    ' ',
+  ),
+);
+const bookOf = (ref: string) => ref.replace(/^[^:]*:/, '').split('.')[0];
+const inNT = (ref: string) => NT.has(bookOf(ref));
+
+/** Reader verses as references: one per unbroken range within a book. */
+const toRanges = (verses: readonly string[]) => {
+  const byBook = new Map<string, string[]>();
+  for (const verse of verses)
+    byBook.set(bookOf(verse), [...(byBook.get(bookOf(verse)) ?? []), verse]);
+  return [...byBook.values()].flatMap(list_ =>
+    runs(list_, READER_ORDER).map(([from, to]) =>
+      from === to ? from : `${from}-${to.slice(to.indexOf('.') + 1)}`,
+    ),
+  );
+};
+
+/** A record's label or range of labels as one reference. */
+const refOf = (n: string | [string, string]) =>
+  typeof n === 'string' || n[0] === n[1]
+    ? String(typeof n === 'string' ? n : n[0])
+    : `${n[0]}-${n[1].slice(n[1].indexOf('.') + 1)}`;
+
+/** The reader verses of a reference, a native one through its map; none when it has no reader verse. */
+async function readerVersesOf(reader: Reader, ref: Ref): Promise<string[]> {
+  if (!ref.scheme) return readerVerses(ref);
+  const bytes = await reader.section(
+    `schemes/${ref.scheme}/${ref.book}.ndjson`,
+  );
+  if (!bytes) return [];
+  const lines = resolveNative(mapLines(bytes), ref).flatMap(r => r.lines);
+  const wanted = new Set(
+    lines.flatMap(({r}) => (r === null ? [] : [r.replace(/#.*$/, '')])),
+  );
+  return READER_ORDER.filter(verse => wanted.has(verse));
+}
+
+/** Resolve `refs` to reader references, within the step's bounds. */
+async function resolve(call: Call, refs: readonly string[]): Promise<Passage> {
+  const {MAX_STEP_VERSES} = call.bounds;
+  const reader = new Reader(call);
+  const verses = new Set<string>();
+  const all: string[] = [];
+  for (const ref of refs.map(parseRef)) {
+    const found = await readerVersesOf(reader, ref);
+    const fresh = found.filter(verse => !verses.has(verse));
+    fresh.forEach(verse => verses.add(verse));
+    all.push(...(found.length ? toRanges(fresh) : [ref.text]));
+  }
+  if (verses.size > MAX_STEP_VERSES)
+    throw invalid(
+      `refs: ${verses.size} verses, at most ${MAX_STEP_VERSES} in one study: divide the passage by its literary units and study them one after another`,
+    );
+  return {
+    all,
+    verses,
+    hebrew: all.filter(ref => !inNT(ref)),
+    greek: all.filter(inNT),
+  };
+}
+
+/** Everything a window holds, as one object; the caller bounds what it asks for. */
+async function collect(
+  open: (w: unknown, k: Key | undefined) => Promise<Window>,
+): Promise<Json> {
+  const draft = new Draft();
+  let [w, k]: [unknown, Key | undefined] = [undefined, undefined];
+  for (;;) {
+    const window = await open(w, k);
+    window.start(draft, k === undefined);
+    for await (const item of window.items) {
+      const text = await item.load();
+      if (text !== null) item.place(draft, new Leaf(text), true);
+    }
+    if (window.rest) [w, k] = [window.at ?? w, window.rest];
+    else if (window.following !== undefined)
+      [w, k] = [window.following, undefined];
+    else return JSON.parse(serialize(draft.root));
+  }
+}
+
+/** The same call without its read bounds, for evidence the step's verse bound already limits. */
+const unbounded = (call: Call): Call => ({
+  ...call,
+  bounds: {...call.bounds, MAX_READ_BYTES: Infinity, MAX_R2_READS: Infinity},
+});
+
+const once = <T>(make: () => Promise<T>) => {
+  let made: Promise<T> | undefined;
+  return () => (made ??= make());
+};
+
+/** The texts a reference should have. */
+const expected = (ref: Ref) => {
+  if (NT.has(ref.book)) return ['tagnt'];
+  return DEUTEROCANON.has(ref.book) ? ['rahlfs'] : ['tahot', 'rahlfs'];
+};
+const textsOf = (refs: readonly string[]) => [
+  ...(refs.some(ref => !inNT(ref)) ? ['tahot', 'rahlfs'] : []),
+  ...(refs.some(inNT) ? ['tagnt'] : []),
+];
+
+const nothing: Window = {start() {}, items: plain([], undefined)};
+
+/** A window of values that need no read of their own. */
+const ready = (
+  k: Key | undefined,
+  items: Item[],
+  start: Window['start'] = () => {},
+): Window => ({start, items: plain(items, checkKey(k, [true]))});
+
+/** A source as a collected result names it. */
+const sourceIn = (found: Json, id: string): Source => ({
+  no: 0,
+  id,
+  kind: found.src[id].kind,
+  scheme: found.src[id].scheme,
+  cite: JSON.stringify(found.src[id].cite),
+});
+
+/** One value under `field`, with the source it is from. */
+const valueItem = (
+  i: number,
+  field: string,
+  value: unknown,
+  source: Source,
+  first: boolean,
+): Item => ({
+  key: [i],
+  load: async () => JSON.stringify(value),
+  place: (draft, node, intro) => {
+    if (intro && first) putSource(draft, source);
+    if (node !== SKIP) draft.push(list(draft, field), node);
+  },
+});
+
+/** Each side of a relation as a reference, by whether it touches the passage. */
+function sides(record: Fields, verses: ReadonlySet<string>) {
+  const near: string[] = [];
+  const far: string[] = [];
+  for (const side of [record.a, record.b] as {n: string}[]) {
+    const ref = parseRef(refOf(side.n));
+    const touches = !ref.scheme && readerVerses(ref).some(v => verses.has(v));
+    (touches ? near : far).push(ref.text);
+  }
+  return {near, far};
+}
+
+/** What the groups of one call share, each read once. */
+class Evidence {
+  readonly passage: Passage;
+  private readonly call: Call;
+  constructor(call: Call, resolved: Passage) {
+    this.call = call;
+    this.passage = resolved;
+  }
+
+  /** The requested verses with every stored field, from the text each reference is studied in. */
+  readonly verses = once(async () => {
+    const refs = this.passage.all;
+    const found = await collect((w, k) =>
+      passage(
+        unbounded(this.call),
+        {refs, sources: textsOf(refs), context: 'none', detail: 'full'},
+        w,
+        k,
+      ),
+    );
+    const texts = (found.passages as Json[]).flatMap(({texts: all = []}) =>
+      (all as Json[]).filter(
+        text =>
+          text.src !== 'rahlfs' || !all.some((t: Json) => t.src === 'tahot'),
+      ),
+    );
+    return {
+      found,
+      texts,
+      records: texts.flatMap((text): Verse[] =>
+        ((text.records ?? []) as Fields[])
+          .filter(record => record.k === undefined)
+          .map(record => ({src: text.src as string, record})),
+      ),
+    };
+  });
+
+  /** Every recorded relation of the passage in the given lists. */
+  relations(sources: string[]) {
+    return once(async () => {
+      const found = await collect((w, k) =>
+        linksOf(unbounded(this.call), {refs: this.passage.all, sources}, w, k),
+      );
+      const records = (found.links as Json[]).filter(
+        ({rec}) => typeof rec === 'object',
+      ) as {src: string; rec: Fields}[];
+      return {found, records};
+    });
+  }
+}
+
+/** Relations as references: per list the passages it relates to each place in the passage. */
+function referenceItems(
+  field: string,
+  found: Json,
+  records: readonly {src: string; rec: Fields}[],
+  verses: ReadonlySet<string>,
+): Item[] {
+  const lists = new Map<
+    string,
+    {src: string; by: unknown; p: Map<string, string[]>}
+  >();
+  for (const {src, rec} of records) {
+    const {near, far} = sides(rec, verses);
+    if (!near.length || !far.length) continue;
+    const name = `${src} ${String(rec.by)}`;
+    if (!lists.has(name)) lists.set(name, {src, by: rec.by, p: new Map()});
+    const p = lists.get(name)!.p;
+    p.set(near[0], [...new Set([...(p.get(near[0]) ?? []), ...far])]);
+  }
+  return [...lists.values()].map(({src, by, p}, i) =>
+    valueItem(i, field, {src, by, p: [...p]}, sourceIn(found, src), true),
+  );
+}
+
+/** A record of the grammar sources: who is meant first, then the outline. */
+const clause: LinkSet['show'] = ({id, frame, subj, ref, p: _, ...rest}) => ({
+  id,
+  frame,
+  subj,
+  ref,
+  ...rest,
+});
+const pairs: LinkSet['show'] = ({a: _, b: __, ...rest}) => rest;
+const title: LinkSet['show'] = ({id, h}) => ({id, h});
+
+/** The evidence of `text`, and for a word study with `refs` its passage. */
+function textGroups(call: Call, ev: Evidence): Group[] {
+  const {all, verses, hebrew, greek} = ev.passage;
+  const read = (args: PassageArgs) => (w: unknown, k: Key | undefined) =>
+    passage(call, {expect: expected, context: 'none', ...args}, w, k);
+  const linked = (set: LinkSet) => (w: unknown, k: Key | undefined) =>
+    linksOf(call, set, w, k);
+  const relations = ev.relations(['bible-quotations', 'step-ot-in-nt']);
+  const isQuote = ({rec}: {rec: Fields}) => rec.by === 'kalvesmaki';
+  return [
+    {
+      field: 'text',
+      nested: true,
+      primary: true,
+      open: read({refs: all, sources: textsOf(all)}),
+    },
+    {
+      field: 'clauses',
+      nested: true,
+      open: linked({
+        refs: all,
+        sources: [
+          ...(hebrew.length ? ['macula-hebrew'] : []),
+          ...(greek.length ? ['macula-greek'] : []),
+        ],
+        show: clause,
+      }),
+    },
+    ...(hebrew.length
+      ? [
+          {
+            field: 'aligned',
+            nested: true,
+            open: linked({refs: hebrew, sources: ['catss'], show: pairs}),
+          },
+        ]
+      : []),
+    {
+      field: 'quotes',
+      open: async (_, k) => {
+        const {found, records} = await relations();
+        return ready(
+          k,
+          records
+            .filter(isQuote)
+            .map(({src, rec}, i) =>
+              valueItem(i, 'quotes', rec, sourceIn(found, src), i === 0),
+            ),
+        );
+      },
+    },
+    {
+      field: 'quoted',
+      nested: true,
+      open: async (w, k) => {
+        const {records} = await relations();
+        const far = records
+          .filter(isQuote)
+          .flatMap(({rec}) => sides(rec, verses).far.map(parseRef));
+        const wanted = new Set(
+          far.flatMap(ref => (ref.scheme ? [] : readerVerses(ref))),
+        );
+        const refs = [
+          ...toRanges(READER_ORDER.filter(v => wanted.has(v))),
+          ...new Set(far.flatMap(ref => (ref.scheme ? [ref.text] : []))),
+        ];
+        return refs.length
+          ? read({refs, sources: textsOf(refs), detail: 'text'})(w, k)
+          : nothing;
+      },
+    },
+    {
+      field: 'allusions',
+      open: async (_, k) => {
+        const {found, records} = await relations();
+        const others = records.filter(record => !isQuote(record));
+        return ready(k, referenceItems('allusions', found, others, verses));
+      },
+    },
+  ];
+}
+
+/** The names of the morphology codes, then the articles of the content words. */
+function wordGroups(call: Call, ev: Evidence): Group[] {
+  return [
+    {
+      field: 'forms',
+      open: async (_, k) => {
+        const {records} = await ev.verses();
+        const codes = new Set(
+          records.flatMap(({record}) =>
+            verseKeys(record, null, ['morph-heb', 'morph-grk']),
+          ),
+        );
+        const {rows} = await articleRows(call, [...codes], code => [
+          code.startsWith('morph-heb:') ? 'tehmc' : 'tegmc',
+        ]);
+        const named = articleItems(call, rows, checkKey(k, [true]), {
+          field: 'forms',
+          shape: ({h}) => ({h}),
+        });
+        return {
+          start() {},
+          items: formItems(
+            named,
+            rows.map(row => String(row.k)),
+          ),
+        };
+      },
+    },
+    {
+      field: 'words',
+      open: async (_, k) => {
+        const {records} = await ev.verses();
+        const {rows} = await articleRows(call, contentKeys(records), key => [
+          isGreek(key) ? 'tbesg' : 'bdb',
+        ]);
+        return {
+          start() {},
+          items: articleItems(call, rows, checkKey(k, [true]), {
+            field: 'words',
+            shape: inShort(citedAs([...ev.passage.verses])),
+          }),
+        };
+      },
+    },
+  ];
+}
+
+/** Morphology codes with their names, as one object. */
+async function* formItems(
+  named: AsyncGenerator<Item>,
+  codes: readonly string[],
+): AsyncGenerator<Item> {
+  for await (const item of named)
+    yield {
+      key: item.key,
+      load: async () => {
+        const text = await item.load();
+        return text && JSON.stringify(JSON.parse(text).a[0].h);
+      },
+      place: (draft, node, intro) => {
+        item.place(draft, SKIP, intro);
+        if (node === SKIP) return;
+        const forms = draft.field('forms', () => new Obj());
+        draft.put(forms, codes[item.key[0] as number], node);
+      },
+    };
+}
+
+/** The literary units of the passage, whole and in wording. */
+function sectionGroup(call: Call, ev: Evidence): Group {
+  return {
+    field: 'sections',
+    nested: true,
+    primary: true,
+    open: async (w, k) => {
+      const {found, texts} = await ev.verses();
+      const units = new Set<string>();
+      const starts: string[] = [];
+      const loose: string[] = [];
+      for (const {src, req} of texts)
+        for (const [native, readers, unit] of (req ?? []) as Json[]) {
+          if (!unit) loose.push(readers?.[0]?.[0] ?? native);
+          else if (!units.has(unit))
+            starts.push(`${found.src[src].scheme}:${native}`);
+          if (unit) units.add(unit);
+        }
+      const refs = [...starts, ...toRanges(loose)];
+      if (!refs.length) return nothing;
+      return passage(
+        call,
+        {
+          refs,
+          sources: [...new Set(texts.map(text => text.src as string))],
+          context: 'block',
+          detail: 'text',
+          expect: () => [],
+        },
+        w,
+        k,
+      );
+    },
+  };
+}
+
+function settingGroups(call: Call, ev: Evidence): Group[] {
+  return [
+    sectionGroup(call, ev),
+    {
+      field: 'names',
+      open: async (_, k) => {
+        const {records} = await ev.verses();
+        const wording = new Map<string, Set<string>>();
+        for (const {record} of records)
+          for (const {t, l} of readings(record))
+            for (const id of t ? (l ?? []) : [])
+              for (const key of [id, id.replace(/[A-Za-z]$/, '')])
+                wording.set(key, (wording.get(key) ?? new Set()).add(t!));
+        const ids = records.flatMap(({record}) =>
+          verseKeys(record, null, ['strong']),
+        );
+        const {rows} = await articleRows(call, [...new Set(ids)], () => [
+          'tipnr',
+        ]);
+        return ready(
+          k,
+          rows.map((row, i) =>
+            valueItem(
+              i,
+              'names',
+              {k: row.k, t: [...(wording.get(String(row.k)) ?? [])]},
+              {
+                no: 0,
+                id: String(row.id),
+                kind: String(row.kind),
+                scheme: String(row.scheme),
+                cite: String(row.cite),
+              },
+              i === 0,
+            ),
+          ),
+        );
+      },
+    },
+    {
+      field: 'things',
+      nested: true,
+      open: (w, k) =>
+        linksOf(
+          call,
+          {refs: ev.passage.all, sources: ['ubs-realia'], show: title},
+          w,
+          k,
+        ),
+    },
+  ];
+}
+
+/** The articles of the requested words, whole. */
+function entriesGroup(
+  call: Call,
+  words: readonly string[],
+  sources: (word: string) => string[],
+): Group {
+  return {
+    field: 'entries',
+    primary: true,
+    open: async (_, k) => {
+      const {rows, missing} = await articleRows(call, words, sources);
+      return {
+        start: draft => {
+          if (missing.length)
+            draft.put(
+              draft.root,
+              'missing',
+              json(missing.map(word => [word, 'none'])),
+            );
+        },
+        items: articleItems(call, rows, checkKey(k, [true]), {
+          field: 'entries',
+          shape: inShort(),
+        }),
+      };
+    },
+  };
+}
+
+const raw: Shape = record => record;
+
+/** Articles read whole at once, by key. */
+async function articles(
+  call: Call,
+  keys: readonly string[],
+  sources: string[],
+) {
+  const {rows} = await articleRows(call, keys, () => sources);
+  const result: Fields[] = [];
+  const items = articleItems(unbounded(call), rows, undefined, {
+    field: 'entries',
+    shape: raw,
+  });
+  for await (const item of items)
+    result.push(...(JSON.parse((await item.load())!) as Json).a);
+  return {rows, result};
+}
+
+interface Index {
+  def?: string;
+  rel?: string[];
+}
+const indexOf = (article: Fields) => (article.ix ?? []) as Index[];
+const related = (found: readonly Fields[]) =>
+  found.flatMap(article => indexOf(article).flatMap(({rel}) => rel ?? []));
+
+/** The Hebrew words the lexicon's index relates to the requested ones, directly or by their root. */
+function familyGroup(call: Call, words: readonly string[]): Group {
+  return {
+    field: 'family',
+    open: async (_, k) => {
+      const hebrew = words.filter(word => !isGreek(word));
+      if (!hebrew.length) return nothing;
+      const own = await articles(call, hebrew, ['bdb']);
+      if (!own.rows.length) return nothing;
+      const ids = new Set(own.result.map(article => String(article.id)));
+      const seen = new Map<string, Fields>();
+      const read = async (keys: string[]) => {
+        const fresh = [...new Set(keys)].filter(
+          key => !ids.has(key) && !seen.has(key),
+        );
+        if (!fresh.length) return [];
+        const {result} = await articles(call, fresh, ['bdb']);
+        for (const article of result) seen.set(String(article.id), article);
+        return result;
+      };
+      const near = await read(related(own.result));
+      const roots = [...own.result, ...near].filter(a => a.type === 'root');
+      await read(related(roots));
+      const [row] = own.rows;
+      const source: Source = {
+        no: 0,
+        id: String(row.id),
+        kind: String(row.kind),
+        scheme: String(row.scheme),
+        cite: String(row.cite),
+      };
+      return ready(
+        k,
+        [...seen.values()].map((article, i) =>
+          valueItem(
+            i,
+            'family',
+            {
+              id: article.id,
+              k: article.k,
+              h: article.h,
+              def: [
+                ...new Set(indexOf(article).flatMap(({def}) => def ?? [])),
+              ].join('; '),
+            },
+            source,
+            i === 0,
+          ),
+        ),
+      );
+    },
+  };
+}
+
+/** Where the words are used, then the verses of the chosen books in wording. */
+function usesGroups(call: Call, args: StudyArgs, books: string[]): Group[] {
+  const words = args.words!;
+  const wordStudy = args.kind === 'word';
+  const hits = once(async () =>
+    hitsOf(call, await usesFor(call, words, wordStudy), args.books),
+  );
+  const verses = async (of: (hit: Hit) => boolean) => [
+    ...new Set(
+      (await hits())
+        .filter(of)
+        .flatMap(({source, chapters}) =>
+          chapters
+            .filter(([chapter]) => books.includes(bookOf(chapter)))
+            .flatMap(([chapter, positions]) =>
+              positions.map(([v]) => `${source.scheme}:${chapter}.${v}`),
+            ),
+        ),
+    ),
+  ];
+  return [
+    {
+      field: 'uses',
+      primary: true,
+      open: async (_, k) => {
+        const found = await hits();
+        const has = (word: string) => found.some(({use}) => use.word === word);
+        const missing = words.filter(word => !has(word));
+        return {
+          start: draft => {
+            if (missing.length)
+              draft.put(
+                draft.root,
+                'missing',
+                json(missing.map(word => [word, 'no use found'])),
+              );
+          },
+          items: plain(hitItems(found), checkKey(k, [true, true])),
+        };
+      },
+    },
+    {
+      field: 'wording',
+      nested: true,
+      open: async (w, k) => {
+        const refs = await verses(() => true);
+        const sources = ['tahot', 'tagnt', 'rahlfs'];
+        return refs.length
+          ? passage(
+              call,
+              {
+                refs,
+                sources,
+                context: 'none',
+                detail: 'text',
+                expect: () => [],
+              },
+              w,
+              k,
+            )
+          : nothing;
+      },
+    },
+    ...(wordStudy && !words.every(isGreek)
+      ? [
+          {
+            field: 'aligned',
+            nested: true,
+            open: async (w: unknown, k: Key | undefined) => {
+              const refs = await verses(({use}) => use.src === 'tahot');
+              return refs.length
+                ? linksOf(call, {refs, sources: ['catss'], show: pairs}, w, k)
+                : nothing;
+            },
+          },
+        ]
+      : []),
+  ];
+}
+
+/** The groups of a step, in the order they are given. */
+async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
+  const {kind, step, refs, words} = args;
+  if (step === 'weigh' || step === 'conclude') return [];
+  const ev = refs && new Evidence(call, await resolve(call, refs));
+  switch (step) {
+    case 'text':
+      if (kind !== 'word')
+        return [...textGroups(call, ev!), ...wordGroups(call, ev!)];
+      return [
+        entriesGroup(call, words!, word =>
+          isGreek(word) ? ['tbesg', 'tflsj'] : ['tbesh', 'bdb'],
+        ),
+        familyGroup(call, words!),
+        ...(ev ? [textGroups(call, ev)[0], sectionGroup(call, ev)] : []),
+      ];
+    case 'setting':
+      return settingGroups(call, ev!);
+    case 'meaning': {
+      if (!words) return [];
+      const books = args.books ?? [
+        ...new Set((ev?.passage.all ?? []).map(bookOf)),
+      ];
+      return [
+        ...(kind === 'word'
+          ? []
+          : [
+              entriesGroup(call, words, word =>
+                isGreek(word) ? ['tbesg', 'tflsj'] : ['bdb'],
+              ),
+            ]),
+        ...usesGroups(call, args, books),
+      ];
+    }
+    case 'scripture': {
+      const {hebrew, verses} = ev!.passage;
+      if (!hebrew.length) return [];
+      const parallels = ev!.relations(['step-ot-parallels']);
+      return [
+        {
+          field: 'parallels',
+          open: async (_, k) => {
+            const {found, records} = await parallels();
+            return ready(
+              k,
+              referenceItems('parallels', found, records, verses),
+              draft => {
+                if (!records.length) list(draft, 'parallels');
+              },
+            );
+          },
+        },
+      ];
+    }
+  }
+}
+
+/** Refuse arguments a kind or step does not take. */
+function check({kind, step, refs, words, books}: StudyArgs) {
+  if (!hasStep(kind, step))
+    throw invalid(`step: ${kind} has the steps ${STEPS[kind].join(', ')}`);
+  const word = kind === 'word';
+  if (!refs && !word) throw invalid('refs: name the passage, in every step');
+  refs?.forEach(parseRef);
+  if (!words && (word || (step === 'meaning' && INTERPRETS.includes(kind))))
+    throw invalid(
+      `words: name ${word ? 'the word' : 'the words the meaning turns on'}, as strong:<number> or lemma:<word>`,
+    );
+  if (words && !word && step !== 'meaning')
+    throw invalid('words: only in the step meaning');
+  words?.forEach(checkWord);
+  if (books && step !== 'meaning')
+    throw invalid('books: only in the step meaning');
+  for (const book of books ?? [])
+    if (!isBook(book)) throw invalid(`books: unknown book ${book}`);
+}
+
+/** Where a step's evidence resumes: a group, a window of it and a key inside that. */
+function resumePoint(k: Key, count: number) {
+  const [g, w, ...inner] = k;
+  if (typeof g !== 'number' || g < 0 || g >= count || typeof w !== 'string')
+    throw invalid('cursor: malformed');
+  try {
+    return {g, w: JSON.parse(w) ?? undefined, inner};
+  } catch {
+    throw invalid('cursor: malformed');
+  }
+}
+
+/** A step's groups as one window: each group's windows follow one another while the read bounds allow. */
+export async function study(
+  outer: Call,
+  args: StudyArgs,
+  k: Key | undefined,
+): Promise<{window: Window; found: () => boolean}> {
+  check(args);
+  const {MAX_STEP_READ_BYTES, MAX_STEP_READS, MAX_STEP_LOOKUPS} = outer.bounds;
+  const call: Call = {
+    ...outer,
+    bounds: {
+      ...outer.bounds,
+      MAX_READ_BYTES: MAX_STEP_READ_BYTES,
+      MAX_R2_READS: MAX_STEP_READS,
+    },
+  };
+  const groups = await groupsOf(call, args);
+  let found = k !== undefined || !groups.some(group => group.primary);
+  const {stats} = call;
+  const room = () =>
+    stats.bytes < MAX_STEP_READ_BYTES &&
+    stats.r2 < MAX_STEP_READS &&
+    stats.d1 < MAX_STEP_LOOKUPS;
+
+  async function* items(): AsyncGenerator<Item> {
+    let at = k
+      ? resumePoint(k, groups.length)
+      : {g: 0, w: undefined as unknown, inner: [] as Key};
+    let opened = false;
+    while (at.g < groups.length) {
+      const {g, w, inner} = at;
+      const group = groups[g];
+      const opening = JSON.stringify(w ?? null);
+      if (opened && !room()) {
+        // The next call opens this window.
+        yield {
+          key: [g, opening, ...inner],
+          load: async () => null,
+          place() {},
+        };
+        return;
+      }
+      opened = true;
+      const window = await group.open(w, inner.length ? inner : undefined);
+      const inside = (draft: Draft) =>
+        group.nested
+          ? new Scope(
+              draft,
+              `${group.field}/`,
+              draft.field(group.field, () => new Obj()),
+            )
+          : draft;
+      if (!inner.length)
+        yield {
+          key: [g, opening],
+          load: async () => 'null',
+          place: draft => {
+            if (window !== nothing) window.start(inside(draft), true);
+          },
+        };
+      const here = JSON.stringify(window.at ?? w ?? null);
+      for await (const item of window.items) {
+        yield {
+          key: [g, here, ...item.key],
+          load: async () => {
+            const text = await item.load();
+            if (text !== null && group.primary) found = true;
+            return text;
+          },
+          place: (draft, node, intro) => item.place(inside(draft), node, intro),
+        };
+      }
+      if (window.rest) at = {g, w: window.at ?? w, inner: window.rest};
+      else if (window.following !== undefined)
+        at = {g, w: window.following, inner: []};
+      else at = {g: g + 1, w: undefined, inner: []};
+    }
+  }
+  return {
+    window: {
+      start(draft, first) {
+        if (first && groups.length)
+          draft.put(
+            draft.root,
+            'contents',
+            json(groups.map(group => group.field)),
+          );
+      },
+      items: items(),
+    },
+    found: () => found,
+  };
+}

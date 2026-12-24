@@ -1,0 +1,18 @@
+# Step: the word
+
+## Questions
+
+1. Which word is it: its form, dictionary form, identifier and grammar?
+2. What can it mean, by each lexicon?
+3. What do its forms and related words show?
+4. Where a passage is asked: what does it mean there, and what in that context decides it?
+
+## How to answer them
+
+Answer each in few words, naming the source it rests on. Where no passage is asked, say so in the fourth.
+
+- Words with the same spelling and different identifiers are different words. Keep each lexicon's entry apart, and follow article links `[[…]]` that matter.
+- A lexicon gives possible senses. Its theological conclusion is not evidence. A root or a related word suggests a meaning; it does not prove one.
+- Meaning here first. Do not read every sense, or the history of the word, into one occurrence.
+- YHWH is always "Yahweh". Sheol, Hades, Gehenna and Tartarus keep their names, never "hell". Aion and aionios are neither always endless nor always age-long.
+- A simple question about the usual meaning can be answered now. For a theological conclusion, call `guide_gods_character` and study the passages it rests on as an `explanation`.

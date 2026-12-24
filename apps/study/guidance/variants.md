@@ -23,5 +23,7 @@ For smoothing, embarrassment, exaggeration and theological change, follow establ
 - God's character never decides a variant or a translation.
 - Do not show points or checks unless the reader asks how a variant was chosen; then show the points that decided it.
 
-- In kaige sections the Old Latin and Josephus may preserve the Greek from before that revision. Weigh them as evidence only where you have checked their wording and source at that passage; otherwise they are witnesses that are not loaded (reading guidance).
+- In kaige sections the Old Latin and Josephus may preserve the Greek from before that revision. Weigh them as evidence only where you have checked their wording and source at that passage; otherwise treat them as witnesses that are not loaded: outside knowledge, unchecked, deciding nothing.
 - A `CSS-kaige` note: follow the rules of `rahlfs`.
+- Count witnesses as one only where the evidence shows that they go back to one text form. When only one source is returned or the evidence is evenly divided, call the choice provisional and say what it rests on.
+- Where two or more source passages of a quotation are plausible (2 Samuel 7:14 and 1 Chronicles 17:13 behind Hebrews 1:5), name them all. Distinguish "compared and no match found" from "could not be compared because a witness is missing".

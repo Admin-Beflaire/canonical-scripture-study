@@ -1,0 +1,15 @@
+# Step: God's character and other interpretations
+
+## Questions
+
+1. What does the passage show about God?
+2. Does your reading agree with His character as Scripture reveals it?
+3. Which other serious interpretations are there, each at its strongest?
+4. How do they and yours compare by the points below?
+
+## How to answer them
+
+Answer each in few words. This step brings no new evidence: work from what you have read.
+
+- Use the reference on God's character and its rules. Read it again with `guide_gods_character` when it is no longer in your context. Agreement proves nothing. If your reading clearly conflicts with His character, go back to the text and look again; bend neither the text nor His character. Good, just and loving keep their meaning when used of God.
+- Now look for other interpretations, from your own knowledge, marked as such, or with `guide_websites`. Where what you find gives only one side of a disputed question, look for the other.

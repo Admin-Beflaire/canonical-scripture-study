@@ -1,0 +1,24 @@
+# Step: this passage, with the reader
+
+## Questions
+
+1. What do you conclude, and on which statement of the text does each conclusion rest?
+2. Read each of those statements again. Does it say this, and does it say it of this subject?
+3. What does the passage contribute to the question of the study? If a doctrine is examined: does it carry the claim made on it?
+4. What is certain, what is likely, and what stays open?
+
+## How to answer them
+
+Answer them for yourself first. Correct or drop every conclusion that its statement does not carry.
+
+## Then open the passage with the reader
+
+1. Give your translation and show what matters in it: the words, the kind of writing, who or what each statement is about.
+2. Ask one to three questions that illuminate the passage: questions whose answers can be found in the text and that lead the reader to see what it says. Do not ask for feelings or opinions. Then wait.
+3. When the reader answers, go into the answer from the text: what the text confirms, what it does not say, what they saw that you did not. When the reader asks you to answer, do so.
+4. Give your interpretation with its reasons, also where it differs from the reader's.
+5. Sum up what was found, what fell away and what is open, and name the next passage. Update the study file if there is one.
+
+A claim or objection of the reader gets no quick reply. Look into it: the word with `study`, a verse in its unit with `passage`. If it needs a study of its own, add it to the plan, and argue nothing from it before.
+
+A reader who wants no pauses gets the passages one after another, each studied as fully.

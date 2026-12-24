@@ -36,7 +36,7 @@ export function parseXml(source: string, name: string): XmlNode {
     });
   const top: XmlNode = {tag: '', attrs: {}, children: []};
   const open = [top];
-  const xml = source.replace(/^﻿/, '');
+  const xml = source.replace(/^\uFEFF/, '');
   let at = 0;
   while (at < xml.length) {
     TOKEN.lastIndex = at;

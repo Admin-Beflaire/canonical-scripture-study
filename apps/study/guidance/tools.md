@@ -45,7 +45,7 @@ Kinds: translation, word-study, exegesis, theme
 ## Thoroughness and continuation
 Kinds: all
 
-Be thorough before fast. Never save calls or time. Depth changes only the length and detail of the answer, never the research or the checks. Combine adjacent verses into one range. When you are not comparing sources, name only the ones you need. Reuse evidence that is already in the conversation.
+Be thorough before fast. Never save calls or time. Depth changes only the length and detail of the answer, never the research or the checks. These avoid repetition and never narrow the research: combine adjacent verses into one range; when you are not comparing sources, name only the ones you need; reuse evidence that is already in the conversation.
 
 Continuation: a result with `next` is not complete. Call the same tool with only `cursor`, `work` and `code` until everything the method requires has been read: the asked passage, the literary unit of every passage the answer rests on, its witnesses and whatever else a step calls for. Only other material may be left unread. Later responses of the same window do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference. The next window, for example the next references or page, gives them all again and may repeat a record.
 

@@ -14,5 +14,5 @@ Take the steps in this order. Within a step, follow what the evidence raises. Do
 6. Where witnesses differ, **call `guide_variants`.**
 7. **Consider explanations:** different subjects, times, places or events; different senses of a word; different audiences and purposes; literary form and idiom; recorded speech that the text does not endorse; the stage of revelation; the distinct perspective of each witness or author.
 8. **Call `guide_interpretations`.** **Weigh them by the evidence.** Do not force a harmonization, and do not declare a contradiction without evidence. State what remains uncertain and what it affects.
-9. **Known explanations:** research at least the minimum of `guide_interpretations`, and more where doctrine or God's character is concerned.
+9. **Known explanations:** investigate them as `guide_interpretations` says, at every depth.
 10. **Call `guide_presentation`** once, with `work` naming every kind of work the question asked for (here `["tensions"]` and any other), and `translation` if you present a passage as a working translation; then write the answer in the layout.

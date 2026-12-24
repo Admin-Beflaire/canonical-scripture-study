@@ -111,7 +111,7 @@ export const OPERATIONS = {
     z.strictObject({
       file: z.enum(['corrections', 'enrichments', 'word-spans']),
       lines: lines.describe(
-        'Record lines; a correction line with the id of an active correction may change only at and reads',
+        'Record lines; a correction line with the id of an active correction may change only at and reads. A correction with proposes is searched under it (fields lem, l, id); at "*" with where {field: value} targets every word holding reads',
       ),
     }),
   ),

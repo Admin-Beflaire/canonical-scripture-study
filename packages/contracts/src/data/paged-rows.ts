@@ -13,6 +13,8 @@ import {
   ENTRY_PAGE,
   REFERENCE_PAGE,
   SEARCH_PAGE,
+  correctedKeys,
+  correctedWord,
   indexKey,
   lemma,
   lemmaForms,
@@ -106,9 +108,7 @@ export function buildAidRows(
       const addr: ArticleAddress = [part, line.offset, line.length];
       if (source.kind !== 'relation') {
         const keys = new Set(
-          [id, ...((record.k ?? []) as string[])]
-            .flatMap(splitLemmaKey)
-            .map(entryKey),
+          correctedKeys(record).flatMap(splitLemmaKey).map(entryKey),
         );
         for (const key of keys) add(entries, key, addr);
       }
@@ -222,7 +222,8 @@ export function buildSearchRows(
         throw new Error('Verse in wrong chapter');
       const verse = verseOf(label);
       for (const [index, word] of ((record.w ?? []) as Word[]).entries()) {
-        for (const [i, reading] of [word, ...(word.v ?? [])].entries()) {
+        const searched = correctedWord(record, index, word);
+        for (const [i, reading] of [searched, ...(word.v ?? [])].entries()) {
           const position: Position = i ? [verse, index, i - 1] : [verse, index];
           for (const key of readingKeys(reading))
             add(keyed, key, {ch: chapter, position});

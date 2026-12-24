@@ -558,3 +558,37 @@ test('Translation Notes retain separated verse references and a native-only supe
     );
   }
 });
+
+test('a rule correction notes every word it describes, and search finds the proposed lemma', async () => {
+  const t = await loaded();
+  const first = () =>
+    records(t.evidence.objects.get('text/tahot/Gen.1.ndjson')!)[0];
+  const word = first().w[1];
+  const line = {
+    at: '*',
+    field: 'lem',
+    reads: word.lem,
+    where: {l: word.l[0]},
+    proposes: 'אָבָּ',
+    note: 'Test note.',
+    by: 'CSS-AI',
+  };
+  await t.step('record', 'tahot', {file: 'corrections', lines: [line]});
+  await t.step('prepare', 'tahot');
+  await t.step('check', 'tahot');
+  await t.step('index', 'tahot');
+  assert.equal(first().w[1].lem, word.lem);
+  assert.ok(first().n.some((n: {at: number}) => n.at === 1));
+  const keys = t.text.db
+    .prepare("SELECT k FROM search WHERE k LIKE 'l:lemma:%'")
+    .all()
+    .map(row => row.k);
+  assert.ok(keys.includes('l:lemma:אב'));
+  await assert.rejects(
+    t.step('record', 'tahot', {
+      file: 'corrections',
+      lines: [{...line, field: 'l', proposes: 'not a list'}],
+    }),
+    (e: OpError) => e.code === 'input',
+  );
+});

@@ -1,5 +1,6 @@
--- A lemma or headword that lists several forms is indexed under each form.
--- Existing rows stay valid; a forced index adds the keys.
+-- A lemma or headword that lists several forms is indexed under each form,
+-- and a correction that proposes a reading is searched under it.
+-- Existing rows stay valid; a forced index rewrites the keys.
 SELECT 1;
 
--- data-contract 401e4467cab642003034490edaf036104e8d6016784fa6b4639c4e62c55ece82
+-- data-contract 3a3bc92efb60b32a589ea13d73092334b504555343af052ad049d954d73b0a74

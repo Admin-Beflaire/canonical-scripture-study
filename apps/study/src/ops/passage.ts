@@ -5,6 +5,7 @@
 import {
   compareLabels,
   entryKey,
+  correctedWord,
   lemmaForms,
   type MapLine,
 } from '@css/contracts/src/data/index.ts';
@@ -371,7 +372,7 @@ export function verseKeys(
   };
   for (const [i, word] of ((record.w ?? []) as Word[]).entries()) {
     if (spans && !spans.some(([a, b]) => i >= a && i < b)) continue;
-    reading(word);
+    reading(correctedWord(record, i, word));
     for (const r of [...(word.v ?? []), ...(word.a ?? [])]) reading(r);
   }
   return unique(keys);

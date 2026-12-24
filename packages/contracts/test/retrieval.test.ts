@@ -9,6 +9,8 @@ import {
   articleKey,
   buildAidRows,
   buildPassageRows,
+  correctedKeys,
+  correctedWord,
   buildSearchRows,
   buildUnitRows,
   changeDivision,
@@ -924,5 +926,30 @@ test('a lemma that lists several forms is indexed under each form', () => {
       .map(row => row.k)
       .filter(k => k.startsWith('l:lemma:')),
     ['l:lemma:δαυειδ', 'l:lemma:δαυιδ'],
+  );
+});
+
+test('a proposed reading is searched in place of the supplied one', () => {
+  const note = (f: string, x: unknown, at?: number) => ({
+    t: 'cor',
+    b: 'n',
+    ...(at === undefined ? {} : {at}),
+    f,
+    x,
+  });
+  assert.deepEqual(
+    correctedWord({n: [note('lem', 'גָּדוֹל', 1)]}, 1, {lem: 'גַּל'}),
+    {lem: 'גָּדוֹל'},
+  );
+  assert.deepEqual(correctedWord({n: [note('lem', 'x', 0)]}, 1, {lem: 'y'}), {
+    lem: 'y',
+  });
+  assert.deepEqual(
+    correctedKeys({
+      id: 'strong:H0623G',
+      k: ['strong:H0623G', 'subj:asaph'],
+      n: [note('id', 'strong:H0623H')],
+    }),
+    ['strong:H0623H', 'strong:H0623H', 'subj:asaph'],
   );
 });

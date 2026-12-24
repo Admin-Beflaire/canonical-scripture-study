@@ -9,10 +9,7 @@ import {guidanceCodes, guideTools} from '../src/guidance.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, collection} from './harness.ts';
 
-const gated = {
-  work: 'exegesis',
-  code: (await guidanceCodes(GUIDANCE)).exegesis,
-};
+const gated = {code: (await guidanceCodes(GUIDANCE)).evidence};
 
 const c = await collection();
 const src = new URL('../src/', import.meta.url);
@@ -65,6 +62,8 @@ const sign = (claims: Record<string, string>) =>
 
 const TOOL_NAMES = [
   ...guideTools(GUIDANCE).map(t => t.name),
+  'study',
+  'guide_gods_character',
   'sources',
   'passage',
   'entries',

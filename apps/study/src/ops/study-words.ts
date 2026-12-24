@@ -302,7 +302,7 @@ export async function usesFor(
 ): Promise<Use[]> {
   const own = words.flatMap(word => {
     const src = isGreek(word) ? 'tagnt' : 'tahot';
-    const number = /^(strong:[HG]\d{4,5})[A-Za-z]?$/.exec(word)?.[1];
+    const number = word.match(/^(strong:[HG]\d{4,5})[A-Za-z]?$/)?.[1];
     return (number ? LETTERS.map(l => number + l) : [word]).map(key => ({
       word,
       key,

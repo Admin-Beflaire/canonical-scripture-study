@@ -11,6 +11,7 @@
 
 Answer each in few words, naming the source it rests on. Where no passage is asked, say so in the fourth.
 
+- `entries` gives the word in every lexicon, `family` the Hebrew words its index relates to it. For Greek, find related words in the article and look them up with `entries`.
 - Words with the same spelling and different identifiers are different words. Keep each lexicon's entry apart, and follow article links `[[…]]` that matter.
 - A lexicon gives possible senses. Its theological conclusion is not evidence. A root or a related word suggests a meaning; it does not prove one.
 - Meaning here first. Do not read every sense, or the history of the word, into one occurrence.

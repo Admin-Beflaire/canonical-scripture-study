@@ -296,7 +296,8 @@ test('entries by identifier and lemma give an article once per window', async ()
 test('links find a relation from both ends, by native reference through the map, and by kind', async () => {
   const relation = 'John.1.1~John.10.30-John.10.33';
   for (const ref of ['John.1.1', 'John.10.31']) {
-    const body = await ok('links', {ref, kinds: ['relation']});
+    const sources = ['openbible-xrefs'];
+    const body = await ok('links', {ref, kinds: ['relation'], sources});
     assert.ok(
       body.links.some((l: Json) => l.rec.id === relation),
       ref,

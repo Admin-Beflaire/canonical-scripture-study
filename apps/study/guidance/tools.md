@@ -16,6 +16,7 @@
 ## Reading results
 
 - `then` says what comes next. `rules` points to the rules of a source: read them (`guidance` with `sources`, several at once) before you use that source, once per conversation.
+- `study` lists in `contents` the groups of evidence of the step. `text`, `quoted`, `sections` and `wording` hold `passages` as `passage` gives them; `clauses`, `aligned` and `things` hold `links`, each with its record in `rec`; the others are lists. Articles there are in short, with one `id` or several that share the article: `entries` gives the whole record.
 - `src` gives with a source's first item its `kind`, its `scheme` (a text's native numbering; otherwise the scheme of its records' references), `credit` and citation: `cite.c` the citation, `cite.by` attribution labels in full, `cite.w` the names of witness sigla.
 - `req` lists each source's requested verses as `[native label, reader correspondence, unit key]`: `null` means the identical reader verse, `[]` none, a word range a partial verse. The unit key names the literary unit in `units` or `sections`, `null` where none is recorded. All other records are context.
 - A verse states once in `usual` the witness sigla `w`, text `type` and other numbering `ref` that its words share; a word without its own has these. `view` marks verses without word analysis: there a plain string is a word with nothing but its wording and the `usual` values.

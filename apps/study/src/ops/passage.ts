@@ -222,6 +222,13 @@ function nativePassage(p: Planned, rows: Packed[], context: boolean) {
   return {passage, readers, count: natives.length};
 }
 
+/** The sources that were asked for and have nothing of the passage. */
+function lacking(passage: Passage, {expect, sources}: PassageArgs) {
+  const present = new Set([...passage.texts.values()].map(t => t.source.id));
+  const wanted = expect?.(passage.ref) ?? sources ?? [];
+  return wanted.filter(id => !present.has(id));
+}
+
 /** Resolve the window's references into passages: texts, gaps, map and absence. */
 async function resolve(
   call: Call,
@@ -264,9 +271,7 @@ async function resolve(
   for (const passage of passages) {
     if (!passage.texts.size && !missing.some(m => m[0] === passage.ref.text))
       missing.push([passage.ref.text, 'none']);
-    const present = new Set([...passage.texts.values()].map(t => t.source.id));
-    const wanted = args.expect?.(passage.ref) ?? args.sources ?? [];
-    const none = wanted.filter(id => !present.has(id));
+    const none = lacking(passage, args);
     if (none.length) passage.none = none;
     passage.texts = new Map([...passage.texts].sort(([a], [b]) => a - b));
     for (const t of passage.texts.values()) finish(t);

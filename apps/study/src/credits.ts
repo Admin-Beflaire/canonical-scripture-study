@@ -46,7 +46,7 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
 export function creditOf(id: string, cite: string): string | undefined {
   const credit = SOURCE_CREDITS[id];
   if (!credit?.includes('{version}')) return credit;
-  const version = /version [0-9.]*[0-9]/.exec(cite)?.[0];
+  const version = cite.match(/version [0-9.]*[0-9]/)?.[0];
   return version
     ? credit.replace('{version}', version)
     : credit.replace(' {version},', '');

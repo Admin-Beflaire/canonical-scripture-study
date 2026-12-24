@@ -297,26 +297,32 @@ function referenceItems(
   >();
   for (const {src, rec} of records) {
     const {near, far} = sides(rec, verses);
-    if (!near.length || !far.length) continue;
+    if (!near.length) continue;
+    // A relation inside the passage is given from its first side.
+    const others = far.length ? far : [near[1]];
     const name = `${src} ${String(rec.by)}`;
     if (!lists.has(name)) lists.set(name, {src, by: rec.by, p: new Map()});
     const p = lists.get(name)!.p;
-    p.set(near[0], [...new Set([...(p.get(near[0]) ?? []), ...far])]);
+    p.set(near[0], [...new Set([...(p.get(near[0]) ?? []), ...others])]);
   }
   return [...lists.values()].map(({src, by, p}, i) =>
     valueItem(i, field, {src, by, p: [...p]}, sourceIn(found, src), true),
   );
 }
 
+const without = (record: Fields, names: string[]) =>
+  Object.fromEntries(
+    Object.entries(record).filter(([name]) => !names.includes(name)),
+  );
+
 /** A record of the grammar sources: who is meant first, then the outline. */
-const clause: LinkSet['show'] = ({id, frame, subj, ref, p: _, ...rest}) => ({
-  id,
-  frame,
-  subj,
-  ref,
-  ...rest,
-});
-const pairs: LinkSet['show'] = ({a: _, b: __, ...rest}) => rest;
+const clause: LinkSet['show'] = record => {
+  const {id, frame, subj, ref} = record;
+  const first = {id, frame, subj, ref};
+  return {...first, ...without(record, ['p', ...Object.keys(first)])};
+};
+/** An aligned verse: its `id` names both verses. */
+const pairs: LinkSet['show'] = record => without(record, ['a', 'b']);
 const title: LinkSet['show'] = ({id, h}) => ({id, h});
 
 /** The evidence of `text`, and for a word study with `refs` its passage. */
@@ -748,81 +754,91 @@ function usesGroups(call: Call, args: StudyArgs, books: string[]): Group[] {
   ];
 }
 
-/** The groups of a step, in the order they are given. */
+function meaningGroups(
+  call: Call,
+  args: StudyArgs,
+  ev: Evidence | undefined,
+): Group[] {
+  const {kind, words} = args;
+  if (!words) return [];
+  const books = args.books ?? [...new Set((ev?.passage.all ?? []).map(bookOf))];
+  const uses = usesGroups(call, args, books);
+  if (kind === 'word') return uses;
+  const lexicons = (word: string) =>
+    isGreek(word) ? ['tbesg', 'tflsj'] : ['bdb'];
+  return [entriesGroup(call, words, lexicons), ...uses];
+}
+
+function scriptureGroups(ev: Evidence): Group[] {
+  const {hebrew, verses} = ev.passage;
+  if (!hebrew.length) return [];
+  const parallels = ev.relations(['step-ot-parallels']);
+  return [
+    {
+      field: 'parallels',
+      open: async (_, k) => {
+        const {found, records} = await parallels();
+        return ready(
+          k,
+          referenceItems('parallels', found, records, verses),
+          draft => {
+            if (!records.length) list(draft, 'parallels');
+          },
+        );
+      },
+    },
+  ];
+}
+
+/** A word in every lexicon, its relatives and, where asked, its passage and unit. */
+const wordTextGroups = (
+  call: Call,
+  words: readonly string[],
+  ev: Evidence | undefined,
+): Group[] => [
+  entriesGroup(call, words, word =>
+    isGreek(word) ? ['tbesg', 'tflsj'] : ['tbesh', 'bdb'],
+  ),
+  familyGroup(call, words),
+  ...(ev ? [textGroups(call, ev)[0], sectionGroup(call, ev)] : []),
+];
+
+/** The groups of a step, in the order they are given; `check` ensures the arguments each needs. */
 async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
   const {kind, step, refs, words} = args;
   if (step === 'weigh' || step === 'conclude') return [];
   const ev = refs && new Evidence(call, await resolve(call, refs));
-  switch (step) {
-    case 'text':
-      if (kind !== 'word')
-        return [...textGroups(call, ev!), ...wordGroups(call, ev!)];
-      return [
-        entriesGroup(call, words!, word =>
-          isGreek(word) ? ['tbesg', 'tflsj'] : ['tbesh', 'bdb'],
-        ),
-        familyGroup(call, words!),
-        ...(ev ? [textGroups(call, ev)[0], sectionGroup(call, ev)] : []),
-      ];
-    case 'setting':
-      return settingGroups(call, ev!);
-    case 'meaning': {
-      if (!words) return [];
-      const books = args.books ?? [
-        ...new Set((ev?.passage.all ?? []).map(bookOf)),
-      ];
-      return [
-        ...(kind === 'word'
-          ? []
-          : [
-              entriesGroup(call, words, word =>
-                isGreek(word) ? ['tbesg', 'tflsj'] : ['bdb'],
-              ),
-            ]),
-        ...usesGroups(call, args, books),
-      ];
-    }
-    case 'scripture': {
-      const {hebrew, verses} = ev!.passage;
-      if (!hebrew.length) return [];
-      const parallels = ev!.relations(['step-ot-parallels']);
-      return [
-        {
-          field: 'parallels',
-          open: async (_, k) => {
-            const {found, records} = await parallels();
-            return ready(
-              k,
-              referenceItems('parallels', found, records, verses),
-              draft => {
-                if (!records.length) list(draft, 'parallels');
-              },
-            );
-          },
-        },
-      ];
-    }
-  }
+  if (step === 'meaning') return meaningGroups(call, args, ev);
+  if (kind === 'word') return wordTextGroups(call, words!, ev);
+  if (step === 'setting') return settingGroups(call, ev!);
+  if (step === 'scripture') return scriptureGroups(ev!);
+  return [...textGroups(call, ev!), ...wordGroups(call, ev!)];
 }
 
 /** Refuse arguments a kind or step does not take. */
 function check({kind, step, refs, words, books}: StudyArgs) {
   if (!hasStep(kind, step))
     throw invalid(`step: ${kind} has the steps ${STEPS[kind].join(', ')}`);
-  const word = kind === 'word';
-  if (!refs && !word) throw invalid('refs: name the passage, in every step');
+  if (!refs && kind !== 'word')
+    throw invalid('refs: name the passage, in every step');
   refs?.forEach(parseRef);
-  if (!words && (word || (step === 'meaning' && INTERPRETS.includes(kind))))
+  checkWords(kind, step, words);
+  if (books && step !== 'meaning')
+    throw invalid('books: only in the step meaning');
+  for (const book of books ?? [])
+    if (!isBook(book)) throw invalid(`books: unknown book ${book}`);
+}
+
+function checkWords(kind: Kind, step: Step, words?: readonly string[]) {
+  const word = kind === 'word';
+  const needed = word || (step === 'meaning' && INTERPRETS.includes(kind));
+  if (!words && needed)
     throw invalid(
       `words: name ${word ? 'the word' : 'the words the meaning turns on'}, as strong:<number> or lemma:<word>`,
     );
   if (words && !word && step !== 'meaning')
     throw invalid('words: only in the step meaning');
   words?.forEach(checkWord);
-  if (books && step !== 'meaning')
-    throw invalid('books: only in the step meaning');
-  for (const book of books ?? [])
-    if (!isBook(book)) throw invalid(`books: unknown book ${book}`);
 }
 
 /** Where a step's evidence resumes: a group, a window of it and a key inside that. */
@@ -837,6 +853,70 @@ function resumePoint(k: Key, count: number) {
   }
 }
 
+/** Whether the read bounds let a step open another window. */
+const hasRoom = ({stats, bounds}: Call) =>
+  stats.bytes < bounds.MAX_READ_BYTES &&
+  stats.r2 < bounds.MAX_R2_READS &&
+  stats.d1 < bounds.MAX_STEP_LOOKUPS;
+
+/** The part of a response a group writes in. */
+const partOf = (draft: Draft, {field, nested}: Group) =>
+  nested
+    ? new Scope(
+        draft,
+        `${field}/`,
+        draft.field(field, () => new Obj()),
+      )
+    : draft;
+
+/** The items of the groups from a resume point on; `seen` hears of each item with evidence. */
+async function* itemsOf(
+  call: Call,
+  groups: readonly Group[],
+  from: ReturnType<typeof resumePoint>,
+  seen: (group: Group) => void,
+): AsyncGenerator<Item> {
+  let at = from;
+  let opened = false;
+  while (at.g < groups.length) {
+    const {g, w, inner} = at;
+    const group = groups[g];
+    const opening = JSON.stringify(w ?? null);
+    if (opened && !hasRoom(call)) {
+      // The next call opens this window.
+      const key = [g, opening, ...inner];
+      yield {key, load: async () => null, place() {}};
+      return;
+    }
+    opened = true;
+    const window = await group.open(w, inner.length ? inner : undefined);
+    if (!inner.length)
+      yield {
+        key: [g, opening],
+        load: async () => 'null',
+        place: draft => {
+          if (window !== nothing) window.start(partOf(draft, group), true);
+        },
+      };
+    const here = JSON.stringify(window.at ?? w ?? null);
+    for await (const item of window.items)
+      yield {
+        key: [g, here, ...item.key],
+        load: async () => {
+          const text = await item.load();
+          if (text !== null) seen(group);
+          return text;
+        },
+        place: (draft, node, intro) =>
+          item.place(partOf(draft, group), node, intro),
+      };
+    if (window.rest) at = {g, w: window.at ?? w, inner: window.rest};
+    else if (window.following !== undefined)
+      at = {g, w: window.following, inner: []};
+    else at = {g: g + 1, w: undefined, inner: []};
+  }
+}
+
 /** A step's groups as one window: each group's windows follow one another while the read bounds allow. */
 export async function study(
   outer: Call,
@@ -844,7 +924,7 @@ export async function study(
   k: Key | undefined,
 ): Promise<{window: Window; found: () => boolean}> {
   check(args);
-  const {MAX_STEP_READ_BYTES, MAX_STEP_READS, MAX_STEP_LOOKUPS} = outer.bounds;
+  const {MAX_STEP_READ_BYTES, MAX_STEP_READS} = outer.bounds;
   const call: Call = {
     ...outer,
     bounds: {
@@ -855,77 +935,19 @@ export async function study(
   };
   const groups = await groupsOf(call, args);
   let found = k !== undefined || !groups.some(group => group.primary);
-  const {stats} = call;
-  const room = () =>
-    stats.bytes < MAX_STEP_READ_BYTES &&
-    stats.r2 < MAX_STEP_READS &&
-    stats.d1 < MAX_STEP_LOOKUPS;
-
-  async function* items(): AsyncGenerator<Item> {
-    let at = k
-      ? resumePoint(k, groups.length)
-      : {g: 0, w: undefined as unknown, inner: [] as Key};
-    let opened = false;
-    while (at.g < groups.length) {
-      const {g, w, inner} = at;
-      const group = groups[g];
-      const opening = JSON.stringify(w ?? null);
-      if (opened && !room()) {
-        // The next call opens this window.
-        yield {
-          key: [g, opening, ...inner],
-          load: async () => null,
-          place() {},
-        };
-        return;
-      }
-      opened = true;
-      const window = await group.open(w, inner.length ? inner : undefined);
-      const inside = (draft: Draft) =>
-        group.nested
-          ? new Scope(
-              draft,
-              `${group.field}/`,
-              draft.field(group.field, () => new Obj()),
-            )
-          : draft;
-      if (!inner.length)
-        yield {
-          key: [g, opening],
-          load: async () => 'null',
-          place: draft => {
-            if (window !== nothing) window.start(inside(draft), true);
-          },
-        };
-      const here = JSON.stringify(window.at ?? w ?? null);
-      for await (const item of window.items) {
-        yield {
-          key: [g, here, ...item.key],
-          load: async () => {
-            const text = await item.load();
-            if (text !== null && group.primary) found = true;
-            return text;
-          },
-          place: (draft, node, intro) => item.place(inside(draft), node, intro),
-        };
-      }
-      if (window.rest) at = {g, w: window.at ?? w, inner: window.rest};
-      else if (window.following !== undefined)
-        at = {g, w: window.following, inner: []};
-      else at = {g: g + 1, w: undefined, inner: []};
-    }
-  }
+  const from = k
+    ? resumePoint(k, groups.length)
+    : {g: 0, w: undefined, inner: []};
   return {
     window: {
       start(draft, first) {
-        if (first && groups.length)
-          draft.put(
-            draft.root,
-            'contents',
-            json(groups.map(group => group.field)),
-          );
+        const fields = groups.map(group => group.field);
+        if (first && fields.length)
+          draft.put(draft.root, 'contents', json(fields));
       },
-      items: items(),
+      items: itemsOf(call, groups, from, group => {
+        found ||= !!group.primary;
+      }),
     },
     found: () => found,
   };

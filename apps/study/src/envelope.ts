@@ -284,6 +284,20 @@ function base64url(bytes: Uint8Array): string {
 export const encodeCursor = (cursor: Cursor) =>
   base64url(new TextEncoder().encode(JSON.stringify(cursor)));
 
+const isArguments = (a: unknown) =>
+  !!a && typeof a === 'object' && !Array.isArray(a);
+const isPoint = (k: unknown) =>
+  k === undefined ||
+  (Array.isArray(k) &&
+    k.every(x => typeof x === 'string' || Number.isSafeInteger(x)));
+const isSlice = ({k, s}: Partial<Cursor>) =>
+  s === undefined ||
+  (!!k &&
+    Array.isArray(s) &&
+    s.length === 3 &&
+    s.every(n => Number.isSafeInteger(n) && n >= 0) &&
+    s[2] > 0);
+
 /** Decode a cursor's form; the tool validates `a`, `w` and `k`. */
 export function decodeCursor(
   text: string,
@@ -314,20 +328,7 @@ export function decodeCursor(
     );
   if (c.t !== tool)
     throw invalid(`cursor: a cursor of ${String(c.t)}, not of ${tool}`);
-  if (
-    !c.a ||
-    typeof c.a !== 'object' ||
-    Array.isArray(c.a) ||
-    (c.k !== undefined &&
-      (!Array.isArray(c.k) ||
-        !c.k.every(x => typeof x === 'string' || Number.isSafeInteger(x)))) ||
-    (c.s !== undefined &&
-      (!c.k ||
-        !Array.isArray(c.s) ||
-        c.s.length !== 3 ||
-        !c.s.every(n => Number.isSafeInteger(n) && n >= 0) ||
-        c.s[2] < 1))
-  )
+  if (!isPoint(c.k) || !isSlice(c) || !isArguments(c.a))
     throw invalid('cursor: malformed');
   return c as Cursor;
 }

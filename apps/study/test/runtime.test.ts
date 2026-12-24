@@ -15,8 +15,7 @@ import type {DatabaseSync} from 'node:sqlite';
 import {exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
 import {GUIDANCE, collection, type Json} from './harness.ts';
-import {INSTRUCTIONS, guidanceCodes, toolsFor} from '../src/guidance.ts';
-import {BOUNDS} from '../src/config.ts';
+import {INSTRUCTIONS, guidanceCodes} from '../src/guidance.ts';
 
 const c = await collection();
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -131,14 +130,11 @@ async function rpc(
 /** Follow a tool through `next` in the runtime. */
 async function follow(name: string, args: object): Promise<Json[]> {
   const bodies: Json[] = [];
-  const gated = {
-    work: 'exegesis',
-    code: (await guidanceCodes(GUIDANCE)).exegesis,
-  };
+  const gated = {code: (await guidanceCodes(GUIDANCE)).explaining};
   let next: object = {...args, ...gated};
   for (;;) {
     const {result} = await rpc('tools/call', {name, arguments: next});
-    const body = JSON.parse(result.content[0].text);
+    const body = JSON.parse(result.content.at(-1).text);
     assert.ok(!result.isError, JSON.stringify(body));
     bodies.push(body);
     if (!body.next) return bodies;
@@ -171,22 +167,20 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
     ['links', {ref: 'Gen.1.1'}],
     ['links', {ref: 'eng-openbible:2Cor.13.14'}],
     ['occurrences', {key: 'lemma:λογος', sources: ['syn-text']}],
+    [
+      'study',
+      {
+        kind: 'explanation',
+        step: 'text',
+        refs: ['John.1.1', 'Mark.12.14-15', 'Gen.1.1'],
+      },
+    ],
+    ['guide_gods_character', {}],
   ];
   for (const [name, args] of calls)
     assert.deepEqual(
       await follow(name, args),
-      // `entries` runs at the bound that leaves room for the character rules.
-      await c.follow(
-        name,
-        args,
-        name === 'entries'
-          ? {
-              MAX_RESULT_BYTES:
-                BOUNDS.MAX_RESULT_BYTES -
-                Buffer.byteLength(GUIDANCE.godsCharacter),
-            }
-          : {},
-      ),
+      await c.follow(name, args),
       `${name} ${JSON.stringify(args)}`,
     );
   // The bundle sends the pointer as instructions and the guidance files' bytes through the tool.
@@ -200,15 +194,9 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
     (await rpc('tools/call', {name, arguments: args})).result.content[0]
       .text as string;
   assert.ok((await call('guidance', {})).startsWith(GUIDANCE.core.trimEnd()));
-  const ticket = /`(word-study:[0-9a-f]{12})`/.exec(
-    await call('guide_word_study', {}),
-  )![1];
-  const text = await call('guide_reading', {tickets: [ticket]});
-  assert.ok(text.includes(toolsFor(GUIDANCE, ['word-study']).trimEnd()));
-  assert.ok(text.includes(GUIDANCE.reading.trimEnd()));
   assert.ok(
-    text.endsWith(
-      `- word-study: \`${(await guidanceCodes(GUIDANCE))['word-study']}\`\n`,
+    (await call('guide_presentation', {kind: 'word'})).startsWith(
+      GUIDANCE.presentation.trimEnd(),
     ),
   );
   const refused = await rpc(

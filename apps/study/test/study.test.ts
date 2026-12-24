@@ -1,0 +1,398 @@
+/** `study` (Study MCP §2.13): what each step brings, its arguments and answers, and its continuation. */
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {STEPS, questions, type Kind, type Step} from '../src/guidance.ts';
+import {
+  citedAs,
+  isContent,
+  outline,
+  readingText,
+} from '../src/ops/study-words.ts';
+import {GUIDANCE, answersFor, collection, type Json} from './harness.ts';
+
+const c = await collection();
+const ask = async (
+  kind: Kind,
+  step: Step,
+  args: object,
+  bounds: object = {},
+) => {
+  const result = await c.call(
+    'study',
+    {kind, step, ...args, ...answersFor(kind, step)},
+    bounds,
+  );
+  assert.ok(!result.error, result.text);
+  return result.body;
+};
+const refused = async (args: object) => {
+  const {body, error} = await c.call('study', args);
+  assert.ok(error, JSON.stringify(body));
+  assert.equal(body.error.code, 'invalid_input');
+  return body.error.message as string;
+};
+const records = (group: Json, src: string) =>
+  group.passages.flatMap((p: Json) =>
+    (p.texts ?? [])
+      .filter((t: Json) => t.src === src)
+      .flatMap((t: Json) => t.records.map((r: Json) => r.r)),
+  );
+
+test('text: the verses with their analysis, grammar, quotations with their wording, forms and words', async () => {
+  const body = await ask('explanation', 'text', {refs: ['John.1.1']});
+  assert.deepEqual(body.contents, [
+    'text',
+    'clauses',
+    'quotes',
+    'quoted',
+    'allusions',
+    'forms',
+    'words',
+  ]);
+  assert.deepEqual(records(body.text, 'tagnt'), ['John.1.1']);
+  assert.ok(body.text.passages[0].texts[0].records[0].w[0].m, 'with analysis');
+  const [{rec}] = body.clauses.links;
+  assert.deepEqual(Object.keys(rec), ['id', 'frame', 'subj', 'b', 'by']);
+  assert.deepEqual(
+    body.quotes.map((q: Json) => q.id),
+    ['John.1.1~Gen.1.1~kalvesmaki'],
+  );
+  assert.deepEqual(records(body.quoted, 'tahot'), ['Gen.1.1']);
+  assert.equal(body.quoted.view, 'all', 'the quoted passage in wording');
+  assert.deepEqual(body.allusions, [
+    {
+      src: 'bible-quotations',
+      by: 'bible-researcher',
+      p: [['John.1.1', ['Gen.4.8']]],
+    },
+    {src: 'step-ot-in-nt', by: 'STEP', p: [['John.1.1', ['Gen.31.55']]]},
+  ]);
+  assert.match(body.forms['morph-grk:N-DSF'], /Noun/i);
+  const words = body.words.map((w: Json) => w.k);
+  assert.ok(words.includes('strong:G0746'));
+  assert.ok(!words.includes('strong:G3588'), 'no article for the article');
+  for (const {src} of [...body.words, ...body.allusions])
+    assert.ok(body.src[src].credit, `${src} has its credit`);
+  // An Old Testament passage brings the aligned Septuagint and who quotes it.
+  const old = await ask('translation', 'text', {refs: ['Gen.1.1']});
+  assert.deepEqual(records(old.text, 'tahot'), ['Gen.1.1']);
+  assert.deepEqual(old.text.passages[0].none, ['rahlfs']);
+  assert.deepEqual(Object.keys(old.aligned.links[0].rec), ['id', 'ev', 'by']);
+  assert.deepEqual(records(old.quoted, 'tagnt'), ['John.1.1']);
+});
+
+test('setting: each literary unit once and in wording, names and things', async () => {
+  const body = await ask('explanation', 'setting', {
+    refs: ['Gen.1.1', 'Gen.31.55', 'heb-mt:Gen.1.1'],
+  });
+  assert.deepEqual(body.contents, ['sections', 'names', 'things']);
+  assert.deepEqual(
+    body.sections.passages.map((p: Json) => p.ref),
+    ['heb-mt:Gen.1.1', 'heb-mt:Gen.32.1'],
+  );
+  assert.equal(body.sections.units['heb-mt-1:Gen.1.1'].name, 'Creation');
+  assert.equal(body.sections.view, 'all');
+  assert.deepEqual(body.things.links[0].rec, {
+    id: 'note:ubs-realia/sky',
+    h: 'Sky',
+  });
+});
+
+test('meaning: the words whole, every use, and the verses of the chosen books in wording', async () => {
+  const refs = ['John.1.1'];
+  const words = ['strong:G0746'];
+  const body = await ask('explanation', 'meaning', {refs, words});
+  assert.equal(body.entries[0].k, 'strong:G0746');
+  assert.doesNotMatch(body.entries[0].a[0].b, /<[A-Za-z/]/, 'reading text');
+  assert.deepEqual(body.uses, [
+    {key: 'strong:G0746', src: 'tagnt', p: [['John.1', [['1', 1]]]]},
+  ]);
+  assert.deepEqual(records(body.wording, 'tagnt'), ['John.1.1']);
+  const mark = await ask('explanation', 'meaning', {
+    refs,
+    words,
+    books: ['Mark'],
+  });
+  assert.deepEqual(mark.missing, [['strong:G0746', 'no use found']]);
+  assert.equal(mark.wording, undefined);
+  // Without words a translation goes on.
+  const plain = await ask('translation', 'meaning', {refs});
+  assert.deepEqual(Object.keys(plain), ['then']);
+});
+
+test('word: every lexicon, its passage and unit, and its use in both Testaments', async () => {
+  const text = await ask('word', 'text', {
+    words: ['strong:H1254A'],
+    refs: ['Gen.1.1'],
+  });
+  assert.deepEqual(text.contents, ['entries', 'family', 'text', 'sections']);
+  assert.ok(text.entries.some((e: Json) => e.src === 'bdb'));
+  assert.deepEqual(records(text.sections, 'tahot'), ['Gen.1.1']);
+  const alone = await ask('word', 'text', {words: ['strong:H1254A']});
+  assert.deepEqual(alone.contents, ['entries', 'family']);
+  const use = await ask('word', 'meaning', {
+    words: ['strong:H7225G', 'lemma:ἀρχή'],
+    books: ['Gen'],
+  });
+  assert.deepEqual(
+    use.uses.map((u: Json) => [u.key, u.src]),
+    [
+      ['strong:H7225G', 'tahot'],
+      ['lemma:ἀρχή', 'rahlfs'],
+    ],
+  );
+  assert.equal(use.aligned.links.length, 1, 'how the Septuagint renders it');
+});
+
+test('scripture gives parallels as references; weigh and conclude bring no evidence', async () => {
+  const body = await ask('explanation', 'scripture', {refs: ['Gen.1.1']});
+  assert.deepEqual(body.parallels, [
+    {src: 'step-ot-parallels', by: 'STEP', p: [['Gen.1.1', ['Gen.4.8']]]},
+  ]);
+  for (const step of ['weigh', 'conclude'] as const) {
+    const before = c.logs.length;
+    const last = await ask('guided', step, {refs: ['John.1.1']});
+    assert.deepEqual(Object.keys(last), ['then']);
+    assert.equal(c.logs.at(before)!.d1, 0);
+  }
+});
+
+test('nothing found is said, and the study does not go on', async () => {
+  const body = await ask('explanation', 'text', {refs: ['John.3.16']});
+  assert.match(body.then, /Nothing was found/);
+  assert.deepEqual(body.text.missing, [['John.3.16', 'none']]);
+  const word = await ask('word', 'text', {words: ['strong:G9999']});
+  assert.match(word.then, /Nothing was found/);
+  assert.deepEqual(word.missing, [['strong:G9999', 'none']]);
+});
+
+test('arguments a kind or step does not take are refused with what to do', async () => {
+  const refs = ['John.1.1'];
+  const cases: [object, RegExp][] = [
+    [{kind: 'word', step: 'weigh', words: ['strong:G0746']}, /has the steps/],
+    [{kind: 'explanation', step: 'text'}, /refs: name the passage/],
+    [{kind: 'word', step: 'text'}, /words: name the word/],
+    [
+      {
+        kind: 'explanation',
+        step: 'meaning',
+        refs,
+        ...answersFor('explanation', 'meaning'),
+      },
+      /words: name the words/,
+    ],
+    [
+      {kind: 'explanation', step: 'text', refs, words: ['strong:G0746']},
+      /only in the step meaning/,
+    ],
+    [{kind: 'explanation', step: 'text', refs, books: ['John']}, /books: only/],
+    [{kind: 'word', step: 'text', words: ['theos']}, /a word is/],
+    [{kind: 'explanation', step: 'text', refs: ['Ps.119']}, /literary units/],
+    [{kind: 'explanation', step: 'text', refs: ['Jn 1:1']}, /a reference is/],
+    [{kind: 'sermon', step: 'text', refs}, /kind/],
+    [
+      {
+        kind: 'word',
+        step: 'meaning',
+        words: ['strong:G0746'],
+        books: ['Marcus'],
+        ...answersFor('word', 'meaning'),
+      },
+      /unknown book/,
+    ],
+  ];
+  for (const [args, message] of cases)
+    assert.match(await refused(args), message, JSON.stringify(args));
+});
+
+test('each step needs an answer to every question of the step before; answers go nowhere', async () => {
+  const refs = ['Gen.4.8'];
+  const asked = questions(GUIDANCE, 'explanation', 'text');
+  const secret = 'a finding of the reader';
+  const step = {kind: 'explanation', step: 'setting', refs};
+  for (const answers of [
+    undefined,
+    [],
+    asked.slice(1).map(() => secret),
+    asked.map((_, i) => (i ? secret : ' ')),
+  ]) {
+    const message = await refused({...step, ...(answers && {answers})});
+    assert.ok(message.includes(asked.at(-1)!), 'the questions to answer');
+    assert.ok(!message.includes(secret));
+  }
+  assert.match(
+    await refused({...step, step: 'text', answers: [secret]}),
+    /first step/,
+  );
+  assert.match(
+    await refused({...step, answers: asked.map(() => 'x'.repeat(9000))}),
+    /at most/,
+  );
+  const before = c.logs.length;
+  const args = {...step, answers: asked.map(() => secret)};
+  const responses = await c.follow('study', args, {
+    MAX_RESULT_BYTES: 5000,
+    MIN_SLICE_BYTES: 400,
+  });
+  assert.ok(responses.length > 1);
+  for (const {next} of responses)
+    if (next)
+      assert.ok(!Buffer.from(next, 'base64url').toString().includes(secret));
+  const logged = c.logs.slice(before);
+  assert.ok(!JSON.stringify(logged).includes(secret));
+  for (const line of logged)
+    assert.deepEqual([line.kind, line.step], ['explanation', 'setting']);
+  assert.ok(!JSON.stringify(logged).includes('Gen.4.8'), 'no reference');
+});
+
+const inText = (group: string) => (body: Json) =>
+  (body[group]?.passages ?? []).flatMap((p: Json) =>
+    (p.texts ?? []).flatMap((t: Json) =>
+      (t.records ?? []).map((r: Json) => [`${group} ${t.src}`, r]),
+    ),
+  );
+const inLinks = (group: string) => (body: Json) =>
+  (body[group]?.links ?? []).map((l: Json) => [group, l.rec]);
+const inList = (group: string) => (body: Json) =>
+  (body[group] ?? []).map((v: Json) => [group, v]);
+/** Where each group of a step holds its evidence. */
+const HOLDERS: ((body: Json) => [string, Json][])[] = [
+  ...['text', 'quoted', 'sections', 'wording'].map(inText),
+  ...['clauses', 'aligned', 'things'].map(inLinks),
+  ...['quotes', 'allusions', 'words', 'names'].map(inList),
+  ...['entries', 'family', 'parallels'].map(inList),
+  body => Object.entries(body.forms ?? {}),
+  body =>
+    (body.uses ?? []).flatMap((use: Json) =>
+      use.p.map((chapter: Json) => [`uses ${use.key} ${use.src}`, chapter]),
+    ),
+];
+
+/** Every evidence value of a sequence, by the group that holds it; slices joined. */
+function evidenceOf(responses: Json[]) {
+  const out: string[] = [];
+  let part = '';
+  for (const [place, value] of responses.flatMap(body =>
+    HOLDERS.flatMap(values => values(body)),
+  )) {
+    if (!Array.isArray(value?.slice)) {
+      out.push(`${place} ${JSON.stringify(value)}`);
+      continue;
+    }
+    part += value.t;
+    if (value.slice[0] < value.slice[1]) continue;
+    out.push(`${place} ${part}`);
+    part = '';
+  }
+  return out.sort();
+}
+
+test('small responses and reads give the same evidence once, in every step', async () => {
+  const refs = ['John.1.1', 'Mark.12.14-15', 'Gen.1.1', 'Gen.4.8'];
+  const words = ['strong:G0746', 'strong:H1254A'];
+  const cases: [Kind, Step, object][] = [
+    ['explanation', 'text', {refs}],
+    ['explanation', 'setting', {refs}],
+    ['explanation', 'meaning', {refs, words}],
+    ['explanation', 'scripture', {refs}],
+    ['word', 'text', {words, refs}],
+    ['word', 'meaning', {words, books: ['John', 'Gen']}],
+  ];
+  for (const [kind, step, own] of cases) {
+    const args = {kind, step, ...own, ...answersFor(kind, step)};
+    const whole = evidenceOf(await c.follow('study', args));
+    assert.ok(whole.length, `${kind} ${step}`);
+    for (const bounds of [
+      {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
+      {MAX_STEP_READ_BYTES: 3000, RANGE_GAP: 100},
+      {MAX_STEP_READS: 2},
+      {MAX_STEP_LOOKUPS: 2},
+      {MAX_REFS: 20, MAX_CHAPTERS: 2, MAX_VERSES: 2},
+    ]) {
+      const responses = await c.follow('study', args, bounds);
+      assert.deepEqual(
+        evidenceOf(responses),
+        whole,
+        `${kind} ${step} ${JSON.stringify(bounds)}`,
+      );
+      const last = responses.at(-1)!.then;
+      for (const {then} of responses.slice(0, -1))
+        assert.match(then, /More evidence/);
+      assert.doesNotMatch(last, /More evidence|Nothing was found/);
+    }
+  }
+});
+
+test('a cursor outside the step, or of another tool, is refused', async () => {
+  const {next} = await ask(
+    'explanation',
+    'text',
+    {refs: ['John.1.1', 'Gen.1.1']},
+    {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
+  );
+  const cursor = JSON.parse(Buffer.from(next, 'base64url').toString());
+  assert.equal(cursor.a.answers, undefined);
+  for (const k of [
+    [99, 'null'],
+    [0, '{'],
+    [0],
+    ['0', 'null'],
+    [0, 'null', 'x'],
+  ]) {
+    const forged = Buffer.from(JSON.stringify({...cursor, k})).toString(
+      'base64url',
+    );
+    await refused({cursor: forged});
+  }
+  const other = await c.call('passage', {cursor: next});
+  assert.equal(other.body.error.code, 'invalid_input');
+});
+
+test('content words, reading text and the outline of a brief lexicon', () => {
+  for (const [src, code, content] of [
+    ['tahot', 'morph-heb:HR/Ncfsa', true],
+    ['tahot', 'morph-heb:HNpm', false],
+    ['tahot', 'morph-heb:HC/To', false],
+    ['tahot', 'morph-heb:AVqp3ms', true],
+    ['tahot', 'morph-heb:HR/Sp2ms', false],
+    ['tagnt', 'morph-grk:N-NSM-T', true],
+    ['tagnt', 'morph-grk:N-NSM-P', false],
+    ['tagnt', 'morph-grk:N-GSF-L', false],
+    ['tagnt', 'morph-grk:PREP', true],
+    ['tagnt', 'morph-grk:T-NSM', false],
+    ['tagnt', 'morph-grk:CONJ', false],
+    ['rahlfs', 'morph-grk:V-AAI3S', true],
+    ['rahlfs', 'morph-grk:P', true],
+    ['rahlfs', 'morph-grk:RA-NSM', false],
+    ['rahlfs', 'morph-grk:C', false],
+  ] as const)
+    assert.equal(isContent(src, code), content, `${src} ${code}`);
+  assert.equal(
+    readingText(
+      '<w>אֵשׁ</w> 377 <def>fire</def> <sense n="1"><def>fire</def>,  of war</sense> <sense><stem>Qal</stem></sense><br />end <a title="x">Refs</a>',
+    ),
+    'אֵשׁ 377 fire\n1. fire, of war\nQal\nend Refs',
+  );
+  const body =
+    "<b>one</b>: <ref='Mat.6.25'>Mat.6:25</ref>, al.<BR />two: <ref='Mrk.3.4; 9.42, 48'>Mrk.3:4</ref>, end<BR />three";
+  const cited = (verse: string) =>
+    readingText(outline(body, citedAs([verse]))).split('\n');
+  assert.deepEqual(cited('Mark.9.48'), [
+    'one: …',
+    'two: Mrk.3:4, end',
+    'three',
+  ]);
+  assert.deepEqual(cited('Matt.6.25'), [
+    'one: Mat.6:25, al.',
+    'two: …',
+    'three',
+  ]);
+  assert.deepEqual(cited('Mark.4.8'), ['one: …', 'two: …', 'three']);
+});
+
+test('every kind begins with text and ends with its conclusion', () => {
+  for (const steps of Object.values(STEPS)) {
+    assert.equal(steps[0], 'text');
+    assert.equal(steps.at(-1), 'conclude');
+  }
+});

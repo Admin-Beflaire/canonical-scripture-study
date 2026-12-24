@@ -27,34 +27,56 @@ import {BOUNDS, type Bounds} from '../src/config.ts';
 import {NRSVA} from '../src/refs.ts';
 import type {Deps} from '../src/context.ts';
 import {tool, type Name} from '../src/tools.ts';
-import {SOURCE_RULES, TOPICS, type Guidance} from '../src/guidance.ts';
+import {
+  LAYOUTS,
+  OWN_STEPS,
+  SOURCE_RULES,
+  STEPS,
+  questions,
+  stepBeside,
+  type Guidance,
+  type Kind,
+  type Step,
+} from '../src/guidance.ts';
 
 /** The guidance files as the Worker bundles them. */
 const read = (file: string) =>
   readFileSync(new URL(`../guidance/${file}`, import.meta.url), 'utf8');
 
-export const GUIDANCE = {
-  ...Object.fromEntries(
-    [
-      ['core', 'core.md'],
-      ['reading', 'reading.md'],
-      ['tools', 'tools.md'],
-      ['presentation', 'presentation.md'],
-      ['godsCharacter', 'gods-character.md'],
-      ['variants', 'variants.md'],
-      ['interpretations', 'interpretations.md'],
-      ['context', 'context.md'],
-      ['words', 'words.md'],
-      ['websites', 'websites.md'],
-      ['check', 'check.md'],
-      ...TOPICS.map(t => [t, `methods/${t}.md`]),
-    ].map(([name, file]) => [name, read(file)]),
-  ),
-  layouts: Object.fromEntries(TOPICS.map(t => [t, read(`layouts/${t}.md`)])),
-  sources: Object.fromEntries(
-    SOURCE_RULES.map(id => [id, read(`sources/${id}.md`)]),
-  ),
-} as Guidance;
+const texts = <const T extends readonly string[]>(
+  names: T,
+  file: (name: string) => string,
+) =>
+  Object.fromEntries(names.map(name => [name, read(file(name))])) as Record<
+    T[number],
+    string
+  >;
+
+export const GUIDANCE: Guidance = {
+  core: read('core.md'),
+  tools: read('tools.md'),
+  godsCharacter: read('gods-character.md'),
+  points: read('points.md'),
+  plan: read('plan.md'),
+  conclusion: read('conclusion.md'),
+  studyFile: read('study-file.md'),
+  views: read('views.md'),
+  variants: read('variants.md'),
+  websites: read('websites.md'),
+  presentation: read('presentation.md'),
+  steps: texts(STEPS.explanation, step => `steps/${step}.md`),
+  own: texts(OWN_STEPS, name => `steps/${name}.md`),
+  layouts: texts(LAYOUTS, kind => `layouts/${kind}.md`),
+  sources: texts(SOURCE_RULES, id => `sources/${id}.md`),
+};
+
+/** Placeholder answers to the questions of the step before. */
+export function answersFor(kind: Kind, step: Step) {
+  const before = stepBeside(kind, step, -1);
+  return before
+    ? {answers: questions(GUIDANCE, kind, before).map(() => 'found')}
+    : {};
+}
 
 /** A parsed tool result; its shape is what the assertions check. */
 export type Json = ReturnType<typeof JSON.parse>;
@@ -310,6 +332,83 @@ function dense(t: Prepared) {
   publish(t.text.db, 90, 'rahlfs', 'text', 'lxx');
 }
 
+const at = (n: string) => ({s: n, n});
+const note = (id: string, on: string, more: object) => ({
+  form: 'article' as const,
+  record: {id: `note:${id}`, p: [at(on)], ...more, by: 'SYN'},
+});
+const relation = (a: string, b: string, by: string, more: object = {}) => ({
+  form: 'relation' as const,
+  record: {id: `${a}~${b}~${by}`, a: at(a), b: at(b), ...more, by},
+});
+
+/** Synthetic records of the sources only a study step brings together. */
+const STEP_SOURCES = [
+  {
+    id: 'macula-greek',
+    records: [
+      note('syntax.John.1.1', 'John.1.1', {
+        b: 'clause:\n  v: ἦν\n  s: ὁ λόγος',
+        subj: [['ἦν 1:1!3', 'λόγος 1:1!5']],
+        frame: [['ἦν 1:1!3', {A0: ['λόγος 1:1!5']}]],
+      }),
+    ],
+  },
+  {
+    id: 'macula-hebrew',
+    records: [note('syntax.Gen.1.1', 'Gen.1.1', {b: 'clause:'})],
+  },
+  {
+    id: 'ubs-realia',
+    records: [note('ubs-realia/sky', 'Gen.1.1', {h: 'Sky', b: 'Long text.'})],
+  },
+  {
+    id: 'bible-quotations',
+    records: [
+      relation('John.1.1', 'Gen.1.1', 'kalvesmaki'),
+      relation('John.1.1', 'Gen.4.8', 'bible-researcher'),
+    ],
+  },
+  {
+    id: 'step-ot-in-nt',
+    records: [relation('John.1.1', 'Gen.31.55', 'STEP')],
+  },
+  {
+    id: 'step-ot-parallels',
+    records: [relation('Gen.4.8', 'Gen.1.1', 'STEP')],
+  },
+  {
+    id: 'catss',
+    records: [
+      relation('Gen.1.1', 'Gen.1.1', 'CATSS', {
+        ev: [['ב/ראשׁית', 'ἐν ἀρχῇ']],
+      }),
+    ],
+  },
+];
+
+function stepSources(t: Prepared) {
+  STEP_SOURCES.forEach(({id, records}, i) => {
+    const no = 100 + i;
+    const relations = records[0].form === 'relation';
+    const kind = relations ? 'relation' : 'aid';
+    const bytes = serializeObject(records as never);
+    t.evidence.objects.set(
+      `${relations ? 'rel' : 'art'}/${id}/p0001.ndjson`,
+      bytes,
+    );
+    const rows = buildAidRows(
+      {no, id, kind, refscheme: 'nrsva'},
+      [{part: 'p0001', bytes}],
+      new Map(),
+      NRSVA,
+    );
+    insert(t.saids.db, 'passage_ref', rows.passage_ref);
+    insert(t.saids.db, 'entry', rows.entry ?? []);
+    publish(t.saids.db, no, id, kind, 'nrsva');
+  });
+}
+
 const AIDS = [
   'tbesh',
   'tbesg',
@@ -392,6 +491,7 @@ async function prepareAll(t: Prepared) {
   });
   await steps('openbible-xrefs', 'prepare', 'check', 'index');
   dense(t);
+  stepSources(t);
 }
 
 /** The collection prepared and indexed, with tool calls over local D1 and R2. */
@@ -413,20 +513,22 @@ export async function collection() {
     args: unknown,
     bounds: Partial<Bounds> = {},
   ) => {
-    const result = (await tool(deps(bounds), name)(args)) as {
+    const result = (await tool(deps(bounds), name, GUIDANCE)(args)) as {
       content: {text: string}[];
       isError?: boolean;
     };
-    const text = result.content[0].text;
-    const max = {...BOUNDS, ...bounds}.MAX_RESULT_BYTES;
-    assert.ok(
-      Buffer.byteLength(text) <= max,
-      `response of ${Buffer.byteLength(text)} bytes exceeds ${max}`,
+    const text = result.content.at(-1)!.text;
+    const size = result.content.reduce(
+      (sum, item) => sum + Buffer.byteLength(item.text),
+      0,
     );
+    const max = {...BOUNDS, ...bounds}.MAX_RESULT_BYTES;
+    assert.ok(size <= max, `response of ${size} bytes exceeds ${max}`);
     return {
       body: JSON.parse(text) as Json,
       error: result.isError === true,
       text,
+      preface: result.content.length > 1 ? result.content[0].text : undefined,
     };
   };
   /** Follow `next` to the end; every response must succeed. */

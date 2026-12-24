@@ -343,6 +343,7 @@ test('clean split stores, catalogue-first primary-key lookup plans', () => {
       [store.saids, LOOKUPS.L6, [null, 'Gen.1']],
       [store.saids, LOOKUPS.L6p, [null, 'Gen.1', '[1]', 'test-3']],
       [store.text, LOOKUPS.L7, [null, 'l:strong:G1', 0]],
+      [store.text, LOOKUPS.L7k, [null, '["l:strong:G1"]', 0]],
     ];
     for (const [db, sql, params] of planCases) {
       const details = db
@@ -404,6 +405,15 @@ test('producer rows and reader addresses, positions and ordering from final byte
     const [hits] = store.text.query(LOOKUPS.L7, [null, 'l:strong:G1', 0]);
     assert.equal(hits.np, 2);
     assert.ok(!('c' in hits) && !('cw' in hits));
+    assert.deepEqual(
+      store.text.query(LOOKUPS.L7k, [
+        null,
+        '["l:strong:G1","l:strong:G9"]',
+        0,
+      ]),
+      store.text.query(LOOKUPS.L7, [null, 'l:strong:G1', 0]),
+      'several keys at once give the rows of each',
+    );
     const [page2] = store.text.query(LOOKUPS.L7, [null, 'l:strong:G1', 1]);
     const positions = [hits, page2].flatMap(row =>
       json(row.p).flatMap(([, positions]: [string, unknown[]]) => positions),

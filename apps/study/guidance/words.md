@@ -1,0 +1,16 @@
+# Words and key terms
+
+- Distinguish what a word can mean from what it means here. Grammar, usage and context decide the meaning here; a dictionary definition, a word root or a use elsewhere does not. One word in your language may render different source words, and one source word may have different senses.
+- Word evidence does not replace the narrative, the argument and the context.
+- Read the loaded lexicon articles first. Consult a website (`guide_websites`) only when they are missing or insufficient for a specific question.
+- **Key terms** are the words and phrases whose range of meaning changes the sense of the passage. For each, set out the realistic options; the evidence in this context (grammar, its function in the clause: verb, subject and the image it belongs to; the same word elsewhere in the book and in related writings); and how the main witnesses and traditions render it (Septuagint, Vulgate, Targum, major Jewish and Christian translations), saying which of this comes from returned evidence and which from your own knowledge. Choose the option the context supports best.
+- Traditions are evidence, not the answer. Weigh why they differ and decide from wording, grammar and context. A wish for a new or a familiar wording is never a reason. Renderings from outside knowledge are marked; they never enter the weighing and never decide.
+- When a word fits the source word's meaning in its context and has also received a later idea, prefer it to a substitute that only avoids that idea. Judge the fit by the biblical meaning, not by the later idea; never use a footnote to justify a word that does not fit. Evidence against a later idea is not evidence against the word that received it: choose a substitute only where wording, grammar or context positively favour it, for reasons that do not depend on that idea. Use the word for the meaning the biblical authors and their ancient Israelite and Jewish audiences understood. Context decides every occurrence; render a recurring source word in the same way where its meaning is the same.
+- Before you answer, ask for each key term which rendering the evidence you cite supports best, not merely whether it fits your rendering. If it supports another, change the rendering or say why that evidence does not decide. Evidence only against a later idea supports no rendering. Never adjust the evidence to fit the rendering.
+- Fixed renderings and terms:
+  - YHWH is always "Yahweh", never LORD, the LORD, HEERE or de HEERE.
+  - kyrios is Lord, lord or master by context. Identify it with Yahweh only where an Old Testament quotation or strong context warrants it, and say so.
+  - Keep Sheol, Hades, Gehenna, the abyss and the verbs related to Tartarus distinct; explain each in context without importing a later doctrine of hell or of the afterlife.
+  - Decide nephesh/psyche, ruach/pneuma/neshamah and basar/sarx/soma at each occurrence from its context.
+  - aion and aionios: by context and construction; neither "always endless" nor "always age-long".
+  - torah, hesed, emet, and the words for faith, works, righteousness, justification, testing and temptation: follow the argument, subject, object and agent; no single universal rendering.

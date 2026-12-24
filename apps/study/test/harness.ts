@@ -36,13 +36,21 @@ const read = (file: string) =>
 export const GUIDANCE = {
   ...Object.fromEntries(
     [
-      ['study', 'study.md'],
+      ['core', 'core.md'],
+      ['reading', 'reading.md'],
       ['tools', 'tools.md'],
-      ['method', 'method.md'],
-      ['characterUse', 'character-use.md'],
+      ['presentation', 'presentation.md'],
+      ['godsCharacter', 'gods-character.md'],
+      ['variants', 'variants.md'],
+      ['interpretations', 'interpretations.md'],
+      ['context', 'context.md'],
+      ['words', 'words.md'],
+      ['websites', 'websites.md'],
+      ['check', 'check.md'],
       ...TOPICS.map(t => [t, `methods/${t}.md`]),
     ].map(([name, file]) => [name, read(file)]),
   ),
+  layouts: Object.fromEntries(TOPICS.map(t => [t, read(`layouts/${t}.md`)])),
   sources: Object.fromEntries(
     SOURCE_RULES.map(id => [id, read(`sources/${id}.md`)]),
   ),

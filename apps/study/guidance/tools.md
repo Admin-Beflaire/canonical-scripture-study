@@ -1,11 +1,11 @@
 # Study tools
 
-This comes with each kind of work you request, with the parts that kind needs. It is complete for using the tools, also when the core guidance is no longer in your context.
+This comes with `guide_reading` for each kind of work, with the parts that kind needs. It is complete for using the tools, also when the core guidance is no longer in your context.
 
 ## Always
 Kinds: all
 
-- Every evidence call carries `work`, the kind of work it serves, and `code`, the code given for that kind at the end of this guidance result. Never carry a code across a context compaction or summary without this guidance; request the kind again.
+- Every evidence call carries `work`, the kind of work it serves, and `code`, the code given for that kind at the end of this result. Never carry a code across a context compaction or summary without this guidance; call the guide tool of the kind and `guide_reading` again.
 - For interpretation or theology, read `entries {"keys": ["character:reference"]}` before you form an interpretation, once per conversation, and follow the rules that come with it.
 
 ## Passages and results
@@ -52,7 +52,7 @@ Continuation: a result with `next` is not complete. Call the same tool with only
 ## When evidence is missing or a call fails
 Kinds: all
 
-- `guidance`: call `guidance` for the kind of work as the message says, follow it and repeat the call with its code.
+- `guidance`: call the guide tools the message names, follow them and repeat the call with the code.
 - `invalid_input`: correct the call from the message.
 - `provider`: repeat the call once; if it fails again, continue with the evidence available and state what could not be read.
 - `changed`: the evidence changed during reading; repeat the original request without `cursor`.

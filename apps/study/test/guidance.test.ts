@@ -14,9 +14,12 @@ import {
   INSTRUCTIONS,
   POINTER,
   SOURCE_RULES,
+  SHARED,
   SOURCE_USES,
   TOPICS,
   guidanceCodes,
+  guideName,
+  guideTools,
   methodsFor,
   rulesPointer,
   toolsFor,
@@ -66,160 +69,110 @@ async function rpc(
   return JSON.parse(body.startsWith('{') ? body : body.split('data: ')[1]);
 }
 
-const guidance = async (args: object) =>
-  (await rpc('tools/call', {name: 'guidance', arguments: args})).result as {
+const tool = async (name: string, args: object = {}) =>
+  (await rpc('tools/call', {name, arguments: args})).result as {
     content: {text: string}[];
     isError?: boolean;
   };
+const text = async (name: string, args: object = {}) =>
+  (await tool(name, args)).content[0].text;
+const ticketOf = async (topic: (typeof TOPICS)[number]) =>
+  /`([a-z-]+:[0-9a-f]{12})`\n$/.exec(await text(guideName(topic)))![1];
 
-/** The method files a kind of work receives, the method of study first. */
-const shared = (topic: (typeof TOPICS)[number]) => [
-  GUIDANCE.method,
-  ...methodsFor([topic]).map(t => GUIDANCE[t]),
-];
-
-/** Each part occurs exactly once in the text. */
-function includesOnce(text: string, parts: string[]) {
-  for (const part of parts.map(p => p.trimEnd())) {
-    assert.ok(text.includes(part));
-    assert.equal(text.indexOf(part), text.lastIndexOf(part), 'once');
-  }
-}
-
-test('initialize sends the pointer; guidance returns the core on request, the tool guidance, the methods and their codes last', async () => {
+test('initialize sends the pointer; guidance returns the core; each guide gives its method and a ticket', async () => {
   const init = await rpc('initialize', {
     protocolVersion: '2025-11-25',
     capabilities: {},
     clientInfo: {name: 't', version: '1'},
   });
   assert.equal(init.result.instructions, INSTRUCTIONS);
-  assert.ok(!init.result.instructions.includes(GUIDANCE.study.slice(0, 200)));
+  assert.equal(await text('guidance'), GUIDANCE.core);
   for (const topic of TOPICS) {
-    const result = await guidance({work: [topic]});
-    assert.equal(result.content.length, 1);
-    const text = result.content[0].text;
+    const method = await text(guideName(topic));
+    assert.ok(method.startsWith(GUIDANCE[topic].trimEnd()), topic);
+    assert.ok(GUIDANCE.core.includes(`\`${guideName(topic)}\``), topic);
+    const reading = await text('guide_reading', {
+      tickets: [await ticketOf(topic)],
+    });
     const tools = toolsFor(GUIDANCE, methodsFor([topic]));
-    const code = await guidanceCode(topic, tools, shared(topic).join('\n'));
-    assert.ok(text.startsWith(tools.trimEnd()), topic);
-    assert.doesNotMatch(text, /^Kinds: /m, topic);
-    assert.ok(!text.includes(GUIDANCE.study.trimEnd()), 'no core by default');
-    const first = (await guidance({work: [topic], core: true})).content[0].text;
-    assert.equal(first, `${GUIDANCE.study.trimEnd()}\n\n${text}`, topic);
-    assert.ok(
-      text.includes(
-        shared(topic)
-          .map(part => part.trimEnd())
-          .join('\n\n'),
-      ),
+    const code = await guidanceCode(
       topic,
+      tools,
+      [GUIDANCE.reading, ...methodsFor([topic]).map(t => GUIDANCE[t])].join(
+        '\n',
+      ),
     );
-    assert.ok(text.endsWith(`- ${topic}: \`${code}\`\n`), topic);
-    assert.equal(text.indexOf(code), text.lastIndexOf(code), 'code once');
-    assert.ok(
-      text.indexOf('## Guidance codes') >
-        text.indexOf(GUIDANCE[topic].trimEnd()),
-    );
+    assert.ok(reading.startsWith(tools.trimEnd()), topic);
+    assert.doesNotMatch(reading, /^Kinds: /m, topic);
+    assert.ok(reading.includes(GUIDANCE.reading.trimEnd()), topic);
+    assert.ok(reading.endsWith(`- ${topic}: \`${code}\`\n`), topic);
   }
-  const two = (await guidance({work: ['tensions', 'exegesis']})).content[0]
-    .text;
-  assert.ok(
-    two.indexOf(GUIDANCE.exegesis.trimEnd()) <
-      two.indexOf(GUIDANCE.tensions.trimEnd()),
-    'methods in the order of the kinds of work',
-  );
-  includesOnce(two, [GUIDANCE.method, GUIDANCE.translation]);
+  const two = await text('guide_reading', {
+    tickets: [await ticketOf('tensions'), await ticketOf('exegesis')],
+  });
   assert.match(
     two,
     /- exegesis: `[0-9a-f]{12}`\n- tensions: `[0-9a-f]{12}`\n$/,
   );
-  for (const args of [
-    {},
-    {work: []},
-    {work: ['prayer']},
-    {work: ['theme', 'theme']},
-    {topic: 'translation'},
-    {work: ['theme'], depth: 1},
-    {work: ['theme'], core: 'yes'},
-    {core: true},
-    {sources: []},
-    {sources: ['tagnt']},
-    {work: ['theme'], sources: ['rahlfs', 'rahlfs']},
-  ]) {
-    const refused = await guidance(args);
-    assert.equal(refused.isError, true);
+});
+
+test('the shared guides and the layouts come on request; wrong arguments and tickets are refused', async () => {
+  for (const [name, {file}] of Object.entries(SHARED))
+    assert.equal(await text(name), GUIDANCE[file]);
+  const layout = await text('guide_presentation', {work: ['exegesis']});
+  assert.ok(layout.startsWith(GUIDANCE.presentation.trimEnd()));
+  assert.ok(
+    layout.indexOf(GUIDANCE.layouts.translation.trimEnd()) <
+      layout.indexOf(GUIDANCE.layouts.exegesis.trimEnd()),
+    'exegesis brings the translation layout',
+  );
+  for (const [name, args] of [
+    ['guidance', {sources: ['tahot']}],
+    ['guidance', {work: ['theme']}],
+    ['guide_theme', {core: true}],
+    ['guide_reading', {}],
+    ['guide_reading', {tickets: ['theme:000000000000']}],
+    ['guide_presentation', {}],
+  ] as const) {
+    const result = await tool(name, args);
+    assert.equal(result.isError, true, `${name} ${JSON.stringify(args)}`);
     assert.equal(
-      JSON.parse(refused.content[0].text).error.code,
+      JSON.parse(result.content[0].text).error.code,
       'invalid_input',
     );
   }
-  const lines = c.logs.filter(l => l.tool === 'guidance');
-  assert.ok(lines.length >= TOPICS.length);
-  assert.ok(
-    lines.every(
-      l =>
-        !('work' in l) &&
-        [undefined, 'invalid_input'].includes(l.code as string),
-    ),
-    'each guidance call logs one line, without its arguments',
-  );
 });
 
-test('a change to the tool guidance or a method changes exactly the affected codes; the core changes none', async () => {
+test('a change to the reading, tool or method guidance changes exactly the affected codes', async () => {
   const base = await guidanceCodes(GUIDANCE);
-  const core = await guidanceCodes({...GUIDANCE, study: GUIDANCE.study + ' '});
-  const tools = await guidanceCodes({...GUIDANCE, tools: GUIDANCE.tools + ' '});
-  // A section of some kinds changes only their codes.
-  const aids = await guidanceCodes({
-    ...GUIDANCE,
-    tools: GUIDANCE.tools.replace(
-      'Kinds: translation, word-study, exegesis, theme\n',
-      'Kinds: translation, word-study, exegesis, theme\nx\n',
-    ),
-  });
-  const AIDS = [
-    'translation',
-    'word-study',
-    'exegesis',
-    'comparison',
+  const changed = async (part: Partial<typeof GUIDANCE>) => {
+    const next = await guidanceCodes({...GUIDANCE, ...part});
+    return TOPICS.filter(t => next[t] !== base[t]);
+  };
+  assert.deepEqual(await changed({core: GUIDANCE.core + ' '}), []);
+  assert.deepEqual(
+    await changed({presentation: GUIDANCE.presentation + ' '}),
+    [],
+  );
+  assert.deepEqual(await changed({reading: GUIDANCE.reading + ' '}), [
+    ...TOPICS,
+  ]);
+  assert.deepEqual(await changed({tools: GUIDANCE.tools + ' '}), [...TOPICS]);
+  assert.deepEqual(await changed({theme: GUIDANCE.theme + ' '}), [
     'theme',
     'doctrine',
-  ];
-  const shared = await guidanceCodes({
-    ...GUIDANCE,
-    method: GUIDANCE.method + ' ',
-  });
-  const method = await guidanceCodes({
-    ...GUIDANCE,
-    theme: GUIDANCE.theme + ' ',
-  });
-  for (const topic of TOPICS) {
-    assert.match(base[topic], /^[0-9a-f]{12}$/);
-    assert.equal(core[topic], base[topic], topic);
-    assert.notEqual(tools[topic], base[topic], topic);
-    assert.notEqual(shared[topic], base[topic], topic);
-    assert.equal(aids[topic] === base[topic], !AIDS.includes(topic), topic);
-    assert.equal(
-      method[topic] === base[topic],
-      !['theme', 'doctrine'].includes(topic),
-      topic,
-    );
-  }
+  ]);
+  for (const topic of TOPICS) assert.match(base[topic], /^[0-9a-f]{12}$/);
   assert.equal(new Set(Object.values(base)).size, TOPICS.length);
 });
 
-test('source rules come only when requested, alone or before the codes', async () => {
-  const rules = GUIDANCE.sources.rahlfs.trimEnd();
-  const plain = (await guidance({work: [...TOPICS], core: true})).content[0]
-    .text;
-  assert.doesNotMatch(plain, /rahlfs|kaige/i);
-  const alone = (await guidance({sources: ['rahlfs']})).content[0].text;
-  assert.equal(alone, `${rules}\n`);
-  const theme = (await guidance({work: ['theme']})).content[0].text;
-  const both = (await guidance({work: ['theme'], sources: ['rahlfs']}))
-    .content[0].text;
+test('source rules come only when requested', async () => {
+  for (const topic of TOPICS)
+    assert.doesNotMatch(await text(guideName(topic)), /rahlfs/i, topic);
+  assert.doesNotMatch(await text('guidance'), /rahlfs|kaige/i);
   assert.equal(
-    both,
-    theme.replace('## Guidance codes', () => `${rules}\n\n## Guidance codes`),
+    await text('guidance', {sources: ['rahlfs']}),
+    `${GUIDANCE.sources.rahlfs.trimEnd()}\n`,
   );
 });
 
@@ -276,7 +229,7 @@ test('every evidence call needs work and its current code, checked before any re
       assert.equal(refused.isError, true, `${name} ${JSON.stringify(wrong)}`);
       const {error} = JSON.parse(refused.content[0].text);
       assert.equal(error.code, 'guidance');
-      assert.match(error.message, /Call `guidance`/);
+      assert.match(error.message, /Call .*`guide_reading`/);
       for (const code of Object.values(codes))
         assert.ok(!error.message.includes(code), 'no code in the refusal');
       const logged = c.logs.slice(before);
@@ -296,10 +249,11 @@ test('every evidence call needs work and its current code, checked before any re
 });
 
 test('the host path: guidance gives a code, evidence runs with it, and a forced continuation carries it', async () => {
-  const text = (await guidance({work: ['word-study'], core: true})).content[0]
-    .text;
-  const code = /- word-study: `([0-9a-f]{12})`\n$/.exec(text)?.[1];
-  assert.ok(code, 'the code ends the guidance result');
+  const reading = await text('guide_reading', {
+    tickets: [await ticketOf('word-study')],
+  });
+  const code = /- word-study: `([0-9a-f]{12})`\n$/.exec(reading)?.[1];
+  assert.ok(code, 'the code ends the reading guidance');
   const gated = {work: 'word-study', code};
   const small = createWorker(GUIDANCE, {
     keys,
@@ -324,10 +278,12 @@ test('tools/list offers guidance first; every evidence tool requires work and co
   };
   assert.equal(tools[0].name, 'guidance');
   assert.equal(tools[0].description, GUIDANCE_DESCRIPTION);
-  assert.deepEqual(tools[0].inputSchema.properties.work.items.enum, [
-    ...TOPICS,
-  ]);
-  for (const tool of tools.slice(1)) {
+  const guides = guideTools(GUIDANCE).map(t => t.name);
+  assert.deepEqual(
+    tools.slice(0, guides.length).map(t => t.name),
+    guides,
+  );
+  for (const tool of tools.slice(guides.length)) {
     assert.ok(tool.name in DESCRIPTIONS, tool.name);
     assert.ok(tool.description.startsWith(POINTER), tool.name);
     for (const branch of tool.inputSchema.anyOf as Json[])
@@ -341,46 +297,54 @@ test('tools/list offers guidance first; every evidence tool requires work and co
 
 const dir = new URL('../guidance/', import.meta.url);
 const FILES: [string, string][] = [
-  ['study.md', GUIDANCE.study],
+  ['core.md', GUIDANCE.core],
+  ['reading.md', GUIDANCE.reading],
   ['tools.md', GUIDANCE.tools],
-  ['method.md', GUIDANCE.method],
-  ['character-use.md', GUIDANCE.characterUse],
+  ['presentation.md', GUIDANCE.presentation],
+  ['gods-character.md', GUIDANCE.godsCharacter],
+  ['variants.md', GUIDANCE.variants],
+  ['interpretations.md', GUIDANCE.interpretations],
+  ['context.md', GUIDANCE.context],
+  ['words.md', GUIDANCE.words],
+  ['websites.md', GUIDANCE.websites],
+  ['check.md', GUIDANCE.check],
   ...TOPICS.map(t => [`methods/${t}.md`, GUIDANCE[t]] as [string, string]),
+  ...TOPICS.map(
+    t => [`layouts/${t}.md`, GUIDANCE.layouts[t]] as [string, string],
+  ),
   ...SOURCE_RULES.map(
     id => [`sources/${id}.md`, GUIDANCE.sources[id]] as [string, string],
   ),
 ];
 
-test('the guidance files are exactly the core, tools, character rules, topics and source rules, within their sizes and without URLs', () => {
+test('the guidance files are exactly the parts, methods, layouts and source rules, short and without URLs', () => {
   assert.deepEqual(
     readdirSync(dir, {recursive: true, encoding: 'utf8'})
       .filter(f => f.endsWith('.md'))
       .sort(),
     FILES.map(([f]) => f).sort(),
-    'every file has a topic or source and every topic and source a file',
+    'every file has a tool and every tool a file',
   );
   for (const [file, text] of FILES) {
     const limit =
-      {
-        'study.md': 8,
-        'tools.md': 8,
-        'method.md': 24,
-        'methods/translation.md': 10,
-        'character-use.md': 3,
-      }[file] ?? (file.startsWith('sources/') ? 3 : 6);
+      {'tools.md': 8}[file] ??
+      (file.startsWith('sources/') || file.startsWith('methods/') ? 5 : 6);
     assert.ok(
       Buffer.byteLength(text) <= limit * 1024,
       `${file} exceeds ${limit} KiB`,
     );
-    // Only the method names websites: those the AI may consult.
-    if (file !== 'method.md')
+    // Only the website guidance names websites: those the AI may consult.
+    if (file !== 'websites.md')
       assert.doesNotMatch(text, /[a-z][a-z0-9+.-]*:\/\/|\bwww\./i, file);
   }
 });
 
 /** Code spans that begin with a word and then a space and a JSON object: example calls. */
-const CALL = /^([a-z][a-z-]*)(?: (\{.*\}))?$/s;
-const TOOLS = new Set(['guidance', ...Object.keys(DESCRIPTIONS)]);
+const CALL = /^([a-z][a-z_-]*)(?: (\{.*\}))?$/s;
+const TOOLS = new Set([
+  ...guideTools(GUIDANCE).map(t => t.name),
+  ...Object.keys(DESCRIPTIONS),
+]);
 
 function spans(text: string) {
   return [...text.matchAll(/`([^`\n]+)`/g)].map(m => m[1]);
@@ -416,8 +380,8 @@ test('every example call names an existing tool and runs as written on the test 
       if (!args) continue;
       examples++;
       const parsed = JSON.parse(args) as Record<string, unknown>;
-      if (name === 'guidance') {
-        const result = await guidance(parsed);
+      if (name === 'guidance' || name.startsWith('guide_')) {
+        const result = await tool(name, parsed);
         assert.ok(!result.isError, `${file}: \`${span}\``);
       } else if ('cursor' in parsed) {
         // A cursor example is a placeholder: its shape is checked, it is not run.
@@ -442,14 +406,6 @@ test('every example call names an existing tool and runs as written on the test 
       }
     }
   assert.ok(examples >= 20, `${examples} example calls`);
-});
-
-test('the core guidance names every kind of work', () => {
-  for (const topic of TOPICS)
-    assert.ok(
-      GUIDANCE.study.includes(`- \`${topic}\`: `),
-      `study.md names ${topic}`,
-    );
 });
 
 test('character rules come once, first, and a long entries sequence keeps one slice count within the bound', async () => {
@@ -481,7 +437,7 @@ test('character rules come once, first, and a long entries sequence keeps one sl
     [2, ...responses.slice(1).map(() => 1)],
     'rules only with the first response',
   );
-  assert.equal(responses[0].content[0].text, GUIDANCE.characterUse);
+  assert.equal(responses[0].content[0].text, GUIDANCE.godsCharacter);
   const slices = responses
     .flatMap(r => JSON.parse(r.content.at(-1)!.text).entries ?? [])
     .flatMap((e: Json) => e.a ?? [])

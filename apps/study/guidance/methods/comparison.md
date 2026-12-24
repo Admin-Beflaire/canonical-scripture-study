@@ -1,5 +1,14 @@
 # Method: comparison
 
+## Tools to call
+
+1. `guide_reading` with the ticket at the end of this result, before any evidence call.
+2. `guide_words`, before you translate or explain a word that changes the sense.
+3. `guide_translation`, before you translate.
+4. `guide_variants`, where witnesses differ.
+5. `guide_gods_character` and the reference it names, before you interpret a difference.
+6. `guide_presentation` with `work` ["comparison"], just before you write.
+
 Use this method when the question compares the witnesses or editions of one passage, or compares distinct passages: parallels, quotations, allusions and related accounts. The translation method applies to the wording you translate.
 
 ## Witnesses and editions of one passage
@@ -9,7 +18,7 @@ Use this method when the question compares the witnesses or editions of one pass
 3. Treat each edition as a separate source: read it with `passage` and its `sources`, and keep its own wording and numbering.
 4. List the differences, each with its witnesses. Call something an omission only where the evidence attests it within that witness's coverage; otherwise it is a gap. A shared verse number or a cross-reference alone does not show correspondence.
 5. Distinguish preserved text, reconstructions (`rc`), editorial matter and recorded absences (notes of type `abs`). An editorial comparison is not a manuscript witness and is not counted as one.
-6. Weigh the variants by step 2 of the method of study, only where the witness evidence allows it. Cite the evidence for each judgement, and keep a judgement about a whole passage apart from one about a single variant. Assess what each difference means; do not choose silently and do not harmonize.
+6. Weigh the variants by the variant weighing (`guide_variants`), only where the witness evidence allows it. Cite the evidence for each judgement, and keep a judgement about a whole passage apart from one about a single variant. Assess what each difference means; do not choose silently and do not harmonize.
 7. Cite a witness by its label in `wr` and its retrieval reference `<scheme>:<r>`. Use `occurrences` to locate words and check in `passage` which witnesses have them.
 
 ## Distinct passages
@@ -21,7 +30,3 @@ Use this method when the question compares the witnesses or editions of one pass
 5. Recorded relations are attributed claims; assess them. Shared wording alone does not show a relation.
 
 Compare Scripture with Scripture before you consult scholarship.
-
-## Answer
-
-Present wordings side by side where that helps, each labelled by source or witness. Present named manuscript variants in order of verified coverage; the base edition organizes the evidence. Label an editorial comparison separately. Explain what is the same and what differs, explain supported resolutions and say what stays unresolved. State which witnesses, editions and relations were not returned or not compared.

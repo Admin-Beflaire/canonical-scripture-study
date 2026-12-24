@@ -1,0 +1,16 @@
+# Layout: apparent tensions
+
+## Skeleton
+
+```
+### <the two statements>
+### Each passage in its context
+### Explanations
+### What stays open
+**Sources:** <one line>
+**Limits:** <one line>
+```
+
+## What it holds
+
+Concise: the best-supported explanation, and whether serious alternatives exist. Standard: the main explanations compared, with the evidence for each. Full: the range of explanations, with the detailed textual and contextual analysis.

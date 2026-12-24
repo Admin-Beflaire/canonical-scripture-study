@@ -6,11 +6,17 @@
 ### <the question>
 <the answer in short, with its certainty>
 ### From Genesis to new creation
+<how the subject develops, from passages you read>
 ### What the claim needs
+<the premises, numbered>
 ### The premises tested
+<per premise: passages, reasoning, result>
 ### Other positions
+<each at its strongest, then what speaks against it>
 ### Conclusion
+<what follows, how certain, what stays open>
 ### For today
+<application>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

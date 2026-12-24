@@ -6,8 +6,11 @@
 ### <word> in <reference>
 <the meaning here and why>
 ### Other senses
+<other senses, as the lexicons give them>
 ### Use elsewhere
+<examples with references, grouped by sense>
 ### What was searched
+<keys, sources and books; only when usage was surveyed>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

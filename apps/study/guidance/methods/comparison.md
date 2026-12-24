@@ -1,17 +1,20 @@
 # Method: comparison
 
-## Tools to call
+Use this method when the question compares the witnesses or editions of one passage, or compares distinct passages: parallels, quotations, allusions and related accounts.
 
-1. `guide_reading` with the ticket at the end of this result, before any evidence call.
-2. `guide_words`, before you translate or explain a word that changes the sense.
-3. `guide_translation`, before you translate.
-4. `guide_variants`, where witnesses differ.
-5. `guide_gods_character` and the reference it names, before you interpret a difference.
-6. `guide_presentation` with `work` ["comparison"], just before you write.
+## Workflow
 
-Use this method when the question compares the witnesses or editions of one passage, or compares distinct passages: parallels, quotations, allusions and related accounts. The translation method applies to the wording you translate.
+Take the steps in this order. Within a step, follow what the evidence raises. When this method is used inside another kind of work, leave out the last step: the layout of that kind applies.
 
-## Witnesses and editions of one passage
+1. **Call `guide_reading`** with the ticket at the end of this result. It gives the code for every evidence call.
+2. **Call `guide_words`.**
+3. For witnesses and editions of one passage, follow "Witnesses and editions" below; for distinct passages, "Distinct passages".
+4. Where you translate the wording, **call `guide_translation`.**
+5. Where witnesses differ, **call `guide_variants`.**
+6. Where you interpret a difference, **call `guide_gods_character`,** then read the reference it names, and **call `guide_interpretations`.**
+7. **Call `guide_presentation`** with `work` ["comparison"], then write the answer in its layout.
+
+## Witnesses and editions
 
 1. Read the amalgam with its sigla: `cite.w` names each siglum, and each word gives its witnesses (`w`) and variants (`v`). Use `detail: "full"` where the comparison needs the analysis.
 2. Read each witness on its own, with its own coverage, also where one source combines witnesses: its wording, order, attribution and the state of each correspondence (exact, partial, reordered, disputed or unknown).

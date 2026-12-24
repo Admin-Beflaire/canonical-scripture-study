@@ -6,8 +6,11 @@
 ### <the question>
 <the answer in short>
 ### What Scripture shows
+<passages; statements apart from inference>
 ### In Christ
+<where Scripture shows it>
 ### For us
+<love, trust and obedience>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

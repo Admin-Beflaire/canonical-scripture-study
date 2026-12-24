@@ -6,8 +6,11 @@
 ### <theme>
 <the answer in short>
 ### From Genesis to new creation
+<the stages in order, passages in context, each connection marked supported or inferred>
 ### In Christ
+<where Scripture shows it>
 ### For today
+<application, derived from the original meaning>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

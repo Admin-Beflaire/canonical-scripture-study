@@ -5,8 +5,11 @@
 ```
 ### <the two statements>
 ### Each passage in its context
+<one block per passage>
 ### Explanations
+<each with its evidence, the best first; rejected ones with reason and verses>
 ### What stays open
+<what stays uncertain and what it affects>
 **Sources:** <one line>
 **Limits:** <one line>
 ```

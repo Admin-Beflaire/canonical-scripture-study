@@ -358,6 +358,7 @@ export function guideTools(guidance: Guidance): GuideTool[] {
         if (work.length !== new Set(tickets).size)
           return 'a ticket is not current: call the guide tool of that kind of work again';
         return [
+          'If you have not read `guidance` in this conversation, call it now.',
           toolsFor(guidance, methodsFor(work)),
           guidance.reading,
           '## Guidance codes\n\n' +

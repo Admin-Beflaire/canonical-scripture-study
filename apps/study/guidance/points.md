@@ -12,7 +12,7 @@ An interpretation explains this passage. The name of a tradition, or one doctrin
 - -2 for each fault in its grounds: a fallacy (circular reasoning among them), a mistranslation, or passing over texts that say otherwise (count such a text here, not also as an unexplained difficulty).
 
 - An interpretation that cannot stand without a premise from outside Scripture, a later system or circular reasoning is never the strongest, whatever its total. Historical and linguistic evidence may still inform the context.
-- The number of scholars or citations, the age of a tradition and God's character give no points.
+- Who holds an interpretation, the number of scholars or citations, the age of a tradition and God's character give no points: a name says where a view comes from, never that it is right.
 - With equal totals, the one with fewer unsupported assumptions comes first; if still equal, the evidence does not decide.
 - Having formed yours first gives it no advantage. When another scores higher, call that one strongest and say why. Mark yours as your own, and when it matches a known one, say so.
 - Do not force a choice between two, and do not hide a clear finding because others disagree. Accepting one does not always exclude another.

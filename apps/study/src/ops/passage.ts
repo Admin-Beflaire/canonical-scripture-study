@@ -322,20 +322,83 @@ function unitEntry(row: Row): string {
   return `{${fields.join(',')}}`;
 }
 
-/** The text view: every field but the word analysis (Study MCP §2.5). */
-function textView(record: Record<string, unknown>): string {
-  if (Array.isArray(record.w))
-    record.w = (record.w as Record<string, unknown>[]).map(word => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const {lem, l, m, g, a, ...rest} = word;
-      if (Array.isArray(rest.v))
-        rest.v = (rest.v as Record<string, unknown>[]).map(
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          ({lem: _lem, l: _l, m: _m, ...reading}) => reading,
-        );
-      return rest;
-    });
-  return JSON.stringify(record);
+type Fields = Record<string, unknown>;
+
+/** Word fields whose identifiers `l` already holds; `full` keeps them. */
+const REPEATS = ['ss', 'root'];
+/** Word analysis the text view leaves out as well. */
+const ANALYSIS = ['lem', 'l', 'm', 'g', 'a', 'tr', 'tags', 'alt', 'conj'];
+/** Word fields stated once per verse where most words share the value. */
+const SHARED = ['w', 'type', 'ref'];
+
+const without = (value: Fields, names: string[]) =>
+  Object.fromEntries(
+    Object.entries(value).filter(([name]) => !names.includes(name)),
+  );
+
+/**
+ * A word without what only its position says: a `ref` without its word number
+ * and type, kept only when it names another numbering in brackets, and a `conj`
+ * that only numbers the word, not linking it to another.
+ */
+function withoutNumber(word: Fields): Fields {
+  const rest = {...word};
+  if (typeof rest.ref === 'string' && rest.ref.includes('#')) {
+    const verse = rest.ref.slice(0, rest.ref.indexOf('#'));
+    if (/[([{]/.test(verse)) rest.ref = verse;
+    else delete rest.ref;
+  }
+  if (typeof rest.conj === 'string' && /^#\d+$/.test(rest.conj))
+    delete rest.conj;
+  return rest;
+}
+
+/** Take each shared field's most frequent value off the words, when every word has the field. */
+function liftUsual(words: Fields[]): Fields | undefined {
+  const usual: Fields = {};
+  for (const name of SHARED) {
+    if (!words.length || !words.every(word => name in word)) continue;
+    const counts = new Map<string, number>();
+    for (const word of words) {
+      const value = JSON.stringify(word[name]);
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    let common = '';
+    for (const [value, count] of counts)
+      if (count > (counts.get(common) ?? 0)) common = value;
+    usual[name] = JSON.parse(common);
+    for (const word of words)
+      if (JSON.stringify(word[name]) === common) delete word[name];
+  }
+  return Object.keys(usual).length ? usual : undefined;
+}
+
+/**
+ * A verse record as delivered short of `full` (Study MCP §2.5): the word
+ * fields that repeat others are left out and the usual witnesses, type and
+ * other numbering are stated once. The text view also leaves out the word analysis, and a word
+ * that then has only its wording is that string. Words keep their positions.
+ */
+export function shortView(record: Fields, text: boolean): string {
+  if (!Array.isArray(record.w)) return JSON.stringify(record);
+  const drop = text ? [...REPEATS, ...ANALYSIS] : REPEATS;
+  const words = (record.w as Fields[]).map(word => {
+    const rest = without(withoutNumber(word), drop);
+    if (text && Array.isArray(rest.v))
+      rest.v = (rest.v as Fields[]).map(v => without(v, ['lem', 'l', 'm']));
+    return rest;
+  });
+  const usual = liftUsual(words);
+  const others = without(record, ['r', 'w']);
+  const {r} = record;
+  return JSON.stringify({
+    r,
+    ...(usual ? {usual} : {}),
+    w: text
+      ? words.map(word => (Object.keys(word).join() === 't' ? word.t : word))
+      : words,
+    ...others,
+  });
 }
 
 interface Reading {
@@ -578,10 +641,10 @@ function present(
       ctx.args.ns,
     );
   const detail = ctx.args.detail ?? 'standard';
-  if (!verse || detail === 'full' || (detail === 'standard' && requested))
-    return line.text;
-  shown.viewed = true;
-  return textView(record);
+  if (!verse || detail === 'full') return line.text;
+  const wording = detail === 'text' || !requested;
+  if (wording) shown.viewed = true;
+  return shortView(record, wording);
 }
 
 function place(

@@ -18,7 +18,7 @@ Take the steps in this order. Within a step, follow what the evidence raises. Do
 
 ## Witnesses and editions
 
-1. Read the amalgam with its sigla: `cite.w` names each siglum, and each word gives its witnesses (`w`) and variants (`v`). Use `detail: "full"` where the comparison needs the analysis.
+1. Read the amalgam with its sigla: `cite.w` names each siglum, and each word gives its witnesses (`w`, or else the verse's `usual.w`) and variants (`v`). Use `detail: "full"` where the comparison needs the analysis.
 2. Read each witness on its own, with its own coverage, also where one source combines witnesses: its wording, order, attribution and the state of each correspondence (exact, partial, reordered, disputed or unknown).
 3. Treat each edition as a separate source: read it with `passage` and its `sources`, and keep its own wording and numbering.
 4. List the differences, each with its witnesses. Call something an omission only where the evidence attests it within that witness's coverage; otherwise it is a gap. A shared verse number or a cross-reference alone does not show correspondence.

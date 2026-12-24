@@ -40,6 +40,14 @@ import {adapter as uwTn} from '../sources/uw-tn/adapter.ts';
 import uwTnSource from '../sources/uw-tn/source.json' with {type: 'json'};
 import {adapter as uwTw} from '../sources/uw-tw/adapter.ts';
 import uwTwSource from '../sources/uw-tw/source.json' with {type: 'json'};
+import {adapter as josephus} from '../sources/josephus/adapter.ts';
+import josephusSource from '../sources/josephus/source.json' with {type: 'json'};
+import {adapter as tyndaleDictionary} from '../sources/tyndale-dictionary/adapter.ts';
+import tyndaleDictionarySource from '../sources/tyndale-dictionary/source.json' with {type: 'json'};
+import {adapter as tyndaleNotes} from '../sources/tyndale-notes/adapter.ts';
+import tyndaleNotesSource from '../sources/tyndale-notes/source.json' with {type: 'json'};
+import {adapter as ubsRealia} from '../sources/ubs-realia/adapter.ts';
+import ubsRealiaSource from '../sources/ubs-realia/source.json' with {type: 'json'};
 
 const modules: [unknown, Adapter][] = [
   [bdbSource, bdb],
@@ -62,6 +70,10 @@ const modules: [unknown, Adapter][] = [
   [tipnrSource, tipnr],
   [uwTnSource, uwTn],
   [uwTwSource, uwTw],
+  [josephusSource, josephus],
+  [tyndaleDictionarySource, tyndaleDictionary],
+  [tyndaleNotesSource, tyndaleNotes],
+  [ubsRealiaSource, ubsRealia],
 ];
 
 export const MODULES: ReadonlyMap<string, SourceModule> = new Map(

@@ -1,0 +1,62 @@
+{
+  "id": "josephus",
+  "kind": "aid",
+  "identity": {
+    "name": "Josephus: Antiquities, Life, Against Apion and Jewish War, Greek and English",
+    "author": "Flavius Josephus; Greek ed. Benedikt Niese, English tr. William Whiston",
+    "edition": "Perseus Digital Library TEI, perseus-grc2 (Niese) and perseus-eng2 (Whiston)",
+    "origin": "https://github.com/PerseusDL/canonical-greekLit",
+    "language": ["grc", "en"]
+  },
+  "licences": [
+    {
+      "record": "perseus",
+      "input": "josephus"
+    }
+  ],
+  "notices": [
+    "Changes: the English translation and the Greek are joined into one Canonical Scripture Study article for each of Whiston's chapters, or for a run of sections in the works without chapters; six chapter starts whose section numbers in the files do not match the Greek are corrected; line breaks are collapsed, quotations and editorial deletions are marked, and the translator's notes, the Greek book summaries and the book headings are left out; the wording is otherwise unchanged.",
+    "Josephus wrote about AD 75 to 100, later than the events and writings of the New Testament he throws light on. Whiston's English of 1737 follows an older Greek text than Niese's. Against Apion 2.52–113 survives only in Latin."
+  ],
+  "cite": {
+    "c": "Flavius Josephus, Greek ed. B. Niese (1885-1890), English tr. W. Whiston, Perseus Digital Library, https://www.perseus.tufts.edu/; source files https://github.com/PerseusDL/canonical-greekLit/tree/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526",
+    "by": {
+      "Perseus": "Perseus Digital Library"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tlg001-eng.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg001/tlg0526.tlg001.perseus-eng2.xml"
+    },
+    {
+      "name": "tlg001-grc.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg001/tlg0526.tlg001.perseus-grc2.xml"
+    },
+    {
+      "name": "tlg002-eng.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg002/tlg0526.tlg002.perseus-eng2.xml"
+    },
+    {
+      "name": "tlg002-grc.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg002/tlg0526.tlg002.perseus-grc2.xml"
+    },
+    {
+      "name": "tlg003-eng.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg003/tlg0526.tlg003.perseus-eng2.xml"
+    },
+    {
+      "name": "tlg003-grc.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg003/tlg0526.tlg003.perseus-grc2.xml"
+    },
+    {
+      "name": "tlg004-eng.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg004/tlg0526.tlg004.perseus-eng2.xml"
+    },
+    {
+      "name": "tlg004-grc.xml",
+      "url": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526/tlg004/tlg0526.tlg004.perseus-grc2.xml"
+    }
+  ]
+}

@@ -182,7 +182,12 @@ test('TIPNR gives each individual its numbers, names, relations and complete ref
     ],
   );
   const abijah = articles.get('strong:H0029L')!;
-  assert.deepEqual(abijah.k, ['strong:G0007H', 'subj:abijah', 'subj:abia']);
+  assert.deepEqual(abijah.k, [
+    'strong:G0007H',
+    'strong:H0029',
+    'subj:abijah',
+    'subj:abia',
+  ]);
   const damascus = articles.get('strong:H1834')!;
   assert.equal(damascus.map, '33.519299,36.31344999999999');
   const [named] = damascus.forms as Rec[];

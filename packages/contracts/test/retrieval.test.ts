@@ -911,3 +911,18 @@ test('clean rebuild migrations withdraw and empty generated tables on interrupte
     saids.db.close();
   }
 });
+
+test('a lemma that lists several forms is indexed under each form', () => {
+  const verse = serializeObject([
+    {
+      form: 'verse' as Form,
+      record: {r: 'Gen.1.1', w: [{t: 'w', lem: 'Δαυείδ, Δαυίδ'}]},
+    },
+  ]);
+  assert.deepEqual(
+    buildSearchRows(1, [{chapter: 'Gen.1', bytes: verse}])
+      .map(row => row.k)
+      .filter(k => k.startsWith('l:lemma:')),
+    ['l:lemma:δαυειδ', 'l:lemma:δαυιδ'],
+  );
+});

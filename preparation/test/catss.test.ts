@@ -176,3 +176,12 @@ test('the source is prepared, checked and indexed from both verses; a changed pa
     await assert.rejects(t.step('check', 'catss', {force: true}));
   }
 });
+
+test('1 Esdras references with a space or a dot name their Hebrew verse', () => {
+  const all = relations({
+    '17.1Esdras.par':
+      '1Esdr 5:12\n)B\tQEO\\S [e2 10]\nMLK\tLO/GOS [cc.35.27]\n',
+  });
+  assert.deepEqual(all.get('Ezra.2.10~lxx:1Esd.5.12')!.ev, [['אב', 'θεὸς']]);
+  assert.ok(all.has('2Chr.35.27~lxx:1Esd.5.12'));
+});

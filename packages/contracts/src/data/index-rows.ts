@@ -164,6 +164,14 @@ export function lemma(value: string): string {
     .normalize('NFC');
 }
 
+/** A supplied lemma or headword may list several forms; each is a lemma of its own. */
+export function lemmaForms(value: string): string[] {
+  return value
+    .split(',')
+    .map(form => form.trim())
+    .filter(form => lemma(form));
+}
+
 export function pages<T>(items: readonly T[], size: number): T[][] {
   if (!Number.isInteger(size) || size < 1) throw new Error('Invalid page size');
   const result: T[][] = [];

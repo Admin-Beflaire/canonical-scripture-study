@@ -176,8 +176,10 @@ function read(name: string, bytes: Uint8Array): Name[] {
   return names;
 }
 
-const identifier = ({name, strong}: Name) =>
-  UNNUMBERED.test(strong) ? `note:${name}` : `strong:${strong}`;
+const identifier = (row: Name) =>
+  UNNUMBERED.test(row.strong) || ordinary(row, row.strong)
+    ? `note:${row.name}`
+    : `strong:${row.strong}`;
 
 /** The references of a form with each book and chapter given once. */
 function grouped(refs: readonly string[]): string {
@@ -248,19 +250,42 @@ function sectionFields(row: Name): Rec {
   return {...own, area};
 }
 
+/**
+ * Numbers of an ordinary word that a compound name only contains: they are not
+ * keys. Where it is the record's own number, the article is named instead.
+ */
+const ORDINARY: Readonly<Record<string, string>> = {
+  Tob: 'H0376G',
+  Three_Taverns: 'G5140',
+};
+
+const ordinary = (row: Name, value: string) =>
+  ORDINARY[row.name.split('@')[0]] === value;
+
+/** The plain number of a lettered one, under which the texts tag some words. */
+const plain = (value: string) =>
+  /\d[A-Za-z]$/.test(value) ? [value.slice(0, -1)] : [];
+
+/** The `strong:` keys beside the identifier. */
+function numberKeys(row: Name): string[] {
+  const further = row.strongs.filter(
+    value => !UNNUMBERED.test(value) && value !== row.strong,
+  );
+  return [...further, ...plain(row.strong)]
+    .filter(value => !ordinary(row, value))
+    .map(value => `strong:${value}`);
+}
+
 function article(row: Name): Rec {
   const fields = sectionFields(row);
   if (fields.parents === '+') delete fields.parents;
   if (fields.founder === '+') delete fields.founder;
-  const strongs = [...row.strongs, row.strong].filter(
-    value => !UNNUMBERED.test(value) && value !== row.strong,
-  );
   const names = [row.name.split('@')[0].replaceAll('_', ' '), ...row.names];
   return compact({
     id: identifier(row),
     k: [
       ...new Set([
-        ...strongs.map(value => `strong:${value}`),
+        ...numberKeys(row),
         ...names.map(name => `subj:${name.toLowerCase()}`),
       ]),
     ],
@@ -298,9 +323,7 @@ function supplied(row: Name, record: Rec): Fields {
   const [one, two, three, four, five, area] = row.cells.map(cell =>
     cell === '+' ? '' : cell,
   );
-  const keys = row.strongs
-    .filter(value => value !== row.strong && !/0000$/.test(value))
-    .map(value => `strong:${value}`);
+  const keys = numberKeys(row);
   for (const name of [
     row.name.slice(0, row.name.indexOf('@')).split('_').join(' '),
     ...row.names,

@@ -6,8 +6,8 @@ Translators Individualised Proper Names with all References, STEPBible-Data at t
 
 Each record of the sections `PERSON(s)`, `PLACE`, `PLACE+PERSON` and `OTHER` becomes one article for one individual, group, place or other name.
 
-- `id`: `strong:<uStrong>`, the provider's unified number of the individual. The 13 inferred people whose number is `H0000` or `G0000` have `note:<unified name>`.
-- `k`: the further numbers of the record's `Total` line as `strong:` identifiers; the unified name and every name of the `Total` line as `subj:` keys, in lower case.
+- `id`: `strong:<uStrong>`, the provider's unified number of the individual. The 13 inferred people whose number is `H0000` or `G0000` have `note:<unified name>`. A number of an ordinary word that a compound name only contains is no key and no identifier: `H0376G` ("man") of Tob, and `G5140` ("three") of Three Taverns, which therefore has `note:<unified name>`.
+- `k`: the further numbers of the record's `Total` line as `strong:` identifiers, and for a lettered unified number also the plain number, under which the texts tag some words; the unified name and every name of the `Total` line as `subj:` keys, in lower case.
 - `p`: only for a form without a word in the text (`=.`), the verses the provider gives for the implied individual. All other individuals are found from the words of a verse, which carry these numbers.
 - `h`: the unified name with its references; `b`: the summary sentence with its markup, which links relatives by number; `by`: `STEP`.
 

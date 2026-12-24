@@ -15,6 +15,7 @@ import {
   SEARCH_PAGE,
   indexKey,
   lemma,
+  lemmaForms,
   norm,
   packed,
   pages,
@@ -69,6 +70,13 @@ export function entryKey(key: string): string {
   return indexKey(key);
 }
 
+/** `lemma:a, b` is the two keys `lemma:a` and `lemma:b`. */
+function splitLemmaKey(key: string): string[] {
+  return key.startsWith('lemma:')
+    ? lemmaForms(key.slice(6)).map(form => `lemma:${form}`)
+    : [key];
+}
+
 /** Build both aid indexes from the final article/relation bytes; part order is source order. */
 export function buildAidRows(
   source: {
@@ -98,7 +106,9 @@ export function buildAidRows(
       const addr: ArticleAddress = [part, line.offset, line.length];
       if (source.kind !== 'relation') {
         const keys = new Set(
-          [id, ...((record.k ?? []) as string[])].map(entryKey),
+          [id, ...((record.k ?? []) as string[])]
+            .flatMap(splitLemmaKey)
+            .map(entryKey),
         );
         for (const key of keys) add(entries, key, addr);
       }
@@ -181,8 +191,8 @@ function readingKeys(reading: Reading): string[] {
     parseIdentifier(id);
     keys.add('l:' + id);
   }
-  if (reading.lem && lemma(reading.lem))
-    keys.add('l:lemma:' + lemma(reading.lem));
+  for (const form of lemmaForms(reading.lem ?? ''))
+    keys.add('l:lemma:' + lemma(form));
   return [...keys].map(indexKey);
 }
 

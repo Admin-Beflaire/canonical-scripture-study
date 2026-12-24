@@ -5,6 +5,7 @@
 import {
   compareLabels,
   entryKey,
+  lemmaForms,
   type MapLine,
 } from '@css/contracts/src/data/index.ts';
 import {StudyError, changed, invalid, type Call} from '../context.ts';
@@ -366,7 +367,7 @@ export function verseKeys(
   const reading = (r: Reading) => {
     for (const id of r.l ?? []) add(id);
     add(r.m);
-    if (r.lem) add(`lemma:${r.lem}`);
+    for (const form of lemmaForms(r.lem ?? '')) add(`lemma:${form}`);
   };
   for (const [i, word] of ((record.w ?? []) as Word[]).entries()) {
     if (spans && !spans.some(([a, b]) => i >= a && i < b)) continue;

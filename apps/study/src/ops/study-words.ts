@@ -200,17 +200,24 @@ export const inShort =
       : {}),
   });
 
-/** Articles with the same headword and body once, with all their identifiers and glosses. */
-function merged(articles: readonly Fields[]): Fields[] {
+/** Articles with the same body once, with all their identifiers and glosses, and their headwords where these differ. */
+export function merged(articles: readonly Fields[]): Fields[] {
   const byText = new Map<string, Fields[]>();
   for (const article of articles) {
-    const text = JSON.stringify([article.h, article.status, article.b]);
+    const text = JSON.stringify([article.status, article.b ?? article.id]);
     byText.set(text, [...(byText.get(text) ?? []), article]);
   }
   return [...byText.values()].map(same =>
     same.length === 1
       ? same[0]
-      : {...same[0], id: same.map(a => a.id), gloss: same.map(a => a.gloss)},
+      : {
+          ...same[0],
+          id: same.map(a => a.id),
+          h: same.every(a => a.h === same[0].h)
+            ? same[0].h
+            : same.map(a => a.h),
+          gloss: same.map(a => a.gloss),
+        },
   );
 }
 

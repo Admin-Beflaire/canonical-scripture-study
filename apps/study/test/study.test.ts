@@ -2,7 +2,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {STEPS, questions, type Kind, type Step} from '../src/guidance.ts';
-import {isContent, outline, readingText} from '../src/ops/study-words.ts';
+import {
+  isContent,
+  merged,
+  outline,
+  readingText,
+} from '../src/ops/study-words.ts';
 import {GUIDANCE, answersFor, collection, type Json} from './harness.ts';
 
 const c = await collection();
@@ -625,4 +630,24 @@ test('every kind begins with text and ends with its conclusion', () => {
     assert.equal(steps[0], 'text');
     assert.equal(steps.at(-1), 'conclude');
   }
+});
+
+test('articles with the same body are given once, with their headwords where these differ', () => {
+  const am = {id: 'strong:G1510', h: 'εἰμί', gloss: 'to be', b: 'body'};
+  const was = {id: 'strong:G2258', h: 'ἦν', gloss: 'was', b: 'body'};
+  const other = {id: 'strong:G2277', h: 'ἤτω', gloss: 'let be', b: 'other'};
+  assert.deepEqual(merged([am, other, was]), [
+    {
+      id: [am.id, was.id],
+      h: ['εἰμί', 'ἦν'],
+      gloss: ['to be', 'was'],
+      b: 'body',
+    },
+    other,
+  ]);
+  const throwing = {id: 'strong:G0906G', h: 'βάλλω', gloss: 'throw', b: 'body'};
+  const putting = {...throwing, id: 'strong:G0906H', gloss: 'put'};
+  assert.equal(merged([throwing, putting])[0].h, 'βάλλω');
+  const bare = [{id: 'strong:G0001'}, {id: 'strong:G0002'}];
+  assert.deepEqual(merged(bare), bare);
 });

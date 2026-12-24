@@ -98,7 +98,7 @@ test('initialize sends the pointer; guidance returns the core on request, the to
     const result = await guidance({work: [topic]});
     assert.equal(result.content.length, 1);
     const text = result.content[0].text;
-    const tools = toolsFor(GUIDANCE, [topic]);
+    const tools = toolsFor(GUIDANCE, methodsFor([topic]));
     const code = await guidanceCode(topic, tools, shared(topic).join('\n'));
     assert.ok(text.startsWith(tools.trimEnd()), topic);
     assert.doesNotMatch(text, /^Kinds: /m, topic);
@@ -176,7 +176,14 @@ test('a change to the tool guidance or a method changes exactly the affected cod
       'Kinds: translation, word-study, exegesis, theme\nx\n',
     ),
   });
-  const AIDS = ['translation', 'word-study', 'exegesis', 'theme'];
+  const AIDS = [
+    'translation',
+    'word-study',
+    'exegesis',
+    'comparison',
+    'theme',
+    'doctrine',
+  ];
   const shared = await guidanceCodes({
     ...GUIDANCE,
     method: GUIDANCE.method + ' ',
@@ -191,7 +198,11 @@ test('a change to the tool guidance or a method changes exactly the affected cod
     assert.notEqual(tools[topic], base[topic], topic);
     assert.notEqual(shared[topic], base[topic], topic);
     assert.equal(aids[topic] === base[topic], !AIDS.includes(topic), topic);
-    assert.equal(method[topic] === base[topic], topic !== 'theme', topic);
+    assert.equal(
+      method[topic] === base[topic],
+      !['theme', 'doctrine'].includes(topic),
+      topic,
+    );
   }
   assert.equal(new Set(Object.values(base)).size, TOPICS.length);
 });

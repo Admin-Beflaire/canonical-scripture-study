@@ -26,7 +26,7 @@ These rules apply to every translation you give, also inside another kind of wor
 - Translate the chosen variant. When a shorter variant is chosen, keep the extra wording of the longer one in [square brackets] with a footnote saying why, whatever its kind or length: a long account (1 Samuel 17–18), a Greek addition (the Prayer of Azariah, Susanna, Bel and the Dragon, the additions to Esther) or one line (the ending of the Lord's Prayer in Matthew 6:13). Where the interface allows, it may be collapsed.
 - When a longer variant is chosen, do not bracket it; footnote a consequential difference.
 - Footnote differences that change the meaning in context, not mere style ("said" for "answered" usually does not). When a New Testament quotation decides, always footnote the other variant. Never drop wording without saying so, and never add another tradition's additions without brackets because readers know them.
-- Where the Hebrew and Greek editions of a book differ too much to weigh word by word (Jeremiah, Job), translate the Hebrew, explain the difference in one or two sentences before the translation of a passage where they differ, and give the content of the Greek beside it.
+- Where the Hebrew and Greek editions of a book differ too much to weigh word by word (Jeremiah, Job), translate the Hebrew, explain the difference in one or two sentences before the translation of a passage where they differ, and translate the differing Greek text beside it; do not only describe it. When the reader asks for the Greek, translate the Greek.
 
 ## Which choices get a footnote (Standard and Full)
 

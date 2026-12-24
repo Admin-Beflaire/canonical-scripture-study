@@ -7,7 +7,8 @@ Use this method when the question asks what a passage means, how it fits its con
 1. Read the literary unit: `passage {"refs": ["Rom.3.21-26"]}`. Read its entry in `units`: ranges, nested and interrupted units, attributed alternative divisions and links to related blocks, and follow those where they bear on the question.
 2. Consider purpose, audience and setting. Historical background: supporting sources by passage (`links` with `kinds: ["support"]`) and by subject (`entries {"keys": ["subj:covenant"]}`: lowercase subject keys match exactly; try the headword a reference work would use and follow article links `[[...]]`). Leave what commentaries and notes conclude about the passage until you have your own interpretation.
 3. Where the meaning turns on a word, form or variant, use the word-study, translation or comparison method. For every word or construction whose meaning changes the interpretation, work out every sense possible here, what each does to the interpretation, and which you choose and why. When only one is possible here, say why.
-4. Then follow steps 5 to 9 of the method of study.
+4. Read the reference on God's character before you form your interpretation (step 5 of the method of study).
+5. Then follow steps 6 to 9.
 
 ## Answer
 
@@ -38,4 +39,4 @@ For each literary unit, in this order. A limited question gets only the parts th
 2. `passage {"refs": ["John.3.16"], "context": "none", "keys": true, "ns": ["strong"]}`: the verse's keys in batches.
 3. `entries {"keys": ["strong:G0025", "strong:G2889"], "sources": ["tbesg"]}` (copy a batch from step 2's `keys`).
 4. `links {"ref": "John.3.16", "kinds": ["relation"]}`: related passages.
-5. `entries {"keys": ["character:reference"]}`: the reference on God's character, once per conversation.
+5. `entries {"keys": ["character:reference"]}`: the reference on God's character, before you interpret, once per conversation.

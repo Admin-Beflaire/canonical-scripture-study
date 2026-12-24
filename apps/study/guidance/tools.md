@@ -6,7 +6,7 @@ This comes with each kind of work you request, with the parts that kind needs. I
 Kinds: all
 
 - Every evidence call carries `work`, the kind of work it serves, and `code`, the code given for that kind at the end of this guidance result. Never carry a code across a context compaction or summary without this guidance; request the kind again.
-- For interpretation or theology, read `entries {"keys": ["character:reference"]}` once per conversation and follow the rules that come with it.
+- For interpretation or theology, read `entries {"keys": ["character:reference"]}` before you form an interpretation, once per conversation, and follow the rules that come with it.
 
 ## Passages and results
 Kinds: all
@@ -45,9 +45,9 @@ Kinds: translation, word-study, exegesis, theme
 ## Working efficiently and continuation
 Kinds: all
 
-Request only what the study needs, combine adjacent verses into one range, when not comparing, name only the sources you need, and reuse evidence already in the conversation.
+Ask only for evidence that the question or a step of the method needs. Combine adjacent verses into one range. When you are not comparing sources, name only the ones you need. Reuse evidence that is already in the conversation.
 
-Continuation: when `next` is present and you need the rest, call the same tool with only `cursor`, `work` and `code`. Later responses of the same window do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference. The next window, for example the next references or page, gives them all again and may repeat a record. Skip what the study does not need; say what was not read when it matters.
+Continuation: a result with `next` is not complete. Call the same tool with only `cursor`, `work` and `code` until everything the method requires has been read: the asked passage, its literary unit, its witnesses and whatever else a step calls for. Only other material may be left unread; say what was not read when it matters. Later responses of the same window do not repeat what was given, except that `passage` gives a source's citation, text header (`req`, `gaps`, `part`) and unit entries again with its first record per reference. The next window, for example the next references or page, gives them all again and may repeat a record.
 
 ## When evidence is missing or a call fails
 Kinds: all

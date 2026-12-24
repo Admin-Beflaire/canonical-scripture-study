@@ -144,15 +144,16 @@ export function toolsFor(guidance: Guidance, work: readonly Topic[]) {
 const isTopic = (name: string): name is Topic =>
   (TOPICS as readonly string[]).includes(name);
 
-/** Kinds whose work includes translating, so they receive the translation method too. */
-const TRANSLATING: readonly Topic[] = ['exegesis', 'comparison'];
+/** The kinds of work whose method a kind uses as part of its own. */
+const USES: Partial<Record<Topic, Topic>> = {
+  exegesis: 'translation',
+  comparison: 'translation',
+  doctrine: 'theme',
+};
 
 /** The method topics the given kinds of work receive, in the order of the kinds. */
 export function methodsFor(work: readonly Topic[]) {
-  const translating = work.some(t => TRANSLATING.includes(t));
-  return TOPICS.filter(
-    t => work.includes(t) || (translating && t === 'translation'),
-  );
+  return TOPICS.filter(t => work.includes(t) || work.some(w => USES[w] === t));
 }
 
 const codes = new WeakMap<Guidance, Promise<Record<Topic, string>>>();
@@ -165,7 +166,7 @@ export function guidanceCodes(guidance: Guidance) {
       TOPICS.map(t =>
         guidanceCode(
           t,
-          toolsFor(guidance, [t]),
+          toolsFor(guidance, methodsFor([t])),
           [guidance.method, ...methodsFor([t]).map(m => guidance[m])].join(
             '\n',
           ),
@@ -204,7 +205,10 @@ export async function guidanceResult(guidance: Guidance, raw: unknown) {
   const text = [
     ...(core ? [guidance.study.trimEnd()] : []),
     ...(work.length
-      ? [toolsFor(guidance, work).trimEnd(), guidance.method.trimEnd()]
+      ? [
+          toolsFor(guidance, methodsFor(work)).trimEnd(),
+          guidance.method.trimEnd(),
+        ]
       : []),
     ...methodsFor(work).map(t => guidance[t].trimEnd()),
     ...SOURCE_RULES.filter(id => sources.includes(id)).map(id =>

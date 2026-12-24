@@ -77,11 +77,11 @@ export const rulesPointer = (id: RuledSource) =>
 
 /**
  * The guidance texts: `study` is `study.md`, `tools` is `tools.md`,
- * `characterUse` is `character-use.md`, each topic `methods/<topic>.md` and
+ * `method` is `method.md`, `characterUse` is `character-use.md`, each topic `methods/<topic>.md` and
  * `sources` holds each `sources/<id>.md`.
  */
 export type Guidance = Readonly<
-  Record<'study' | 'tools' | 'characterUse' | Topic, string> & {
+  Record<'study' | 'tools' | 'method' | 'characterUse' | Topic, string> & {
     sources: Record<RuledSource, string>;
   }
 >;
@@ -144,6 +144,18 @@ export function toolsFor(guidance: Guidance, work: readonly Topic[]) {
 const isTopic = (name: string): name is Topic =>
   (TOPICS as readonly string[]).includes(name);
 
+/** The kinds of work whose method a kind uses as part of its own. */
+const USES: Partial<Record<Topic, Topic>> = {
+  exegesis: 'translation',
+  comparison: 'translation',
+  doctrine: 'theme',
+};
+
+/** The method topics the given kinds of work receive, in the order of the kinds. */
+export function methodsFor(work: readonly Topic[]) {
+  return TOPICS.filter(t => work.includes(t) || work.some(w => USES[w] === t));
+}
+
 const codes = new WeakMap<Guidance, Promise<Record<Topic, string>>>();
 
 /** The code of each kind of work, computed once per guidance object. */
@@ -151,7 +163,15 @@ export function guidanceCodes(guidance: Guidance) {
   let found = codes.get(guidance);
   if (!found) {
     found = Promise.all(
-      TOPICS.map(t => guidanceCode(t, toolsFor(guidance, [t]), guidance[t])),
+      TOPICS.map(t =>
+        guidanceCode(
+          t,
+          toolsFor(guidance, methodsFor([t])),
+          [guidance.method, ...methodsFor([t]).map(m => guidance[m])].join(
+            '\n',
+          ),
+        ),
+      ),
     ).then(
       values =>
         Object.fromEntries(TOPICS.map((t, i) => [t, values[i]])) as Record<
@@ -184,8 +204,13 @@ export async function guidanceResult(guidance: Guidance, raw: unknown) {
   const work = TOPICS.filter(t => kinds.includes(t));
   const text = [
     ...(core ? [guidance.study.trimEnd()] : []),
-    ...(work.length ? [toolsFor(guidance, work).trimEnd()] : []),
-    ...work.map(t => guidance[t].trimEnd()),
+    ...(work.length
+      ? [
+          toolsFor(guidance, methodsFor(work)).trimEnd(),
+          guidance.method.trimEnd(),
+        ]
+      : []),
+    ...methodsFor(work).map(t => guidance[t].trimEnd()),
     ...SOURCE_RULES.filter(id => sources.includes(id)).map(id =>
       guidance.sources[id].trimEnd(),
     ),

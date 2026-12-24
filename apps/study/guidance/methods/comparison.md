@@ -1,29 +1,27 @@
 # Method: comparison
 
-Use this method when the question compares the witnesses or editions of one passage, or compares distinct passages: parallels, quotations, allusions and related accounts.
+Use this method when the question compares the witnesses or editions of one passage, or compares distinct passages: parallels, quotations, allusions and related accounts. The translation method applies to the wording you translate.
 
 ## Witnesses and editions of one passage
 
-1. Read the amalgam with its sigla: the citation's `cite.w` names each siglum, and the records give each word's witnesses (`w`) and variant readings (`v`) with theirs. Use `detail: "full"` where the comparison needs the analysis.
-2. Establish each witness's wording and word order.
-3. Treat editions as separate sources: read each with `passage` and its `sources`, and keep its own wording and numbering.
-4. List the differences, each with its witnesses.
-5. Distinguish preserved material, reconstructions (`rc`) and editorial matter, and recorded absences (notes of type `abs`). Weigh correction notes (`cor`) as attributed proposals.
-6. Assess the significance of each difference for meaning and translation. Do not choose a reading silently and do not harmonize; where you prefer a reading, say so and why.
-7. Cite a witness by its label as the record gives it in `wr` and its retrieval reference `<scheme>:<r>`, with which the reader or a later call finds the record. Use `occurrences` to locate words. Verify which witnesses attest the returned positions in `passage`.
+1. Read the amalgam with its sigla: `cite.w` names each siglum, and each word gives its witnesses (`w`) and variants (`v`). Use `detail: "full"` where the comparison needs the analysis.
+2. Read each witness on its own, with its own coverage, also where one source combines witnesses: its wording, order, attribution and the state of each correspondence (exact, partial, reordered, disputed or unknown).
+3. Treat each edition as a separate source: read it with `passage` and its `sources`, and keep its own wording and numbering.
+4. List the differences, each with its witnesses. Call something an omission only where the evidence attests it within that witness's coverage; otherwise it is a gap. A shared verse number or a cross-reference alone does not show correspondence.
+5. Distinguish preserved text, reconstructions (`rc`), editorial matter and recorded absences (notes of type `abs`). An editorial comparison is not a manuscript witness and is not counted as one.
+6. Weigh the variants by step 2 of the method of study, only where the witness evidence allows it. Cite the evidence for each judgement, and keep a judgement about a whole passage apart from one about a single variant. Assess what each difference means; do not choose silently and do not harmonize.
+7. Cite a witness by its label in `wr` and its retrieval reference `<scheme>:<r>`. Use `occurrences` to locate words and check in `passage` which witnesses have them.
 
 ## Distinct passages
 
 1. Read each passage in its own context, with its own literary unit.
-2. Keep each account's contribution and its meaningful differences. Explain how the passages illuminate one another without forcing them to say the same thing.
-3. For an Old Testament quotation in the New, compare the Hebrew, the Greek witnesses of the Old Testament and the New Testament wording, and say which the New Testament wording is closest to and where it differs.
-4. Find relationships from both ends: `links {"ref": "Matt.1.23", "kinds": ["relation"]}` and the same for the other passage. Follow a record's reference in its scheme, as the tool guidance describes.
-5. Supplied relationships are attributed leads; assess their significance. Shared wording alone does not establish a relationship.
+2. Keep each account's contribution and meaningful differences. Explain how the passages explain one another without forcing them to say the same.
+3. For an Old Testament quotation in the New, compare the Hebrew, the Greek witnesses and the New Testament wording, and say which it is closest to and where it differs.
+4. Find relations from both ends: `links {"ref": "Matt.1.23", "kinds": ["relation"]}` and the same for the other passage.
+5. Recorded relations are attributed claims; assess them. Shared wording alone does not show a relation.
 
-## Order
+Compare Scripture with Scripture before you consult scholarship.
 
-Compare Scripture with Scripture before consulting scholarship. Use supporting sources and outside scholarship as arguments to examine afterwards.
+## Answer
 
-## Presentation
-
-Present the wordings side by side where that helps, label each by source or witness, state the differences and their significance, and state which witnesses and editions were not available.
+Present wordings side by side where that helps, each labelled by source or witness. Present named manuscript variants in order of verified coverage; the base edition organizes the evidence. Label an editorial comparison separately. Explain what is the same and what differs, explain supported resolutions and say what stays unresolved. State which witnesses, editions and relations were not returned or not compared.

@@ -38,6 +38,7 @@ export const GUIDANCE = {
     [
       ['study', 'study.md'],
       ['tools', 'tools.md'],
+      ['method', 'method.md'],
       ['characterUse', 'character-use.md'],
       ...TOPICS.map(t => [t, `methods/${t}.md`]),
     ].map(([name, file]) => [name, read(file)]),

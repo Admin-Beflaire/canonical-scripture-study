@@ -12,10 +12,13 @@
       ],
       "licence": "CC BY-SA 4.0",
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "attribution": "Perseus Digital Library; Flavius Josephus, Greek ed. Benedikt Niese, English tr. William Whiston.",
+      "attribution": "Perseus Digital Library (https://www.perseus.tufts.edu/); Flavius Josephus, Greek ed. Benedikt Niese, English tr. William Whiston.",
       "conditions": [
         "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
-        "Distribute adaptations under same licence."
+        "Distribute adaptations under same licence.",
+        "Credit the Perseus Digital Library in a standard bibliographic format, with a link to https://www.perseus.tufts.edu/.",
+        "Identify each text reused and link it to its source GitHub repository where possible.",
+        "Offer all corrections to the Perseus Digital Library."
       ]
     }
   ]

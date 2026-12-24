@@ -6,11 +6,7 @@
     "author": "United Bible Societies; adapted from the work of Edward R. Hope, Robert Koops and others",
     "edition": "ubs-open-license flora-fauna-realia, version 1.1, English",
     "origin": "https://github.com/ubsicap/ubs-open-license",
-    "language": [
-      "en",
-      "hbo",
-      "grc"
-    ]
+    "language": ["en", "hbo", "grc"]
   },
   "licences": [
     {
@@ -19,11 +15,11 @@
     }
   ],
   "notices": [
-    "Changes: each entry is reformatted into a Canonical Scripture Study article; pictures are left out, verse codes are written as references and links between entries become article identifiers; the wording is otherwise unchanged.",
+    "Changes: each entry is reformatted into a Canonical Scripture Study article; pictures are left out, verse codes are written as references and listed after the word they are given for, links between entries become article identifiers and stray text markers are removed; the wording is otherwise unchanged.",
     "Written for Bible translators: the articles describe things and discuss how to translate them, and date little. Old Testament verses carry the Hebrew numbering."
   ],
   "cite": {
-    "c": "United Bible Societies, Animals, Plants and Trees, and Human-made Things in the Bible, © United Bible Societies 2025, https://github.com/ubsicap/ubs-open-license",
+    "c": "Animals in the Bible © United Bible Societies, 2025. Adapted from: All Creatures Great and Small: Living Things in the Bible, by Edward R. Hope © 2005 United Bible Societies. Plants and Trees in the Bible © United Bible Societies, 2025. Adapted from: Each According to its Kind: Plants and Trees in the Bible, by Robert Koops © 2012 United Bible Societies. Human-made Things in the Bible © United Bible Societies, 2025. Adapted from: The Works of Their Hands: Man-made Things in the Bible, by Ray Pritz © 2009 United Bible Societies. https://github.com/ubsicap/ubs-open-license",
     "by": {
       "UBS": "United Bible Societies"
     }

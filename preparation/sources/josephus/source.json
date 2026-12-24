@@ -6,10 +6,7 @@
     "author": "Flavius Josephus; Greek ed. Benedikt Niese, English tr. William Whiston",
     "edition": "Perseus Digital Library TEI, perseus-grc2 (Niese) and perseus-eng2 (Whiston)",
     "origin": "https://github.com/PerseusDL/canonical-greekLit",
-    "language": [
-      "grc",
-      "en"
-    ]
+    "language": ["grc", "en"]
   },
   "licences": [
     {
@@ -18,11 +15,11 @@
     }
   ],
   "notices": [
-    "Changes: each section of the English translation is joined with the Greek sections it covers into one Canonical Scripture Study article; line breaks are collapsed, quotations and editorial deletions are marked, and the translator's notes and the book summaries are left out; the wording is otherwise unchanged.",
-    "Josephus wrote about AD 75 to 100, later than the events and writings of the New Testament he throws light on. Whiston's English of 1737 follows an older Greek text than Niese's and is divided more coarsely."
+    "Changes: the English translation and the Greek are joined into one Canonical Scripture Study article for each of Whiston's chapters, or for a run of sections in the works without chapters; six chapter starts whose section numbers in the files do not match the Greek are corrected; line breaks are collapsed, quotations and editorial deletions are marked, and the translator's notes, the Greek book summaries and the book headings are left out; the wording is otherwise unchanged.",
+    "Josephus wrote about AD 75 to 100, later than the events and writings of the New Testament he throws light on. Whiston's English of 1737 follows an older Greek text than Niese's. Against Apion 2.52–113 survives only in Latin."
   ],
   "cite": {
-    "c": "Flavius Josephus, Greek ed. B. Niese (1885-1890), English tr. W. Whiston, Perseus Digital Library (canonical-greekLit)",
+    "c": "Flavius Josephus, Greek ed. B. Niese (1885-1890), English tr. W. Whiston, Perseus Digital Library, https://www.perseus.tufts.edu/; source files https://github.com/PerseusDL/canonical-greekLit/tree/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526",
     "by": {
       "Perseus": "Perseus Digital Library"
     }

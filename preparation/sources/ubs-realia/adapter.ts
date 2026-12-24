@@ -87,6 +87,7 @@ function wording(node: XmlNode | string, at: string, known?: Known): string {
       known ? linked(known, book, key) : '',
     );
   if (node.tag === 'Image') return '';
+  if (node.tag === 'sup') return `${plain(node)} `;
   const written = node.tag === 's' ? plain(node).trim().split(/\s+/) : [];
   if (
     written.length &&
@@ -100,7 +101,16 @@ function wording(node: XmlNode | string, at: string, known?: Known): string {
           .join('–'),
       )
       .join(', ');
-  const inner = node.children.map(child => wording(child, at, known)).join('');
+  /* A reference or link written against a word stands apart from it. */
+  let reference = false;
+  const inner = node.children.reduce<string>((out, child) => {
+    const value = wording(child, at, known);
+    const code = typeof child !== 'string' && /^[sl]$/.test(child.tag);
+    const apart =
+      (code && /\p{L}$/u.test(out)) || (reference && /^\p{L}/u.test(value));
+    reference = code;
+    return apart ? `${out} ${value}` : out + value;
+  }, '');
   const target = /^([A-Z]+):([\d.]+)$/.exec(node.attrs.target ?? '');
   return target && known ? inner + linked(known, target[1], target[2]) : inner;
 }
@@ -108,12 +118,7 @@ function wording(node: XmlNode | string, at: string, known?: Known): string {
 const plain = (node: XmlNode | string): string =>
   typeof node === 'string' ? node : node.children.map(plain).join('');
 
-const child = (node: XmlNode | undefined, tag: string) =>
-  node && elements(node, tag)[0];
-const children = (node: XmlNode | undefined, tag: string, item: string) => {
-  const list = child(node, tag);
-  return list ? elements(list, item) : [];
-};
+const child = (node: XmlNode, tag: string) => elements(node, tag)[0];
 
 interface Entry {
   file: string;
@@ -121,67 +126,124 @@ interface Entry {
   node: XmlNode;
 }
 
+/** A reference code, alone or in running or loose text. */
+const CODES = /[HAGLV]?\d{14}/g;
+/** A marker the provider left before a word it did not enclose. */
+const MARKER = /\\(?:grk|lat|ref)\b/g;
+
+/**
+ * Every word of a node for the stage check: all text of it but reference codes,
+ * written link targets and stray markers, with a verse number apart from its word.
+ */
+function everyWord(node: XmlNode | string): string {
+  if (typeof node === 'string')
+    return node.replace(TARGET, ' ').replace(CODES, ' ').replace(MARKER, ' ');
+  if (node.tag === 'BibleImages') return ' ';
+  const inner = node.children.map(everyWord).join('');
+  if (['i', 'b', 'u', 'a'].includes(node.tag)) return inner;
+  if (node.tag === 'sup') return `${inner} `;
+  const items = node.tag === 'IndexItem' ? node.attrs : {};
+  return ` ${items.Number ?? ''} ${items.Description ?? ''} ${inner} `;
+}
+
+/** The reference codes anywhere in a `References` element, wrapped or loose. */
+const codesOf = (node: XmlNode) =>
+  node.children.flatMap(item => plain(item).match(CODES) ?? []);
+
+/**
+ * The words of one language: the lemma and transliteration, then the verses
+ * given for them. Words written outside their elements stay where they stand.
+ */
+function language(set: XmlNode, at: string, known: Known) {
+  const written: string[] = [];
+  const lemmas: string[] = [];
+  const verses: {code: string; verse: Verse}[] = [];
+  for (const child of set.children) {
+    if (typeof child !== 'string' && child.tag === 'References') {
+      for (const code of codesOf(child))
+        verses.push({code, verse: verse(code, at)});
+      const rest = collapse(everyWord(child));
+      if (rest.match(/\p{L}/u)) written.push(rest);
+      continue;
+    }
+    const value = collapse(wording(child, at, known).replace(MARKER, ''));
+    if (!value) continue;
+    written.push(value);
+    const loose = typeof child === 'string' && /\\(?:grk|lat)/.test(child);
+    if (loose || (typeof child !== 'string' && child.tag === 'Lemma'))
+      lemmas.push(...value.split(/[,;]/));
+  }
+  const list = verses.map(({verse: v}) => v.s.replace(/ \(.*\)$/, ''));
+  const line = [written.join(' '), list.join(', ')].filter(Boolean).join(': ');
+  return {line, lemmas, verses};
+}
+
+/** The terms of a title, also those inside and outside its parentheses. */
+function subjects(title: string): string[] {
+  const lower = title.toLowerCase();
+  const inside = [...lower.matchAll(/\(([^)]*)\)/g)].map(m => m[1]);
+  const outside = lower.replace(/\([^)]*\)?/g, ' ');
+  return [lower, ...[outside, ...inside].flatMap(part => part.split(/[,;]/))]
+    .map(collapse)
+    .filter(Boolean)
+    .map(term => `subj:${term}`);
+}
+
 function article(entry: Entry, known: Known): ArticleElement {
   const at = `${entry.file}.${entry.key}`;
   const out: string[] = [];
-  /** The same wording in the same order, without what the body adds. */
-  const supplied: string[] = [];
-  const add = (
-    nodes: readonly (XmlNode | string | undefined)[],
-    prefix = '',
-    between = ' ',
-  ) => {
-    const parts = nodes.filter(node => node !== undefined);
-    const value = collapse(
-      parts.map(node => wording(node, at, known)).join(between),
-    );
+  const add = (node: XmlNode | string, prefix = '') => {
+    const value = collapse(wording(node, at, known).replace(MARKER, ''));
     if (value) out.push(prefix + value);
-    supplied.push(...parts.map(node => wording(node, at)));
   };
   const lemmas: string[] = [];
   const verses = new Map<string, Rec>();
-  const title = child(entry.node, 'Title');
-  const heading = collapse(title ? wording(title, at) : '');
-  const intro = child(entry.node, 'Intro');
-  if (intro) add([intro]);
-  /* A contents line is a link element, or the attributes of an empty item. */
-  for (const item of children(entry.node, 'Index', 'IndexItem')) {
-    const {Number: number, Description: description, Target: to} = item.attrs;
-    if (to === undefined) add([item], '- ');
-    else {
-      const [book, key] = to.split(':');
-      out.push(
-        `- ${collapse(`${number} ${description}`)}${linked(known, book, key)}`,
-      );
-      supplied.push(number, description);
-    }
-  }
-  for (const section of children(entry.node, 'Sections', 'Section')) {
-    add([child(section, 'Heading'), child(section, 'SubHeading')], '# ');
-    for (const set of children(section, 'LanguageSets', 'LanguageSet')) {
-      const lemma = child(set, 'Lemma');
-      add([lemma, child(set, 'Transliteration')], '- ');
-      if (lemma) lemmas.push(...plain(lemma).split(/[,;]/));
-      for (const reference of children(set, 'References', 'Reference')) {
-        const {n} = verse(plain(reference), at);
-        if (n) verses.set(n, {s: plain(reference).trim(), n});
+  let heading = '';
+  /* Every child in its order; several of the containers occur more than once. */
+  const walk = (node: XmlNode | string) => {
+    if (typeof node === 'string') return add(node);
+    switch (node.tag) {
+      case 'Title':
+        heading = collapse(wording(node, at));
+        return;
+      case 'BibleImages':
+        return;
+      case 'Heading':
+      case 'SubHeading':
+        return add(node, '# ');
+      case 'IndexItem': {
+        const {
+          Number: number,
+          Description: description,
+          Target: to,
+        } = node.attrs;
+        if (to === undefined) return add(node, '- ');
+        const [book, key] = to.split(':');
+        out.push(
+          `- ${collapse(`${number} ${description}`)}${linked(known, book, key)}`,
+        );
+        return;
       }
+      case 'LanguageSet': {
+        const set = language(node, at, known);
+        if (set.line) out.push(`- ${set.line}`);
+        lemmas.push(...set.lemmas);
+        for (const {code, verse: v} of set.verses)
+          if (v.n) verses.set(v.n, {s: code, n: v.n});
+        return;
+      }
+      case 'Paragraph':
+        return add(node);
+      default:
+        node.children.forEach(walk);
     }
-    for (const paragraph of children(section, 'Paragraphs', 'Paragraph'))
-      add([paragraph]);
-  }
+  };
+  entry.node.children.forEach(walk);
+  const title = child(entry.node, 'Title');
   const keys = [
-    ...heading
-      .toLowerCase()
-      .split(/[,;]/)
-      .map(term => `subj:${term.trim()}`),
-    ...lemmas.map(lemma => `lemma:${lemma.trim()}`),
-  ].filter(
-    key =>
-      !/:$/.test(key) &&
-      !/\s/.test(key.split(':')[0]) &&
-      Buffer.byteLength(key) <= 96,
-  );
+    ...subjects(heading),
+    ...lemmas.map(lemma => `lemma:${collapse(lemma)}`),
+  ].filter(key => !/:$/.test(key) && Buffer.byteLength(key) <= 96);
   return compact({
     object: entry.file,
     at,
@@ -190,7 +252,10 @@ function article(entry: Entry, known: Known): ArticleElement {
     p: [...verses.values()],
     h: heading,
     blocks: out,
-    supplied: supplied.join(''),
+    supplied: entry.node.children
+      .filter(c => c !== title)
+      .map(everyWord)
+      .join(' '),
     by: 'UBS',
   }) as unknown as ArticleElement;
 }
@@ -211,12 +276,11 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
   }
   if (!entries.length)
     throw spec('Input has no entries', 'ubs-realia', 'ThemLex_Entry');
-  const known = new Set(entries.map(entry => id(entry.file, entry.key)));
-  return bounded(
-    entries
-      .map(entry => article(entry, known))
-      .filter(row => row.blocks?.length),
-  );
+  /* Links name only entries that have wording, so these are found first. */
+  const all = new Set(entries.map(entry => id(entry.file, entry.key)));
+  const kept = entries.filter(entry => article(entry, all).blocks);
+  const known = new Set(kept.map(entry => id(entry.file, entry.key)));
+  return bounded(kept.map(entry => article(entry, known)));
 }
 
 const key = (row: ArticleElement) => articleKey('ubs-realia', row.object);

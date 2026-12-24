@@ -122,4 +122,59 @@
       </Section>
     </Sections>
   </ThemLex_Entry>
+  <ThemLex_Entry Key="4.9">
+    <Title>Lots</Title>
+    <Intro />
+    <Index>
+      <IndexItem Number="4.9.1" Description="Urim and Thummim" Target="REALIA:4.9.1" />
+    </Index>
+    <Sections>
+      <Section Type="entry" Content="references">
+        <Heading>References:</Heading>
+        <LanguageSets>
+          <LanguageSet Language="Hebrew">
+            <Lemma>גּוֹרָל</Lemma>
+            <Transliteration>goral</Transliteration>
+            <References>
+              <Reference>H00301600800016</Reference>
+            </References>
+          </LanguageSet>
+          <LanguageSet Language="Greek">
+            <Lemma>κλῆρος</Lemma>
+            <Transliteration>klēros</Transliteration>
+            <References>
+              <Reference>G04002703500018</Reference>
+            </References>
+          </LanguageSet>
+          <LanguageSet Language="Greek"> \grk λαγχάνω
+            <Transliteration>lagchanō (verb)</Transliteration><References><Reference>G04200100900012</Reference></References></LanguageSet>
+        </LanguageSets>
+      </Section>
+      <Section Type="entry" Content="description and usage">
+        <Heading>Description and usage:</Heading>
+        <SubHeading />
+        <LanguageSets />
+        <Paragraphs>
+          <Paragraph>
+            <Image Id="WEB-0471_pottery_shard_lots" />Lots were specially marked pebbles, pieces of pottery or sticks used in making decisions. It is not possible to know the particular method used in “choosing by lot,” for evidently various devices were used. See also <l>4.9.1 Urim and Thummim&lt;REALIA:4.9.1&gt;</l>.</Paragraph>
+        </Paragraphs>
+      </Section>
+      <Section Type="entry" Content="translation">
+        <Heading>Translation:</Heading>
+        <SubHeading />
+        <LanguageSets />
+        <Paragraphs>
+          <Paragraph>Drawing lots (literally “throwing lots” in Hebrew) was viewed by the people of Israel as a way of discerning God’s will, since it was believed that God directed the outcome (see <s>H02001603300014</s>). In some cultures the closest natural equivalents of deciding by lot are procedures involving “drawing straws,” “throwing down sticks,” and “dropping pebbles.”</Paragraph>
+        </Paragraphs>
+        <BibleImages>
+          <BibleImage Id="WEB-0471_pottery_shard_lots">
+            <FileName>WEB-0471_pottery_shard_lots.jpg</FileName>
+            <Collection>WEB</Collection>
+            <Copyright>© Eliot from The Negev, CC BY 2.0, via Wikimedia Commons</Copyright>
+            <Caption>Pottery shard lots</Caption>
+          </BibleImage>
+        </BibleImages>
+      </Section>
+    </Sections>
+  </ThemLex_Entry>
 </Thematic_Lexicon>

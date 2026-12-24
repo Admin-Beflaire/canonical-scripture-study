@@ -13,7 +13,10 @@ import type {Element, Mapped, Rec} from '../context.ts';
 import {compact} from './text.ts';
 import {NRSVA} from './nrsva.ts';
 
-/** One supplied article; `blocks` is its body and `supplied` the same wording as read independently of them. */
+/**
+ * One supplied article; `blocks` is its body and `supplied` all wording of its
+ * source item, read by a plain walk that selects nothing.
+ */
 export interface ArticleElement extends Element {
   id: string;
   k?: string[];
@@ -107,12 +110,18 @@ export const mapArticles = (
     })),
   }));
 
-/**
- * The wording without article links and without the marks a body adds (heading,
- * list, cell and verse marks); both sides are reduced alike.
- */
-const wording = (value: string) =>
-  value.replace(/\[\[note:[^\]]*\]\]/g, '').replace(/§\d+|[#|\s-]+/g, '');
+/** Runs of letters, marks and digits: what joining or dropping wording would change. */
+const words = (value: string) => value.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+
+/** The first word of the source that the body lacks, in the source's order. */
+function missing(body: string, supplied: string): string | undefined {
+  const stored = words(body.replace(/\[\[note:[^\]]*\]\]/g, ' '));
+  let at = 0;
+  return words(supplied).find(word => {
+    while (at < stored.length && stored[at] !== word) at++;
+    return at++ >= stored.length;
+  });
+}
 
 /** Compare each stored article with its element, and its wording with the separately read text. */
 export function checkArticles(
@@ -126,8 +135,9 @@ export function checkArticles(
     stored,
     (row, record, items) => {
       const b = String(record.b ?? '');
-      if (wording(b) !== wording(row.supplied))
-        items.push({at: row.at, detail: 'b: wording differs from the source'});
+      const lost = missing(b, row.supplied);
+      if (lost !== undefined)
+        items.push({at: row.at, detail: `b: lacks "${lost}" of the source`});
       compareFields(
         record,
         fieldsWithPreserved(

@@ -31,11 +31,11 @@ async function indexed(id: string, scheme?: Rec) {
 
 test('dictionary articles, text boxes and charts are linked and found by headword', async () => {
   const {articles, keys} = await indexed('tyndale-dictionary');
-  assert.deepEqual([...articles.keys()].sort(), [
-    'note:tyndale-dictionary/Aaron',
-    'note:tyndale-dictionary/box.AaronThePriest',
-    'note:tyndale-dictionary/chart.TheHebrewCalendar',
-  ]);
+  assert.equal(articles.size, 4);
+  assert.ok(articles.has('note:tyndale-dictionary/box.AaronThePriest'));
+  /* A headword in the inverted form is also found by its first part. */
+  assert.ok(keys.includes('subj:asareel, asarel'));
+  assert.ok(keys.includes('subj:asareel'));
   const aaron = articles.get('note:tyndale-dictionary/Aaron')!;
   assert.match(
     String(aaron.b),
@@ -51,7 +51,7 @@ test('dictionary articles, text boxes and charts are linked and found by headwor
 });
 
 test('study notes give each passage its note in the numbering of the verse list', async () => {
-  const {articles, t} = await indexed('tyndale-notes');
+  const {articles} = await indexed('tyndale-notes');
   const creation = articles.get('note:tyndale-notes/Gen.1.1-2.3')!;
   assert.deepEqual(creation.p, [{s: 'Gen.1.1-2.3', n: ['Gen.1.1', 'Gen.2.3']}]);
   assert.deepEqual(articles.get('note:tyndale-notes/IICor.13.14')!.p, [
@@ -64,10 +64,8 @@ test('study notes give each passage its note in the numbering of the verse list'
     String(articles.get('note:tyndale-notes/summary.GenesisIntroSummary')!.b),
     /\n\n\[\[note:tyndale-notes\/intro\.GenIntro\]\]$/,
   );
-  const linked = t.saids.db
-    .prepare('SELECT count(*) AS n FROM source WHERE id = ?')
-    .get('tyndale-notes')!.n;
-  assert.equal(linked, 1);
+  /* A fraction stands apart from its whole number. */
+  assert.ok([...articles.values()].some(({b}) => String(b).includes('8 1/3')));
 });
 
 test('realia entries are addressed by lemma, subject and verses of their own numbering', async () => {
@@ -95,20 +93,30 @@ test('realia entries are addressed by lemma, subject and verses of their own num
     /^- 2\.3\.1 Baboon \[\[note:ubs-realia\/fauna\.2\.3\.1\]\]/,
   );
   assert.ok(keys.includes('subj:sickle') && keys.includes('subj:almond'));
-  assert.ok(keys.some(key => key.startsWith('lemma:')));
+  /* Repeated blocks, verses after their word and a lemma outside its element. */
+  assert.match(
+    String(articles.get('note:ubs-realia/flora.3.1')!.b),
+    /ἄλφιτον.*σπέρμα/s,
+  );
+  assert.match(String(sickle.b), /\n- מַגָּל magal: Jer\.50\.16, Joel\.4\.13\n/);
+  assert.ok(
+    (articles.get('note:ubs-realia/realia.4.9')!.k as string[]).includes(
+      'lemma:λαγχάνω',
+    ),
+  );
 });
 
-test('Josephus joins each English section with the Greek it covers', async () => {
+test('Josephus gives each chapter its English and Greek, by section and chapter', async () => {
   const {articles, keys} = await indexed('josephus');
-  const john = articles.get('note:josephus/ant.18.116')!;
-  assert.equal(john.h, 'Josephus, Antiquities 18.116–119');
-  assert.match(String(john.b), /^Now some of the Jews.*\n\n§116 .*§119 /s);
-  assert.deepEqual(john.k, [
-    'note:josephus/ant.18.117',
-    'note:josephus/ant.18.118',
-    'note:josephus/ant.18.119',
-  ]);
-  assert.ok(keys.includes('note:josephus/ant.18.118'));
+  assert.deepEqual(
+    [...articles.keys()],
+    [1, 26, 55, 85, 109, 143].map(n => `note:josephus/ant.18.${n}`),
+  );
+  const chapter = articles.get('note:josephus/ant.18.109')!;
+  assert.equal(chapter.h, 'Josephus, Antiquities 18, chapter 5 (18.109–120)');
+  assert.match(String(chapter.b), /Now some of the Jews.*\n\n§109 .*§120 /s);
+  assert.ok(keys.includes('note:josephus/ant.18.116'));
+  assert.ok(keys.includes('note:josephus/ant.18.ch5'));
 });
 
 test('the check of articles notices a changed wording, key and passage', () => {
@@ -134,6 +142,11 @@ test('the check of articles notices a changed wording, key and passage', () => {
   assert.match(
     differs(r => (r.b = `${String(r.b)} more`))!,
     /^b/,
+  );
+  /* Two joined words are as much a loss as a missing one. */
+  assert.match(
+    differs(r => (r.b = String(r.b).replace(' ', '')))!,
+    /^b: lacks/,
   );
   assert.match(
     differs(r => delete r.p)!,

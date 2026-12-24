@@ -17,7 +17,7 @@ Parts are the books of the study notes and one part for each other kind; a part 
 
 ## Transformation
 
-A summary ends with the link to the full introduction of the same passage. Inline styling is dropped. Book codes are read as in the dictionary; the provider counts fourteen verses in 2 Corinthians 13, whose verses 12–13 and 14 are read as 12 and 13. `p.s` keeps the supplied form.
+A summary ends with the link to the full introduction of the same passage. Inline styling is dropped; a fraction stands apart from its whole number. Book codes are read as in the dictionary; the provider counts fourteen verses in 2 Corinthians 13, whose verses 12–13 and 14 are read as 12 and 13. `p.s` keeps the supplied form.
 
 ## Omission
 
@@ -29,7 +29,7 @@ None.
 
 ## Check
 
-An unknown or missing file, an item of another layout or a passage outside the verse list fails as `spec`. Compare ordered article IDs, every field and the complete object set with the verified archive; the wording of each body is compared with the text of its item.
+An unknown or missing file, an item of another layout or a passage outside the verse list fails as `spec`. Compare ordered article IDs, every field and the complete object set with the verified archive; every word of the item's body must stand in the body, unjoined and in order.
 
 ## Attribution
 

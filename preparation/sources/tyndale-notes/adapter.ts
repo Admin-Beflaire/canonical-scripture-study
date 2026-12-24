@@ -9,7 +9,12 @@ import {
 } from '../../src/common/articles.ts';
 import type {ArticleElement} from '../../src/common/articles.ts';
 import {compact} from '../../src/common/text.ts';
-import {blocks, items, plain, references} from '../../src/readers/tyndale.ts';
+import {
+  blocks,
+  everyWord,
+  items,
+  references,
+} from '../../src/readers/tyndale.ts';
 import type {Item} from '../../src/readers/tyndale.ts';
 import {zipMembers} from '../../src/readers/zip.ts';
 
@@ -86,7 +91,7 @@ function read(name: string, archive: Uint8Array): ArticleElement[] {
         p: at,
         h: item.title ?? item.refs,
         blocks: intro ? [...body.blocks, `[[${intro}]]`] : body.blocks,
-        supplied: plain(item.body),
+        supplied: everyWord(item.body),
         refs: body.refs,
         by: 'Tyndale',
       }) as unknown as ArticleElement;

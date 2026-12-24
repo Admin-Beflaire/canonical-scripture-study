@@ -9,7 +9,7 @@ import {
 } from '../../src/common/articles.ts';
 import type {ArticleElement} from '../../src/common/articles.ts';
 import {compact} from '../../src/common/text.ts';
-import {blocks, items, plain} from '../../src/readers/tyndale.ts';
+import {blocks, everyWord, items} from '../../src/readers/tyndale.ts';
 import type {Item} from '../../src/readers/tyndale.ts';
 import {zipMembers} from '../../src/readers/zip.ts';
 
@@ -25,10 +25,14 @@ const PREFIX: Record<string, string> = {
 const id = (kind: string, name: string) =>
   `note:tyndale-dictionary/${PREFIX[kind]}${name}`;
 
-/** The headword of a title, also without the star the provider puts on it or a qualifier. */
+/**
+ * The headword of a title without the star the provider puts on it: in full,
+ * without a qualifier in parentheses, and before the comma of an inverted form.
+ */
 const terms = (title: string) => {
   const term = title.replace(/\*/g, '').toLowerCase().trim();
-  return [...new Set([term, term.replace(/ \(.*\)$/, '')])];
+  const unqualified = term.replace(/ *\([^)]*\)/g, '').trim();
+  return [...new Set([term, unqualified, unqualified.split(',')[0].trim()])];
 };
 
 function read(name: string, archive: Uint8Array): ArticleElement[] {
@@ -72,7 +76,7 @@ function read(name: string, archive: Uint8Array): ArticleElement[] {
         k: terms(item.title).map(term => `subj:${term}`),
         h: item.title,
         blocks: body.blocks,
-        supplied: plain(item.body),
+        supplied: everyWord(item.body),
         refs: body.refs,
         by: 'Tyndale',
       }) as unknown as ArticleElement;

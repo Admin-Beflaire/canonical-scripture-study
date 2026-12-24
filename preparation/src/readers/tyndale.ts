@@ -75,6 +75,48 @@ export function items(member: string, bytes: Uint8Array): Item[] {
 export const plain = (node: XmlNode | string): string =>
   typeof node === 'string' ? node : node.children.map(plain).join('');
 
+/** Elements that separate words: paragraphs, cells and the provider's spaces. */
+const APART = new Set(['p', 'tr', 'td', 'tab', 'x2002', 'include_items']);
+
+/**
+ * Every word of a node for the stage check: the text of all of it, apart where
+ * an element separates words, with a fraction apart from its whole number.
+ */
+export function everyWord(node: XmlNode): string {
+  let out = '';
+  const walk = (child: XmlNode | string) => {
+    if (typeof child === 'string') {
+      out += child;
+      return;
+    }
+    if (APART.has(child.tag)) out += ' ';
+    if (
+      child.attrs.class === 'sup' &&
+      /\d$/.test(out) &&
+      /^\d/.test(plain(child))
+    )
+      out += ' ';
+    child.children.forEach(walk);
+    if (APART.has(child.tag)) out += ' ';
+  };
+  walk(node);
+  return out;
+}
+
+/** The text of children in order; a fraction's numerator stands apart from a whole number. */
+const joined = (
+  node: XmlNode,
+  render: (child: XmlNode | string) => string,
+): string =>
+  node.children.reduce<string>((out, child) => {
+    const value = render(child);
+    const fraction =
+      typeof child !== 'string' &&
+      child.attrs.class === 'sup' &&
+      /^\d+$/.test(plain(child));
+    return fraction && /\d$/.test(out) ? `${out} ${value}` : out + value;
+  }, '');
+
 /** What a link or an inclusion points at, as an article identifier. */
 export type Target = (kind: string, name: string) => string | undefined;
 
@@ -93,7 +135,9 @@ export function blocks(
   const refs = new Map<string, Rec>();
   const inline = (node: XmlNode | string): string => {
     if (typeof node === 'string') return node;
-    const inner = node.children.map(inline).join('');
+    if (node.tag === 'tab' || node.tag === 'x2002') return ' ';
+    const value = joined(node, inline);
+    const inner = node.tag === 'p' ? ` ${value} ` : value;
     const href = node.tag === 'a' ? (node.attrs.href ?? '') : '';
     if (href.startsWith('?bref='))
       for (const ref of references(href.slice('?bref='.length)))

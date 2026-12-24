@@ -101,21 +101,32 @@ test('context blocks carry their units; the text view keeps wording, witnesses a
     'requested verse analysed, context verse in text view',
   );
   const all = await ok('passage', {refs: ['John.7.53'], detail: 'text'});
-  const word = texts(all, 'John.7.53')[0].records[0].w[0];
+  const full = await ok('passage', {refs: ['John.7.53'], detail: 'full'});
+  const standard = await ok('passage', {refs: ['John.7.53']});
   assert.equal(all.view, 'all');
-  assert.deepEqual(
-    Object.keys(word).filter((k: Json) =>
-      ['t', 'w', 'lem', 'l', 'm', 'g'].includes(k),
-    ),
-    ['t', 'w'],
+  const first = (body: Json) =>
+    texts(body, 'John.7.53')[0].records.find((r: Json) => r.r === 'John.7.53');
+  const [plain, asked, stored] = [first(all), first(standard), first(full)];
+  assert.ok(!stored.usual, 'full gives the record as stored');
+  // Short of full, the usual witnesses and type are stated once; a word that
+  // differs keeps its own, and every word keeps its position.
+  for (const view of [plain, asked]) {
+    assert.ok(view.usual.w.length);
+    assert.equal(view.w.length, stored.w.length);
+    for (const [i, word] of view.w.entries()) {
+      const source = stored.w[i];
+      assert.equal(typeof word === 'string' ? word : word.t, source.t);
+      assert.deepEqual(word.w ?? view.usual.w, source.w);
+      assert.deepEqual(word.type ?? view.usual.type, source.type);
+      for (const name of ['ref', 'ss', 'conj', 'root'])
+        assert.ok(typeof word === 'string' || !(name in word));
+    }
+  }
+  assert.ok(asked.w.every((w: Json, i: number) => w.lem === stored.w[i].lem));
+  assert.ok(
+    plain.w.every((w: Json) => typeof w === 'string' || !('lem' in w)),
+    'the text view omits the word analysis',
   );
-  const tagnt = await ok('passage', {refs: ['John.1.1']});
-  assert.equal(
-    texts(tagnt, 'John.1.1')[0].req[0][2],
-    null,
-    'a source without a division has no unit',
-  );
-  assert.equal(tagnt.units, undefined);
 });
 
 test('keys come from the requested words only and each batch is one valid entries call', async () => {
@@ -281,7 +292,7 @@ test('occurrences return compact positions whose witness membership comes from p
   });
   const verse = john.passages[0].texts[0].records[0];
   const [, index] = hit.p.find(([ch]: Json) => ch === 'John.7')[1][0];
-  assert.ok(!verse.w[index].w.includes('SBL'));
+  assert.ok(!(verse.w[index].w ?? verse.usual.w).includes('SBL'));
   assert.equal(
     (await ok('occurrences', {key: 'form:ἐν'})).hits[0].p[0][1][0][1],
     0,

@@ -197,6 +197,16 @@ test('TIPNR gives each individual its numbers, names, relations and complete ref
   assert.ok(keysOf(t).includes('subj:father of lazarus'));
 });
 
+test('TIPNR keys a plain number only where the texts use it for the name', async () => {
+  // Abijah keeps only the lettered H0029L above; a listed number gets both.
+  const {articles} = await altered('tipnr', 'tipnr.txt', s =>
+    s.replaceAll('H0029', 'H3876'),
+  );
+  assert.ok(
+    (articles.get('strong:H3876L')!.k as string[]).includes('strong:H3876'),
+  );
+});
+
 test('TIPNR links to a passage only the people without a word there, and omits the AI prose', async () => {
   const {articles} = await indexed('tipnr');
   const linked = [...articles.values()].filter(({p}) => p);

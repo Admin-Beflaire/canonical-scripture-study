@@ -32,7 +32,7 @@ Verse numbers of the Greek column that only repeat `b`; those with a letter, sev
 
 ## References
 
-Hebrew labels are the numbers of the headings. In Lamentations 1 the heading is one higher than the Hebrew verse. Greek labels are those of Rahlfs: the number in square brackets, or else that of the heading. `[7]` alone keeps the chapter of the heading (Nehemiah plus 10, Proverbs 25–29 plus 7). Letters are not part of the label. Joshua A has the suffix `A`, Judges B `B` and Theodotion's Daniel `Th`.
+Hebrew labels are the numbers of the headings. In 1 Esdras a reference spelled `[e2 10]` or `[cc.35.27]` is read as `[e2.10]` and `[cc35.27]`. In Lamentations 1 the heading is one higher than the Hebrew verse. Greek labels are those of Rahlfs: the number in square brackets, or else that of the heading. `[7]` alone keeps the chapter of the heading (Nehemiah plus 10, Proverbs 25–29 plus 7). Letters are not part of the label. Joshua A has the suffix `A`, Judges B `B` and Theodotion's Daniel `Th`.
 
 Three tables in `files.ts`, by line of the files, hold what these rules cannot give:
 

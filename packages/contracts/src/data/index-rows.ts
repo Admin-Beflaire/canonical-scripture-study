@@ -164,6 +164,56 @@ export function lemma(value: string): string {
     .normalize('NFC');
 }
 
+/** A supplied lemma or headword may list several forms; each is a lemma of its own. */
+export function lemmaForms(value: string): string[] {
+  return value
+    .split(',')
+    .map(form => form.trim())
+    .filter(form => lemma(form));
+}
+
+interface CorrectionNote {
+  t?: unknown;
+  at?: unknown;
+  f?: unknown;
+  x?: unknown;
+}
+
+const proposals = (record: {n?: unknown}) =>
+  ((record.n ?? []) as CorrectionNote[]).filter(
+    note => note.t === 'cor' && note.x !== undefined && note.x !== null,
+  );
+
+/** The word's lemma and identifiers as searched: a correction's proposed value stands for the supplied one. */
+export function correctedWord<T extends object>(
+  record: {n?: unknown},
+  index: number,
+  word: T,
+): T {
+  let result = word;
+  for (const note of proposals(record))
+    if (note.at === index && (note.f === 'lem' || note.f === 'l'))
+      result = {...result, [note.f]: note.x};
+  return result;
+}
+
+/** An article's keys as looked up: a corrected `id` stands for the supplied one. */
+export function correctedKeys(record: {
+  id?: unknown;
+  k?: unknown;
+  n?: unknown;
+}): string[] {
+  const id = String(record.id);
+  const note = proposals(record).find(n => n.f === 'id');
+  const keys = [id, ...((record.k ?? []) as string[])];
+  return note ? keys.map(key => (key === id ? String(note.x) : key)) : keys;
+}
+
+/** The lemma key of a lookup; a whole listed value is looked up by its first form. */
+export function lemmaQuery(value: string): string {
+  return lemma(lemmaForms(value)[0] ?? '');
+}
+
 export function pages<T>(items: readonly T[], size: number): T[][] {
   if (!Number.isInteger(size) || size < 1) throw new Error('Invalid page size');
   const result: T[][] = [];

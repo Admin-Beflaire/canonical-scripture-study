@@ -1,4 +1,5 @@
 /** `record` and `supersede` (Source Preparation §2.6): preserved records with content identities. */
+import {parseIdentifier} from '@css/contracts/src/data/index.ts';
 import type {SourceManifest} from '@css/contracts/src/data/index.ts';
 import {today} from '../context.ts';
 import type {Context, Rec} from '../context.ts';
@@ -34,12 +35,33 @@ const REQUIRED = {
   },
 };
 
+/** `proposes` of a field that is searched must be a value the search can use. */
+function proposable({field, proposes}: Rec): boolean {
+  if (proposes === undefined || proposes === null) return true;
+  const identifier = (value: unknown) => {
+    try {
+      return typeof value === 'string' && !!parseIdentifier(value);
+    } catch {
+      return false;
+    }
+  };
+  if (field === 'lem') return text(proposes);
+  if (field === 'id') return identifier(proposes);
+  if (field === 'l')
+    return Array.isArray(proposes) && proposes.every(identifier);
+  return true;
+}
+
 function validate(file: RecordFile, line: Rec, tok: string | undefined): void {
   const kind =
     file === 'corrections' && line.id !== undefined ? 'retarget' : file;
   if (!has(line, REQUIRED[kind]))
     throw new OpError('input', `Invalid ${file} line`, [
       {at: String(line.at ?? line.n), detail: 'missing or invalid field'},
+    ]);
+  if (file === 'corrections' && !proposable(line))
+    throw new OpError('input', 'A proposed reading has the wrong form', [
+      {at: String(line.at), detail: `proposes for ${String(line.field)}`},
     ]);
   if (file === 'word-spans' && line.tok !== tok)
     throw new OpError(

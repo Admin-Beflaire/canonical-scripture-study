@@ -13,8 +13,12 @@ import {
   ENTRY_PAGE,
   REFERENCE_PAGE,
   SEARCH_PAGE,
+  correctedKeys,
+  correctedWord,
   indexKey,
   lemma,
+  lemmaForms,
+  lemmaQuery,
   norm,
   packed,
   pages,
@@ -64,9 +68,16 @@ export function entryKey(key: string): string {
           .toLowerCase(),
     );
   if (key.startsWith('lemma:'))
-    return indexKey('lemma:' + lemma(key.slice(colon + 1)));
+    return indexKey('lemma:' + lemmaQuery(key.slice(colon + 1)));
   parseIdentifier(key);
   return indexKey(key);
+}
+
+/** `lemma:a, b` is the two keys `lemma:a` and `lemma:b`. */
+function splitLemmaKey(key: string): string[] {
+  return key.startsWith('lemma:')
+    ? lemmaForms(key.slice(6)).map(form => `lemma:${form}`)
+    : [key];
 }
 
 /** Build both aid indexes from the final article/relation bytes; part order is source order. */
@@ -98,7 +109,7 @@ export function buildAidRows(
       const addr: ArticleAddress = [part, line.offset, line.length];
       if (source.kind !== 'relation') {
         const keys = new Set(
-          [id, ...((record.k ?? []) as string[])].map(entryKey),
+          correctedKeys(record).flatMap(splitLemmaKey).map(entryKey),
         );
         for (const key of keys) add(entries, key, addr);
       }
@@ -181,8 +192,8 @@ function readingKeys(reading: Reading): string[] {
     parseIdentifier(id);
     keys.add('l:' + id);
   }
-  if (reading.lem && lemma(reading.lem))
-    keys.add('l:lemma:' + lemma(reading.lem));
+  for (const form of lemmaForms(reading.lem ?? ''))
+    keys.add('l:lemma:' + lemma(form));
   return [...keys].map(indexKey);
 }
 
@@ -212,7 +223,8 @@ export function buildSearchRows(
         throw new Error('Verse in wrong chapter');
       const verse = verseOf(label);
       for (const [index, word] of ((record.w ?? []) as Word[]).entries()) {
-        for (const [i, reading] of [word, ...(word.v ?? [])].entries()) {
+        const searched = correctedWord(record, index, word);
+        for (const [i, reading] of [searched, ...(word.v ?? [])].entries()) {
           const position: Position = i ? [verse, index, i - 1] : [verse, index];
           for (const key of readingKeys(reading))
             add(keyed, key, {ch: chapter, position});

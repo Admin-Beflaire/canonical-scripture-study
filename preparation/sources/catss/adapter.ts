@@ -40,6 +40,10 @@ const HEBREW_OF_ESDRAS: Record<string, string> = {
   ne: 'Neh',
 };
 
+/** 1 Esdras also writes its Hebrew verses as `[e2 10]` and `[cc.35.27]`. */
+const ESDRAS_SPELLING = /\[(cc|e|ne)[. ]?(\d+)[. ](\d+)\]/g;
+const spelled = (cell: string) => cell.replace(ESDRAS_SPELLING, '[$1$2.$3]');
+
 interface Reference {
   supplied: string;
   book: string;
@@ -55,7 +59,9 @@ const QUOTED = /\{\.\.\.[^}]*\}\s*(?:\{d\??\}\s*)?\[\d[^\]]*\]?/g;
 
 /** The verses that a Greek cell names for itself. */
 function references(cell: string): Reference[] {
-  const own = cell.replace(/\{[^}]*\}?/g, '').trimEnd();
+  const own = spelled(cell)
+    .replace(/\{[^}]*\}?/g, '')
+    .trimEnd();
   return [...own.matchAll(NUMBERS)].flatMap(([, book, list]) => {
     let chapter: string | undefined;
     return list.split(',').map(supplied => {
@@ -233,7 +239,7 @@ function ownCell(row: Row): string {
   const [supplied, another] = new Set(named.map(one => one.supplied));
   if (!supplied || another || quotes(row.greek)) return row.greek;
   if (/[a-z]\]$/.test(supplied)) return row.greek;
-  return row.greek.replace(NUMBERS, '').replace(/\s+/g, ' ').trim();
+  return spelled(row.greek).replace(NUMBERS, '').replace(/\s+/g, ' ').trim();
 }
 
 function map(elements: readonly Element[]): Mapped[] {

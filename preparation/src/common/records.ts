@@ -80,6 +80,28 @@ function targets(kind: SourceKind, objects: Iterable<Iterable<Rec>>) {
 const sameValue = (a: unknown, b: unknown) =>
   JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
+/** A correction's `where` value holds when the field is that value or lists it. */
+const has = (value: unknown, wanted: unknown) =>
+  sameValue(value, wanted) ||
+  (Array.isArray(value) && value.some(item => sameValue(item, wanted)));
+
+/** The targets of a correction: the one at `at`, or for `*` every word it describes. */
+function corrected(index: ReadonlyMap<string, Target>, line: Rec): Target[] {
+  const holds = (target: Target) => {
+    const holder = target.word ?? target.record;
+    return (
+      sameValue(holder[String(line.field)], line.reads) &&
+      Object.entries((line.where ?? {}) as Rec).every(([field, wanted]) =>
+        has(holder[field], wanted),
+      )
+    );
+  };
+  if (line.at === '*')
+    return [...index.values()].filter(target => target.word && holds(target));
+  const target = index.get(String(line.at));
+  return target && holds(target) ? [target] : [];
+}
+
 const byId = (a: Rec, b: Rec) => (String(a.id) < String(b.id) ? -1 : 1);
 
 function push(target: Rec, field: string, value: Rec): void {
@@ -146,32 +168,26 @@ function attachments(
   for (const line of corrections
     .filter(c => c.status === 'active')
     .sort(byId)) {
-    const target = index.get(String(line.at));
-    const holder = target?.word ?? target?.record;
-    if (
-      !target ||
-      !holder ||
-      !sameValue(holder[String(line.field)], line.reads)
-    ) {
+    const found = corrected(index, line);
+    if (!found.length)
       failures.push({
         at: String(line.at),
         detail: `correction ${String(line.id)} does not apply: ${String(line.field)} does not hold its reading`,
       });
-      continue;
-    }
-    result.push({
-      record: target.record,
-      field: 'n',
-      value: {
-        t: 'cor',
-        b: line.note,
-        ...(target.word ? {at: target.index} : {}),
-        f: line.field,
-        ...(line.proposes === undefined ? {} : {x: line.proposes}),
-        c: line.id,
-        by: line.by,
-      },
-    });
+    for (const target of found)
+      result.push({
+        record: target.record,
+        field: 'n',
+        value: {
+          t: 'cor',
+          b: line.note,
+          ...(target.word ? {at: target.index} : {}),
+          f: line.field,
+          ...(line.proposes === undefined ? {} : {x: line.proposes}),
+          c: line.id,
+          by: line.by,
+        },
+      });
   }
   for (const line of [...enrichments].sort(byId)) {
     const target = index.get(String(line.at));

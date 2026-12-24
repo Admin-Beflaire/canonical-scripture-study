@@ -59,4 +59,5 @@ Kinds: all
 - `limit`: stop requesting evidence; tell the reader that Study's daily capacity is reached until 00:00 UTC and which evidence is missing. Do not suggest a plan change.
 - `missing`, `none`, `gaps`, `part`: state the gap where it matters, and that a verse in `part` is incomplete in that source. A source or passage not in the collection is not evidence of absence elsewhere. A `not_reader` reference may exist under a source's native numbering; a verse in `unmapped` has no reader verse and was not read.
 - Unit key `null`: read the surrounding verses, identify the context unit yourself and say that no literary division is recorded.
-- Study unreachable or sign-in refused: say that evidence access is unavailable; do not answer from memory as if from the collection, and label outside knowledge.
+- Study unreachable or sign-in refused: say that evidence access is unavailable and do not answer the question from memory.
+- When no passage the answer rests on could be read, say so and give no answer in its place.

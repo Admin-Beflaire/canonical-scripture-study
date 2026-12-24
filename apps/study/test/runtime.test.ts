@@ -183,7 +183,7 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
           ? {
               MAX_RESULT_BYTES:
                 BOUNDS.MAX_RESULT_BYTES -
-                Buffer.byteLength(GUIDANCE.characterUse),
+                Buffer.byteLength(GUIDANCE.godsCharacter),
             }
           : {},
       ),
@@ -196,14 +196,16 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
     clientInfo: {name: 't', version: '1'},
   });
   assert.equal(init.result.instructions, INSTRUCTIONS);
-  const {result} = await rpc('tools/call', {
-    name: 'guidance',
-    arguments: {work: ['word-study'], core: true},
-  });
-  const text = result.content[0].text as string;
-  assert.ok(text.startsWith(GUIDANCE.study.trimEnd()));
+  const call = async (name: string, args: object) =>
+    (await rpc('tools/call', {name, arguments: args})).result.content[0]
+      .text as string;
+  assert.ok((await call('guidance', {})).startsWith(GUIDANCE.core.trimEnd()));
+  const ticket = /`(word-study:[0-9a-f]{12})`/.exec(
+    await call('guide_word_study', {}),
+  )![1];
+  const text = await call('guide_reading', {tickets: [ticket]});
   assert.ok(text.includes(toolsFor(GUIDANCE, ['word-study']).trimEnd()));
-  assert.ok(text.includes(GUIDANCE['word-study'].trimEnd()));
+  assert.ok(text.includes(GUIDANCE.reading.trimEnd()));
   assert.ok(
     text.endsWith(
       `- word-study: \`${(await guidanceCodes(GUIDANCE))['word-study']}\`\n`,

@@ -13,14 +13,12 @@ import type {Bounds} from './config.ts';
 import {StudyError, invalid, newCall, type Call, type Deps} from './context.ts';
 import {errorCategory} from './db.ts';
 import {
-  GUIDANCE_DESCRIPTION,
   INSTRUCTIONS,
   POINTER,
   gate,
   gateShape,
-  guidanceResult,
+  guideTools,
   namesCharacter,
-  guidanceSchema,
   type Guidance,
 } from './guidance.ts';
 import {
@@ -262,7 +260,7 @@ function registerEvidenceTools(
             ...deps,
             bounds: {
               ...deps.bounds,
-              MAX_RESULT_BYTES: cap - utf8(guidance.characterUse),
+              MAX_RESULT_BYTES: cap - utf8(guidance.godsCharacter),
             },
           }
         : deps,
@@ -284,7 +282,7 @@ function registerEvidenceTools(
           return {
             ...result,
             content: [
-              {type: 'text' as const, text: guidance.characterUse},
+              {type: 'text' as const, text: guidance.godsCharacter},
               ...result.content,
             ],
           };
@@ -303,29 +301,31 @@ function registerEvidenceTools(
 }
 
 /**
- * Register `guidance` (Study Guidance §2.2). Each call logs one line, so the
- * order of guidance and evidence calls in a conversation is visible.
+ * Register the guide tools (Study Guidance §2.2), `guidance` first. Each call
+ * logs one line, so the order of guidance and evidence calls in a conversation
+ * is visible.
  */
-function registerGuidance(server: McpServer, deps: Deps, guidance: Guidance) {
-  server.registerTool(
-    'guidance',
-    {
-      description: GUIDANCE_DESCRIPTION,
-      inputSchema: advertised(guidanceSchema),
-      annotations: READ_ONLY,
-    },
-    async (raw: unknown) => {
-      const result = await guidanceResult(guidance, raw);
-      deps.log?.({
-        component: 'study',
-        tool: 'guidance',
-        outcome: result.isError ? 'error' : 'ok',
-        ...(result.isError ? {code: 'invalid_input'} : {}),
-        bytes: utf8(result.content[0].text),
-      });
-      return result;
-    },
-  );
+function registerGuides(server: McpServer, deps: Deps, guidance: Guidance) {
+  for (const guide of guideTools(guidance))
+    server.registerTool(
+      guide.name,
+      {
+        description: guide.description,
+        inputSchema: advertised(guide.schema),
+        annotations: READ_ONLY,
+      },
+      async (raw: unknown) => {
+        const result = await guide.result(raw);
+        deps.log?.({
+          component: 'study',
+          tool: guide.name,
+          outcome: result.isError ? 'error' : 'ok',
+          ...(result.isError ? {code: 'invalid_input'} : {}),
+          bytes: utf8(result.content[0].text),
+        });
+        return result;
+      },
+    );
 }
 
 /**
@@ -341,7 +341,7 @@ export function studyServer(
     {name: 'css-study', version},
     {capabilities: {tools: {}}, instructions: INSTRUCTIONS},
   );
-  registerGuidance(server, deps, guidance);
+  registerGuides(server, deps, guidance);
   registerEvidenceTools(server, deps, guidance);
   return server;
 }

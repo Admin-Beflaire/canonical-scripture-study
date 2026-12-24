@@ -5,7 +5,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {createLocalJWKSet, exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {LOOKUPS} from '@css/contracts/src/data/index.ts';
 import {STATEMENTS} from '../src/db.ts';
-import {guidanceCodes} from '../src/guidance.ts';
+import {guidanceCodes, guideTools} from '../src/guidance.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, collection} from './harness.ts';
 
@@ -63,6 +63,15 @@ const sign = (claims: Record<string, string>) =>
     .setExpirationTime('5m')
     .sign(pair.privateKey);
 
+const TOOL_NAMES = [
+  ...guideTools(GUIDANCE).map(t => t.name),
+  'sources',
+  'passage',
+  'entries',
+  'links',
+  'occurrences',
+];
+
 test('the Worker serves /mcp after the assertion check; the check identity cannot call tools', async () => {
   const worker = createWorker(GUIDANCE, {keys, deps: () => c.deps()});
   const rpc = async (
@@ -112,7 +121,7 @@ test('the Worker serves /mcp after the assertion check; the check identity canno
   }[];
   assert.deepEqual(
     tools.map(t => t.name),
-    ['guidance', 'sources', 'passage', 'entries', 'links', 'occurrences'],
+    TOOL_NAMES,
   );
   for (const tool of tools)
     assert.deepEqual(tool.annotations, {

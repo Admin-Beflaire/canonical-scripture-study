@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<Thematic_Lexicon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <ThemLex_Entry Key="1.1.6">
+    <Title>Sickle</Title>
+    <Intro />
+    <Index />
+    <Sections>
+      <Section Type="entry" Content="references">
+        <Heading>References:</Heading>
+        <LanguageSets>
+          <LanguageSet Language="Hebrew">
+            <Lemma>חֶרְמֵשׁ</Lemma>
+            <Transliteration>chermesh</Transliteration>
+            <References>
+              <Reference>H00501600900014</Reference>
+              <Reference>H00502302600024</Reference>
+            </References>
+          </LanguageSet>
+          <LanguageSet Language="Hebrew">
+            <Lemma>מַגָּל</Lemma>
+            <Transliteration>magal</Transliteration>
+            <References>
+              <Reference>H02405001600014</Reference>
+              <Reference>H02900401300004</Reference>
+            </References>
+          </LanguageSet>
+          <LanguageSet Language="Greek">
+            <Lemma>δρέπανον</Lemma>
+            <Transliteration>drepanon</Transliteration>
+            <References>
+              <Reference>G04100402900090</Reference>
+              <Reference>G06601401400270</Reference>
+              <Reference>G06601401500190</Reference>
+            </References>
+          </LanguageSet>
+        </LanguageSets>
+      </Section>
+      <Section Type="entry" Content="description">
+        <Heading>Description:</Heading>
+        <SubHeading />
+        <LanguageSets />
+        <Paragraphs>
+          <Paragraph>
+            <Image Id="WEB-0320_cutting_grain_sickle" />The sickle was a large, curved knife used for cutting ripe grain. It had a short wooden handle (15-20 centimeters, 6-8 inches).</Paragraph>
+        </Paragraphs>
+      </Section>
+      <Section Type="entry" Content="usage">
+        <Heading>Usage:</Heading>
+        <SubHeading />
+        <LanguageSets />
+        <Paragraphs>
+          <Paragraph>
+            <Image Id="WEB-0321_sickle" />The implement was swung in a circular motion close to the ground, cutting off the grass or grain. Using the sickle required bending over in order to cut close to the ground, while the longer handle of the scythe allowed the worker to stand erect (see also <l>2.15.1 Scythe (chariot weapon)&lt;REALIA:2.15.1&gt;</l>).</Paragraph>
+        </Paragraphs>
+      </Section>
+      <Section Type="entry" Content="translation">
+        <Heading>Translation:</Heading>
+        <SubHeading />
+        <LanguageSets />
+        <Paragraphs>
+          <Paragraph>Where there is no receptor-language term for “sickle,” translators may often use a descriptive phrase, such as “curved knife for cutting grain,” “reaping hook,” or “machete for reaping.” In <s>G06601400000000</s> the word sickle is used in idiomatic expressions that could be confusing to the reader. For example, in <s>G06601401500190</s>, rather than the literal “Put in your sickle, and reap” (<a>RSV</a>), it may be clearer to say “Use your sickle and reap the harvest” (<a>GNT</a>). The long-handled scythe was unknown in ancient Israel. Where a translator must choose between a short-handled implement and a long-handled one, the former will be more accurate.</Paragraph>
+        </Paragraphs>
+        <BibleImages>
+          <BibleImage Id="WEB-0320_cutting_grain_sickle">
+            <FileName>WEB-0320_cutting_grain_sickle.jpg</FileName>
+            <Collection>WEB</Collection>
+            <Copyright>The Pictorial New Testament, The Religious Tract Society 1881, Public domain</Copyright>
+            <Caption>Man cutting grain with a sickle</Caption>
+          </BibleImage>
+          <BibleImage Id="WEB-0321_sickle">
+            <FileName>WEB-0321_sickle.jpg</FileName>
+            <Collection>WEB</Collection>
+            <Copyright>© Juan R. Lascorz, CC BY-SA 3.0, via Wikimedia Commons</Copyright>
+            <Caption>Sickle</Caption>
+          </BibleImage>
+        </BibleImages>
+      </Section>
+    </Sections>
+  </ThemLex_Entry>
+  <ThemLex_Entry Key="2.15.1">
+    <Title>Scythe (chariot weapon)</Title>
+    <Intro />
+    <Index />
+    <Sections>
+      <Section Type="entry" Content="reference">
+        <Heading>Reference:</Heading>
+        <SubHeading />
+        <LanguageSets>
+          <LanguageSet Language="Greek">
+            <Lemma>δρεπανηφόρος</Lemma>
+            <Transliteration>drepanēforos</Transliteration>
+            <References>
+              <Reference>L07801300200056</Reference>
+            </References>
+          </LanguageSet>
+        </LanguageSets>
+      </Section>
+      <Section Type="entry" Content="description and usage">
+        <Heading>Description and usage:</Heading>
+        <SubHeading />
+        <LanguageSets />
+        <Paragraphs>
+          <Paragraph>
+            <Image Id="WEB-0392_chariot" />The scythe was a sharp, curved blade that was attached to either side of a war chariot. It prevented enemy soldiers from running alongside the chariot to attack. It also could act as an offensive weapon; as the chariot drove swiftly through the enemy, the blade would cut at their legs.</Paragraph>
+        </Paragraphs>
+      </Section>
+      <Section Type="entry" Content="translation">
+        <Heading>Translation:</Heading>
+        <SubHeading />
+        <LanguageSets />
+        <Paragraphs>
+          <Paragraph>In very few languages will the idea of a weapon attached to a chariot wheel be clear. So a literal translation such as “chariots armed with scythes” (<a>NRSV</a>) at the end of <s>L07801300200056</s> will probably not communicate sufficient information to the reader. <a>GNT</a> expands this to “chariots with sharp blades attached to their wheels.”</Paragraph>
+        </Paragraphs>
+        <BibleImages>
+          <BibleImage Id="WEB-0392_chariot">
+            <FileName>WEB-0392_chariot.jpg</FileName>
+            <Collection>WEB</Collection>
+            <Copyright>André Castaigne (Public domain), Public domain, via Wikimedia Commons</Copyright>
+            <Caption>Scythe chariots with blades mounted on the axle of the wheels</Caption>
+          </BibleImage>
+        </BibleImages>
+      </Section>
+    </Sections>
+  </ThemLex_Entry>
+</Thematic_Lexicon>

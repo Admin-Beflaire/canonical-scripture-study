@@ -1,0 +1,102 @@
+<?xml version="1.0"?>
+<Thematic_Lexicon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <ThemLex_Entry Key="2.1">
+    <Title>Almond</Title>
+    <Intro />
+    <Index />
+    <Sections>
+        <Section Type="entry" Content="references">
+          <Heading>References:</Heading>
+          <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>לוּז</Lemma>
+            <Transliteration>luz</Transliteration>
+            <References>
+              <Reference>00103003700018</Reference>
+            </References>
+            </LanguageSet>
+            <LanguageSet Language="Hebrew">
+            <Lemma>מְשֻׁקָּד</Lemma>
+            <Transliteration>meshuqad</Transliteration>
+            <References>
+              <Reference>00202503300006</Reference>
+              <Reference>00202503300030</Reference>
+              <Reference>00202503400014</Reference>
+            </References>
+            </LanguageSet>
+            <LanguageSet Language="Hebrew">
+            <Lemma>שָׁקֵד</Lemma>
+            <Transliteration>shaqed</Transliteration>
+            <References>
+              <Reference>00104301100068</Reference>
+              <Reference>00401702300056</Reference>
+              <Reference>02101200500026</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry" Content="discussion">
+          <Heading>Discussion:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph><Image Id="PTZ-0002_almond_flower"/>The almond is one of a group of fruit-bearing trees (<i>Prunus</i>) that also includes plums, cherries, peaches, and apricots. There are fifteen species of wild almond in Iran, two wild species in Israel, and one cultivated one (<i>Prunus dulcis</i>, also called <i>Amygdalus communis</i>). They are plentiful now in the hills of Israel, and probably were so in Bible times, even in the hot, dry Negev.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="description">
+          <Heading>Description:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph>The almond tree grows to around 4 meters (13 feet) tall. It loses its leaves in winter and then, before the new leaves appear in spring, a profusion of white or pink flowers appears. The flowers are quite flat, with oval petals. The fuzzy fruit, about the size of a date palm fruit, comes about ten weeks later. The seed (“nut” in English) is fifty percent oil, and can be eaten raw but is usually roasted.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading>Special significance:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph>Three passages make reference to physical features of the almond tree. In <s>00202503300006 00202503300006 00202503400014 00203701900006 00203701900006 00203702000014</s> we find the Hebrew word <i>meshuqad</i> (“almond-like”) referring to the shape of the almond blossom. The flat almond flower made a reasonable model for the lamp holders at the top of the branches of the lampstand in the Tabernacle.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="translation">
+          <Heading>Translation:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph><Image Id="WEB-0021_almond"/>The <i>Prunus</i> family has members in various parts of the world, such as <i>Prunus salicina</i> in China and <i>Prunus munsoniana</i> in eastern North America. However, the branches and fruit of many of these are so different from the true almond that in nonfigurative passages local names will not really be usable. In a passage such as <s>00103003700018</s>, a transliteration from a major language is recommended; for example, <i>shaked</i> /<i>lus</i> (Hebrew), <i>lawus</i> (Arabic), <i>amande</i> (French), <i>amendoa</i> (Portuguese), <i>almendra</i> (Spanish), and <i>alimondi</i>. In English the “l” is not pronounced, so “almond” may be transliterated <i>amond</i>. Elsewhere, where the tree is used figuratively, as in Exodus and Ecclesiastes (see below), translators can use a blossom with a similar shape and color.</Paragraph>
+          </Paragraphs>
+              <BibleImages>
+                <BibleImage Type="ILL" Id="PTZ-0002_almond_flower">
+                  <Collection>PRITZ</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>PTZ-0002_almond_flower.jpg</FileName>
+                  <Copyright>Ray Pritz (UBS)</Copyright>
+                  <Definition Id="" LanguageCode="en"></Definition>
+                  <Caption>Almond flower</Caption>
+                  <Description />
+                </BibleImage>
+                <BibleImage Type="ILL" Id="WEB-0022_almondtree">
+                  <Collection>WEB</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>WEB-0022_almondtree.jpg</FileName>
+                  <Copyright>Avishai Teicher (Wikimedia Commons)</Copyright>
+                  <Definition Id="" LanguageCode="en"></Definition>
+                  <Caption>Almond tree</Caption>
+                  <Description />
+                </BibleImage>
+                <BibleImage Type="ILL" Id="WEB-0021_almond">
+                  <Collection>WEB</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>WEB-0021_almond.jpg</FileName>
+                  <Copyright>antcaesar (Wikimedia Commons)</Copyright>
+                  <Definition Id="" LanguageCode="en"></Definition>
+                  <Caption>Almond nut</Caption>
+                  <Description />
+                </BibleImage>
+              </BibleImages>
+        </Section>
+    </Sections>
+  </ThemLex_Entry>
+</Thematic_Lexicon>

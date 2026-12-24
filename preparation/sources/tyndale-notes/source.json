@@ -1,0 +1,35 @@
+{
+  "id": "tyndale-notes",
+  "kind": "support",
+  "identity": {
+    "name": "Tyndale Open Study Notes",
+    "author": "Tyndale House Publishers",
+    "edition": "Tyndale Open Study Notes, XML release 1.25",
+    "origin": "https://tyndaleopenresources.com/",
+    "language": [
+      "en"
+    ]
+  },
+  "licences": [
+    {
+      "record": "tyndale",
+      "input": "tyndale-open-study-notes"
+    }
+  ],
+  "notices": [
+    "Changes: adapted from Tyndale Open Study Notes; each note, introduction, theme note and profile is reformatted into a Canonical Scripture Study support article; a full book introduction is found at the book's first verse and through its summary; the wording is otherwise unchanged. The original work by Tyndale House Publishers is available for free at http://www.tyndaleopenresources.com."
+  ],
+  "cite": {
+    "c": "Tyndale Open Study Notes, © 2022 Tyndale House Publishers, http://www.tyndaleopenresources.com",
+    "by": {
+      "Tyndale": "Tyndale House Publishers"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tyndale_open-studynotes.zip",
+      "url": "https://tyndaleopenresources.com/wp-content/themes/tyndale-openresources/files/tyndale_open-studynotes.zip"
+    }
+  ]
+}

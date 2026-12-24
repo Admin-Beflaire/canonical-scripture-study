@@ -1,0 +1,46 @@
+{
+  "id": "ubs-realia",
+  "kind": "aid",
+  "identity": {
+    "name": "UBS handbooks: Animals, Plants and Trees, and Human-made Things in the Bible",
+    "author": "United Bible Societies; adapted from the work of Edward R. Hope, Robert Koops and others",
+    "edition": "ubs-open-license flora-fauna-realia, version 1.1, English",
+    "origin": "https://github.com/ubsicap/ubs-open-license",
+    "language": [
+      "en",
+      "hbo",
+      "grc"
+    ]
+  },
+  "licences": [
+    {
+      "record": "ubs",
+      "input": "ubs-flora-fauna-realia"
+    }
+  ],
+  "notices": [
+    "Changes: each entry is reformatted into a Canonical Scripture Study article; pictures are left out, verse codes are written as references and links between entries become article identifiers; the wording is otherwise unchanged.",
+    "Written for Bible translators: the articles describe things and discuss how to translate them, and date little. Old Testament verses carry the Hebrew numbering."
+  ],
+  "cite": {
+    "c": "United Bible Societies, Animals, Plants and Trees, and Human-made Things in the Bible, © United Bible Societies 2025, https://github.com/ubsicap/ubs-open-license",
+    "by": {
+      "UBS": "United Bible Societies"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "fauna.xml",
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/cead258c2b143966d9890bbe8e38d375b5fff6a7/flora-fauna-realia/XML/FAUNA_1.1_en.xml"
+    },
+    {
+      "name": "flora.xml",
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/cead258c2b143966d9890bbe8e38d375b5fff6a7/flora-fauna-realia/XML/FLORA_1.1_en.xml"
+    },
+    {
+      "name": "realia.xml",
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/cead258c2b143966d9890bbe8e38d375b5fff6a7/flora-fauna-realia/XML/REALIA_1.1_en.xml"
+    }
+  ]
+}

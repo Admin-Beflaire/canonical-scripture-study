@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<Thematic_Lexicon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <ThemLex_Entry Key="2.3">
+    <Title>Apes</Title>
+    <Intro />
+    <Index>
+        <IndexItem><l target="FAUNA:2.3.1">2.3.1 Baboon</l></IndexItem>
+        <IndexItem><l target="FAUNA:2.3.2">2.3.2 Monkey</l></IndexItem>
+    </Index>
+    <Sections />
+  </ThemLex_Entry>
+  <ThemLex_Entry Key="2.3.1">
+    <Title>Baboon</Title>
+    <Intro />
+    <Index />
+    <Sections>
+        <Section Type="entry"  Content="references">
+          <Heading>References:</Heading>
+          <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>קוֹף</Lemma>
+            <Transliteration>qof</Transliteration>
+            <References>
+              <Reference>01101002200052</Reference>
+              <Reference>01400902100048</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry"  Content="discussion">
+          <Heading>Discussion:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph><Image Id="WEB-0048_baboon"/>In Africa Asia and Europe two of the primate families are the monkeys <i>Cercopithecidae</i> which have tails and the true apes <i>Pongidae</i> which have no tails. All of the evidence from ancient Egypt and the ancient Middle East indicates that monkeys and baboons were known but there is no reference at all in literature or art to apes without tails. Thus the English translation apes (which in the sixteenth and seventeenth centuries referred to any kind of non-human primate) is probably not the best term in modern English despite the fact that all English translations use this word."</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry"  Content="description">
+          <Heading>Description:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph>Baboons (various subspecies of the <i>papio</i> species) are large primates with long tails and doglike muzzles. Adults are often the size of a fairly large dog. Some large males develop a mane like a lion. They spend most of their time on the ground and eat a variety of roots, shoots, fruits, leaves, insects, and small reptiles. In some areas they hunt and eat small mammals such as mice, hares, or even juvenile gazelles. They live in troops of between thirty and eighty individuals, and the troop has a definite social structure, led by a dominant female. They are usually light brown, but older males sometimes turn gray.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry"  Content="translation">
+          <Heading>Translation:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph>In Africa the local name for baboon, mandrill, or gelada (Ethiopia) would be a good equivalent. Elsewhere, where there are large local monkeys that spend a lot of time on the ground, the local name for this species may be a good choice. In southern, eastern, and southeastern Asia, the larger varieties of macaque or rhesus monkeys are similar to baboons in many ways. In South America a generic word for the larger howler monkeys would be suitable, or where there is no generic word, a specific word for one of the howlers can be used.</Paragraph>
+          </Paragraphs>
+              <BibleImages>
+                <BibleImage Type="ILL" Id="WEB-0048_baboon">
+                  <Collection>WEB</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>WEB-0048_baboon.jpg</FileName>
+                  <Copyright>Public domain (Wikimedia Commons)</Copyright>
+                  <Definition Id=""  LanguageCode="en"></Definition>
+                  <Caption>Hamadryas baboon</Caption>
+                  <Description />
+                </BibleImage>
+              </BibleImages>
+        </Section>
+    </Sections>
+  </ThemLex_Entry>
+</Thematic_Lexicon>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://epidoc.stoa.org/schema/latest/tei-epidoc.rng" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <teiHeader xml:lang="eng">
+    <fileDesc>
+      <titleStmt>
+	<title>Antiquities of the Jews</title>
+	<author xml:lang="lat">Flavius Josephus</author>
+	<editor role="translator">William Whiston</editor>     
+        <sponsor>Perseus Project, Tufts University</sponsor>
+        <principal>Gregory Crane</principal>
+        <respStmt>
+          <resp>Prepared under the supervision of</resp>
+          <name>Lisa Cerrato</name>
+          <name>David Smith</name>
+        </respStmt>
+    <funder n="org:Tufts" >Tufts University</funder>
+      </titleStmt>
+      <publicationStmt>
+        <publisher>Trustees of Tufts University</publisher>
+        <pubPlace>Medford, MA</pubPlace>
+        <authority>Perseus Project</authority>
+        <date type="release" when="1997-12-01" cert="medium">Perseus 3.0</date>
+        <idno type="filename">tlg0526.tlg001.perseus-eng2.xml</idno>
+        <availability>
+          <licence target="https://creativecommons.org/licenses/by-sa/4.0/">Available under a Creative Commons Attribution-ShareAlike (CC BY-SA) license.</licence>
+          <p>Reuse must credit the Perseus Digital Library in a standard bibliographic format, including a link to <ref target="https://www.perseus.tufts.edu/">https://www.perseus.tufts.edu/</ref>. Each text reused should be individually identified and linked to its source GitHub repository whenever possible, either in its citation or in an accompanying source list. All corrections must be offered to the Perseus Digital Library.</p> 
+        </availability>
+      </publicationStmt>
+     
+      <sourceDesc>
+	<biblStruct>
+	  <monogr>
+	    <title>The Works of Flavius Josephus</title>
+	    <author xml:lang="lat">Flavius Josephus</author>
+	    <editor role="translator">William Whiston</editor>     
+	    <imprint>
+	      <pubPlace>Auburn and Rochester, NY</pubPlace>
+	      <publisher>Alden and Beardsley</publisher>
+	      <date>1856</date>
+	    </imprint>
+	  </monogr>
+	  <ref target="https://archive.org/details/worksofflaviusj00joseuoft/page/26/mode/2up">Internet Archive</ref>
+	</biblStruct>
+      </sourceDesc>
+    </fileDesc>
+    
+    <encodingDesc>
+      <refsDecl n="CTS">
+        <cRefPattern matchPattern="(\w+).(\w+)"
+          replacementPattern="#xpath(/tei:TEI/tei:text/tei:body/tei:div/tei:div[@n='$1']/tei:div[@n='$2'])" n="section">
+          <p>This pointer pattern extracts book and section.</p>
+        </cRefPattern>
+        <cRefPattern matchPattern="(\w+)"
+          replacementPattern="#xpath(/tei:TEI/tei:text/tei:body/tei:div/tei:div[@n='$1'])" n="book">
+          <p>This pointer pattern extracts book.</p>
+        </cRefPattern>
+      </refsDecl>
+      
+      <!--<refsDecl>
+	<state delim="." unit="book"/>
+	<state unit="section"/>
+      </refsDecl>
+      <refsDecl>
+	<state delim="." unit="book"/>
+	<state delim="." n="chunk" unit="Whiston_chapter"/>
+	<state unit="Whiston_section"/>
+      </refsDecl>-->
+        <refsDecl xml:id="CTS">
+      <citeStructure match="/TEI/text/body" use="@xml:base">
+        <citeStructure unit="book" delim=":" match="div/div[@subtype='book']" use="@n">
+          <citeStructure unit="section" delim="." match="div[@subtype='section']" use="@n"/>
+        </citeStructure>
+      </citeStructure>
+    </refsDecl>
+</encodingDesc>
+    
+    <profileDesc>
+      <langUsage>
+	<language ident="eng">English</language>
+	<language ident="grc">Greek</language>
+        <language ident="xgreek">Transliterated Greek</language>
+        <language ident="xhebrew">Transliterated Hebrew</language>
+      </langUsage>
+    </profileDesc>
+    
+    <revisionDesc>
+      <change who="Charles Pletcher" when="2026-08-26">Add citeStructure refsDecl</change>
+<change when="2024-09-26" who="Lisa Cerrato">EpiDoc and CTS Conversion</change>
+<change when="2011-01-08" who="gcrane">small fixes</change>
+<change when="2011-01-05" who="gcrane">improvements to the quotation marks</change>
+<change when="2009-11-24" who="rsingh04">moved more xml files around based on copyright status</change>
+<change when="2009-01-29" who="lcerrato">fixed duplicated note and added accurate one</change>
+<change when="2006-02-10" who="packel">places/dates now actually tagged</change>
+<change when="2005-07-25" who="packel">Converted to XML</change>
+<change when="2005-03-30" who="packel">fixed milestone units</change>
+<change when="2004-05-12" who="dasmith">Treat book headings as annotations.</change>
+<change when="2003-07-01" who="yorkc">Updated texts to TEI P4 and Perseus P4 extensions; minor cleanup (esp. character encodings and typos.)</change>
+<change when="2003-05-21" who="lcerrato">two notes were conflated in section 208: restored according to email report and taking out wrong phrases</change>
+<change when="2000-03-15" who="amahoney">remove spurious empty notes</change>
+<change when="2000-03-08" who="dasmith">Funded by Tufts, not NEH.</change>
+<change when="2000-03-04" who="dasmith">Added separate funder entity to TEI header.</change>
+<change when="2000-03-01" who="dasmith">Moved unnecessary initial header to TEI header.</change> 
+<change when="2000-01-31" who="dasmith">Use ED attribute in STATE.</change> 
+  <change when="1999-11-18" who="lcerrato">fixed typo</change> 
+  <change when="1999-10-21" who="dasmith">Made book headers HEADs.</change> 
+  <change when="1999-08-04" who="dasmith">Mark chunking milestones.</change> 
+  <change when="1999-07-20" who="dasmith">Regularized resDecl</change> 
+  <change when="1997-11-25" who="textgod">Fixed Greek word.</change> 
+<change when="1997-11-24" who="textgod">Added to repository. Passed SGML parse.</change>   </revisionDesc>
+</teiHeader>
+  
+<text xml:lang="eng">
+<body xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-eng2">
+<div n="urn:cts:greekLit:tlg0526.tlg001.perseus-eng2" type="translation" xml:lang="eng">
+<div type="textpart" subtype="book" xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-eng2" n="18">
+<div type="textpart" subtype="section" xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-eng2:18" n="116"> <milestone n="2" unit="Whiston_section"/><p>Now some of the Jews thought that the destruction of Herod’s army
+came from God, and that very justly, as a punishment of what he did against
+John, that was called the Baptist: for Herod slew him, who was a good man,
+and</p></div>
+<div type="textpart" subtype="section" xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-eng2:18" n="120"> <milestone n="3" unit="Whiston_section"/><p>So Vitellius prepared to make war with Aretas, having with him two
+legions of armed men; he also took with him all those of light armature,
+and of the horsemen which belonged to them, and were drawn out of those
+kingdoms</p></div>
+</div>
+</div>
+</body>
+</text>
+</TEI>

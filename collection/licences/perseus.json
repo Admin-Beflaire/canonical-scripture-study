@@ -1,0 +1,22 @@
+{
+  "provider": "Perseus Digital Library",
+  "scopes": [
+    {
+      "inputs": [
+        "josephus"
+      ],
+      "revision": "7d430e754771db61a4ae6dc3e79965bf937623e9",
+      "evidence": [
+        "https://github.com/PerseusDL/canonical-greekLit/tree/7d430e754771db61a4ae6dc3e79965bf937623e9/data/tlg0526",
+        "Availability notices of the TEI headers"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Perseus Digital Library; Flavius Josephus, Greek ed. Benedikt Niese, English tr. William Whiston.",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under same licence."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "tyndale-dictionary",
+  "kind": "aid",
+  "identity": {
+    "name": "Tyndale Open Bible Dictionary",
+    "author": "Tyndale House Publishers",
+    "edition": "Tyndale Open Bible Dictionary, XML release 1.6",
+    "origin": "https://tyndaleopenresources.com/",
+    "language": [
+      "en"
+    ]
+  },
+  "licences": [
+    {
+      "record": "tyndale",
+      "input": "tyndale-open-bible-dictionary"
+    }
+  ],
+  "notices": [
+    "Changes: adapted from Tyndale Open Bible Dictionary; each article, text box and chart is reformatted into a Canonical Scripture Study article, links between them become article identifiers, and pictures, maps and the introduction are left out; the wording is otherwise unchanged. The original work by Tyndale House Publishers is available for free at http://www.tyndaleopenresources.com."
+  ],
+  "cite": {
+    "c": "Tyndale Open Bible Dictionary, © 2023 Tyndale House Publishers, http://www.tyndaleopenresources.com",
+    "by": {
+      "Tyndale": "Tyndale House Publishers"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "TyndaleOpenBibleDictionary.zip",
+      "url": "https://tyndaleopenresources.com/wp-content/themes/tyndale-openresources/files/TyndaleOpenBibleDictionary.zip"
+    }
+  ]
+}

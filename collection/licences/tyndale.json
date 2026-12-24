@@ -1,0 +1,39 @@
+{
+  "provider": "Tyndale House Publishers",
+  "scopes": [
+    {
+      "inputs": [
+        "tyndale-open-bible-dictionary"
+      ],
+      "revision": "XML release 1.6, sha256 10758ea00dbea7540f9337e43e59c8e4000295c1261e3426bab6f31c31dcff5b",
+      "evidence": [
+        "_README.txt of the download",
+        "https://tyndaleopenresources.com/"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Adapted from Tyndale Open Bible Dictionary. The original work by Tyndale House Publishers is available for free at http://www.tyndaleopenresources.com.",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under same licence."
+      ]
+    },
+    {
+      "inputs": [
+        "tyndale-open-study-notes"
+      ],
+      "revision": "XML release 1.25, sha256 7b4d5ae088449d5a6925170c4b89b978acee2f78f73dc6b8a278fa948a7e8498",
+      "evidence": [
+        "_README.txt of the download",
+        "https://tyndaleopenresources.com/"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Adapted from Tyndale Open Study Notes. The original work by Tyndale House Publishers is available for free at http://www.tyndaleopenresources.com.",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under same licence."
+      ]
+    }
+  ]
+}

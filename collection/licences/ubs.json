@@ -1,0 +1,22 @@
+{
+  "provider": "United Bible Societies",
+  "scopes": [
+    {
+      "inputs": [
+        "ubs-flora-fauna-realia"
+      ],
+      "revision": "cead258c2b143966d9890bbe8e38d375b5fff6a7",
+      "evidence": [
+        "https://github.com/ubsicap/ubs-open-license/blob/cead258c2b143966d9890bbe8e38d375b5fff6a7/flora-fauna-realia/README.md"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Animals in the Bible, Plants and Trees in the Bible and Human-made Things in the Bible, © United Bible Societies, 2025.",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under same licence."
+      ],
+      "scope_note": "Text only; the pictures have their own terms and are not used."
+    }
+  ]
+}

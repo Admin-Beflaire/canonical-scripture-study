@@ -257,22 +257,42 @@ function sectionFields(row: Name): Rec {
 const ORDINARY: Readonly<Record<string, string>> = {
   Tob: 'H0376G',
   Three_Taverns: 'G5140',
+  Straight: 'G2117',
+  Urim: 'G1212',
 };
 
 const ordinary = (row: Name, value: string) =>
   ORDINARY[row.name.split('@')[0]] === value;
 
-/** The plain number of a lettered one, under which the texts tag some words. */
-const plain = (value: string) =>
-  /\d[A-Za-z]$/.test(value) ? [value.slice(0, -1)] : [];
+/**
+ * Plain numbers under which the texts tag words of a name that TIPNR numbers
+ * with a letter. Listed, because most lettered numbers share their plain number
+ * with a common word, which would then answer with a name.
+ */
+const PLAIN = new Set([
+  'G0963',
+  'G1228',
+  'G1665',
+  'G2131',
+  'G2242',
+  'G5095',
+  'G5547',
+  'H0024',
+  'H2227',
+  'H3079',
+  'H3876',
+  'H6870',
+]);
 
 /** The `strong:` keys beside the identifier. */
 function numberKeys(row: Name): string[] {
-  const further = row.strongs.filter(
-    value => !UNNUMBERED.test(value) && value !== row.strong,
-  );
-  return [...further, ...plain(row.strong)]
-    .filter(value => !ordinary(row, value))
+  const numbers = row.strongs.filter(value => !UNNUMBERED.test(value));
+  const plain = [row.strong, ...numbers]
+    .map(value => value.replace(/(?<=\d)[A-Za-z]$/, ''))
+    .filter(value => PLAIN.has(value));
+  const further = numbers.filter(value => value !== row.strong);
+  return [...new Set([...further, ...plain])]
+    .filter(value => value !== row.strong && !ordinary(row, value))
     .map(value => `strong:${value}`);
 }
 

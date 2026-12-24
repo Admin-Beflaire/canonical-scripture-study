@@ -12,6 +12,7 @@ import {
   correctedKeys,
   correctedWord,
   buildSearchRows,
+  entryKey,
   buildUnitRows,
   changeDivision,
   changeScheme,
@@ -952,4 +953,8 @@ test('a proposed reading is searched in place of the supplied one', () => {
     }),
     ['strong:H0623H', 'strong:H0623H', 'subj:asaph'],
   );
+});
+
+test('a whole listed lemma is looked up by its first form', () => {
+  assert.equal(entryKey('lemma:Δαυείδ, Δαυίδ'), 'lemma:δαυειδ');
 });

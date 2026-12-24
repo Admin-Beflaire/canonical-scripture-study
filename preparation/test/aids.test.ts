@@ -182,12 +182,7 @@ test('TIPNR gives each individual its numbers, names, relations and complete ref
     ],
   );
   const abijah = articles.get('strong:H0029L')!;
-  assert.deepEqual(abijah.k, [
-    'strong:G0007H',
-    'strong:H0029',
-    'subj:abijah',
-    'subj:abia',
-  ]);
+  assert.deepEqual(abijah.k, ['strong:G0007H', 'subj:abijah', 'subj:abia']);
   const damascus = articles.get('strong:H1834')!;
   assert.equal(damascus.map, '33.519299,36.31344999999999');
   const [named] = damascus.forms as Rec[];
@@ -200,6 +195,16 @@ test('TIPNR gives each individual its numbers, names, relations and complete ref
   assert.equal(articles.get('strong:H1013')!.map, undefined);
   assert.equal(articles.get('strong:H1013')!.founder, 'Hareph@1Ch.2.51 +');
   assert.ok(keysOf(t).includes('subj:father of lazarus'));
+});
+
+test('TIPNR keys a plain number only where the texts use it for the name', async () => {
+  // Abijah keeps only the lettered H0029L above; a listed number gets both.
+  const {articles} = await altered('tipnr', 'tipnr.txt', s =>
+    s.replaceAll('H0029', 'H3876'),
+  );
+  assert.ok(
+    (articles.get('strong:H3876L')!.k as string[]).includes('strong:H3876'),
+  );
 });
 
 test('TIPNR links to a passage only the people without a word there, and omits the AI prose', async () => {

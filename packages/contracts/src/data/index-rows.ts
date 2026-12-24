@@ -209,6 +209,11 @@ export function correctedKeys(record: {
   return note ? keys.map(key => (key === id ? String(note.x) : key)) : keys;
 }
 
+/** The lemma key of a lookup; a whole listed value is looked up by its first form. */
+export function lemmaQuery(value: string): string {
+  return lemma(lemmaForms(value)[0] ?? '');
+}
+
 export function pages<T>(items: readonly T[], size: number): T[][] {
   if (!Number.isInteger(size) || size < 1) throw new Error('Invalid page size');
   const result: T[][] = [];

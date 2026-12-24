@@ -18,6 +18,7 @@ import {
   indexKey,
   lemma,
   lemmaForms,
+  lemmaQuery,
   norm,
   packed,
   pages,
@@ -67,7 +68,7 @@ export function entryKey(key: string): string {
           .toLowerCase(),
     );
   if (key.startsWith('lemma:'))
-    return indexKey('lemma:' + lemma(key.slice(colon + 1)));
+    return indexKey('lemma:' + lemmaQuery(key.slice(colon + 1)));
   parseIdentifier(key);
   return indexKey(key);
 }

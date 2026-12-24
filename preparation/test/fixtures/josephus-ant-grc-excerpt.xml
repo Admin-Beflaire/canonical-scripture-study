@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-model href="https://epidoc.stoa.org/schema/latest/tei-epidoc.rng" schematypens="http://relaxng.org/ns/structure/1.0"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+	<teiHeader xml:lang="eng">
+		<fileDesc>
+			<titleStmt>
+				<title xml:lang="grc">Ἰουδαϊκὴ ἀρχαιολογία</title>
+				<author xml:lang="lat">Flavius Josephus</author>
+				<editor>Benedikt Niese</editor>
+				<sponsor>Perseus Project, Tufts University</sponsor>
+				<principal>Gregory Crane</principal>
+				<respStmt>
+					<resp>Prepared under the supervision of</resp>
+					<name>Lisa Cerrato</name>
+					<name>David Smith</name>
+				</respStmt>
+				<funder n="org:Tufts">Tufts University</funder>
+			</titleStmt>
+			<publicationStmt>
+				<publisher>Trustees of Tufts University</publisher>
+				<pubPlace>Medford, MA</pubPlace>
+				<authority>Perseus Project</authority>
+				<date type="release" when="1997-12-01" cert="medium">Perseus 3.0</date>
+				<idno type="filename">tlg0526.tlg001.perseus-grc2.xml</idno>
+				<availability>
+					<licence target="https://creativecommons.org/licenses/by-sa/4.0/">Available under a Creative Commons Attribution-ShareAlike (CC BY-SA) license.</licence>
+					<p>Reuse must credit the Perseus Digital Library in a standard bibliographic format, including a link to <ref target="https://www.perseus.tufts.edu/">https://www.perseus.tufts.edu/</ref>. Each text reused should be individually identified and linked to its source GitHub repository whenever possible, either in its citation or in an accompanying source list. All corrections must be offered to the Perseus Digital Library.</p>
+				</availability>
+			</publicationStmt>
+
+			<sourceDesc>
+				<biblStruct>
+					<monogr>
+						<title xml:lang="lat">Flavii Iosephi opera</title>
+						<author xml:lang="lat">Flavius Josephus</author>
+						<editor>Benedikt Niese</editor>
+						<imprint>
+							<publisher>Weidmann</publisher>
+							<pubPlace>Berlin</pubPlace>
+							<date>1885-1890</date>
+						</imprint>
+						<biblScope unit="volume">1-4</biblScope>
+					</monogr>
+					<series>
+						<title>Loeb Classical Library</title>
+					</series>
+					<ref target="https://babel.hathitrust.org/cgi/pt?id=njp.32101049844770&amp;seq=6"
+						n="V1_V2">HathiTrust</ref>
+					<ref target="https://babel.hathitrust.org/cgi/pt?id=njp.32101049844788&amp;seq=6"
+						n="V3_V5">HathiTrust</ref>
+				</biblStruct>
+			</sourceDesc>
+		</fileDesc>
+
+		<encodingDesc>
+			<!--<encodingDesc>
+<refsDecl doctype="TEI">
+	<state delim="." unit="book"/>
+	<state unit="section"/>
+</refsDecl>
+<refsDecl doctype="TEI">
+	<state delim="." unit="book"/>
+	<state delim="." n="chunk" unit="Whiston_chapter"/>
+	<state unit="Whiston_section"/>
+</refsDecl>
+
+</encodingDesc>-->
+
+			<refsDecl n="CTS">
+				<cRefPattern matchPattern="(\w+).(\w+)"
+					replacementPattern="#xpath(/tei:TEI/tei:text/tei:body/tei:div/tei:div[@n='$1']/tei:div[@n='$2'])"
+					n="section">
+					<p>This pointer pattern extracts book and section.</p>
+				</cRefPattern>
+				<cRefPattern matchPattern="(\w+)"
+					replacementPattern="#xpath(/tei:TEI/tei:text/tei:body/tei:div/tei:div[@n='$1'])" n="book">
+					<p>This pointer pattern extracts book.</p>
+				</cRefPattern>
+			</refsDecl>
+
+			<refsDecl xml:id="CTS">
+				<citeStructure use="@xml:base" match="/TEI/text/body">
+					<citeStructure use="@n" match="div/div[@subtype='book']" delim=":">
+						<citeStructure unit="section" delim="." match="div[@subtype='section']" use="@n"
+							n="chunk" />
+					</citeStructure>
+				</citeStructure>
+			</refsDecl>
+		</encodingDesc>
+
+		<profileDesc>
+			<langUsage>
+				<language ident="grc">Greek</language>
+				<language ident="eng">English</language>
+			</langUsage>
+		</profileDesc>
+
+		<revisionDesc>
+			<change who="Charles Pletcher" when="2026-08-26">Add citeStructure refsDecl</change>
+			<change when="2023-11-02" who="Lisa Cerrato">EpiDoc and CTS Conversion</change>
+			<change when="2013-09-13" who="balmas01">moving Greg's work-in-progress on CTS-izing
+				greco-roman collection texts to a Work directory</change>
+			<change when="2013-06-13" who="gcrane">tagging now should be compatible with CTS</change>
+			<change when="2011-09-07" who="rsingh04">moved from Isocrates directory</change>
+			<change when="2011-01-08" who="gcrane">added DEL tags</change>
+			<change when="2011-01-08" who="gcrane">the Q tags balance</change>
+			<change when="2011-01-08" who="gcrane">more fixes of MILESTONE tags that split valid words</change>
+			<change when="2011-01-08" who="gcrane">much more work to be done but progress on Q tags also
+				fixed many words that were split by MILESTONEs</change>
+			<change when="2011-01-05" who="gcrane">progress with the Q tags but a lot more to be done</change>
+			<change when="2009-11-24" who="rsingh04">moved more xml files around based on copyright status</change>
+			<change when="2005-08-01" who="packel">removed stray item tags</change>
+			<change when="2005-07-25" who="packel">Converted to XML</change>
+			<change when="2005-03-30" who="packel">fixed milestone units</change>
+			<change when="2004-01-29" who="dasmith">Tag tables of contents as NOTEs since they don't align
+				to the English.</change>
+			<change when="2003-07-01" who="yorkc">Updated texts to TEI P4 and Perseus P4 extensions; minor
+				cleanup (esp. character encodings and typos.)</change>
+			<change when="2000-03-08" who="dasmith">Funded by Tufts, not NEH.</change>
+			<change when="2000-03-04" who="dasmith">Added separate funder entity to TEI header.</change>
+			<change when="2000-01-31" who="dasmith">Use ED attribute in STATE.</change>
+			<change when="1999-08-04" who="dasmith">Mark chunking milestones.</change>
+			<change when="1999-07-20" who="dasmith">Regularized resDecl</change>
+			<change when="1997-11-24" who="textgod">Added to repository. Passed SGML parse.</change>
+		</revisionDesc>
+	</teiHeader>
+
+	<text xml:lang="grc">
+		<body xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2">
+			<div n="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2" type="edition" xml:lang="grc">
+<div type="textpart" subtype="book" xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2"
+					n="18">
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="1">
+						<milestone n="1" unit="Whiston_chapter" />
+						<milestone n="1" unit="Whiston_section" />
+						<p>Κυρίνιος δὲ τῶν εἰς τὴν βουλὴν συναγομένων ἀνὴρ τάς τε ἄλλας ἀρχὰς ἐπιτετελεκὼς καὶ
+							διὰ πασῶν ὁδεύσας ὕπατος γενέ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="26">
+						<milestone n="2" unit="Whiston_chapter" />
+						<milestone n="1" unit="Whiston_section" />
+						<p>Κυρίνιος δὲ τὰ Ἀρχελάου χρήματα ἀποδόμενος ἤδη καὶ τῶν ἀποτιμήσεων πέρας ἐχουσῶν, αἳ
+							ἐγένοντο τριακοστῷ καὶ ἑβδόμ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="55">
+						<milestone n="3" unit="Whiston_chapter" />
+						<milestone n="1" unit="Whiston_section" />
+						<p>Πιλᾶτος δὲ ὁ τῆς Ἰουδαίας ἡγεμὼν στρατιὰν ἐκ Καισαρείας ἀγαγὼν καὶ μεθιδρύσας
+							χειμαδιοῦσαν ἐν Ἱεροσολύμοις ἐπὶ κα</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="85">
+						<milestone n="4" unit="Whiston_chapter" />
+						<milestone n="1" unit="Whiston_section" />
+						<p>Οὐκ ἀπήλλακτο δὲ θορύβου καὶ τὸ Σαμαρέων ἔθνος· συστρέφει γὰρ αὐτοὺς ἀνὴρ ἐν ὀλίγῳ τὸ
+							ψεῦδος τιθέμενος κἀφʼ ἡδονῇ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="109">
+						<milestone n="5" unit="Whiston_chapter" />
+						<milestone n="1" unit="Whiston_section" />
+						<p>Ἐν τούτῳ δὲ στασιάζουσιν Ἀρέτας τε ὁ Πετραῖος βασιλεὺς καὶ Ἡρώδης διὰ τοιαύτην
+							αἰτίαν· Ἡρώδης ὁ τετράρχης γαμεῖ τ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="116">
+						<milestone n="2" unit="Whiston_section" />
+						<p>Τισὶ δὲ τῶν Ἰουδαίων ἐδόκει ὀλωλέναι τὸν Ἡρώδου στρατὸν ὑπὸ τοῦ θεοῦ καὶ μάλα δικαίως
+							τινυμένου κατὰ ποινὴν Ἰωάνν</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="117">
+						<p>κτείνει γὰρ δὴ τοῦτον Ἡρώδης ἀγαθὸν ἄνδρα καὶ τοῖς Ἰουδαίοις κελεύοντα ἀρετὴν
+							ἐπασκοῦσιν καὶ τὰ πρὸς ἀλλήλους δικ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="118">
+						<p>καὶ τῶν ἄλλων συστρεφομένων, καὶ γὰρ ἥσθησαν ἐπὶ πλεῖστον τῇ ἀκροάσει τῶν λόγων,
+							δείσας Ἡρώδης τὸ ἐπὶ τοσόνδε πιθ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="119">
+						<p>καὶ ὁ μὲν ὑποψίᾳ τῇ Ἡρώδου δέσμιος εἰς τὸν Μαχαιροῦντα πεμφθεὶς τὸ προειρημένον
+							φρούριον ταύτῃ κτίννυται. τοῖς δὲ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="120">
+						<milestone n="3" unit="Whiston_section" />
+						<p>Οὐιτέλλιος δὲ παρασκευασάμενος ὡς εἰς πόλεμον τὸν πρὸς Ἀρέταν δυσὶ τάγμασιν ὁπλιτῶν
+							ὅσοι τε περὶ αὐτὰ ψιλοὶ καὶ ἱ</p>
+					</div>
+<div type="textpart" subtype="section"
+						xml:base="urn:cts:greekLit:tlg0526.tlg001.perseus-grc2:18" n="143">
+						<milestone n="6" unit="Whiston_chapter" />
+						<milestone n="1" unit="Whiston_section" />
+						<p>Ἡρώδου τοῦ βασιλέως ὀλίγον πρὸ τῆς τελευτῆς Ἀγρίππας ἐν Ῥώμῃ διαιτώμενος καὶ
+							ὁμοτροφίας καὶ συνηθείας αὐτῷ πολλῆς</p>
+					</div>
+</div>
+</div>
+</body>
+</text>
+</TEI>

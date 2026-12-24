@@ -1,0 +1,426 @@
+<?xml version="1.0"?>
+<Thematic_Lexicon xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <ThemLex_Entry Key="2.1">
+    <Title>Almond</Title>
+    <Intro />
+    <Index />
+    <Sections>
+        <Section Type="entry" Content="references">
+          <Heading>References:</Heading>
+          <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>לוּז</Lemma>
+            <Transliteration>luz</Transliteration>
+            <References>
+              <Reference>00103003700018</Reference>
+            </References>
+            </LanguageSet>
+            <LanguageSet Language="Hebrew">
+            <Lemma>מְשֻׁקָּד</Lemma>
+            <Transliteration>meshuqad</Transliteration>
+            <References>
+              <Reference>00202503300006</Reference>
+            </References>
+            </LanguageSet>
+            <LanguageSet Language="Hebrew">
+            <Lemma>שָׁקֵד</Lemma>
+            <Transliteration>shaqed</Transliteration>
+            <References>
+              <Reference>00104301100068</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry" Content="discussion">
+          <Heading>Discussion:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph><Image Id="PTZ-0002_almond_flower"/>The almond is one of a group of fruit-bearing trees (<i>Prunus</i>) that also includes plums, cherries, peaches, and apricots. There are fifteen species of wild almond in Iran, two wild species in Israel, and one cultivated one (<i>Prunus dulcis</i>, also called <i>Amygdalus communis</i>). They are plentiful now in the hills of Israel, and probably were so in Bible times, even in the hot, dry Negev.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="description">
+          <Heading>Description:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph>The almond tree grows to around 4 meters (13 feet) tall. It loses its leaves in winter and then, before the new leaves appear in spring, a profusion of white or pink flowers appears. The flowers are quite flat, with oval petals. The fuzzy fruit, about the size of a date palm fruit, comes about ten weeks later. The seed (“nut” in English) is fifty percent oil, and can be eaten raw but is usually roasted.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading>Special significance:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph>Three passages make reference to physical features of the almond tree. In <s>00202503300006 00202503300006 00202503400014 00203701900006 00203701900006 00203702000014</s> we find the Hebrew word <i>meshuqad</i> (“almond-like”) referring to the shape of the almond blossom. The flat almond flower made a reasonable model for the lamp holders at the top of the branches of the lampstand in the Tabernacle.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="translation">
+          <Heading>Translation:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph><Image Id="WEB-0021_almond"/>The <i>Prunus</i> family has members in various parts of the world, such as <i>Prunus salicina</i> in China and <i>Prunus munsoniana</i> in eastern North America. However, the branches and fruit of many of these are so different from the true almond that in nonfigurative passages local names will not really be usable. In a passage such as <s>00103003700018</s>, a transliteration from a major language is recommended; for example, <i>shaked</i> /<i>lus</i> (Hebrew), <i>lawus</i> (Arabic), <i>amande</i> (French), <i>amendoa</i> (Portuguese), <i>almendra</i> (Spanish), and <i>alimondi</i>. In English the “l” is not pronounced, so “almond” may be transliterated <i>amond</i>. Elsewhere, where the tree is used figuratively, as in Exodus and Ecclesiastes (see below), translators can use a blossom with a similar shape and color.</Paragraph>
+          </Paragraphs>
+              <BibleImages>
+                <BibleImage Type="ILL" Id="PTZ-0002_almond_flower">
+                  <Collection>PRITZ</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>PTZ-0002_almond_flower.jpg</FileName>
+                  <Copyright>Ray Pritz (UBS)</Copyright>
+                  <Definition Id="" LanguageCode="en"></Definition>
+                  <Caption>Almond flower</Caption>
+                  <Description />
+                </BibleImage>
+                <BibleImage Type="ILL" Id="WEB-0022_almondtree">
+                  <Collection>WEB</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>WEB-0022_almondtree.jpg</FileName>
+                  <Copyright>Avishai Teicher (Wikimedia Commons)</Copyright>
+                  <Definition Id="" LanguageCode="en"></Definition>
+                  <Caption>Almond tree</Caption>
+                  <Description />
+                </BibleImage>
+                <BibleImage Type="ILL" Id="WEB-0021_almond">
+                  <Collection>WEB</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>WEB-0021_almond.jpg</FileName>
+                  <Copyright>antcaesar (Wikimedia Commons)</Copyright>
+                  <Definition Id="" LanguageCode="en"></Definition>
+                  <Caption>Almond nut</Caption>
+                  <Description />
+                </BibleImage>
+              </BibleImages>
+        </Section>
+    </Sections>
+  </ThemLex_Entry>
+  <ThemLex_Entry Key="3.1">
+    <Title>Grain</Title>
+    <Intro />
+    <Index />
+    <Sections>
+        <Section Type="entry" Content="other">
+          <Heading>At least four types of grain are mentioned in the Bible: barley, millet, sorghum, and wheat. In addition to these types of grain, Hebrew words for things such as “threshing floor,” “sickle,” and “winnow” attest to the prominence of grain in the life of the ancient Israelites.</Heading>
+          <SubHeading />
+          <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>דָּגָן</Lemma>
+            <Transliteration>dagan</Transliteration>
+            <References>
+              <Reference>00102702800034</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><a>KJV</a>, <a>REB</a>, and some other versions, following British usage, use “corn” as a generic term to cover crops such as wheat and barley, while <a>RSV</a>, the New King James Version (<a>NKJV</a>), and many other versions, following American usage, use “grain” as the generic term. Versions such as <a>GNB</a> have British editions and American editions that accommodate to the different usages. Although maize as we know it now did not exist in Bible times, we may need to refer to it as a species, and we will call it “maize,” following the British tradition, and use “grain” as the generic term, following American usage.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>בַּר</Lemma>
+            <Transliteration>bar</Transliteration>
+            <References>
+              <Reference>00104103500032</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph>May God give you of the dew of heaven,</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>שֶׁבֶר</Lemma>
+            <Transliteration>shever</Transliteration>
+            <References>
+              <Reference>00104200100012</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Shever</i>: In <s>00104200100012 00104200200014</s> Jacob hears about <i>shever</i> in Egypt. In this passage the word is quite general, almost equivalent to “food.” In <s>01601003200024</s> (31) Nehemiah forbids the sale of <i>shever</i> on the Sabbath. In <s>03000800500030</s> the prophet warns about cheating on the sale of <i>shever</i> (parallel to <i>bar</i>).</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>קָמָה</Lemma>
+            <Transliteration>qamah</Transliteration>
+            <References>
+              <Reference>00202200500024</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Qamah</i>: In <s>00701500500020</s> Samson burns the <i>qamah</i> (“ripe, uncut grain plants”) as well as the <i>gadish</i> (“sheaves”) in the fields of the Philistines. English versions usually render <i>qamah</i> as “standing grain.” The Arabic word for wheat is <i>al-kama</i>, so it may have been wheat that the Philistines grew in the Sorek Valley.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>גָּדִישׁ</Lemma>
+            <Transliteration>gadish</Transliteration>
+            <References>
+              <Reference>00202200500018</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Gadish</i> refers to sheaves.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>אָבִיב</Lemma>
+            <Transliteration>’aviv</Transliteration>
+            <References>
+              <Reference>00200903100022</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>’Aviv</i> refers to newly formed ears of grain.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>שִׁבֹּלֶת</Lemma>
+            <Transliteration>shiboleth</Transliteration>
+            <References>
+              <Reference>00104100500018</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Shiboleth</i> refers to ears of grain. In <s>00800200200032</s> Ruth gleans the stalks of ripe barley that the harvesters leave behind. In the Egyptian king’s dream (<s>00104100500018 00104100600008 00104100700008 00104100700008</s>) the ears of grain are presumably wheat.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>כַּרְמֶל</Lemma>
+            <Transliteration>karmel</Transliteration>
+            <References>
+              <Reference>00300201400028</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Karmel</i> refers to fresh ears of grain. In <s>00300201400016</s> the ears of grain are probably wheat, which were roasted and brought for the firstfruits offering. The prophet Elisha received a gift of fresh ears of grain (<s>01200404200036</s>).</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>גֶּרֶשׂ</Lemma>
+            <Transliteration>geres</Transliteration>
+            <References>
+              <Reference>00300201400026</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading><i>Geres</i> refers to crushed grain.</Heading>
+          <SubHeading />
+          <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>קלה, קָלִי</Lemma>
+            <Transliteration>qalah, qali</Transliteration>
+            <References>
+              <Reference>00302301400008</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Qalah</i> /<i>qali</i> refers to roasted, dried, or baked kernels of grain.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>עֲבוּר</Lemma>
+            <Transliteration>‘avur</Transliteration>
+            <References>
+              <Reference>00600501100008</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>‘Avur</i>: <a>RSV</a> renders <i>‘avur</i> as “produce” in <s>00600501100026 00600501200020</s>, but <i>A Handbook on The Book of Joshua</i> translates it as “grain (barley).”</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>בְּלִיל</Lemma>
+            <Transliteration>belil</Transliteration>
+            <References>
+              <Reference>01800600500020</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Belil</i>: According to <s>01802400600008</s>, wild donkeys scavenge for <i>belil</i> (“food”) for their young.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>רִיפוֹת</Lemma>
+            <Transliteration>rifoth</Transliteration>
+            <References>
+              <Reference>01001701900036</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading><i>Rifoth</i>: In <s>01001701900036</s> a woman scatters <i>rifoth</i> (“grain”) on a mat over a well hiding two men. <s>02002702200024</s> says “Crush a fool in a mortar with a pestle, along with crushed grain [<i>rifoth</i> ], yet his folly will not depart from him.”</Heading>
+          <SubHeading />
+          <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>לֶחֶם</Lemma>
+            <Transliteration>lechem</Transliteration>
+            <References>
+              <Reference>02302802800002</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Lechem</i> is normally translated “bread,” but <a>RSV</a> appropriately renders it “bread grain” in <s>02302802800002</s> and “grain” in <s>02303002300022</s>.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Hebrew">
+            <Lemma>זֶרַע</Lemma>
+            <Transliteration>zera‘</Transliteration>
+            <References>
+              <Reference>00402000500036</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Zera‘</i> is literally “sowing” or “seed,” but it means “grain” in <s>00402000500036 00900801500004 01803901200014 02302300300010</s>.</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading>The New Testament and Deuterocanon also have their share of generic Greek words for grain:</Heading>
+          <SubHeading />
+          <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>καρπός</Lemma>
+            <Transliteration>karpos</Transliteration>
+            <References>
+              <Reference>04001300800022</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Karpos</i> is literally “fruit,” but the context of <s>04001300800022</s>, <s>04001302600014</s> and <s>04100400700030 04100400800022</s> indicates wheat or barley, and the natural equivalent is “grain” in English.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>κόκκος</Lemma>
+            <Transliteration>kokkos</Transliteration>
+            <References>
+              <Reference>04001303100024</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Kokkos</i> refers to kernels or seeds of grain.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>σπόριμος</Lemma>
+            <Transliteration>sporimos</Transliteration>
+            <References>
+              <Reference>04001200100024</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading><i>Sporimos</i> is based on the Greek verb meaning “sow.” It clearly refers to fields of wheat or barley.</Heading>
+          <SubHeading />
+          <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>στάχυς</Lemma>
+            <Transliteration>stachus</Transliteration>
+            <References>
+              <Reference>04001200100042</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading><i>Stachus</i> refers to the grain heads of wheat or barley.</Heading>
+          <SubHeading />
+          <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>ἄλφιτον</Lemma>
+            <Transliteration>alfiton</Transliteration>
+            <References>
+              <Reference>06801000500028</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Alfiton</i> refers to roasted, dried, or baked kernels of grain. <a>RSV</a> render it “parched grain.” This is what Ruth had for lunch (Hebrew <i>qali</i>) when she gleaned in Boaz’s field. <i>Alfiton</i> is found in the Septuagint of <s>00800201400000 00902501800076 01001702800000 06801000500028</s>.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>σπέρμα</Lemma>
+            <Transliteration>sperma</Transliteration>
+            <References>
+              <Reference>04001302400028</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Sperma</i> refers to a single kernal of grain, or more generically, a seed.</Paragraph>
+          </Paragraphs>
+            <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>σπορά</Lemma>
+            <Transliteration>spora</Transliteration>
+            <References>
+              <Reference>07701003000012</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs />
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading><i>Spora</i> refers to “grain harvest” (<a>GNB</a>).</Heading>
+          <SubHeading />
+          <LanguageSets>
+            <LanguageSet Language="Greek">
+            <Lemma>σπόρος</Lemma>
+            <Transliteration>sporos</Transliteration>
+            <References>
+              <Reference>04100402600026</Reference>
+            </References>
+            </LanguageSet>
+          </LanguageSets>
+          <Paragraphs>
+            <Paragraph><i>Sporos</i> in <s>07104002200020</s> refers specifically to the sprouting of seeds, and in Sirach the reference may be to the sprouting of grain in the spring (so <a>REB</a>, <a>NJB</a>), but some translators take it more generally to mean the sprouting of flowers (so <a>NAB</a>).</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading>There are also several generic Latin words for grain in 2 Esdras:</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph><i>Frumentum</i> (<s>08201504200034</s>) refers to grain harvest like the Greek word <i>spora</i>. <a>RSV</a> renders it “grain,” and <a>REB</a> is more generic with “crops.”</Paragraph>
+          </Paragraphs>
+        </Section>
+        <Section Type="entry" Content="other">
+          <Heading>In <s>00502802201050</s> we read of grain being affected by “blight/blasting” (<i>shidafon</i> in Hebrew) and “mildew” (<i>yeraqon</i>). This pair of words also occurs in <s>01100803701020 01400602801020 03000400901010 03700201701010</s>, where we find a litany of disasters that come upon the people. The Hebrew verb <i>shadaf</i> (“to blast”) occurs by itself in <s>00104100601050 00104102301060 00104102701130</s>, where it is explicitly associated with crops being blasted by the fierce, seasonal, hot wind from the desert. The cognate in Chaldean is <i>shadaf</i>, which means “scorched.” The Hebrew noun <i>shedefah</i> (“scorching”) occurs in <s>01201902600040</s> (also in the emended text of <s>02303702700020</s>), which says grass on a rooftop with very little soil is scorched before it can mature. (The cognate word in Arabic means “black.”) The Hebrew word <i>yeraqon</i> means “paleness” in <s>02403000600046</s>, where it describes people’s faces, but elsewhere it refers to a fungus that keeps grain heads from developing properly.</Heading>
+          <SubHeading />
+          <LanguageSets />
+          <Paragraphs>
+            <Paragraph><Image Id="WEB-0872_threshing"/>In addition to these technical words for grain, the Bible refers to grain in a number of places by the expression “out of/from … threshing floor” (for example, <s>00501501401016</s>).</Paragraph>
+          </Paragraphs>
+              <BibleImages>
+                <BibleImage Type="ILL" Id="WEB-0872_threshing">
+                  <Collection>WEB</Collection>
+                  <Path>marble-images-flora-fauna-realia\FAUNA</Path>
+                  <FileName>WEB-0872_threshing.jpg</FileName>
+                  <Copyright>Matson Collection (Wikimedia Commons)</Copyright>
+                  <Definition Id="" LanguageCode="en"></Definition>
+                  <Caption>Threshing</Caption>
+                  <Description />
+                </BibleImage>
+              </BibleImages>
+        </Section>
+    </Sections>
+  </ThemLex_Entry>
+</Thematic_Lexicon>

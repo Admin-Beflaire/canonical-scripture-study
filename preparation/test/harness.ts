@@ -97,6 +97,13 @@ export const FIXTURES: Record<string, string> = {
   'tn_GEN.tsv': 'tn-gen-excerpt.tsv',
   'tn_JHN.tsv': 'tn-jhn-excerpt.tsv',
   'en_tw.zip': 'en-tw-excerpt.zip',
+  'TyndaleOpenBibleDictionary.zip': 'tyndale-dictionary-excerpt.zip',
+  'tyndale_open-studynotes.zip': 'tyndale-notes-excerpt.zip',
+  'fauna.xml': 'ubs-fauna-excerpt.xml',
+  'flora.xml': 'ubs-flora-excerpt.xml',
+  'realia.xml': 'ubs-realia-excerpt.xml',
+  'tlg001-eng.xml': 'josephus-ant-eng-excerpt.xml',
+  'tlg001-grc.xml': 'josephus-ant-grc-excerpt.xml',
 };
 
 /** Upstream responses by URL: each declared input serves its fixture; `routes` adds or overrides. */

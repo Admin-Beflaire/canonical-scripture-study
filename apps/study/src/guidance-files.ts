@@ -17,6 +17,7 @@ import check from '../guidance/check.md';
 import bdb from '../guidance/sources/bdb.md';
 import bibleQuotations from '../guidance/sources/bible-quotations.md';
 import catss from '../guidance/sources/catss.md';
+import josephus from '../guidance/sources/josephus.md';
 import maculaGreek from '../guidance/sources/macula-greek.md';
 import maculaHebrew from '../guidance/sources/macula-hebrew.md';
 import openbibleXrefs from '../guidance/sources/openbible-xrefs.md';
@@ -29,6 +30,9 @@ import tegmc from '../guidance/sources/tegmc.md';
 import tehmc from '../guidance/sources/tehmc.md';
 import tflsj from '../guidance/sources/tflsj.md';
 import tipnr from '../guidance/sources/tipnr.md';
+import tyndaleDictionary from '../guidance/sources/tyndale-dictionary.md';
+import tyndaleNotes from '../guidance/sources/tyndale-notes.md';
+import ubsRealia from '../guidance/sources/ubs-realia.md';
 import uwTn from '../guidance/sources/uw-tn.md';
 import uwTw from '../guidance/sources/uw-tw.md';
 import translation from '../guidance/methods/translation.md';
@@ -82,6 +86,7 @@ export const GUIDANCE: Guidance = {
     bdb,
     'bible-quotations': bibleQuotations,
     catss,
+    josephus,
     'macula-greek': maculaGreek,
     'macula-hebrew': maculaHebrew,
     'openbible-xrefs': openbibleXrefs,
@@ -94,6 +99,9 @@ export const GUIDANCE: Guidance = {
     tehmc,
     tflsj,
     tipnr,
+    'tyndale-dictionary': tyndaleDictionary,
+    'tyndale-notes': tyndaleNotes,
+    'ubs-realia': ubsRealia,
     'uw-tn': uwTn,
     'uw-tw': uwTw,
   },

@@ -93,7 +93,7 @@ When the study involves interpretation or theology, read the reference on God's 
 ## Step 7. Known interpretations
 
 - After your own, investigate the known interpretations. Minimum: at Concise, whether a serious alternative would change the answer; at Standard, the main alternatives and their evidence; at Full, the significant interpretations with their arguments.
-- Understand each on its own terms, with its best arguments, before you test it. Look for alternatives and contrary evidence. Traditions and scholarship suggest arguments to examine; they never supply controlling premises.
+- Understand each on its own terms, with its best arguments, before you judge it. Look for alternatives and contrary evidence. Traditions and scholarship suggest arguments to examine; they never supply controlling premises.
 - Attribute an interpretation to a person or tradition only when you are sure of it, and say that you have read a work only when you opened and read it.
 
 ### Weighing interpretations

@@ -4,7 +4,7 @@
   "identity": {
     "name": "God's Character",
     "author": "Mark Gatzen",
-    "edition": "Published English article of 27 November 2026 with approved additions, version 0.3",
+    "edition": "Published English article of 27 November 2026 with approved additions, version 0.4",
     "origin": "https://what-the-bible-says-about.com/gods-character/",
     "language": ["en"]
   },
@@ -18,7 +18,7 @@
     "Changes: the published article is one Canonical Scripture Study article. Front matter, one site-internal pointer and the wording of the 17 separately copyrighted ESV Scripture quotations are not included; the quotations' passage references are retained. The parts marked (added) are the author's approved additions for study use: the governing principle, the interpretive significance of each attribute and further Scripture references."
   ],
   "cite": {
-    "c": "Mark Gatzen, God's Character, version 0.3, from What Does the Bible Say About God's Character?, https://what-the-bible-says-about.com/gods-character/",
+    "c": "Mark Gatzen, God's Character, version 0.4, from What Does the Bible Say About God's Character?, https://what-the-bible-says-about.com/gods-character/",
     "by": {
       "MG": "Mark Gatzen"
     }

@@ -3,10 +3,17 @@
  * is imported explicitly, so a topic without a file fails the type check.
  */
 import type {Guidance} from './guidance.ts';
-import study from '../guidance/study.md';
+import core from '../guidance/core.md';
+import reading from '../guidance/reading.md';
 import tools from '../guidance/tools.md';
-import method from '../guidance/method.md';
-import characterUse from '../guidance/character-use.md';
+import presentation from '../guidance/presentation.md';
+import godsCharacter from '../guidance/gods-character.md';
+import variants from '../guidance/variants.md';
+import interpretations from '../guidance/interpretations.md';
+import context from '../guidance/context.md';
+import words from '../guidance/words.md';
+import websites from '../guidance/websites.md';
+import check from '../guidance/check.md';
 import bdb from '../guidance/sources/bdb.md';
 import bibleQuotations from '../guidance/sources/bible-quotations.md';
 import catss from '../guidance/sources/catss.md';
@@ -36,12 +43,27 @@ import theme from '../guidance/methods/theme.md';
 import doctrine from '../guidance/methods/doctrine.md';
 import character from '../guidance/methods/character.md';
 import tensions from '../guidance/methods/tensions.md';
+import translationLayout from '../guidance/layouts/translation.md';
+import wordStudyLayout from '../guidance/layouts/word-study.md';
+import exegesisLayout from '../guidance/layouts/exegesis.md';
+import comparisonLayout from '../guidance/layouts/comparison.md';
+import themeLayout from '../guidance/layouts/theme.md';
+import doctrineLayout from '../guidance/layouts/doctrine.md';
+import characterLayout from '../guidance/layouts/character.md';
+import tensionsLayout from '../guidance/layouts/tensions.md';
 
 export const GUIDANCE: Guidance = {
-  study,
+  core,
+  reading,
   tools,
-  method,
-  characterUse,
+  presentation,
+  godsCharacter,
+  variants,
+  interpretations,
+  context,
+  words,
+  websites,
+  check,
   translation,
   'word-study': wordStudy,
   exegesis,
@@ -50,6 +72,16 @@ export const GUIDANCE: Guidance = {
   doctrine,
   character,
   tensions,
+  layouts: {
+    translation: translationLayout,
+    'word-study': wordStudyLayout,
+    exegesis: exegesisLayout,
+    comparison: comparisonLayout,
+    theme: themeLayout,
+    doctrine: doctrineLayout,
+    character: characterLayout,
+    tensions: tensionsLayout,
+  },
   sources: {
     bdb,
     'bible-quotations': bibleQuotations,

@@ -2,6 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {collection} from './harness.ts';
+import {shortView} from '../src/ops/passage.ts';
 import type {Json} from './harness.ts';
 
 const c = await collection();
@@ -77,6 +78,115 @@ test('reader and native references resolve through the passage index and the sch
   }
 });
 
+/** What a verse record short of `full` must hold of each stored word. */
+function reducedWord(stored: Json, text: boolean): Json {
+  const word = {...stored};
+  delete word.ss;
+  delete word.root;
+  if (typeof word.ref === 'string' && word.ref.includes('#')) {
+    const verse = word.ref.split('#')[0];
+    if (/[([{]/.test(verse)) word.ref = verse;
+    else delete word.ref;
+  }
+  if (/^#\d+$/.test(word.conj ?? '')) delete word.conj;
+  if (!text) return word;
+  for (const name of 'lem l m g a tr tags alt conj'.split(' '))
+    delete word[name];
+  if (word.v)
+    word.v = word.v.map((v: Json) => {
+      const reading = {...v};
+      delete reading.lem;
+      delete reading.l;
+      delete reading.m;
+      return reading;
+    });
+  return word;
+}
+
+test('short of full, a verse loses only the listed word fields', async () => {
+  const refs = [
+    'Gen.1.1',
+    'Gen.31.55',
+    'John.1.1',
+    'John.7.53',
+    'Mark.12.14-15',
+  ];
+  const verses = (body: Json) =>
+    body.passages.flatMap((p: Json) =>
+      p.texts.flatMap((x: Json) =>
+        x.records.map((r: Json) => [`${p.ref}|${x.src}`, x, r]),
+      ),
+    );
+  const full = await c.follow('passage', {refs, detail: 'full'});
+  const stored = new Map(
+    full
+      .flatMap(verses)
+      .filter(([, , r]: Json) => r.w)
+      .map(([at, , r]: Json) => [`${at}|${r.r}`, r]),
+  );
+  const seen = new Set<string>();
+  for (const detail of ['standard', 'text']) {
+    for (const body of await c.follow('passage', {refs, detail}))
+      for (const [at, source, record] of verses(body)) {
+        if (!record.w) continue;
+        const was: Json = stored.get(`${at}|${record.r}`);
+        const asked = source.req?.some((q: Json) => q[0] === record.r);
+        const text = detail === 'text' || !asked;
+        const {w, usual, ...others} = record;
+        const {w: words, ...rest} = was;
+        assert.deepEqual(others, rest, `${at} ${record.r}`);
+        assert.deepEqual(
+          w.map((word: Json) => ({
+            ...usual,
+            ...(typeof word === 'string' ? {t: word} : word),
+          })),
+          words.map((word: Json) => reducedWord(word, text)),
+          `${at} ${record.r} ${detail}`,
+        );
+        for (const word of words)
+          for (const name of ['mv', 'sv', 'ed', 'nt', 'rc', 'v', 'e'])
+            if (word[name] !== undefined) seen.add(name);
+        if (usual?.ref) seen.add('numbering');
+        if (words.some((x: Json) => /[»«]/.test(x.conj ?? '')))
+          seen.add('link');
+      }
+  }
+  // The fixtures hold the cases the rule could lose.
+  for (const name of ['numbering', 'link', 'mv', 'ed', 'nt'])
+    assert.ok(seen.has(name), `no ${name} in the fixtures: ${[...seen]}`);
+});
+
+test('variants, reconstructions, enrichments and verse fields pass the reduced views', () => {
+  const variant = {w: ['B'], t: 'β', lem: 'β', l: ['strong:G2'], m: 'x', n: []};
+  const record = {
+    r: 'John.1.1',
+    w: [
+      {t: 'α', w: ['A'], lem: 'α', v: [variant]},
+      {t: 'γ', w: ['A'], rc: 1, e: [{by: 'x'}]},
+      {t: 'δ', w: ['A']},
+    ],
+    sup: 1,
+    n: [{t: 'src', b: 'note'}],
+  };
+  assert.deepEqual(JSON.parse(shortView(structuredClone(record), true)), {
+    r: 'John.1.1',
+    usual: {w: ['A']},
+    w: [
+      {t: 'α', v: [{w: ['B'], t: 'β', n: []}]},
+      {t: 'γ', rc: 1, e: [{by: 'x'}]},
+      'δ',
+    ],
+    sup: 1,
+    n: [{t: 'src', b: 'note'}],
+  });
+  // A word without a shared field keeps the others from having it stated once.
+  const bare = {r: 'John.1.1', w: [{t: 'α', w: ['A']}, {t: 'β'}]};
+  assert.deepEqual(JSON.parse(shortView(structuredClone(bare), true)), {
+    r: 'John.1.1',
+    w: [{t: 'α', w: ['A']}, 'β'],
+  });
+});
+
 test('context blocks carry their units; the text view keeps wording, witnesses and notes', async () => {
   const body = await ok('passage', {refs: ['Gen.1.1', 'Gen.31.55']});
   const unit = body.units['heb-mt-1:Gen.1.1'];
@@ -118,7 +228,7 @@ test('context blocks carry their units; the text view keeps wording, witnesses a
       assert.equal(typeof word === 'string' ? word : word.t, source.t);
       assert.deepEqual(word.w ?? view.usual.w, source.w);
       assert.deepEqual(word.type ?? view.usual.type, source.type);
-      for (const name of ['ref', 'ss', 'conj', 'root'])
+      for (const name of ['ss', 'root'])
         assert.ok(typeof word === 'string' || !(name in word));
     }
   }

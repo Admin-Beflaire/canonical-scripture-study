@@ -324,17 +324,34 @@ function unitEntry(row: Row): string {
 
 type Fields = Record<string, unknown>;
 
-/** Word fields that repeat what the record already says; `full` keeps them. */
-const REPEATS = ['ref', 'ss', 'root', 'conj'];
+/** Word fields whose identifiers `l` already holds; `full` keeps them. */
+const REPEATS = ['ss', 'root'];
 /** Word analysis the text view leaves out as well. */
-const ANALYSIS = ['lem', 'l', 'm', 'g', 'a', 'tr', 'tags', 'alt'];
+const ANALYSIS = ['lem', 'l', 'm', 'g', 'a', 'tr', 'tags', 'alt', 'conj'];
 /** Word fields stated once per verse where most words share the value. */
-const SHARED = ['w', 'type'];
+const SHARED = ['w', 'type', 'ref'];
 
 const without = (value: Fields, names: string[]) =>
   Object.fromEntries(
     Object.entries(value).filter(([name]) => !names.includes(name)),
   );
+
+/**
+ * A word without what only its position says: a `ref` without its word number
+ * and type, kept only when it names another numbering in brackets, and a `conj`
+ * that only numbers the word, not linking it to another.
+ */
+function withoutNumber(word: Fields): Fields {
+  const rest = {...word};
+  if (typeof rest.ref === 'string' && rest.ref.includes('#')) {
+    const verse = rest.ref.slice(0, rest.ref.indexOf('#'));
+    if (/[([{]/.test(verse)) rest.ref = verse;
+    else delete rest.ref;
+  }
+  if (typeof rest.conj === 'string' && /^#\d+$/.test(rest.conj))
+    delete rest.conj;
+  return rest;
+}
 
 /** Take each shared field's most frequent value off the words, when every word has the field. */
 function liftUsual(words: Fields[]): Fields | undefined {
@@ -358,15 +375,15 @@ function liftUsual(words: Fields[]): Fields | undefined {
 
 /**
  * A verse record as delivered short of `full` (Study MCP §2.5): the word
- * fields that repeat others are left out and the usual witnesses and type are
- * stated once. The text view also leaves out the word analysis, and a word
+ * fields that repeat others are left out and the usual witnesses, type and
+ * other numbering are stated once. The text view also leaves out the word analysis, and a word
  * that then has only its wording is that string. Words keep their positions.
  */
-function shortView(record: Fields, text: boolean): string {
+export function shortView(record: Fields, text: boolean): string {
   if (!Array.isArray(record.w)) return JSON.stringify(record);
   const drop = text ? [...REPEATS, ...ANALYSIS] : REPEATS;
   const words = (record.w as Fields[]).map(word => {
-    const rest = without(word, drop);
+    const rest = without(withoutNumber(word), drop);
     if (text && Array.isArray(rest.v))
       rest.v = (rest.v as Fields[]).map(v => without(v, ['lem', 'l', 'm']));
     return rest;

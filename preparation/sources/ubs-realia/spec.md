@@ -18,6 +18,7 @@ Parts are the three handbooks; a part over 1 MiB continues in `-2`.
 
 - A reference code is book, chapter, verse and word, with an optional letter for the text. Old Testament verses have the Hebrew numbering and are labelled `heb-mt:`; New Testament verses, and verses of other books that the verse list has, keep their label. Words are not retained: a passage is a verse.
 - A code in running or loose text is written as its verse, apart from a word it is written against. A lemma written with a marker (`\grk`, `\lat`) outside its element is read as one, and the marker is removed. A superscript verse number stands apart from the next word.
+- A code of a book the verse list cannot name, and two codes supplied one digit short, are left out.
 - A contents line or a link to another entry keeps its words and adds `[[<id>]]`.
 
 ## Omission

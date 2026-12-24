@@ -30,7 +30,7 @@ None. The works' own quotations of Scripture are not marked in the files.
 
 ## Check
 
-A division that is not a numbered section, or chapters or cuts that do not follow the Greek of their book, fail as `spec`. Compare ordered article IDs, every field and the complete object set directly with the verified files; every word of the unit's sections must stand in the body, unjoined and in order. The check does not show that English and Greek belong together: a new version of the files needs its chapter openings read again.
+A division that is not a numbered section, or chapters or cuts that do not follow the Greek of their book, fail as `spec`. Compare ordered article IDs, every field and the complete object set directly with the verified files; every word of the unit's sections must stand in the body, unjoined and in order. The articles of a book together must also hold exactly the words of its two files, read apart from the division into sections, less the omissions above. The check does not show that English and Greek belong together: a new version of the files needs its chapter openings read again.
 
 ## Attribution
 

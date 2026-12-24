@@ -1,13 +1,15 @@
 /** Josephus: one article per chapter or checked run of sections, in English and Greek. See spec.md. */
 import {articleKey} from '@css/contracts/src/data/index.ts';
-import type {Adapter} from '../../src/context.ts';
+import type {Adapter, Rec} from '../../src/context.ts';
 import {OpError} from '../../src/errors.ts';
 import {
   bounded,
   checkArticles,
   collapse,
   mapArticles,
+  words,
 } from '../../src/common/articles.ts';
+import {groupObjects} from '../../src/checks/compare.ts';
 import type {ArticleElement} from '../../src/common/articles.ts';
 import {text} from '../../src/common/keys.ts';
 import {elements, parseXml} from '../../src/readers/xml.ts';
@@ -37,6 +39,9 @@ const CUTS: Record<string, readonly number[]> = {
 
 const spec = (message: string, at: string, detail: string) =>
   new OpError('spec', message, [{at, detail}]);
+
+/** An article with its book and all wording of that book's files. */
+type BookElement = ArticleElement & {book: string; bookText: string};
 
 interface Section {
   book?: string;
@@ -86,6 +91,29 @@ function everyWord(node: XmlNode | string): string {
   return ['p', 'head', 'lb', 'milestone', 'pb', 'div'].includes(node.tag)
     ? ` ${inner} `
     : inner;
+}
+
+/**
+ * All words of each book of a file, read apart from the sections: everything
+ * but the notes, the book summaries (`arg`) and the books' own headings.
+ */
+function bookWords(name: string, bytes: Uint8Array): Map<string, string> {
+  const body = descend(parseXml(text(bytes), name), 'text', 'body');
+  const top = body && elements(body, 'div')[0];
+  if (!top) throw spec('File outside the declared layout', name, 'body/div');
+  const books = elements(top, 'div').filter(d => d.attrs.subtype === 'book');
+  return new Map(
+    (books.length ? books : [top]).map(book => [
+      books.length ? book.attrs.n : '',
+      book.children
+        .filter(
+          c =>
+            typeof c === 'string' || !(c.tag === 'head' || c.attrs.n === 'arg'),
+        )
+        .map(everyWord)
+        .join(' '),
+    ]),
+  );
 }
 
 /** A section's headings and paragraphs; text between them joins the block before it. */
@@ -154,6 +182,12 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
       const bytes = inputs.get(name);
       return bytes ? sections(name, bytes) : undefined;
     };
+    const whole = (language: string) => {
+      const name = `${file}-${language}.xml`;
+      const bytes = inputs.get(name);
+      return bytes ? bookWords(name, bytes) : new Map<string, string>();
+    };
+    const words = [whole('eng'), whole('grc')];
     const english = input('eng');
     const greek = input('grc');
     if (!english && !greek) continue;
@@ -200,7 +234,9 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
           ],
           supplied: [...chunks, ...range].map(s => everyWord(s.node)).join(' '),
           by: 'Perseus',
-        });
+          book: at,
+          bookText: words.map(map => map.get(book ?? '') ?? '').join(' '),
+        } as ArticleElement);
       });
     }
   }
@@ -208,11 +244,41 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
   return bounded(rows);
 }
 
+/**
+ * The articles of a book together hold exactly the words of its two files, so
+ * no section is left out or repeated however the units were cut.
+ */
+function checkBooks(
+  rows: readonly BookElement[],
+  stored: ReadonlyMap<string, Rec[]>,
+) {
+  const bodies = new Map(
+    [...stored.values()].flat().map(r => [String(r.id), String(r.b)]),
+  );
+  return [...groupObjects(rows, row => row.book)].flatMap(([book, list]) => {
+    const units = list as BookElement[];
+    const count = new Map<string, number>();
+    const add = (value: string, step: number) => {
+      for (const word of words(value))
+        count.set(word, (count.get(word) ?? 0) + step);
+    };
+    add(units[0].bookText, 1);
+    for (const unit of units)
+      add((bodies.get(unit.id) ?? '').replace(/^§\d+ /gm, ''), -1);
+    const [word] = [...count].find(([, n]) => n !== 0) ?? [];
+    return word === undefined
+      ? []
+      : [{at: book, detail: `b: the book's words differ, first "${word}"`}];
+  });
+}
+
 const key = (row: ArticleElement) => articleKey('josephus', row.object);
 
 export const adapter: Adapter = {
   read,
   map: rows => mapArticles(rows as ArticleElement[], key),
-  check: (rows, stored, options) =>
-    checkArticles(rows as ArticleElement[], key, stored, options?.preserved),
+  check: (rows, stored, options) => [
+    ...checkArticles(rows as ArticleElement[], key, stored, options?.preserved),
+    ...checkBooks(rows as BookElement[], stored),
+  ],
 };

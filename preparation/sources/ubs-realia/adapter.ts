@@ -27,6 +27,10 @@ const OTHER_BOOKS =
   );
 /** An optional letter for the text, then book, chapter, verse and word. */
 const CODE = /^([HAGLV])?(\d{3})(\d{3})(\d{3})\d{5}$/;
+/** A reference code, alone or in running or loose text. */
+const CODES = /[HAGLV]?\d{14}/g;
+/** A code the files supply one digit short: no verse can be read from it. */
+const SHORT = /\b[HAGLV]\d{13}\b/g;
 /** A link written into a title: `1.1.6 Sickle<REALIA:1.1.6>`. */
 const TARGET = /<([A-Z]+):([\d.]+)>/g;
 
@@ -56,8 +60,8 @@ function verse(code: string, at: string): Verse {
   const label = `${book}.${chapter}.${Number(v)}`;
   if (!m || (!book && number < 87))
     throw spec('Reference outside the declared form', at, code);
-  if (!book || !(BOOKS as readonly string[]).includes(book))
-    return {s: code.trim()};
+  /* A book the verse list cannot name is left out. */
+  if (!book || !(BOOKS as readonly string[]).includes(book)) return {s: ''};
   if (!Number(v)) return {s: chapter ? `${book}.${chapter}` : book};
   const hebrew = number <= 39 && letter !== 'G' && letter !== 'V';
   if (hebrew) return {s: `${label} (Hebrew numbering)`, n: `heb-mt:${label}`};
@@ -83,9 +87,12 @@ const linked = (known: Known, book: string, key: string) => {
 /** The wording of a node: verse codes written out, links named, pictures left out. */
 function wording(node: XmlNode | string, at: string, known?: Known): string {
   if (typeof node === 'string')
-    return node.replace(TARGET, (_, book: string, key: string) =>
-      known ? linked(known, book, key) : '',
-    );
+    return node
+      .replace(TARGET, (_, book: string, key: string) =>
+        known ? linked(known, book, key) : '',
+      )
+      .replace(CODES, code => verse(code, at).s)
+      .replace(SHORT, '');
   if (node.tag === 'Image') return '';
   if (node.tag === 'sup') return `${plain(node)} `;
   const written = node.tag === 's' ? plain(node).trim().split(/\s+/) : [];
@@ -98,8 +105,10 @@ function wording(node: XmlNode | string, at: string, known?: Known): string {
         codes
           .split('-')
           .map(code => verse(code, at).s)
+          .filter(Boolean)
           .join('–'),
       )
+      .filter(Boolean)
       .join(', ');
   /* A reference or link written against a word stands apart from it. */
   let reference = false;
@@ -126,8 +135,6 @@ interface Entry {
   node: XmlNode;
 }
 
-/** A reference code, alone or in running or loose text. */
-const CODES = /[HAGLV]?\d{14}/g;
 /** A marker the provider left before a word it did not enclose. */
 const MARKER = /\\(?:grk|lat|ref)\b/g;
 
@@ -137,7 +144,11 @@ const MARKER = /\\(?:grk|lat|ref)\b/g;
  */
 function everyWord(node: XmlNode | string): string {
   if (typeof node === 'string')
-    return node.replace(TARGET, ' ').replace(CODES, ' ').replace(MARKER, ' ');
+    return node
+      .replace(TARGET, ' ')
+      .replace(CODES, ' ')
+      .replace(SHORT, ' ')
+      .replace(MARKER, ' ');
   if (node.tag === 'BibleImages') return ' ';
   const inner = node.children.map(everyWord).join('');
   if (['i', 'b', 'u', 'a'].includes(node.tag)) return inner;
@@ -166,14 +177,25 @@ function language(set: XmlNode, at: string, known: Known) {
       if (rest.match(/\p{L}/u)) written.push(rest);
       continue;
     }
-    const value = collapse(wording(child, at, known).replace(MARKER, ''));
+    /* A code left outside its element is a verse of the word, like the others. */
+    const loose = typeof child === 'string' ? (child.match(CODES) ?? []) : [];
+    for (const code of loose) verses.push({code, verse: verse(code, at)});
+    const value = collapse(
+      wording(
+        typeof child === 'string' ? child.replace(CODES, ' ') : child,
+        at,
+        known,
+      ).replace(MARKER, ''),
+    );
     if (!value) continue;
     written.push(value);
-    const loose = typeof child === 'string' && /\\(?:grk|lat)/.test(child);
-    if (loose || (typeof child !== 'string' && child.tag === 'Lemma'))
+    const marked = typeof child === 'string' && /\\(?:grk|lat)/.test(child);
+    if (marked || (typeof child !== 'string' && child.tag === 'Lemma'))
       lemmas.push(...value.split(/[,;]/));
   }
-  const list = verses.map(({verse: v}) => v.s.replace(/ \(.*\)$/, ''));
+  const list = verses
+    .map(({verse: v}) => v.s.replace(/ \(.*\)$/, ''))
+    .filter(Boolean);
   const line = [written.join(' '), list.join(', ')].filter(Boolean).join(': ');
   return {line, lemmas, verses};
 }
@@ -285,9 +307,21 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
 
 const key = (row: ArticleElement) => articleKey('ubs-realia', row.object);
 
+/** No body may show a reference code: a code is written as its verse or left out. */
+const rawCodes = (stored: ReadonlyMap<string, Rec[]>) =>
+  [...stored.values()]
+    .flat()
+    .filter(record => /\d{11}/.test(String(record.b)))
+    .map(record => ({
+      at: String(record.id),
+      detail: 'b: a raw reference code',
+    }));
+
 export const adapter: Adapter = {
   read,
   map: rows => mapArticles(rows as ArticleElement[], key),
-  check: (rows, stored, options) =>
-    checkArticles(rows as ArticleElement[], key, stored, options?.preserved),
+  check: (rows, stored, options) => [
+    ...checkArticles(rows as ArticleElement[], key, stored, options?.preserved),
+    ...rawCodes(stored),
+  ],
 };

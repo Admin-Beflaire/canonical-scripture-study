@@ -153,3 +153,29 @@ test('the check of articles notices a changed wording, key and passage', () => {
     /^p/,
   );
 });
+
+test('the check notices a section left out of a Josephus unit', () => {
+  const {adapter, source} = MODULES.get('josephus')!;
+  const inputs = new Map(
+    source.inputs
+      .filter(i => FIXTURES[i.name])
+      .map(i => [i.name, fixture(FIXTURES[i.name])]),
+  );
+  /* Without the section in the unit's own words, only the book as a whole can tell. */
+  const elements = adapter
+    .read(inputs)
+    .map(element => ({...element, supplied: ''}));
+  const stored = new Map(
+    adapter.map(elements).map(({key, records}) => [
+      key,
+      records.map(({record}) => ({
+        ...record,
+        b: String(record.b).replace(/\n\n§117 [^\n]*/, ''),
+      })),
+    ]),
+  );
+  assert.match(
+    adapter.check(elements, stored).at(-1)!.detail!,
+    /the book's words differ/,
+  );
+});

@@ -111,7 +111,8 @@ export const mapArticles = (
   }));
 
 /** Runs of letters, marks and digits: what joining or dropping wording would change. */
-const words = (value: string) => value.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+export const words = (value: string) =>
+  value.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
 /** The first word of the source that the body lacks, in the source's order. */
 function missing(body: string, supplied: string): string | undefined {

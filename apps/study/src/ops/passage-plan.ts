@@ -136,7 +136,7 @@ function addVerse(
     offset,
     length,
     chapter,
-    units: [],
+    units: unit ? [unit[0]] : [],
     entry: [`${row.source.no}:${row.ch}:${row.kind}`, entry],
   });
   t.needsHeading = true;

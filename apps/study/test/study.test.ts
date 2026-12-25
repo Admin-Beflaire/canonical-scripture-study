@@ -351,26 +351,48 @@ test('of a very common word the verses nearest the passage come in wording, and 
   const whole = await ask('word', 'meaning', word, bounds);
   assert.deepEqual(records(whole.wording, 'rahlfs'), ['Sir.1.2', 'Sir.1.3']);
   assert.equal(whole.missing, undefined);
-  // Nearest by chapter in the passage's book, from the start in another.
-  const hit = (book: string) =>
-    ({
-      use: {words: ['w'], key: 'w', src: 'tagnt', search: []},
-      source: {id: 'tagnt', scheme: 'grk-na'},
-      chapters: [1, 5, 8, 9].map(n => [`${book}.${n}`, [['2', 0]]]),
-    }) as unknown as Hit;
-  const {refs, cut} = wordingOf([hit('Rom'), hit('Gal')], {
-    words: ['w'],
-    books: ['Rom', 'Gal'],
-    near: ['Rom.8.1-4'],
-    most: 2,
-  });
-  assert.deepEqual(refs, [
-    'grk-na:Rom.8.2',
-    'grk-na:Rom.9.2',
-    'grk-na:Gal.1.2',
-    'grk-na:Gal.5.2',
+  // Nearest the passage in its book, from the start in another.
+  const pick = (uses: Record<string, number[]>, near: string[], most: number) =>
+    wordingOf(
+      [
+        {
+          use: {words: ['w'], key: 'w', src: 'tagnt', search: []},
+          source: {id: 'tagnt', scheme: 's'},
+          chapters: Object.entries(uses).map(([chapter, verses]) => [
+            chapter,
+            verses.map(v => [String(v), 0]),
+          ]),
+        } as unknown as Hit,
+      ],
+      {words: ['w'], books: ['Rom', 'Gal'], near, most},
+    );
+  const upTo = (n: number) => Array.from({length: n}, (_, i) => i + 1);
+  // Inside a long chapter, on both sides.
+  assert.deepEqual(
+    pick({'Rom.1': upTo(31)}, ['Rom.1.26', 'Rom.1.27'], 4).refs,
+    ['s:Rom.1.25', 's:Rom.1.26', 's:Rom.1.27', 's:Rom.1.28'],
+  );
+  // A passage across a chapter border keeps both sides of it.
+  assert.deepEqual(
+    pick(
+      {'Rom.7': upTo(25), 'Rom.8': upTo(39), 'Rom.9': upTo(33)},
+      ['Rom.8.38', 'Rom.8.39', 'Rom.9.1', 'Rom.9.2'],
+      6,
+    ).refs,
+    ['8.37', '8.38', '8.39', '9.1', '9.2', '9.3'].map(v => `s:Rom.${v}`),
+  );
+  const other = pick(
+    {'Rom.8': [1, 2], 'Gal.1': [4, 6], 'Gal.5': [1]},
+    ['Rom.8.1'],
+    2,
+  );
+  assert.deepEqual(other.refs, [
+    's:Rom.8.1',
+    's:Rom.8.2',
+    's:Gal.1.4',
+    's:Gal.1.6',
   ]);
-  assert.equal(cut.length, 2);
+  assert.equal(other.cut.length, 1);
 });
 
 test('many uses of a word stay cheap: a scheme map is prepared once', async () => {

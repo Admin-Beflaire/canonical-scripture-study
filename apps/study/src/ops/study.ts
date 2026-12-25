@@ -782,7 +782,7 @@ function usesGroup(
   };
 }
 
-/** Where the words are used, then the verses of the chosen books in wording; `near` is the passage. */
+/** Where the words are used, then the verses of the chosen books in wording; `near` are the verses of the passage. */
 function usesGroups(
   call: Call,
   args: StudyArgs,
@@ -849,7 +849,7 @@ function meaningGroups(
 ): Group[] {
   const {kind, words} = args;
   if (!words) return [];
-  const near = ev?.passage.all ?? [];
+  const near = [...(ev?.passage.verses ?? [])];
   const books = args.books ?? [...new Set(near.map(bookOf))];
   const uses = usesGroups(call, args, books, near);
   if (kind === 'word') return uses;

@@ -13,7 +13,7 @@ What does the passage mean, and what does it not say?
 
 Answer each in few words, naming the verse or word it rests on.
 
-- `entries` gives the full article of each word you named, `uses` where it occurs, `wording` the verses in the books you asked for. For other writings of the same author, ask this step again with `books`. Of a word that is common in a book, `wording` gives the verses nearest the passage and `missing` says how many there are: choose others from `uses`. A use counts only as it stands in its own passage.
+- `entries` gives the full article of each word you named, `uses` where it occurs, `wording` the verses in the books you asked for. For other writings of the same author, ask this step again with `books`. Of a word that is common in a book, `wording` gives the verses nearest the passage, in another book the first ones, and `missing` says how many there are: choose others from `uses`. A use counts only as it stands in its own passage.
 - Set out the readings before you choose. For each, ask what you would have to assume. A reading that needs a word, a subject or an idea the text does not have is only as strong as that assumption: name it.
 - A premise needs its own support from Scripture; the number of citations does not replace it. Foreign or later concepts neither decide nor limit the meaning.
 - Check for each reading which one the evidence supports best, not merely whether it fits the one you prefer.

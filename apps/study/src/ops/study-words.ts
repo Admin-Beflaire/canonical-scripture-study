@@ -460,12 +460,17 @@ export interface Wording {
   cut: [word: string, reason: string][];
 }
 
-const chapterNumber = (chapter: string) => Number(chapter.split('.')[1]) || 0;
+/** A verse's place in its book, by chapter and then verse. */
+const placeOf = (label: string) => {
+  const [, chapter, verse] = label.split('.');
+  return (parseInt(chapter) || 0) * 1000 + (parseInt(verse) || 0);
+};
 
 /**
  * The verses of each word in each of the books; of a word with more than
- * `most` verses in a book those nearest the passage, by chapter, or from the
- * start of a book the passage is not in.
+ * `most` verses in a book those nearest a verse of the passage, `near`, or
+ * from the start of a book the passage is not in. Verses are compared by
+ * number, also where the text and the passage are numbered differently.
  */
 export function wordingOf(
   hits: readonly Hit[],
@@ -490,22 +495,26 @@ export function wordingOf(
         positions.map(([v]) => ({
           words: use.words,
           text: `${source.id} ${bookOf(chapter)}`,
-          chapter,
+          label: `${chapter}.${v}`,
           ref: `${source.scheme}:${chapter}.${v}`,
         })),
       ),
   );
-  const distance = (chapter: string) => {
-    const own = near.filter(ref => bookOf(ref) === bookOf(chapter));
-    const at = own.length ? own.map(chapterNumber) : [0];
-    return Math.min(...at.map(n => Math.abs(n - chapterNumber(chapter))));
+  const passage = near.map(verse => ({
+    book: bookOf(verse),
+    at: placeOf(verse),
+  }));
+  const distance = (label: string) => {
+    const own = passage.filter(({book}) => book === bookOf(label));
+    const at = placeOf(label);
+    return own.length ? Math.min(...own.map(p => Math.abs(p.at - at))) : at;
   };
   for (const word of words)
     for (const text of new Set(places.map(place => place.text))) {
       const verses = new Map(
         places
           .filter(place => place.text === text && place.words.includes(word))
-          .map(({ref, chapter}) => [ref, distance(chapter)]),
+          .map(({ref, label}) => [ref, distance(label)]),
       );
       [...verses]
         .sort(([, a], [, b]) => a - b)

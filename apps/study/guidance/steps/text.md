@@ -22,7 +22,6 @@ Answer each in few words, naming the verse, word or source it rests on. Where yo
 - Read before you analyse: say each statement in one plain sentence, with its subject by name and only what is said of it. Note whom it does not mention. Everything after this builds on it.
 - `clauses` gives what the grammar source records: `frame` the participants of each verb (`A0` who acts or is described, `A1` who or what undergoes it, `A2` a further participant), `subj` a subject that stands elsewhere, `ref` the word a pronoun refers to.
 - That is the source's analysis. Check it against the text, and name a second possibility where there is one.
-- What is said of one thing is not thereby said of another. Keep each statement to its own subject.
 
 **Words**
 - `forms` explains the grammar codes; `words` gives the dictionary senses in short, `…` marking left-out references; a word or code in `missing` has no article there.
@@ -31,7 +30,7 @@ Answer each in few words, naming the verse, word or source it rests on. Where yo
 - Compare how the Septuagint and, from your own knowledge and marked so, other old and major translations render a word the meaning turns on. A rendering never decides.
 - A word that fits is not avoided because a later idea was attached to it; evidence against that idea is not evidence against the word. Choose another only where wording, grammar or context favour it. Never adjust the evidence to fit a rendering, or use a footnote to justify a word that does not fit.
 - YHWH is always "Yahweh", never LORD or HEERE. Kyrios is Lord, lord or master by context; it means Yahweh only where an Old Testament quotation or strong context warrants it, and you say so.
-- Yahweh is the Father, the Son and the Spirit, and no one else. Elohim is "God" only where Yahweh is meant, as the name, a singular verb or the context shows. Otherwise it is "gods" for false gods and idols, "spiritual beings" for others, and a footnote explains it where a human is called so. Decide el, eloah and Aramaic elah in the same way. The label or number a source gives such a word never decides who is meant.
+- Yahweh is the Father, the Son and the Spirit, and no one else. Elohim is "God" only where Yahweh is meant, as the name, a singular verb or the context shows. Otherwise it is "a god" or "gods" for false gods, idols and gods in general, and "spiritual beings" for other heavenly beings; where a human is called so, keep "god" and explain it in a footnote. Decide el, eloah and Aramaic elah in the same way. The label or number a source gives such a word never decides who is meant.
 - Sheol, Hades, Gehenna and Tartarus keep their names, never "hell"; a footnote explains each. Keep them and the abyss distinct, and bring in no later idea of the afterlife.
 - Nephesh and psyche are "soul" wherever they name a living creature, human or animal; the footnote says what the word refers to there. Use another word only where "soul" gives the wrong sense, and name nephesh or psyche in the footnote.
 - Aion and aionios are neither always endless nor always age-long: construction and context decide. Decide ruach/pneuma/neshamah and basar/sarx/soma at each occurrence. Torah, hesed, emet and the words for faith, works, righteousness, justification, testing and temptation have no single rendering: follow the argument.

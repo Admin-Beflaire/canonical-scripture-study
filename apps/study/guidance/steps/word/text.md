@@ -15,5 +15,5 @@ Answer each in few words, naming the source it rests on. Where no passage is ask
 - Words with the same spelling and different identifiers are different words. Keep each lexicon's entry apart, and follow article links `[[…]]` that matter.
 - A lexicon gives possible senses. Its theological conclusion is not evidence. A root or a related word suggests a meaning; it does not prove one.
 - Meaning here first. Do not read every sense, or the history of the word, into one occurrence.
-- YHWH is always "Yahweh". Sheol, Hades, Gehenna and Tartarus keep their names, never "hell". Aion and aionios are neither always endless nor always age-long.
+- YHWH is always "Yahweh". Elohim is "God" only where Yahweh is meant, otherwise "a god", "gods" or "spiritual beings" by context, whatever label a source gives. Nephesh and psyche are "soul" wherever they name a living creature, human or animal. Sheol, Hades, Gehenna and Tartarus keep their names, never "hell". Aion and aionios are neither always endless nor always age-long.
 - A simple question about the usual meaning can be answered now. For a theological conclusion, call `guide_gods_character` and study the passages it rests on as an `explanation`.

@@ -52,7 +52,7 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
     'words',
   ]);
   assert.deepEqual(records(body.text, 'tagnt'), ['John.1.1']);
-  assert.ok(body.text.passages[0].texts[0].records[0].w[0].m, 'with analysis');
+  assert.ok(body.text.passages[0].texts[0].records[0].w[0][3], 'with analysis');
   const [{rec}] = body.clauses.links;
   assert.deepEqual(Object.keys(rec), ['id', 'frame', 'subj', 'b', 'by']);
   assert.deepEqual(

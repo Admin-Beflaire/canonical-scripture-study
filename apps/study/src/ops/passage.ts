@@ -393,11 +393,54 @@ function liftUsual(words: Fields[]): Fields | undefined {
   return Object.keys(usual).length ? usual : undefined;
 }
 
+/** Identifier schemes that go without saying in a word's row. */
+const UNSAID = /^(?:strong|morph-heb|morph-grk):/;
+/** The analysis a row gives by position after the wording. */
+const COLUMNS = ['t', 'lem', 'l', 'm', 'tr'];
+
+/**
+ * Whether `tags` adds to the lemma and identifiers: a main part, in braces, of
+ * another lemma or with a sense or name after it.
+ */
+function tagsAdd({tags, lem}: Fields): boolean {
+  if (typeof tags !== 'string') return tags !== undefined;
+  const parts = [...tags.matchAll(/\{[^=}]*=([^=}]*)=([^}]*)\}/g)];
+  return (
+    !parts.length || parts.some(([, form, sense]) => form !== lem || sense)
+  );
+}
+
+/**
+ * An analysed word as a row: wording, lemma, identifiers, morphology and
+ * transliteration by position, then its other fields. A word whose analysis
+ * does not have that form stays as it is.
+ */
+function row(word: Fields): Fields | unknown[] {
+  const {t, lem, l, m, tr} = word;
+  const plain =
+    [t, lem, m].every(value => typeof value === 'string') &&
+    (tr === undefined || typeof tr === 'string') &&
+    Array.isArray(l) &&
+    l.every(id => typeof id === 'string' && !id.includes(' '));
+  if (!plain) return word;
+  const short = (id: string) => id.replace(UNSAID, '');
+  const others = without(word, tagsAdd(word) ? COLUMNS : [...COLUMNS, 'tags']);
+  return [
+    t,
+    lem,
+    (l as string[]).map(short).join(' '),
+    short(m as string),
+    ...(tr === undefined ? [] : [tr]),
+    ...(Object.keys(others).length ? [others] : []),
+  ];
+}
+
 /**
  * A verse record as delivered short of `full` (Study MCP §2.5): the word
  * fields that repeat others are left out and the usual witnesses, type and
- * other numbering are stated once. The text view also leaves out the word analysis, and a word
- * that then has only its wording is that string. Words keep their positions.
+ * other numbering are stated once. An analysed word is a row. The text view
+ * leaves out the word analysis, and a word that then has only its wording is
+ * that string. Words keep their positions.
  */
 export function shortView(record: Fields, text: boolean): string {
   if (!Array.isArray(record.w)) return JSON.stringify(record);
@@ -416,7 +459,7 @@ export function shortView(record: Fields, text: boolean): string {
     ...(usual ? {usual} : {}),
     w: text
       ? words.map(word => (Object.keys(word).join() === 't' ? word.t : word))
-      : words,
+      : words.map(row),
     ...others,
   });
 }

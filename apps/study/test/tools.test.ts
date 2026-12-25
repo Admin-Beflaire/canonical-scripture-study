@@ -103,6 +103,40 @@ function reducedWord(stored: Json, text: boolean): Json {
   return word;
 }
 
+const UNSAID = /^(strong|morph-heb|morph-grk):/;
+
+/** A delivered word with its fields by name, identifiers without unsaid scheme. */
+function named(word: Json): Json {
+  if (typeof word === 'string') return {t: word};
+  if (!Array.isArray(word)) return word;
+  const others = typeof word.at(-1) === 'object' ? word.at(-1) : {};
+  const [t, lem, l, m, tr] = word.filter(value => typeof value === 'string');
+  return {
+    t,
+    lem,
+    l: l ? l.split(' ') : [],
+    m,
+    ...(tr !== undefined && {tr}),
+    ...others,
+  };
+}
+
+/** The fields a row must hold, of a word it has lost only repeating `tags` from. */
+function rowed(word: Json, delivered: Json): Json {
+  if (!Array.isArray(delivered)) return word;
+  const kept = {...word};
+  if (named(delivered).tags === undefined && kept.tags !== undefined) {
+    for (const [, form, sense] of kept.tags.matchAll(
+      /\{[^=]*=([^=]*)=(.*?)\}/g,
+    ))
+      assert.deepEqual([form, sense], [kept.lem, ''], 'tags add nothing');
+    delete kept.tags;
+  }
+  kept.l = kept.l.map((id: string) => id.replace(UNSAID, ''));
+  kept.m = kept.m.replace(UNSAID, '');
+  return kept;
+}
+
 test('short of full, a verse loses only the listed word fields', async () => {
   const refs = [
     'Gen.1.1',
@@ -138,9 +172,11 @@ test('short of full, a verse loses only the listed word fields', async () => {
         assert.deepEqual(
           w.map((word: Json) => ({
             ...usual,
-            ...(typeof word === 'string' ? {t: word} : word),
+            ...named(word),
           })),
-          words.map((word: Json) => reducedWord(word, text)),
+          words.map((word: Json, i: number) =>
+            rowed(reducedWord(word, text), w[i]),
+          ),
           `${at} ${record.r} ${detail}`,
         );
         for (const word of words)
@@ -187,6 +223,31 @@ test('variants, reconstructions, enrichments and verse fields pass the reduced v
   });
 });
 
+test('an analysed word is a row that keeps every field but repeating tags', () => {
+  const rows = (w: Json[]) =>
+    JSON.parse(shortView({r: 'Gen.1.1', w: structuredClone(w)}, false)).w;
+  const word = {
+    t: 'בְּ/רֵאשִׁית',
+    lem: 'רֵאשִׁית',
+    l: ['strong:H9003', 'strong:H7225G'],
+    m: 'morph-heb:HR/Ncfsa',
+    tr: 'be./re.Shit',
+    tags: 'H9003=ב=/{H7225G=רֵאשִׁית=}',
+  };
+  const start = [word.t, word.lem, 'H9003 H7225G', 'HR/Ncfsa', 'be./re.Shit'];
+  assert.deepEqual(rows([word]), [start]);
+  // A sense, another lemma or a form this rule does not know stays.
+  for (const tags of ['{H7225G=רֵאשִׁית=first}', '{H7225G=ראש=}', 'unknown'])
+    assert.deepEqual(rows([{...word, tags}]), [[...start, {tags}]]);
+  const {tr, ...bare} = word;
+  assert.deepEqual(rows([{...bare, v: [{t: 'x', l: ['strong:H1']}]}]), [
+    [...start.slice(0, 4), {v: [{t: 'x', l: ['strong:H1']}]}],
+  ]);
+  // Another scheme is said, and a word without complete analysis names its fields.
+  assert.equal(rows([{...word, l: ['note:n1']}])[0][2], 'note:n1');
+  assert.deepEqual(rows([{t: 'x', lem: 'x', tr}]), [{t: 'x', lem: 'x', tr}]);
+});
+
 test('verses without their context come with the outline of their units', async () => {
   const refs = ['Gen.1.1', 'Gen.31.55', 'Mark.12.15'];
   const body = await ok('passage', {refs, context: 'none'});
@@ -228,7 +289,7 @@ test('context blocks carry their units; the text view keeps wording, witnesses a
   );
   assert.equal(body.view, 'context');
   assert.ok(
-    block[0].w[0].lem && !block[1].w[0].lem,
+    named(block[0].w[0]).lem && !named(block[1].w[0]).lem,
     'requested verse analysed, context verse in text view',
   );
   const all = await ok('passage', {refs: ['John.7.53'], detail: 'text'});
@@ -244,18 +305,20 @@ test('context blocks carry their units; the text view keeps wording, witnesses a
   for (const view of [plain, asked]) {
     assert.ok(view.usual.w.length);
     assert.equal(view.w.length, stored.w.length);
-    for (const [i, word] of view.w.entries()) {
+    for (const [i, delivered] of view.w.entries()) {
+      const word = named(delivered);
       const source = stored.w[i];
-      assert.equal(typeof word === 'string' ? word : word.t, source.t);
+      assert.equal(word.t, source.t);
       assert.deepEqual(word.w ?? view.usual.w, source.w);
       assert.deepEqual(word.type ?? view.usual.type, source.type);
-      for (const name of ['ss', 'root'])
-        assert.ok(typeof word === 'string' || !(name in word));
+      for (const name of ['ss', 'root']) assert.ok(!(name in word));
     }
   }
-  assert.ok(asked.w.every((w: Json, i: number) => w.lem === stored.w[i].lem));
   assert.ok(
-    plain.w.every((w: Json) => typeof w === 'string' || !('lem' in w)),
+    asked.w.every((w: Json, i: number) => named(w).lem === stored.w[i].lem),
+  );
+  assert.ok(
+    plain.w.every((w: Json) => !('lem' in named(w))),
     'the text view omits the word analysis',
   );
 });

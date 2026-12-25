@@ -311,7 +311,11 @@ test('a source withdrawn between parts is absent from later parts; every remaini
   );
   assert.ok(sliceCursor, 'the cursor points into a slice');
   // Changed bytes: a resume point off a record boundary, and an object shorter than its address.
-  const {body} = await fresh.call('passage', {refs: ['Gen.31.55-32.1']}, SMALL);
+  const {body} = await fresh.call(
+    'passage',
+    {refs: ['Gen.31.55-32.1'], detail: 'full'},
+    SMALL,
+  );
   const cursor = decode(body.next);
   cursor.k[3] += 1;
   assert.equal(
@@ -424,7 +428,7 @@ async function until(
 
 test('another text sharing a unit, withdrawn or made available, never shifts a slice of the surviving text', async () => {
   const bounds = {MAX_RESULT_BYTES: 3000, MIN_SLICE_BYTES: 400};
-  const args = {refs: ['Gen.4.8']};
+  const args = {refs: ['Gen.4.8'], detail: 'full'};
   for (const change of ['withdraw', 'restore'] as const) {
     const coll = await collection();
     const t = twin(coll);

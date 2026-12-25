@@ -26,6 +26,8 @@ export const BOUNDS = {
   MAX_STEP_REFS: 4,
   MAX_STEP_VERSES: 60,
   MAX_STEP_WORDS: 10,
+  /** Verses of one word in one book that `meaning` gives in wording. */
+  MAX_WORD_VERSES: 25,
   MAX_ANSWERS_BYTES: 16_384,
   MAX_STEP_READ_BYTES: 524_288,
   MAX_STEP_READS: 150,
@@ -38,4 +40,4 @@ export const BOUNDS = {
 export type Bounds = typeof BOUNDS;
 
 /** Raised by any change to windows, order, resume points or the cursor's form. */
-export const CURSOR_VERSION = 5;
+export const CURSOR_VERSION = 6;

@@ -200,17 +200,24 @@ export const inShort =
       : {}),
   });
 
-/** Articles with the same headword and body once, with all their identifiers and glosses. */
-function merged(articles: readonly Fields[]): Fields[] {
+/** Articles with the same body once, with all their identifiers and glosses, and their headwords where these differ. */
+export function merged(articles: readonly Fields[]): Fields[] {
   const byText = new Map<string, Fields[]>();
   for (const article of articles) {
-    const text = JSON.stringify([article.h, article.status, article.b]);
+    const text = JSON.stringify([article.status, article.b ?? article.id]);
     byText.set(text, [...(byText.get(text) ?? []), article]);
   }
   return [...byText.values()].map(same =>
     same.length === 1
       ? same[0]
-      : {...same[0], id: same.map(a => a.id), gloss: same.map(a => a.gloss)},
+      : {
+          ...same[0],
+          id: same.map(a => a.id),
+          h: same.every(a => a.h === same[0].h)
+            ? same[0].h
+            : same.map(a => a.h),
+          gloss: same.map(a => a.gloss),
+        },
   );
 }
 
@@ -390,7 +397,8 @@ export interface Hit {
   chapters: ChapterPositions[];
 }
 
-const bookOf = (chapter: string) => chapter.slice(0, chapter.indexOf('.'));
+/** The book of a chapter or a reference, its scheme left out. */
+export const bookOf = (ref: string) => ref.replace(/^[^:]*:/, '').split('.')[0];
 
 const byPosition = (a: Position, b: Position) =>
   comparePart(a[0], b[0]) || a[1] - b[1] || (a[2] ?? -1) - (b[2] ?? -1);
@@ -443,6 +451,78 @@ export async function hitsOf(
       },
     ];
   });
+}
+
+/** The verses of the words' uses in the books that come in wording, as native references. */
+export interface Wording {
+  refs: string[];
+  /** Per word with more verses in a book than come in wording, how many do. */
+  cut: [word: string, reason: string][];
+}
+
+const chapterNumber = (chapter: string) => Number(chapter.split('.')[1]) || 0;
+
+/**
+ * The verses of each word in each of the books; of a word with more than
+ * `most` verses in a book those nearest the passage, by chapter, or from the
+ * start of a book the passage is not in.
+ */
+export function wordingOf(
+  hits: readonly Hit[],
+  {
+    words,
+    books,
+    near,
+    most,
+  }: {
+    words: readonly string[];
+    books: readonly string[];
+    near: readonly string[];
+    most: number;
+  },
+): Wording {
+  const chosen = new Set<string>();
+  const cut: Wording['cut'] = [];
+  const places = hits.flatMap(({use, source, chapters}) =>
+    chapters
+      .filter(([chapter]) => books.includes(bookOf(chapter)))
+      .flatMap(([chapter, positions]) =>
+        positions.map(([v]) => ({
+          words: use.words,
+          text: `${source.id} ${bookOf(chapter)}`,
+          chapter,
+          ref: `${source.scheme}:${chapter}.${v}`,
+        })),
+      ),
+  );
+  const distance = (chapter: string) => {
+    const own = near.filter(ref => bookOf(ref) === bookOf(chapter));
+    const at = own.length ? own.map(chapterNumber) : [0];
+    return Math.min(...at.map(n => Math.abs(n - chapterNumber(chapter))));
+  };
+  for (const word of words)
+    for (const text of new Set(places.map(place => place.text))) {
+      const verses = new Map(
+        places
+          .filter(place => place.text === text && place.words.includes(word))
+          .map(({ref, chapter}) => [ref, distance(chapter)]),
+      );
+      [...verses]
+        .sort(([, a], [, b]) => a - b)
+        .slice(0, most)
+        .forEach(([ref]) => chosen.add(ref));
+      if (verses.size > most)
+        cut.push([
+          word,
+          `${most} of its ${verses.size} verses in ${text} are in wording: choose others from \`uses\``,
+        ]);
+    }
+  return {
+    refs: [...new Set(places.map(({ref}) => ref))].filter(ref =>
+      chosen.has(ref),
+    ),
+    cut,
+  };
 }
 
 /** One item per word, text and chapter. */

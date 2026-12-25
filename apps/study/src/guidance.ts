@@ -142,7 +142,7 @@ export const GUIDANCE_DESCRIPTION =
 
 /** The line that ends results with wording or passages outside their context (Study Guidance §2.2). */
 export const LEADS =
-  'Verses found here are leads: before an interpretation or a doctrine rests on one, read it in its literary unit with `passage`, unless you have done so in this conversation; otherwise name it as still to study.';
+  'Read what each verse says first: whom or what it is about, what it says of them, and of whom it says nothing. Verses found here are leads: before an interpretation or a doctrine rests on one, read it in its literary unit with `passage`, unless you have done so in this conversation; otherwise name it as still to study.';
 
 /** Whether a kind has a step. */
 export const hasStep = (kind: Kind, step: Step) =>

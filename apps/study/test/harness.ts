@@ -62,6 +62,7 @@ export const GUIDANCE: Guidance = {
   tools: read('tools.md'),
   godsCharacter: read('gods-character.md'),
   points: read('points.md'),
+  search: read('search.md'),
   plan: read('plan.md'),
   check: read('check.md'),
   conclusion: read('conclusion.md'),

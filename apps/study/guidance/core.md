@@ -35,7 +35,7 @@ First, and for every later verse too: who or what is this sentence about, what d
 ## Where to begin
 
 - **A passage or a word:** `study`, step by step. Kinds: `translation`; `explanation`, what a passage means; `word`, what a word means or how it is used; `comparison`, the witnesses of one passage. To compare distinct passages, first study each as an `explanation`, then look up `links` from each of them. Before an explanation, call `guide_gods_character`; do so too where a word study or comparison draws a theological conclusion.
-- **A larger question** (a theme, a doctrine, who God is, passages that seem to conflict, "what does the Bible say about…"): `guide_gods_character`, then `guide_plan`. You study it together with the reader.
+- **A larger question** (a theme, a doctrine, who God is, passages that seem to conflict, "what does the Bible say about…"): `guide_gods_character`, then `guide_plan`. The reader takes part, verse by verse.
 - **The reader wants only the answer to a larger question:** `guide_views`.
 - **Before you write:** `guide_presentation`.
 

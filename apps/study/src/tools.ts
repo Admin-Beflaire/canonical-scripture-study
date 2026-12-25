@@ -17,6 +17,7 @@ import {
   CHARACTER,
   INSTRUCTIONS,
   KINDS,
+  KNOWN_STEP,
   LEADS,
   POINTER,
   answersAll,
@@ -28,6 +29,7 @@ import {
   markOf,
   questions,
   questionsIn,
+  stepAgain,
   stepBeside,
   stepTail,
   stepText,
@@ -77,6 +79,7 @@ function schemas(b: Bounds) {
       books: z.array(z.string().max(8)).min(1).max(b.MAX_REFS).optional(),
       answers: z.array(z.string()).optional(),
       mark: z.string().max(64).optional(),
+      known: ids.optional(),
     }),
     [CHARACTER]: z.strictObject({}),
     sources: z.strictObject({
@@ -91,6 +94,7 @@ function schemas(b: Bounds) {
         detail: z.enum(['standard', 'text', 'full']).optional(),
         keys: z.boolean().optional(),
         ns: z.array(z.enum(NAMESPACES)).optional(),
+        known: ids.optional(),
       })
       .refine(args => !args.ns || args.keys, {
         message: 'ns needs keys: true',
@@ -99,15 +103,18 @@ function schemas(b: Bounds) {
     entries: z.strictObject({
       keys: z.array(key).min(1).max(b.MAX_KEYS),
       sources: ids.optional(),
+      known: ids.optional(),
     }),
     links: z.strictObject({
       ref,
       kinds: z.array(z.enum(['relation', 'support', 'aid'])).optional(),
       sources: ids.optional(),
+      known: ids.optional(),
     }),
     occurrences: z.strictObject({
       key,
       sources: ids.optional(),
+      known: ids.optional(),
     }),
   };
 }
@@ -123,11 +130,15 @@ const OPS: Record<Plain, Op<never>> = {
   occurrences,
 };
 
+const KNOWN =
+  ' known: the sources whose src entry is still in your conversation: they come without credit and citation.';
 const CURSOR =
   ' A result with next continues by calling the tool again with only {cursor: next, code}.';
 export const DESCRIPTIONS: Record<Name, string> = {
   study:
     'The way to study any passage or word, step by step: each step returns its questions, how to answer them, the evidence for them and what comes next. The other evidence tools are for leads. kind: translation, explanation (what a passage means), word, comparison (witnesses of one passage) or guided (a passage of a guided study). step: text, setting, meaning, scripture, weigh, conclude, as each result names the next. refs: the passage, at most 60 verses, in every step. words: the word studied, or in meaning the words the meaning turns on (strong:G4687 or lemma:<word>). books: in meaning, the books whose verses come in wording. answers: from the second step, your answer to each question of the step before, in order; in the first step of guided, to the questions of guide_plan. mark: from the second step, the mark that the last response of the step before gave for these refs or, in a word study, these words.' +
+    KNOWN +
+    ' With "step" in known, a step whose text you still have gives only its questions.' +
     CURSOR,
   [CHARACTER]:
     "Rules for interpreting in the light of God's character, the reference on His character and, with its last response, the code that explaining a passage needs. Call before you interpret." +
@@ -136,15 +147,19 @@ export const DESCRIPTIONS: Record<Name, string> = {
     'Lists the available sources with what each is for (use), its line for the Sources of an answer (credit), whether it has its own rules (rules), kind, reference scheme, literary division, identity, citation and date; with ids also their rights and notices. kinds filters by text, aid, support or relation.',
   passage:
     'Returns the stored text of passages from the text sources, with their literary context, headings, citations, gaps and correspondences. refs are reader references in NRSVA numbering (John.3.16, Rom.3.21-26, Gen.1.1-2.3, Ps.23, Ps.51.0) or native references <scheme>:<label> (heb-mt:Ps.51.3); context block (default) or none, which gives of the literary units only name, ranges and links; detail standard (default), text or full; keys: true adds the language-aid keys of the requested verses in batches for entries.' +
+    KNOWN +
     CURSOR,
   entries:
     'Returns language-aid, and supporting articles by key: identifiers <ns>:<value> (strong:H7225G, morph-heb:HR/Ncfsa), lemma:<word>, subj:<subject>. The parts of a joined morphology code are looked up one by one; a source without an extended Strong number answers with the plain number.' +
+    KNOWN +
     CURSOR,
   links:
     'Returns the relations, supporting articles and aids indexed at one reader or native reference, with the indexed range each matched. kinds filters by relation, support or aid.' +
+    KNOWN +
     CURSOR,
   occurrences:
     'Returns ordered native positions for form:<word>, lemma:<word> or an identifier <ns>:<value>. Use passage to read the wording and its witness membership.' +
+    KNOWN +
     CURSOR,
 };
 
@@ -240,6 +255,10 @@ async function open(
     : window;
 }
 
+/** What the host says it already has. */
+const knownIn = ({known}: Record<string, unknown>): ReadonlySet<string> =>
+  new Set((known as string[] | undefined) ?? []);
+
 /** The guidance a tool's first response begins with. */
 function preface(
   name: Name,
@@ -249,7 +268,10 @@ function preface(
   if (name === CHARACTER) return guidance.godsCharacter;
   if (name !== 'study') return undefined;
   const {kind, step} = args as unknown as StudyArgs;
-  return hasStep(kind, step) ? stepText(guidance, kind, step) : undefined;
+  if (!hasStep(kind, step)) return undefined;
+  return knownIn(args).has(KNOWN_STEP)
+    ? stepAgain(guidance, kind, step)
+    : stepText(guidance, kind, step);
 }
 
 async function run(call: Call, name: Name, raw: unknown, guidance: Guidance) {
@@ -281,6 +303,7 @@ async function run(call: Call, name: Name, raw: unknown, guidance: Guidance) {
         valid.before,
       );
   }
+  call.known = knownIn(args);
   const text = preface(name, args, guidance);
   // Every call of a request runs at one bound that leaves room for the text of
   // its first response, so slice counts stay stable.

@@ -132,8 +132,14 @@ test('initialize sends the pointer; guidance returns the core, the tool guidance
 test('each guide tool returns its files; wrong arguments are refused', async () => {
   const joined = (...parts: string[]) =>
     `${parts.map(p => p.trimEnd()).join('\n\n')}\n`;
-  const {plan, points, studyFile, views, variants, websites} = GUIDANCE;
-  assert.equal(await text('guide_plan'), joined(plan));
+  const {search, plan, points, studyFile, views, variants, websites} = GUIDANCE;
+  assert.equal(await text('guide_plan'), joined(search));
+  const found = questionsIn(search).map(() => 'found');
+  assert.equal(
+    await text('guide_plan', {answers: found.slice(1)}),
+    joined(search),
+  );
+  assert.equal(await text('guide_plan', {answers: found}), joined(plan));
   assert.equal(await text('guide_study_file'), joined(studyFile));
   assert.equal(await text('guide_views'), joined(views, points));
   assert.equal(await text('guide_variants'), joined(variants));
@@ -456,6 +462,7 @@ const FILES: [string, string][] = [
   ['tools.md', GUIDANCE.tools],
   ['gods-character.md', GUIDANCE.godsCharacter],
   ['points.md', GUIDANCE.points],
+  ['search.md', GUIDANCE.search],
   ['plan.md', GUIDANCE.plan],
   ['check.md', GUIDANCE.check],
   ['conclusion.md', GUIDANCE.conclusion],

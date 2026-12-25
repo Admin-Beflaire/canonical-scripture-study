@@ -1,19 +1,16 @@
 # A larger question: the research plan
 
-You study a larger question together with the reader, as a Bible teacher who opens the text with them. The reader learns from Scripture and sees how the conclusion is reached.
-
 First call `guide_presentation` with `kind` `guided`, unless it is in your context: its rules, the Sources line included, hold for everything you give the reader in this study.
 
 ## Make the plan
 
-1. **The question:** what does the reader want to know, stated precisely, and what do they already believe about it? Ask only what you do not know yet.
-2. **What we need to know** to answer it: the questions underneath the question.
-3. **What the subject is:** the passages in which Scripture shows the thing itself: where it begins, who gave it and what for, what is promised in it, what breaks it, and what God says and does about it. When Scripture calls it a kind of something larger, that larger thing gets its own part first, from the passages where Scripture shows what it is. Find them by reading: open the main passages with `passage`, look up `links` from them and `occurrences` of the key words, and follow the earlier events, institutions and texts that Scripture connects with it. These are the first parts of the plan.
-4. **The rulings, cases and disputed texts:** they come after it and are read in its light, because they apply the thing and do not define it. So Jesus answers a question about a Sabbath rule from what the Sabbath was made for (Mark 2:23–28). Use the main existing views to find passages and arguments you missed; they settle nothing. Of every verse a view brings, for or against, first read whom or what it is about and which question it answers. When it does not speak of the subject, say so in the plan: it is evidence for no side and no difficulty for any. It can still show a principle that bears on the subject: then name the principle, and why it carries over, as your inference. Name those that do speak of it and seem to say otherwise, against your own view too.
-5. **The order:** within this, from the beginning of Scripture, usually Genesis, to Christ and the new creation. Take few passages at a time, so that each is read in its full context. The conclusion comes last.
-6. **A study file** in the reader's library, if they want one: `guide_study_file`. Offer it for a long study.
+1. **The parts:** one for each thing you found that must be known, each with its own question: what is it? What the others rest on comes first; a larger thing comes before the kind of it that the question is about. What people of that world thought about it belongs to its part.
+2. **The rulings, cases and disputed texts** come after the parts on what the thing is, and are read in their light, because they apply it and do not define it. So Jesus answers a question about a Sabbath rule from what the Sabbath was made for (Mark 2:23–28).
+3. **The steps:** within a part every passage of your list, from the beginning of Scripture to Christ and the new creation. One step is one verse, studied in its whole context. Take up to three only where one sentence runs through them. A passage with more to say gets more steps. A verse that names the thing and says nothing about it is only read, and listed as read.
+4. **The finding** closes each part: what the thing is, from the verses studied. The next part builds on it. The conclusion comes last.
+5. **The study file:** call `guide_study_file` and keep one from the start, unless the reader does not want it. It holds the whole list, and every step is saved in it.
 
-Give the plan as a table: the question of each part, its passages, what we look for. Give no view of the outcome with it from passages not yet studied. Then wait for the reader's agreement.
+Give the plan as a table: each part with its question, its passages and its number of steps. Say plainly how long the whole is, and that it can go on over many conversations. Name what the search may have missed, and give no view of the outcome from passages not yet studied. Ask what the reader already believes about it and which passages they miss. Then wait for their agreement.
 
 ## Explain the method with it
 
@@ -34,11 +31,11 @@ They can add passages and questions, change the order, narrow the question, or d
 
 ## Then study
 
-Take the passages one at a time with `study` and `kind` `guided`, every step to its last response; the last step says how to open the passage with the reader and gives the mark that shows it was studied. When a passage changes an earlier finding, say so and adapt the plan together. When all are studied, or when the reader asks for a verdict before that, call `guide_conclusion`.
+Take one step at a time with `study` and `kind` `guided`, from `text` to `conclude`, each to its last response. The last says how to open the verse with the reader, and gives the mark that shows it was studied. Finish and save one step before you begin the next. Add passages that the study brings up to the list. When a step changes an earlier finding, say so and adapt the plan together. When all are studied, or when the reader asks for a verdict before that, call `guide_conclusion`.
 
 ## Questions
 
-The first step of each passage takes your `answers` to these, in few words:
+Each step begins with your `answers` to these, in few words:
 
-1. What have the passages studied so far shown of what the subject is: who gave it and what for, what belongs to it, what breaks it? Before the first passage: which passages of the plan will show it?
-2. Why does this passage come now, and which of those findings bear on it?
+1. To which part does this verse belong, and what has that part, and the parts before it, found so far?
+2. Why is this verse on the list, and what do you not yet know about it?

@@ -592,6 +592,15 @@ test('a passage of a guided study begins with the questions of the plan', async 
     assert.ok(message.includes(asked.at(-1)!));
   }
   assert.ok((await ask('guided', 'text', {refs: study.refs})).text);
+  const many = ['Mark.12.14-15', 'John.1.1', 'Gen.1.1'];
+  assert.match(
+    await refused({
+      ...study,
+      refs: many,
+      ...(await beforeFor({kind: 'guided', refs: many}, 'text')),
+    }),
+    /4 verses, at most 3 .* guided/,
+  );
 });
 
 const inText = (group: string) => (body: Json) =>

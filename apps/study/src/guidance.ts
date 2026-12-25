@@ -109,6 +109,7 @@ type File =
   | 'tools'
   | 'godsCharacter'
   | 'points'
+  | 'search'
   | 'plan'
   | 'check'
   | 'conclusion'
@@ -290,10 +291,12 @@ const planned = z.strictObject({
   refs: z.array(z.string().min(1).max(64)).min(1).max(4),
   mark: z.string().max(64).optional(),
 });
+const answersShape = z.array(z.string().max(8_000)).max(20);
+export const planSchema = z.strictObject({answers: answersShape.optional()});
 export const conclusionSchema = z
   .strictObject({
-    passages: z.array(planned).min(1).max(60),
-    answers: z.array(z.string().max(8_000)).max(20),
+    passages: z.array(planned).min(1).max(1_000),
+    answers: answersShape,
   })
   .partial();
 
@@ -375,11 +378,6 @@ function guideTool<T>(
 /** The guide tools without arguments, with the files each returns. */
 const PLAIN: readonly [name: string, description: string, files: File[]][] = [
   [
-    'guide_plan',
-    'How to plan a larger question with the reader and explain the method. Call before a theme, a doctrine, a question about who God is or an apparent tension.',
-    ['plan'],
-  ],
-  [
     'guide_study_file',
     'The file in which the reader keeps a guided study, and how to go on from one.',
     ['studyFile'],
@@ -417,6 +415,21 @@ async function standing(passages: z.infer<typeof planned>[]) {
       : 'Every passage you named was studied.',
   ].join('\n\n');
 }
+
+/** `guide_plan`: first the search and its questions, then, with their answers, how to plan. */
+const planTool = (guidance: Guidance) => {
+  const asked = questionsIn(guidance.search);
+  return guideTool(
+    'guide_plan',
+    'How to study a larger question with the reader. Call before a theme, a doctrine, a question about who God is or an apparent tension: first without arguments for how to find everything in Scripture that bears on it, then, when you have searched, with answers, your answer to each question, in order, for how to plan the study and explain the method.',
+    planSchema,
+    `no arguments, or answers, one for each of the ${asked.length} questions`,
+    ({answers}) =>
+      answers && answersAll(answers, asked)
+        ? [guidance.plan]
+        : [guidance.search],
+  );
+};
 
 /** `guide_conclusion`: first the questions, then, with their answers, how to conclude. */
 const conclusionTool = (guidance: Guidance) => {
@@ -460,6 +473,7 @@ export function guideTools(guidance: Guidance): GuideTool[] {
         files.map(f => guidance[f]),
       ),
     ),
+    planTool(guidance),
     conclusionTool(guidance),
     guideTool(
       'guide_presentation',

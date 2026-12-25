@@ -2,7 +2,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {STEPS, questions, type Kind, type Step} from '../src/guidance.ts';
-import {isContent, outline, readingText} from '../src/ops/study-words.ts';
+import {
+  isContent,
+  merged,
+  outline,
+  readingText,
+  wordingOf,
+  type Hit,
+} from '../src/ops/study-words.ts';
 import {GUIDANCE, answersFor, collection, type Json} from './harness.ts';
 
 const c = await collection();
@@ -331,6 +338,69 @@ test('uses are found under every sense letter, and what is missing is said for e
   assert.match(unknown.then, /Nothing was found/);
 });
 
+test('of a very common word the verses nearest the passage come in wording, and the rest is named', async () => {
+  const args = {refs: ['lxx:Sir.1.3'], words: ['strong:G3056']};
+  const bounds = {MAX_WORD_VERSES: 1};
+  const body = await ask('explanation', 'meaning', args, bounds);
+  assert.equal(records(body.wording, 'rahlfs').length, 1);
+  assert.equal(body.uses.at(-1).p[0][1].length, 2, 'every use is listed');
+  assert.deepEqual(reasons(body, body.missing.at(-1)[1]), ['strong:G3056']);
+  assert.match(body.missing.at(-1)[1], /^1 of its 2 verses in rahlfs Sir /);
+  // A reference without a verse still names its book.
+  const none = await ask('explanation', 'meaning', {
+    ...args,
+    refs: ['lxx:Sir.1.99'],
+  });
+  assert.deepEqual(records(none.wording, 'rahlfs'), ['Sir.1.2', 'Sir.1.3']);
+  // A word study leaves nothing out.
+  const word = {words: args.words, books: ['Sir']};
+  const whole = await ask('word', 'meaning', word, bounds);
+  assert.deepEqual(records(whole.wording, 'rahlfs'), ['Sir.1.2', 'Sir.1.3']);
+  assert.equal(whole.missing, undefined);
+  // Nearest the passage in its book, from the start in another.
+  const pick = (uses: Record<string, number[]>, near: string[], most: number) =>
+    wordingOf(
+      [
+        {
+          use: {words: ['w'], key: 'w', src: 'tagnt', search: []},
+          source: {id: 'tagnt', scheme: 's'},
+          chapters: Object.entries(uses).map(([chapter, verses]) => [
+            chapter,
+            verses.map(v => [String(v), 0]),
+          ]),
+        } as unknown as Hit,
+      ],
+      {words: ['w'], books: ['Rom', 'Gal'], near, most},
+    );
+  const upTo = (n: number) => Array.from({length: n}, (_, i) => i + 1);
+  // Inside a long chapter, on both sides.
+  assert.deepEqual(
+    pick({'Rom.1': upTo(31)}, ['Rom.1.26', 'Rom.1.27'], 4).refs,
+    ['s:Rom.1.25', 's:Rom.1.26', 's:Rom.1.27', 's:Rom.1.28'],
+  );
+  // A passage across a chapter border keeps both sides of it.
+  assert.deepEqual(
+    pick(
+      {'Rom.7': upTo(25), 'Rom.8': upTo(39), 'Rom.9': upTo(33)},
+      ['Rom.8.38', 'Rom.8.39', 'Rom.9.1', 'Rom.9.2'],
+      6,
+    ).refs,
+    ['8.37', '8.38', '8.39', '9.1', '9.2', '9.3'].map(v => `s:Rom.${v}`),
+  );
+  const other = pick(
+    {'Rom.8': [1, 2], 'Gal.1': [4, 6], 'Gal.5': [1]},
+    ['Rom.8.1'],
+    2,
+  );
+  assert.deepEqual(other.refs, [
+    's:Rom.8.1',
+    's:Rom.8.2',
+    's:Gal.1.4',
+    's:Gal.1.6',
+  ]);
+  assert.equal(other.cut.length, 1);
+});
+
 test('many uses of a word stay cheap: a scheme map is prepared once', async () => {
   const {t} = c;
   const reads: string[] = [];
@@ -625,4 +695,24 @@ test('every kind begins with text and ends with its conclusion', () => {
     assert.equal(steps[0], 'text');
     assert.equal(steps.at(-1), 'conclude');
   }
+});
+
+test('articles with the same body are given once, with their headwords where these differ', () => {
+  const am = {id: 'strong:G1510', h: 'εἰμί', gloss: 'to be', b: 'body'};
+  const was = {id: 'strong:G2258', h: 'ἦν', gloss: 'was', b: 'body'};
+  const other = {id: 'strong:G2277', h: 'ἤτω', gloss: 'let be', b: 'other'};
+  assert.deepEqual(merged([am, other, was]), [
+    {
+      id: [am.id, was.id],
+      h: ['εἰμί', 'ἦν'],
+      gloss: ['to be', 'was'],
+      b: 'body',
+    },
+    other,
+  ]);
+  const throwing = {id: 'strong:G0906G', h: 'βάλλω', gloss: 'throw', b: 'body'};
+  const putting = {...throwing, id: 'strong:G0906H', gloss: 'put'};
+  assert.equal(merged([throwing, putting])[0].h, 'βάλλω');
+  const bare = [{id: 'strong:G0001'}, {id: 'strong:G0002'}];
+  assert.deepEqual(merged(bare), bare);
 });

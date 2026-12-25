@@ -17,4 +17,4 @@ Answer each in few words, naming the witness it rests on.
 - Keep preserved text, reconstructions (`rc`), editorial matter and recorded absences (`abs`) apart. A list of editions is not manuscript evidence.
 - Weigh variants with `guide_variants`. Do not choose silently, and do not harmonize.
 - For an Old Testament quotation in the New, compare the Hebrew, the Greek witnesses and the New Testament wording.
-- Never adjust the evidence to fit a rendering. YHWH is always "Yahweh"; Sheol, Hades, Gehenna and Tartarus keep their names, never "hell".
+- Never adjust the evidence to fit a rendering. YHWH is always "Yahweh". Elohim is "God" only where Yahweh is meant, otherwise "a god", "gods" or "spiritual beings" by context, whatever label a source gives. Nephesh and psyche are "soul" wherever they name a living creature, human or animal. Sheol, Hades, Gehenna and Tartarus keep their names, never "hell".

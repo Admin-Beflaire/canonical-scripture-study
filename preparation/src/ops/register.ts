@@ -215,7 +215,9 @@ function refuseUpdate(
     );
   if (
     source.kind !== stored.kind ||
-    !same(source.identity.edition, stored.identity.edition)
+    // An approved version is named in its edition: approving the next one updates the source.
+    (!approval(module, a) &&
+      !same(source.identity.edition, stored.identity.edition))
   )
     throw new OpError('input', 'Another kind or edition is a new source');
   if (stored.removed && !a.admission)
@@ -283,10 +285,11 @@ async function update(
   const rights = sourceRights(ctx, module);
   refuseUpdate(module, stored, rights, a);
   let next = updated(module, stored, rights, a);
-  // A new approved version or evidence scope makes the source absent with acceptance cleared,
+  // A new approved version, the edition that names it or a new evidence scope makes the source absent with acceptance cleared,
   // so its evidence is prepared and checked again before publication under the new admission.
   if (
     !same(next.approved, stored.approved ?? undefined) ||
+    !same(module.source.identity.edition, stored.identity.edition) ||
     evidenceScope(next.rights) !== evidenceScope(stored.rights)
   ) {
     next = await makeAbsent(ctx, stored, true, next);

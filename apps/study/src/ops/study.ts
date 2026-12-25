@@ -39,6 +39,7 @@ import {passage, verseKeys, type PassageArgs} from './passage.ts';
 import {
   articleItems,
   articleRows,
+  bookOf,
   checkWord,
   contentKeys,
   hitItems,
@@ -47,9 +48,11 @@ import {
   isGreek,
   readings,
   usesFor,
+  wordingOf,
   type Hit,
   type Shape,
   type Verse,
+  type Wording,
 } from './study-words.ts';
 
 export interface StudyArgs {
@@ -95,7 +98,6 @@ const DEUTEROCANON = new Set(
     ' ',
   ),
 );
-const bookOf = (ref: string) => ref.replace(/^[^:]*:/, '').split('.')[0];
 const inNT = (ref: string) => NT.has(bookOf(ref));
 
 const rangeOf = ([from, to]: readonly [string, string]) =>
@@ -748,8 +750,12 @@ function familyGroup(call: Call, words: readonly string[]): Group {
   };
 }
 
-/** Where the words are used, by chapter. */
-function usesGroup(words: readonly string[], all: () => Promise<Hit[]>): Group {
+/** Where the words are used, by chapter; `cut` names those whose wording is not whole. */
+function usesGroup(
+  words: readonly string[],
+  all: () => Promise<Hit[]>,
+  cut: () => Promise<Wording['cut']>,
+): Group {
   let elsewhere = false;
   return {
     field: 'uses',
@@ -766,7 +772,8 @@ function usesGroup(words: readonly string[], all: () => Promise<Hit[]>): Group {
         .map(word => [
           word,
           has(hits, word) ? 'no use in these books' : 'no use found',
-        ]);
+        ])
+        .concat(await cut());
       return {
         start: draft => lacks(draft, 'missing', missing),
         items: plain(hitItems(here), checkKey(k, [true, true])),
@@ -775,41 +782,33 @@ function usesGroup(words: readonly string[], all: () => Promise<Hit[]>): Group {
   };
 }
 
-/** Where the words are used, then the verses of the chosen books in wording; `own` are the books of the passage. */
+/** Where the words are used, then the verses of the chosen books in wording; `near` are the verses of the passage. */
 function usesGroups(
   call: Call,
   args: StudyArgs,
   books: string[],
-  own: string[],
+  near: string[],
 ): Group[] {
   const words = args.words!;
   const wordStudy = args.kind === 'word';
   // The Greek of every book outside the New Testament is the Septuagint.
   const septuagint =
-    wordStudy || [...books, ...own].some(book => !NT.has(book));
+    wordStudy || [...books, ...near.map(bookOf)].some(book => !NT.has(book));
   const all = once(async () =>
     hitsOf(call, await usesFor(call, words, septuagint), args.books),
   );
-  const verses = async (of: (hit: Hit) => boolean) => [
-    ...new Set(
-      (await all())
-        .filter(of)
-        .flatMap(({source, chapters}) =>
-          chapters
-            .filter(([chapter]) => books.includes(bookOf(chapter)))
-            .flatMap(([chapter, positions]) =>
-              positions.map(([v]) => `${source.scheme}:${chapter}.${v}`),
-            ),
-        ),
-    ),
-  ];
+  // A word study is about the word itself: there every verse comes.
+  const most = wordStudy ? Infinity : call.bounds.MAX_WORD_VERSES;
+  const wording = async (of: (hit: Hit) => boolean) =>
+    wordingOf((await all()).filter(of), {words, books, near, most});
+  const whole = once(() => wording(() => true));
   return [
-    usesGroup(words, all),
+    usesGroup(words, all, async () => (await whole()).cut),
     {
       field: 'wording',
       nested: true,
       open: async (w, k) => {
-        const refs = await verses(() => true);
+        const {refs} = await whole();
         const sources = ['tahot', 'tagnt', 'rahlfs'];
         return refs.length
           ? passage(
@@ -833,7 +832,7 @@ function usesGroups(
             field: 'aligned',
             nested: true,
             open: async (w: unknown, k: Key | undefined) => {
-              const refs = await verses(({use}) => use.src === 'tahot');
+              const {refs} = await wording(({use}) => use.src === 'tahot');
               return refs.length
                 ? linksOf(call, {refs, sources: ['catss'], show: pairs}, w, k)
                 : nothing;
@@ -851,8 +850,10 @@ function meaningGroups(
 ): Group[] {
   const {kind, words} = args;
   if (!words) return [];
-  const own = [...new Set((ev?.passage.all ?? []).map(bookOf))];
-  const uses = usesGroups(call, args, args.books ?? own, own);
+  // The references too: one without a verse still names its book.
+  const near = ev ? [...ev.passage.all, ...ev.passage.verses] : [];
+  const books = args.books ?? [...new Set(near.map(bookOf))];
+  const uses = usesGroups(call, args, books, near);
   if (kind === 'word') return uses;
   const lexicons = (word: string) =>
     isGreek(word) ? ['tbesg', 'tflsj'] : ['bdb'];

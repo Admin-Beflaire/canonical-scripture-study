@@ -138,6 +138,51 @@ test('character study transforms the pinned article and additions into one refer
   assert.equal(found.length, 1);
 });
 
+test('the next approved version updates the study in place, although its edition names the version', async () => {
+  const t = instance();
+  const approve = (version: string) => {
+    const files = inputs(study, {...additions, version});
+    for (const [name, data] of files)
+      t.web.routes.set(url(name), () => new Response(new Uint8Array(data)));
+    return {
+      admission: ADMISSION,
+      version,
+      pins: [...files].map(([name, data]) => ({name, sha256: sha256(data)})),
+    };
+  };
+  const edition = (version: string) => {
+    const module = MODULES.get(id)!;
+    const identity = {...module.source.identity, edition: `Version ${version}`};
+    t.ctx.modules = new Map([
+      ...MODULES,
+      [id, {...module, source: {...module.source, identity}}],
+    ]);
+  };
+  const load = async () => {
+    await t.step('acquire', id, {fresh: true});
+    for (const op of ['prepare', 'check', 'index'] as const)
+      await t.step(op, id);
+  };
+  edition('1');
+  await t.step('register', id, approve('1'));
+  await load();
+  const {no} = t.manifest(id)!;
+  edition('2');
+  await assert.rejects(t.step('register', id, {}), /another kind or edition/i);
+  // The earlier approval under the new name keeps nothing published.
+  await t.step('register', id, approve('1'));
+  assert.equal(t.manifest(id)!.indexed, null);
+  await assert.rejects(t.step('index', id));
+  await t.step('register', id, approve('2'));
+  await load();
+  assert.partialDeepStrictEqual(t.manifest(id), {
+    no,
+    identity: {edition: 'Version 2'},
+    approved: {version: '2'},
+    acceptance: {result: 'passed'},
+  });
+});
+
 test('character study check detects a changed record', () => {
   const elements = adapter.read(inputs());
   const stored = new Map(

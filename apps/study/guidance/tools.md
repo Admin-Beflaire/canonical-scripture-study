@@ -1,11 +1,11 @@
 # Study tools
 
 - Every evidence call carries `code`, given at the end of this result. `guide_gods_character` gives a second code, which opens everything and which an `explanation` needs. After a context compaction or summary, do not carry a code on without this guidance: call `guidance` again.
-- A code does not show that you studied well. The questions of the steps are for you: answer them from the evidence you read, not from what you expect it to say.
+- A code or a mark does not show that you studied well. The questions of the steps are for you: answer them from the evidence you read, not from what you expect it to say.
 
 ## Which tool
 
-- **Study a passage or word:** `study {"kind": "explanation", "step": "text", "refs": ["Mark.4.1-9"]}`, then each step it names, with `answers`: one short answer for every question of the step before, in order. Answers hold findings on the text, nothing about the reader. At `meaning`, `words` names the words the meaning turns on, such as `strong:G4687`, and `books` the books whose verses you want in wording.
+- **Study a passage or word:** `study {"kind": "explanation", "step": "text", "refs": ["Mark.4.1-9"]}`, then each step it names, with the same `refs`, the `mark` that the last response of the step before gave for them, and `answers`: one short answer for every question of that step, in order. Answers hold findings on the text, nothing about the reader. At `meaning`, `words` names the words the meaning turns on, such as `strong:G4687`, and `books` the books whose verses you want in wording.
 - **Read a passage in its unit:** `passage` with `refs` such as `John.3.16`, `Rom.3.21-26`, `Ps.23` or `Ps.51.0`, and `sources` to choose texts. `context: "none"` when the context is already in the conversation: it gives the requested verses alone, and of their units in `units` only name, ranges and linked blocks; `detail: "text"` for many passages read for their wording; `detail: "full"` for the analysis of the context's words and every stored field.
 - **Words, forms, names, things:** `entries` with keys from the records (`l`, `m`, `lemma:<word>`), naming the aids in `sources`; `passage` with `keys: true` (and `ns`) gives the keys of a verse in batches. An article under `strong:H7225` for `strong:H7225G` covers all senses.
 - **Background on a subject:** `entries {"keys": ["subj:covenant"]}`: lowercase keys that match exactly; try the headword a reference work would use.

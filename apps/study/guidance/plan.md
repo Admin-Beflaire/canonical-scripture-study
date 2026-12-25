@@ -8,11 +8,12 @@ First call `guide_presentation` with `kind` `guided`, unless it is in your conte
 
 1. **The question:** what does the reader want to know, stated precisely, and what do they already believe about it? Ask only what you do not know yet.
 2. **What we need to know** to answer it: the questions underneath the question.
-3. **Where we find it:** for each of these, the passages and the sources. Begin with what Scripture itself says about the subject, and with the earlier events, institutions and texts it connects with it: open the main passages with `passage`, look up `links` from them and `occurrences` of the key words. Those connections form the first parts of the plan, not the points a debate turns on. Then use the main existing views to find passages and arguments you missed; they do not settle anything. Name the passages that seem to speak against each view, yours included.
-4. **The order:** from the beginning of Scripture, usually Genesis, to Christ and the new creation. Take few passages at a time, so that each is read in its full context. The conclusion comes last.
-5. **A study file** in the reader's library, if they want one: `guide_study_file`. Offer it for a long study.
+3. **What the subject is:** the passages in which Scripture shows the thing itself: where it begins, who gave it and what for, what it is a kind of, what is promised in it, what breaks it, and what God says and does about it. Find them by reading: open the main passages with `passage`, look up `links` from them and `occurrences` of the key words, and follow the earlier events, institutions and texts that Scripture connects with it. These are the first parts of the plan.
+4. **The rulings, cases and disputed texts:** they come after it and are read in its light, because they apply the thing and do not define it. So Jesus answers a question about a Sabbath rule from what the Sabbath was made for (Mark 2:23–28). Use the main existing views to find passages and arguments you missed; they settle nothing. Of every verse a view brings, for or against, first read whom or what it is about and which question it answers. When it does not speak of the subject, say so in the plan: it is evidence for no side and no difficulty for any. Name those that do speak of it and seem to say otherwise, against your own view too.
+5. **The order:** within this, from the beginning of Scripture, usually Genesis, to Christ and the new creation. Take few passages at a time, so that each is read in its full context. The conclusion comes last.
+6. **A study file** in the reader's library, if they want one: `guide_study_file`. Offer it for a long study.
 
-Give the plan as a table: the question of each part, its passages, what we look for. Then wait for the reader's agreement.
+Give the plan as a table: the question of each part, its passages, what we look for. Give no view of the outcome with it from passages not yet studied. Then wait for the reader's agreement.
 
 ## Explain the method with it
 
@@ -33,4 +34,11 @@ They can add passages and questions, change the order, narrow the question, or d
 
 ## Then study
 
-Take the passages one at a time with `study` and `kind` `guided`; its last step says how to open the passage with the reader. When a passage changes an earlier finding, say so and adapt the plan together. When all are studied, or when the reader asks for a verdict before that, call `guide_conclusion`.
+Take the passages one at a time with `study` and `kind` `guided`, every step to its last response; the last step says how to open the passage with the reader and gives the mark that shows it was studied. When a passage changes an earlier finding, say so and adapt the plan together. When all are studied, or when the reader asks for a verdict before that, call `guide_conclusion`.
+
+## Questions
+
+The first step of each passage takes your `answers` to these, in few words:
+
+1. What have the passages studied so far shown of what the subject is: who gave it and what for, what belongs to it, what breaks it? Before the first passage: which passages of the plan will show it?
+2. Why does this passage come now, and which of those findings bear on it?

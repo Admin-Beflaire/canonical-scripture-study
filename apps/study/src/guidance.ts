@@ -110,6 +110,7 @@ type File =
   | 'godsCharacter'
   | 'points'
   | 'plan'
+  | 'check'
   | 'conclusion'
   | 'studyFile'
   | 'views'
@@ -167,14 +168,42 @@ export const stepText = (guidance: Guidance, kind: Kind, step: Step) =>
     ...(step === 'weigh' ? [guidance.points] : []),
   ]);
 
-/** The numbered questions under `## Questions` of a step's text. */
-export function questions(guidance: Guidance, kind: Kind, step: Step) {
-  const [, section = ''] = file(guidance, kind, step).split('## Questions\n');
-  return section
+/** The numbered questions under `## Questions` of a text. */
+export const questionsIn = (text: string) =>
+  (text.split('## Questions\n')[1] ?? '')
     .split(/^## /m)[0]
     .split('\n')
     .filter(line => /^\d+\. /.test(line));
+
+/** The questions of a step. */
+export const questions = (guidance: Guidance, kind: Kind, step: Step) =>
+  questionsIn(file(guidance, kind, step));
+
+/** Whether there is one answer, not empty, for each question. */
+export const answersAll = (
+  answers: readonly string[],
+  asked: readonly string[],
+) => answers.length === asked.length && answers.every(a => a.trim());
+
+/** What a study is of: the passage, or for a word study the words. */
+export interface Studied {
+  kind: Kind;
+  refs?: readonly string[];
+  words?: readonly string[];
 }
+
+/**
+ * The mark of a step, given with its last response only. It is derived from
+ * what was asked, so Study can check it without keeping anything: the step was
+ * delivered to its end for this passage.
+ */
+export const markOf = ({kind, refs = [], words = []}: Studied, step: Step) =>
+  guidanceCode(
+    'mark',
+    kind,
+    step,
+    ...(kind === 'word' ? words : refs).map(s => s.trim()).sort(),
+  );
 
 const MORE =
   'More evidence for this step follows. Call `study` with only `cursor` (the value of `next`) and `code`, and read all of it before you answer the questions.';
@@ -193,9 +222,14 @@ const AFTER: Record<Kind, string> = {
 };
 
 /** What comes next after a response of a step whose evidence is complete. */
-function next(guidance: Guidance, kind: Kind, step: Step) {
+async function next(guidance: Guidance, study: Studied, step: Step) {
+  const {kind, refs} = study;
   const following = stepBeside(kind, step, 1);
-  if (!following) return AFTER[kind];
+  const mark = await markOf(study, step);
+  if (!following)
+    return kind === 'guided'
+      ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary.`
+      : AFTER[kind];
   const count = questions(guidance, kind, step).length;
   const evidence = step === 'weigh' ? '' : 'the evidence, ';
   return (
@@ -203,7 +237,7 @@ function next(guidance: Guidance, kind: Kind, step: Step) {
       ? ''
       : 'Read the source rules named in `rules` that are not in this conversation. ') +
     `Answer the ${count} questions of this step from ${evidence || 'what you have found, '}each in few words with the verse, word or source it rests on; follow a lead with the other tools where an answer needs it. ` +
-    `Then call \`study\` with \`kind\` "${kind}", \`step\` "${following}" and those ${count} answers in \`answers\`` +
+    `Then call \`study\` with \`kind\` "${kind}", \`step\` "${following}", \`mark\` "${mark}" and those ${count} answers in \`answers\`` +
     (following === 'meaning' && kind !== 'word'
       ? ', and name in `words` the words the meaning turns on, by identifier'
       : '') +
@@ -215,13 +249,13 @@ function next(guidance: Guidance, kind: Kind, step: Step) {
 }
 
 /** The `then` line of a step's responses; `found` says whether the request found anything. */
-export function stepTail(
+export async function stepTail(
   guidance: Guidance,
-  kind: Kind,
+  study: Studied,
   step: Step,
   found: () => boolean,
-): Tail {
-  const on = next(guidance, kind, step);
+): Promise<Tail> {
+  const on = await next(guidance, study, step);
   return tailOf('then', [MORE, NOTHING, on], more =>
     more ? MORE : found() ? on : NOTHING,
   );
@@ -239,6 +273,17 @@ export const guidanceSchema = z.strictObject({
 });
 export const noArguments = z.strictObject({});
 export const presentationSchema = z.strictObject({kind: z.enum(LAYOUTS)});
+/** A passage of a guided study, with the mark of its last step when it was studied. */
+const planned = z.strictObject({
+  refs: z.array(z.string().min(1).max(64)).min(1).max(4),
+  mark: z.string().max(64).optional(),
+});
+export const conclusionSchema = z
+  .strictObject({
+    passages: z.array(planned).min(1).max(60),
+    answers: z.array(z.string().max(8_000)).max(20),
+  })
+  .partial();
 
 /** The evidence-call argument the gate checks and removes. */
 export const gateShape = {code: z.string()};
@@ -323,11 +368,6 @@ const PLAIN: readonly [name: string, description: string, files: File[]][] = [
     ['plan'],
   ],
   [
-    'guide_conclusion',
-    'How to conclude a guided study. Call when its passages have been studied, or when the reader asks for a verdict before that.',
-    ['conclusion', 'points'],
-  ],
-  [
     'guide_study_file',
     'The file in which the reader keeps a guided study, and how to go on from one.',
     ['studyFile'],
@@ -348,6 +388,38 @@ const PLAIN: readonly [name: string, description: string, files: File[]][] = [
     ['websites'],
   ],
 ];
+
+/** Which passages of a guided study were studied, and what that means for the conclusion. */
+async function standing(passages: z.infer<typeof planned>[]) {
+  const names = {studied: [] as string[], open: [] as string[]};
+  for (const {refs, mark} of passages) {
+    const studied = mark === (await markOf({kind: 'guided', refs}, 'conclude'));
+    names[studied ? 'studied' : 'open'].push(refs.join(', '));
+  }
+  const {studied, open} = names;
+  return [
+    '# Where this study stands',
+    `Studied: ${studied.join('; ') || 'none'}.`,
+    open.length
+      ? `Without a valid mark, so only read or still open: ${open.join('; ')}. While a conclusion rests on one of these, or one belongs to the plan, your verdict is provisional. Study them now, or give it as provisional.`
+      : 'Every passage you named was studied.',
+  ].join('\n\n');
+}
+
+/** `guide_conclusion`: first the questions, then, with their answers, how to conclude. */
+const conclusionTool = (guidance: Guidance) => {
+  const asked = questionsIn(guidance.check);
+  return guideTool(
+    'guide_conclusion',
+    'How to conclude a guided study. Call when its passages have been studied, or when the reader asks for a verdict before that: first without arguments for the questions to answer, then with them. answers: your answer to each question, in order. passages: every passage of the plan and every other one a conclusion rests on, each with its refs and, when it was studied, the mark its last step gave.',
+    conclusionSchema,
+    `no arguments, or passages (each refs, and mark when studied) with answers, one for each of the ${asked.length} questions`,
+    async ({passages, answers}) =>
+      passages && answers && answersAll(answers, asked)
+        ? [await standing(passages), guidance.conclusion, guidance.points]
+        : [guidance.check],
+  );
+};
 
 /** The layouts that also need the translation layout. */
 const TRANSLATES: readonly Layout[] = ['explanation', 'comparison', 'guided'];
@@ -376,6 +448,7 @@ export function guideTools(guidance: Guidance): GuideTool[] {
         files.map(f => guidance[f]),
       ),
     ),
+    conclusionTool(guidance),
     guideTool(
       'guide_presentation',
       'The binding presentation rules and the answer layout. Call just before you write, and for a guided study before you plan.',

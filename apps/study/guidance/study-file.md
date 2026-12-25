@@ -8,7 +8,7 @@ The file belongs to the reader. It records the study so that it can go on later,
 # <the question>
 **What the reader believes:** <only when they agree to it being written down>
 **Plan**
-| Part | Question | Passages | State |
+| Part | Question | Passages | State: open, read, or studied with its mark |
 ## <passage>
 **Found:** <each finding with its verses>
 **The reader:** <their answers from the text>

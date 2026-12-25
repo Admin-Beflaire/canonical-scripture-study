@@ -35,11 +35,13 @@ import {
   OWN_STEPS,
   SOURCE_RULES,
   STEPS,
+  markOf,
   questions,
+  questionsIn,
   stepBeside,
   type Guidance,
-  type Kind,
   type Step,
+  type Studied,
 } from '../src/guidance.ts';
 
 /** The guidance files as the Worker bundles them. */
@@ -61,6 +63,7 @@ export const GUIDANCE: Guidance = {
   godsCharacter: read('gods-character.md'),
   points: read('points.md'),
   plan: read('plan.md'),
+  check: read('check.md'),
   conclusion: read('conclusion.md'),
   studyFile: read('study-file.md'),
   views: read('views.md'),
@@ -73,11 +76,16 @@ export const GUIDANCE: Guidance = {
   sources: texts(SOURCE_RULES, id => `sources/${id}.md`),
 };
 
-/** Placeholder answers to the questions of the step before. */
-export function answersFor(kind: Kind, step: Step) {
-  const before = stepBeside(kind, step, -1);
-  return before
-    ? {answers: questions(GUIDANCE, kind, before).map(() => 'found')}
+/** What a step takes from the step before it: placeholder answers to its questions, and its mark. */
+export async function beforeFor(study: Studied, step: Step) {
+  const before = stepBeside(study.kind, step, -1);
+  if (before)
+    return {
+      answers: questions(GUIDANCE, study.kind, before).map(() => 'found'),
+      mark: await markOf(study, before),
+    };
+  return study.kind === 'guided'
+    ? {answers: questionsIn(GUIDANCE.plan).map(() => 'found')}
     : {};
 }
 

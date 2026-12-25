@@ -4,7 +4,7 @@ What did the passage mean to the people it was first addressed to?
 
 ## Questions
 
-1. Who speaks to whom, in what situation, and why?
+1. Who speaks to whom, in what situation, and why? Which question does the passage answer, and which not?
 2. What kind of writing is this, and which devices does it use? How does the text itself show them, and what do they do to the meaning?
 3. What does the passage do in its unit and in its book?
 4. Does the text teach this, or does it report that someone said or did it?

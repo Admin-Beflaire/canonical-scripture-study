@@ -3,8 +3,8 @@
 ## Questions
 
 1. What does the passage show about God?
-2. Does your reading agree with His character as Scripture reveals it?
-3. Which other serious interpretations are there, each at its strongest?
+2. What does your reading say God wants for the people it touches, the weakest of them first? Beside each trait of His character that bears on it: does it agree, conflict or stay unclear, and by which verses?
+3. Which other serious interpretations are there, each at its strongest, and what does the same test show for each?
 4. How do they and yours compare by the points below?
 
 ## How to answer them

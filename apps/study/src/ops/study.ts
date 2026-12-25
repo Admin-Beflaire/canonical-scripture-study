@@ -218,6 +218,9 @@ const expected = (ref: Ref) => {
   if (NT.has(ref.book)) return ['tagnt'];
   return DEUTEROCANON.has(ref.book) ? ['rahlfs'] : ['tahot', 'rahlfs'];
 };
+/** Verses alone: `setting` gives their literary units. */
+const ALONE = {context: 'none', units: false} as const;
+
 const textsOf = (refs: readonly string[]) => [
   ...(refs.some(ref => !inNT(ref)) ? ['tahot', 'rahlfs'] : []),
   ...(refs.some(inNT) ? ['tagnt'] : []),
@@ -322,7 +325,7 @@ class Evidence {
     const found = await collect((w, k) =>
       passage(
         unbounded(this.call),
-        {refs, sources: textsOf(refs), context: 'none', detail: 'full'},
+        {...ALONE, refs, sources: textsOf(refs), detail: 'full'},
         w,
         k,
       ),
@@ -402,7 +405,7 @@ const title: LinkSet['show'] = ({id, h}) => ({id, h});
 function textGroups(call: Call, ev: Evidence): Group[] {
   const {all, hebrew, greek} = ev.passage;
   const read = (args: PassageArgs) => (w: unknown, k: Key | undefined) =>
-    passage(call, {expect: expected, context: 'none', ...args}, w, k);
+    passage(call, {...ALONE, expect: expected, ...args}, w, k);
   const linked = (set: LinkSet) => (w: unknown, k: Key | undefined) =>
     linksOf(call, set, w, k);
   const relations = ev.relations(['bible-quotations', 'step-ot-in-nt']);
@@ -814,7 +817,7 @@ function usesGroups(
               {
                 refs,
                 sources,
-                context: 'none',
+                ...ALONE,
                 detail: 'text',
                 expect: () => [],
               },

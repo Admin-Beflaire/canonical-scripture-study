@@ -187,6 +187,27 @@ test('variants, reconstructions, enrichments and verse fields pass the reduced v
   });
 });
 
+test('verses without their context come with the outline of their units', async () => {
+  const refs = ['Gen.1.1', 'Gen.31.55', 'Mark.12.15'];
+  const body = await ok('passage', {refs, context: 'none'});
+  assert.deepEqual(body.units, {
+    'heb-mt-1:Gen.1.1': {
+      name: 'Creation',
+      r: [['Gen.1.1', 'Gen.2.3']],
+      links: [{name: 'Cain and Abel', refs: [['Gen.4.1', 'Gen.4.16']]}],
+    },
+    'heb-mt-1:Gen.31.43': {
+      name: 'Covenant at Mizpah',
+      r: [['Gen.31.43', 'Gen.32.3']],
+    },
+  });
+  assert.deepEqual(
+    texts(body, 'Gen.31.55')[0].records.map((r: Json) => r.r),
+    ['Gen.32.1'],
+    'the context verse stays out',
+  );
+});
+
 test('context blocks carry their units; the text view keeps wording, witnesses and notes', async () => {
   const body = await ok('passage', {refs: ['Gen.1.1', 'Gen.31.55']});
   const unit = body.units['heb-mt-1:Gen.1.1'];

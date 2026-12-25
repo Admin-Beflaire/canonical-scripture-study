@@ -131,7 +131,7 @@ export const DESCRIPTIONS: Record<Name, string> = {
   sources:
     'Lists the available sources with what each is for (use), its line for the Sources of an answer (credit), whether it has its own rules (rules), kind, reference scheme, literary division, identity, citation and date; with ids also their rights and notices. kinds filters by text, aid, support or relation.',
   passage:
-    'Returns the stored text of passages from the text sources, with their literary context, headings, citations, gaps and correspondences. refs are reader references in NRSVA numbering (John.3.16, Rom.3.21-26, Gen.1.1-2.3, Ps.23, Ps.51.0) or native references <scheme>:<label> (heb-mt:Ps.51.3); context block (default) or none; detail standard (default), text or full; keys: true adds the language-aid keys of the requested verses in batches for entries.' +
+    'Returns the stored text of passages from the text sources, with their literary context, headings, citations, gaps and correspondences. refs are reader references in NRSVA numbering (John.3.16, Rom.3.21-26, Gen.1.1-2.3, Ps.23, Ps.51.0) or native references <scheme>:<label> (heb-mt:Ps.51.3); context block (default) or none, which gives of the literary units only name, ranges and links; detail standard (default), text or full; keys: true adds the language-aid keys of the requested verses in batches for entries.' +
     CURSOR,
   entries:
     'Returns language-aid, and supporting articles by key: identifiers <ns>:<value> (strong:H7225G, morph-heb:HR/Ncfsa), lemma:<word>, subj:<subject>. The parts of a joined morphology code are looked up one by one; a source without an extended Strong number answers with the plain number.' +

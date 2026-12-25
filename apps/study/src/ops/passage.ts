@@ -65,6 +65,8 @@ export interface PassageArgs {
   ns?: string[];
   /** The sources expected for a reference, named in `none` when absent; the requested ones when not given. */
   expect?: (ref: Ref) => readonly string[];
+  /** Whether the units of the verses come along; `false` where the caller gives them itself. */
+  units?: boolean;
 }
 
 interface Planned {
@@ -305,7 +307,8 @@ async function viaMap(
   }
 }
 
-async function units(call: Call, passages: Passage[], context: boolean) {
+/** The units of the requested verses: whole beside their context, otherwise in outline. */
+async function units(call: Call, passages: Passage[], args: PassageArgs) {
   const keys = unique(
     passages.flatMap(p =>
       [...p.texts.values()].flatMap(t =>
@@ -313,9 +316,22 @@ async function units(call: Call, passages: Passage[], context: boolean) {
       ),
     ),
   );
-  if (!context || !keys.length) return new Map<string, string>();
+  if (args.units === false || !keys.length) return new Map<string, string>();
   const [rows] = await lookups(call, 'text', [['L4', [JSON.stringify(keys)]]]);
-  return new Map(rows.map((row: Row) => [String(row.unit), unitEntry(row)]));
+  const entry = args.context === 'none' ? unitOutline : unitEntry;
+  return new Map(rows.map((row: Row) => [String(row.unit), entry(row)]));
+}
+
+/** What the verses alone do not show: where their unit runs and the blocks it is linked to. */
+function unitOutline(row: Row): string {
+  const links = JSON.parse(String(row.links ?? '[]')) as Fields[];
+  return JSON.stringify({
+    name: row.name,
+    r: JSON.parse(String(row.r)) as unknown,
+    ...(links.length && {
+      links: links.map(({name, refs}) => ({name, refs})),
+    }),
+  });
 }
 
 function unitEntry(row: Row): string {
@@ -466,11 +482,7 @@ export const passage: Op<PassageArgs> = async (call, args, w, k) => {
     planned,
     k !== undefined,
   );
-  const unitRows = await units(
-    call,
-    passages,
-    (args.context ?? 'block') === 'block',
-  );
+  const unitRows = await units(call, passages, args);
   const order: Entry[] = passages.flatMap((p, i) =>
     [...p.texts.values()].flatMap(text =>
       text.spans.map(span => ({ri: from + i, text, span})),

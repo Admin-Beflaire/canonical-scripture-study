@@ -9,7 +9,7 @@ First call `guide_presentation` with `kind` `guided`, unless it is in your conte
 1. **The question:** what does the reader want to know, stated precisely, and what do they already believe about it? Ask only what you do not know yet.
 2. **What we need to know** to answer it: the questions underneath the question.
 3. **Where we find it:** for each of these, the passages and the sources. Begin with what Scripture itself says about the subject, and with the earlier events, institutions and texts it connects with it: open the main passages with `passage`, look up `links` from them and `occurrences` of the key words. Those connections form the first parts of the plan, not the points a debate turns on. Then use the main existing views to find passages and arguments you missed; they do not settle anything. Name the passages that seem to speak against each view, yours included.
-4. **The order:** from the beginning of Scripture, usually Genesis, to Christ and the new creation. Take few passages at a time, so that each is read in its full context: per part, mark the one or two its question turns on, which you study; the others you read in their unit. The conclusion comes last.
+4. **The order:** from the beginning of Scripture, usually Genesis, to Christ and the new creation. Take few passages at a time, so that each is read in its full context. The conclusion comes last.
 5. **A study file** in the reader's library, if they want one: `guide_study_file`. Offer it for a long study.
 
 Give the plan as a table: the question of each part, its passages, what we look for. Then wait for the reader's agreement.
@@ -33,4 +33,4 @@ They can add passages and questions, change the order, narrow the question, or d
 
 ## Then study
 
-Take the passages one at a time with `study` and `kind` `guided`; its last step says how to open the passage with the reader. When a passage changes an earlier finding, say so and adapt the plan together. When all are studied, call `guide_conclusion`.
+Take the passages one at a time with `study` and `kind` `guided`; its last step says how to open the passage with the reader. When a passage changes an earlier finding, say so and adapt the plan together. When all are studied, or when the reader asks for a verdict before that, call `guide_conclusion`.

@@ -324,7 +324,7 @@ const PLAIN: readonly [name: string, description: string, files: File[]][] = [
   ],
   [
     'guide_conclusion',
-    'How to conclude a guided study. Call when its passages have been studied.',
+    'How to conclude a guided study. Call when its passages have been studied, or when the reader asks for a verdict before that.',
     ['conclusion', 'points'],
   ],
   [

@@ -6,7 +6,7 @@ First call `guide_presentation` with `kind` `guided`, unless it is in your conte
 
 1. **The parts:** one for each thing you found that must be known, each with its own question: what is it? What the others rest on comes first; a larger thing comes before the kind of it that the question is about. What people of that world thought about it belongs to its part.
 2. **The rulings, cases and disputed texts** come after the parts on what the thing is, and are read in their light, because they apply it and do not define it. So Jesus answers a question about a Sabbath rule from what the Sabbath was made for (Mark 2:23–28).
-3. **The steps:** within a part every passage of your list, from the beginning of Scripture to Christ and the new creation. One step is one verse, studied in its whole context. Take up to three only where one sentence runs through them. A passage with more to say gets more steps. A verse that names the thing and says nothing about it is only read, and listed as read.
+3. **The steps:** within a part every passage of your list, from the beginning of Scripture to Christ and the new creation. One step is one verse, widened at once to its smallest literary unit, and further only where the verse needs it. Take up to three only where one sentence runs through them. A passage with more to say gets more steps. A verse that names the thing and says nothing about it is only read, and listed as read.
 4. **The finding** closes each part: what the thing is, from the verses studied. The next part builds on it. The conclusion comes last.
 5. **The study file:** call `guide_study_file` and keep one from the start, unless the reader does not want it. It holds the whole list, and every step is saved in it.
 

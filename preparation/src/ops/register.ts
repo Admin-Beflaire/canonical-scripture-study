@@ -215,7 +215,9 @@ function refuseUpdate(
     );
   if (
     source.kind !== stored.kind ||
-    !same(source.identity.edition, stored.identity.edition)
+    // An approved version is named in its edition: approving the next one updates the source.
+    (!approval(module, a) &&
+      !same(source.identity.edition, stored.identity.edition))
   )
     throw new OpError('input', 'Another kind or edition is a new source');
   if (stored.removed && !a.admission)

@@ -169,6 +169,10 @@ test('the next approved version updates the study in place, although its edition
   const {no} = t.manifest(id)!;
   edition('2');
   await assert.rejects(t.step('register', id, {}), /another kind or edition/i);
+  // The earlier approval under the new name keeps nothing published.
+  await t.step('register', id, approve('1'));
+  assert.equal(t.manifest(id)!.indexed, null);
+  await assert.rejects(t.step('index', id));
   await t.step('register', id, approve('2'));
   await load();
   assert.partialDeepStrictEqual(t.manifest(id), {

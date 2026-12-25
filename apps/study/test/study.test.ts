@@ -346,6 +346,12 @@ test('of a very common word the verses nearest the passage come in wording, and 
   assert.equal(body.uses.at(-1).p[0][1].length, 2, 'every use is listed');
   assert.deepEqual(reasons(body, body.missing.at(-1)[1]), ['strong:G3056']);
   assert.match(body.missing.at(-1)[1], /^1 of its 2 verses in rahlfs Sir /);
+  // A reference without a verse still names its book.
+  const none = await ask('explanation', 'meaning', {
+    ...args,
+    refs: ['lxx:Sir.1.99'],
+  });
+  assert.deepEqual(records(none.wording, 'rahlfs'), ['Sir.1.2', 'Sir.1.3']);
   // A word study leaves nothing out.
   const word = {words: args.words, books: ['Sir']};
   const whole = await ask('word', 'meaning', word, bounds);

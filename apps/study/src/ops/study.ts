@@ -801,13 +801,14 @@ function usesGroups(
   const most = wordStudy ? Infinity : call.bounds.MAX_WORD_VERSES;
   const wording = async (of: (hit: Hit) => boolean) =>
     wordingOf((await all()).filter(of), {words, books, near, most});
+  const whole = once(() => wording(() => true));
   return [
-    usesGroup(words, all, async () => (await wording(() => true)).cut),
+    usesGroup(words, all, async () => (await whole()).cut),
     {
       field: 'wording',
       nested: true,
       open: async (w, k) => {
-        const {refs} = await wording(() => true);
+        const {refs} = await whole();
         const sources = ['tahot', 'tagnt', 'rahlfs'];
         return refs.length
           ? passage(
@@ -849,7 +850,8 @@ function meaningGroups(
 ): Group[] {
   const {kind, words} = args;
   if (!words) return [];
-  const near = [...(ev?.passage.verses ?? [])];
+  // The references too: one without a verse still names its book.
+  const near = ev ? [...ev.passage.all, ...ev.passage.verses] : [];
   const books = args.books ?? [...new Set(near.map(bookOf))];
   const uses = usesGroups(call, args, books, near);
   if (kind === 'word') return uses;

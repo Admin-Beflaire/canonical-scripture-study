@@ -500,14 +500,16 @@ export function wordingOf(
         })),
       ),
   );
-  const passage = near.map(verse => ({
-    book: bookOf(verse),
-    at: placeOf(verse),
-  }));
+  const passage = new Map<string, number[]>();
+  for (const verse of near)
+    passage.set(bookOf(verse), [
+      ...(passage.get(bookOf(verse)) ?? []),
+      placeOf(verse),
+    ]);
   const distance = (label: string) => {
-    const own = passage.filter(({book}) => book === bookOf(label));
     const at = placeOf(label);
-    return own.length ? Math.min(...own.map(p => Math.abs(p.at - at))) : at;
+    const own = passage.get(bookOf(label)) ?? [0];
+    return Math.min(...own.map(place => Math.abs(place - at)));
   };
   for (const word of words)
     for (const text of new Set(places.map(place => place.text))) {

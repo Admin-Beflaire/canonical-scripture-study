@@ -372,6 +372,18 @@ export interface GuideTool {
   }>;
 }
 
+/** Where the first fault in the arguments lies, and what it is. */
+const reasonOf = ({issues: [{path, message}]}: z.ZodError) =>
+  `${path.join('.') || 'arguments'}: ${message}.`;
+
+/** A line before a text that is given again because answers are missing. */
+const short = (answers: readonly string[] | undefined, asked: string[]) =>
+  answers && !answersAll(answers, asked)
+    ? [
+        `${asked.length} answers are needed, one for each question and none empty; ${answers.filter(a => a.trim()).length} were given.`,
+      ]
+    : [];
+
 function guideTool<T>(
   name: string,
   description: string,
@@ -387,7 +399,10 @@ function guideTool<T>(
       const parsed = schema.safeParse(raw ?? {});
       return parsed.success
         ? success(await parts(parsed.data))
-        : failure('invalid_input', expected);
+        : failure(
+            'invalid_input',
+            `${reasonOf(parsed.error)} Give ${expected}.`,
+          );
     },
   };
 }
@@ -428,7 +443,7 @@ async function standing(passages: z.infer<typeof planned>[]) {
     '# Where this study stands',
     `Studied: ${studied.join('; ') || 'none'}.`,
     open.length
-      ? `Without a valid mark, so only read or still open: ${open.join('; ')}. While a conclusion rests on one of these, or one belongs to the plan, your verdict is provisional. Study them now, or give it as provisional.`
+      ? `Without a valid mark for these refs as written, so only read or still open: ${open.join('; ')}. While a conclusion rests on one of these, or one belongs to the plan, your verdict is provisional. Study them now, or give it as provisional.`
       : 'Every passage you named was studied.',
   ].join('\n\n');
 }
@@ -470,7 +485,7 @@ const planTool = (guidance: Guidance) => {
       if (!thing) return [guidance.search];
       return answersAll(answers ?? [], asked)
         ? [await found(thing)]
-        : [guidance.thing];
+        : [...short(answers, asked), guidance.thing];
     },
   );
 };
@@ -486,7 +501,11 @@ const conclusionTool = (guidance: Guidance) => {
     async ({passages, answers}) =>
       passages && answers && answersAll(answers, asked)
         ? [await standing(passages), guidance.conclusion, guidance.points]
-        : [guidance.check],
+        : [
+            ...short(answers, asked),
+            ...(answers && !passages ? ['`passages` is needed too.'] : []),
+            guidance.check,
+          ],
   );
 };
 

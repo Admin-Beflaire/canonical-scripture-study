@@ -2,7 +2,7 @@
 
 Search all of Scripture, from Genesis to Revelation, for this one thing, as if it were the whole question. Do not think yet of the question it came from, and do not limit the search to places that touch it: every place shows something of what this thing is.
 
-When it is done, call `guide_plan` again with this `thing` and your `answers`, one for each question in order.
+When it is done, call `guide_plan` again with this `thing` and your `answers`, one for each question in order, each in short: the whole list goes to the reader and the study file.
 
 ## Questions
 

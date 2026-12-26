@@ -24,14 +24,18 @@ import {
   STEPS,
   guidanceCodes,
   guideTools,
+  markOf,
   questions,
+  questionsIn,
   rulesPointer,
+  stepBeside,
   type Step,
+  type Studied,
 } from '../src/guidance.ts';
 import {SOURCE_CREDITS, creditOf} from '../src/credits.ts';
 import {DESCRIPTIONS, type Name} from '../src/tools.ts';
 import {createWorker, type Env} from '../src/worker.ts';
-import {GUIDANCE, answersFor, collection, type Json} from './harness.ts';
+import {GUIDANCE, beforeFor, collection, type Json} from './harness.ts';
 
 const c = await collection();
 const pair = await generateKeyPair('RS256', {extractable: true});
@@ -128,10 +132,8 @@ test('initialize sends the pointer; guidance returns the core, the tool guidance
 test('each guide tool returns its files; wrong arguments are refused', async () => {
   const joined = (...parts: string[]) =>
     `${parts.map(p => p.trimEnd()).join('\n\n')}\n`;
-  const {plan, conclusion, points, studyFile, views, variants, websites} =
-    GUIDANCE;
-  assert.equal(await text('guide_plan'), joined(plan));
-  assert.equal(await text('guide_conclusion'), joined(conclusion, points));
+  const {search, points, studyFile, views, variants, websites} = GUIDANCE;
+  assert.equal(await text('guide_plan'), joined(search));
   assert.equal(await text('guide_study_file'), joined(studyFile));
   assert.equal(await text('guide_views'), joined(views, points));
   assert.equal(await text('guide_variants'), joined(variants));
@@ -159,6 +161,85 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
       'invalid_input',
     );
   }
+});
+
+test('guide_plan gives the plan only when every thing was searched by itself', async () => {
+  const {thing: search, plan} = GUIDANCE;
+  const answers = questionsIn(search).map(() => 'a finding');
+  const how = `${search.trimEnd()}\n`;
+  assert.equal(await text('guide_plan', {thing: 'rest'}), how);
+  for (const [given, some] of [
+    [6, answers.slice(1)],
+    [0, answers.map(() => ' ')],
+  ] as const) {
+    const again = await text('guide_plan', {thing: 'rest', answers: some});
+    assert.match(again, new RegExp(`^7 answers .* ${given} were given`));
+    assert.ok(again.endsWith(`\n\n${how}`));
+  }
+  const long = await tool('guide_plan', {
+    thing: 'rest',
+    answers: answers.map(() => 'x'.repeat(8_001)),
+  });
+  assert.match(long.content[0].text, /answers\.0: .*8000/);
+  const searched = async (thing: string) => {
+    const result = await text('guide_plan', {thing, answers});
+    assert.ok(!result.includes('a finding'), 'answers go nowhere');
+    return JSON.parse(/keep (\{.*?\}) for/.exec(result)![1]) as Json;
+  };
+  const rest = await searched('rest');
+  const sign = await searched('a sign');
+  assert.equal(rest.thing, 'rest');
+  const missing = await text('guide_plan', {
+    things: [rest, {thing: 'holiness'}, {...sign, mark: rest.mark}],
+  });
+  assert.match(missing, /: holiness; a sign\. A plan needs/);
+  assert.ok(!missing.includes(sign.mark), 'no mark in the message');
+  assert.equal(
+    await text('guide_plan', {things: [{...rest, thing: ' Rest'}, sign]}),
+    `${plan.trimEnd()}\n`,
+  );
+  for (const args of [{answers}, {thing: 'rest', things: [rest]}])
+    assert.equal((await tool('guide_plan', args)).isError, true);
+});
+
+test('guide_conclusion asks first, then says which passages were studied', async () => {
+  const {check, conclusion, points} = GUIDANCE;
+  const answers = questionsIn(check).map(() => 'a finding');
+  const studied = ['Gen.1.1', 'John.1.1'];
+  const mark = await markOf({kind: 'guided', refs: studied}, 'conclude');
+  const passages = [
+    {refs: studied, mark},
+    {refs: ['Mark.12.14-15'], mark},
+    {refs: ['Ps.23']},
+  ];
+  for (const [args, line] of [
+    [{}, ''],
+    [{passages}, ''],
+    [{answers}, '`passages` is needed too.\n\n'],
+    [
+      {passages, answers: answers.slice(1)},
+      '5 answers are needed, one for each question and none empty; 4 were given.\n\n',
+    ],
+  ] as const)
+    assert.equal(
+      await text('guide_conclusion', args),
+      `${line}${check.trimEnd()}\n`,
+      JSON.stringify(args),
+    );
+  const ending = `${conclusion.trimEnd()}\n\n${points.trimEnd()}\n`;
+  const some = await text('guide_conclusion', {passages, answers});
+  assert.ok(some.endsWith(ending));
+  assert.match(some, /Studied: Gen\.1\.1, John\.1\.1\.\n/);
+  assert.match(some, /still open: Mark\.12\.14-15; Ps\.23\..*provisional/);
+  assert.ok(!some.includes('a finding'), 'answers go nowhere');
+  const all = await text('guide_conclusion', {
+    passages: passages.slice(0, 1),
+    answers,
+  });
+  assert.match(all, /Every passage you named was studied/);
+  assert.ok(all.endsWith(ending));
+  const wrong = await tool('guide_conclusion', {passages: ['Ps.23'], answers});
+  assert.equal(JSON.parse(wrong.content[0].text).error.code, 'invalid_input');
 });
 
 test('a change to the guidance changes exactly the affected codes', async () => {
@@ -191,6 +272,24 @@ test('a change to the guidance changes exactly the affected codes', async () => 
   for (const code of Object.values(codes)) assert.match(code, /^[0-9a-f]{12}$/);
 });
 
+/** What the last line of a step must say. */
+async function expectedNext(study: Studied, step: Step) {
+  const {kind, refs} = study;
+  const mark = await markOf(study, step);
+  const next = stepBeside(kind, step, 1);
+  const count = questions(GUIDANCE, kind, step).length;
+  if (!next)
+    return [
+      `\`guide_presentation\` with \`kind\` "${kind}"`,
+      ...(kind === 'guided' ? [JSON.stringify({refs, mark})] : []),
+    ];
+  return [
+    `\`kind\` "${kind}", \`step\` "${next}", \`mark\` "${mark}" and those ${count} answers`,
+    ...(kind === 'word' && step === 'text' ? ['answered now'] : []),
+    ...(kind !== 'word' && next === 'meaning' ? ['`words`'] : []),
+  ];
+}
+
 test('every kind and step has its text and questions, and a last line for what comes next', async () => {
   for (const kind of KINDS)
     for (const step of STEPS[kind] as readonly Step[]) {
@@ -205,15 +304,19 @@ test('every kind and step has its text and questions, and a last line for what c
         name,
       );
       assert.ok(asked.length >= 3, name);
-      const {body, error, preface} = await c.call('study', {
+      const study = {
         kind,
-        step,
         refs: ['Gen.1.1'],
+        ...(kind === 'word' && {words: ['strong:H1254A']}),
+      };
+      const {body, error, preface} = await c.call('study', {
+        step,
+        ...study,
         ...(kind === 'word' ||
         (step === 'meaning' && ['explanation', 'guided'].includes(kind))
           ? {words: ['strong:H1254A']}
           : {}),
-        ...answersFor(kind, step),
+        ...(await beforeFor(study, step)),
       });
       assert.ok(!error, `${name} ${JSON.stringify(body)}`);
       assert.equal(
@@ -223,16 +326,7 @@ test('every kind and step has its text and questions, and a last line for what c
           : `${file.trimEnd()}\n`,
         name,
       );
-      const all = STEPS[kind] as readonly Step[];
-      const next = all[all.indexOf(step) + 1];
-      const expected = next
-        ? [
-            `\`kind\` "${kind}", \`step\` "${next}" and those ${asked.length} answers`,
-          ]
-        : [`\`guide_presentation\` with \`kind\` "${kind}"`];
-      if (kind === 'word' && step === 'text') expected.push('answered now');
-      if (next === 'meaning' && kind !== 'word') expected.push('`words`');
-      for (const part of expected)
+      for (const part of await expectedNext(study, step))
         assert.ok(body.then.includes(part), `${name}: ${body.then}`);
       assert.equal(Object.keys(body).at(-1), 'then', name);
     }
@@ -331,8 +425,10 @@ test('every evidence call needs a current code, checked before any read', async 
       assert.ok(!ok.isError, `${name}: ${ok.content[0].text}`);
     }
   }
-  for (const kind of ['explanation', 'guided']) {
-    const args = {kind, step: 'text', refs: ['John.1.1']};
+  for (const kind of ['explanation', 'guided'] as const) {
+    const refs = ['John.1.1'];
+    const before = await beforeFor({kind, refs}, 'text');
+    const args = {kind, step: 'text', refs, ...before};
     await refusal(
       'study',
       {...args, code: codes.evidence},
@@ -401,7 +497,10 @@ const FILES: [string, string][] = [
   ['tools.md', GUIDANCE.tools],
   ['gods-character.md', GUIDANCE.godsCharacter],
   ['points.md', GUIDANCE.points],
+  ['search.md', GUIDANCE.search],
+  ['thing.md', GUIDANCE.thing],
   ['plan.md', GUIDANCE.plan],
+  ['check.md', GUIDANCE.check],
   ['conclusion.md', GUIDANCE.conclusion],
   ['study-file.md', GUIDANCE.studyFile],
   ['views.md', GUIDANCE.views],

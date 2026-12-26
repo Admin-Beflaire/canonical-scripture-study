@@ -25,6 +25,8 @@ export const BOUNDS = {
   /** One study step: its passage, words, answers and reads (Study MCP §2.13). */
   MAX_STEP_REFS: 4,
   MAX_STEP_VERSES: 60,
+  /** Verses of one step of a guided study: one, or a sentence that runs on. */
+  MAX_GUIDED_VERSES: 3,
   MAX_STEP_WORDS: 10,
   /** Verses of one word in one book that `meaning` gives in wording. */
   MAX_WORD_VERSES: 25,
@@ -40,4 +42,4 @@ export const BOUNDS = {
 export type Bounds = typeof BOUNDS;
 
 /** Raised by any change to windows, order, resume points or the cursor's form. */
-export const CURSOR_VERSION = 7;
+export const CURSOR_VERSION = 8;

@@ -19,12 +19,15 @@ import {
   KINDS,
   LEADS,
   POINTER,
+  answersAll,
   gate,
   gateShape,
   guidanceCodes,
   guideTools,
   hasStep,
+  markOf,
   questions,
+  questionsIn,
   stepBeside,
   stepTail,
   stepText,
@@ -73,6 +76,7 @@ function schemas(b: Bounds) {
       words: z.array(key).min(1).max(b.MAX_STEP_WORDS).optional(),
       books: z.array(z.string().max(8)).min(1).max(b.MAX_REFS).optional(),
       answers: z.array(z.string()).optional(),
+      mark: z.string().max(64).optional(),
     }),
     [CHARACTER]: z.strictObject({}),
     sources: z.strictObject({
@@ -123,7 +127,7 @@ const CURSOR =
   ' A result with next continues by calling the tool again with only {cursor: next, code}.';
 export const DESCRIPTIONS: Record<Name, string> = {
   study:
-    'The way to study any passage or word, step by step: each step returns its questions, how to answer them, the evidence for them and what comes next. The other evidence tools are for leads. kind: translation, explanation (what a passage means), word, comparison (witnesses of one passage) or guided (a passage of a guided study). step: text, setting, meaning, scripture, weigh, conclude, as each result names the next. refs: the passage, at most 60 verses, in every step. words: the word studied, or in meaning the words the meaning turns on (strong:G4687 or lemma:<word>). books: in meaning, the books whose verses come in wording. answers: from the second step, your answer to each question of the step before, in order.' +
+    'The way to study any passage or word, step by step: each step returns its questions, how to answer them, the evidence for them and what comes next. The other evidence tools are for leads. kind: translation, explanation (what a passage means), word, comparison (witnesses of one passage) or guided (a passage of a guided study). step: text, setting, meaning, scripture, weigh, conclude, as each result names the next. refs: the passage, at most 60 verses, in guided one verse or a sentence of at most three, in every step. words: the word studied, or in meaning the words the meaning turns on (strong:G4687 or lemma:<word>). books: in meaning, the books whose verses come in wording. answers: from the second step, your answer to each question of the step before, in order; in the first step of guided, to the last questions of guide_plan. mark: from the second step, the mark that the last response of the step before gave for these refs or, in a word study, these words.' +
     CURSOR,
   [CHARACTER]:
     "Rules for interpreting in the light of God's character, the reference on His character and, with its last response, the code that explaining a passage needs. Call before you interpret." +
@@ -152,31 +156,55 @@ function validate(call: Call, name: Name, raw: unknown) {
     const issue = parsed.error.issues[0];
     throw invalid(`${issue.path.join('.') || 'arguments'}: ${issue.message}`);
   }
-  const {answers, ...args} = parsed.data as Record<string, unknown>;
+  const {answers, mark, ...args} = parsed.data as Record<string, unknown>;
   if (utf8(JSON.stringify(args)) > call.bounds.MAX_ARGS_BYTES)
     throw invalid(`arguments: at most ${call.bounds.MAX_ARGS_BYTES} bytes`);
-  return {args, answers: answers as string[] | undefined};
+  return {args, before: {answers, mark} as Before};
 }
 
-/** A step asks for an answer to each question of the step before it; the answers go no further. */
-function checkAnswers(
+/** What a step takes from the step before it; it goes no further. */
+interface Before {
+  answers?: string[];
+  mark?: string;
+}
+
+/**
+ * A step asks for an answer to each question of the step before it, and for
+ * the mark that step gave at its end; the first passage step of a guided study
+ * asks for the answers to the questions of its plan.
+ */
+async function checkBefore(
   call: Call,
   guidance: Guidance,
-  {kind, step}: StudyArgs,
-  answers: string[] = [],
+  args: StudyArgs,
+  {answers = [], mark}: Before,
 ) {
+  const {kind, step} = args;
   if (!hasStep(kind, step)) return;
   const before = stepBeside(kind, step, -1);
-  if (!before) {
+  if (!before && kind !== 'guided') {
     if (answers.length) throw invalid('answers: the first step takes none');
     return;
   }
-  const asked = questions(guidance, kind, before);
+  const asked = before
+    ? questions(guidance, kind, before)
+    : questionsIn(guidance.plan);
   if (utf8(JSON.stringify(answers)) > call.bounds.MAX_ANSWERS_BYTES)
     throw invalid(
       `answers: at most ${call.bounds.MAX_ANSWERS_BYTES} bytes; a few words each`,
     );
-  if (answers.length === asked.length && answers.every(a => a.trim())) return;
+  const all = answersAll(answers, asked);
+  if (!before) {
+    if (all) return;
+    throw invalid(
+      `answers: a passage of a guided study begins with one answer for each of the ${asked.length} questions of its plan. Answer them from the study so far; when its plan is not in this conversation, \`guide_plan\` with \`things\` gives it again:\n${asked.join('\n')}`,
+    );
+  }
+  if (all && mark === (await markOf(args, before))) return;
+  if (all)
+    throw invalid(
+      `mark: the step ${step} needs the mark in \`then\` of the last response of the step ${before} for the same ${kind === 'word' ? 'words' : 'refs'}, written the same way. If you have that mark, repeat the call with them as they were; otherwise ask for the step ${before} and read it to its last response; then answer its questions from it.`,
+    );
   throw invalid(
     `answers: the step ${step} needs one answer for each of the ${asked.length} questions of the step ${before}. If the evidence of that step is not in this conversation, ask for it again; otherwise answer its questions:\n${asked.join('\n')}`,
   );
@@ -194,7 +222,7 @@ async function open(
   if (name === 'study') {
     const step = args as unknown as StudyArgs;
     const {window, found} = await study(call, step, k);
-    return {...window, tail: stepTail(guidance, step.kind, step.step, found)};
+    return {...window, tail: await stepTail(guidance, step, step.step, found)};
   }
   if (name === CHARACTER) {
     const {explaining} = await guidanceCodes(guidance);
@@ -246,7 +274,12 @@ async function run(call: Call, name: Name, raw: unknown, guidance: Guidance) {
     const valid = validate(call, name, input);
     args = valid.args;
     if (name === 'study')
-      checkAnswers(call, guidance, args as unknown as StudyArgs, valid.answers);
+      await checkBefore(
+        call,
+        guidance,
+        args as unknown as StudyArgs,
+        valid.before,
+      );
   }
   const text = preface(name, args, guidance);
   // Every call of a request runs at one bound that leaves room for the text of

@@ -1,7 +1,14 @@
 /** `study` (Study MCP §2.13): what each step brings, its arguments and answers, and its continuation. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {STEPS, questions, type Kind, type Step} from '../src/guidance.ts';
+import {
+  type Kind,
+  STEPS,
+  type Step,
+  markOf,
+  questions,
+  questionsIn,
+} from '../src/guidance.ts';
 import {
   isContent,
   merged,
@@ -10,7 +17,7 @@ import {
   wordingOf,
   type Hit,
 } from '../src/ops/study-words.ts';
-import {GUIDANCE, answersFor, collection, type Json} from './harness.ts';
+import {GUIDANCE, beforeFor, collection, type Json} from './harness.ts';
 
 const c = await collection();
 const ask = async (
@@ -21,7 +28,7 @@ const ask = async (
 ) => {
   const result = await c.call(
     'study',
-    {kind, step, ...args, ...answersFor(kind, step)},
+    {kind, step, ...args, ...(await beforeFor({kind, ...args}, step))},
     bounds,
   );
   assert.ok(!result.error, result.text);
@@ -149,7 +156,12 @@ test('word: every lexicon, its passage and unit, and its use in both Testaments'
 /** The values of one group over all responses of a step. */
 const all = async (kind: Kind, step: Step, args: object, group: string) =>
   (
-    await c.follow('study', {kind, step, ...args, ...answersFor(kind, step)})
+    await c.follow('study', {
+      kind,
+      step,
+      ...args,
+      ...(await beforeFor({kind, ...args}, step)),
+    })
   ).flatMap(body => body[group] ?? []);
 const reasons = (body: Json, reason: string) =>
   (body.missing ?? [])
@@ -451,7 +463,7 @@ test('arguments a kind or step does not take are refused with what to do', async
         kind: 'explanation',
         step: 'meaning',
         refs,
-        ...answersFor('explanation', 'meaning'),
+        ...(await beforeFor({kind: 'explanation', refs}, 'meaning')),
       },
       /words: name the words/,
     ],
@@ -470,7 +482,10 @@ test('arguments a kind or step does not take are refused with what to do', async
         step: 'meaning',
         words: ['strong:G0746'],
         books: ['Marcus'],
-        ...answersFor('word', 'meaning'),
+        ...(await beforeFor(
+          {kind: 'word', words: ['strong:G0746']},
+          'meaning',
+        )),
       },
       /unknown book/,
     ],
@@ -503,7 +518,8 @@ test('each step needs an answer to every question of the step before; answers go
     /at most/,
   );
   const before = c.logs.length;
-  const args = {...step, answers: asked.map(() => secret)};
+  const {mark} = await beforeFor({kind: 'explanation', refs}, 'setting');
+  const args = {...step, mark, answers: asked.map(() => secret)};
   const responses = await c.follow('study', args, {
     MAX_RESULT_BYTES: 5000,
     MIN_SLICE_BYTES: 400,
@@ -516,7 +532,7 @@ test('each step needs an answer to every question of the step before; answers go
   assert.ok(!JSON.stringify(logged).includes(secret));
   for (const line of logged)
     assert.deepEqual([line.kind, line.step], ['explanation', 'setting']);
-  await refused({...step, answers: [secret]});
+  await refused({...step, mark, answers: [secret]});
   const failed = c.logs.at(-1)!;
   assert.deepEqual(
     [failed.outcome, failed.kind, failed.step],
@@ -525,6 +541,66 @@ test('each step needs an answer to every question of the step before; answers go
   await refused({kind: secret, step: secret});
   assert.ok(!JSON.stringify(c.logs.at(-1)).includes(secret));
   assert.ok(!JSON.stringify(logged).includes('Gen.4.8'), 'no reference');
+});
+
+test('a step gives its mark with its last response only, and the next step needs it for the same passage', async () => {
+  const refs = ['John.1.1', 'Gen.1.1'];
+  const small = {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400};
+  const responses = await c.follow(
+    'study',
+    {kind: 'explanation', step: 'text', refs},
+    small,
+  );
+  const mark = await markOf({kind: 'explanation', refs}, 'text');
+  assert.ok(responses.length > 1);
+  assert.deepEqual(
+    responses.map(({then}) => then.includes(mark)),
+    responses.map((_, i) => i === responses.length - 1),
+  );
+  const {answers} = await beforeFor({kind: 'explanation', refs}, 'setting');
+  const setting = {kind: 'explanation', step: 'setting', refs, answers};
+  const wrong = [
+    undefined,
+    'x',
+    await markOf({kind: 'explanation', refs}, 'setting'),
+    await markOf({kind: 'guided', refs}, 'text'),
+    await markOf({kind: 'explanation', refs: ['John.1.1']}, 'text'),
+  ];
+  for (const other of wrong) {
+    const message = await refused({...setting, ...(other && {mark: other})});
+    assert.match(message, /^mark: .*step text/);
+    assert.ok(!message.includes(mark), 'the refusal gives no mark');
+  }
+  const {error, body} = await c.call('study', {
+    ...setting,
+    refs: [...refs].reverse(),
+    mark,
+  });
+  assert.ok(!error, JSON.stringify(body));
+  assert.doesNotMatch(JSON.stringify(c.logs), new RegExp(mark));
+  const nothing = await ask('explanation', 'text', {refs: ['3John.1.1']});
+  assert.doesNotMatch(nothing.then, /mark/, 'nothing found, no way on');
+});
+
+test('a passage of a guided study begins with the questions of the plan', async () => {
+  const study = {kind: 'guided', step: 'text', refs: ['John.1.1']} as const;
+  const asked = questionsIn(GUIDANCE.plan);
+  assert.ok(asked.length);
+  for (const answers of [undefined, ['only one'], asked.map(() => ' ')]) {
+    const message = await refused({...study, ...(answers && {answers})});
+    assert.match(message, /`guide_plan`/);
+    assert.ok(message.includes(asked.at(-1)!));
+  }
+  assert.ok((await ask('guided', 'text', {refs: study.refs})).text);
+  const many = ['Mark.12.14-15', 'John.1.1', 'Gen.1.1'];
+  assert.match(
+    await refused({
+      ...study,
+      refs: many,
+      ...(await beforeFor({kind: 'guided', refs: many}, 'text')),
+    }),
+    /4 verses, at most 3 .* guided/,
+  );
 });
 
 const inText = (group: string) => (body: Json) =>
@@ -581,7 +657,12 @@ test('small responses and reads give the same evidence once, in every step', asy
     ['word', 'meaning', {words, books: ['John', 'Gen']}],
   ];
   for (const [kind, step, own] of cases) {
-    const args = {kind, step, ...own, ...answersFor(kind, step)};
+    const args = {
+      kind,
+      step,
+      ...own,
+      ...(await beforeFor({kind, ...own}, step)),
+    };
     const whole = evidenceOf(await c.follow('study', args));
     assert.ok(whole.length, `${kind} ${step}`);
     for (const bounds of [

@@ -161,8 +161,12 @@ async function versesOf(reader: Reader, ref: Ref): Promise<string[]> {
 }
 
 /** Resolve `refs` to the verses they name, within the step's bounds. */
-async function resolve(call: Call, refs: readonly string[]): Promise<Passage> {
-  const {MAX_STEP_VERSES} = call.bounds;
+async function resolve(
+  call: Call,
+  refs: readonly string[],
+  kind: Kind,
+): Promise<Passage> {
+  const {MAX_STEP_VERSES, MAX_GUIDED_VERSES} = call.bounds;
   const reader = new Reader(call);
   const verses = new Set<string>();
   const all: string[] = [];
@@ -172,6 +176,10 @@ async function resolve(call: Call, refs: readonly string[]): Promise<Passage> {
     fresh.forEach(verse => verses.add(verse));
     all.push(...(found.length ? toRanges(fresh) : [ref.text]));
   }
+  if (kind === 'guided' && verses.size > MAX_GUIDED_VERSES)
+    throw invalid(
+      `refs: ${verses.size} verses, at most ${MAX_GUIDED_VERSES} in one step of a guided study: take one verse, more only where one sentence runs through them, and the others in steps of their own`,
+    );
   if (verses.size > MAX_STEP_VERSES)
     throw invalid(
       `refs: ${verses.size} verses, at most ${MAX_STEP_VERSES} in one study: divide the passage by its literary units and study them one after another`,
@@ -895,7 +903,7 @@ const wordTextGroups = (
 async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
   const {kind, step, refs, words} = args;
   if (step === 'weigh' || step === 'conclude') return [];
-  const ev = refs && new Evidence(call, await resolve(call, refs));
+  const ev = refs && new Evidence(call, await resolve(call, refs, kind));
   if (step === 'meaning') return meaningGroups(call, args, ev);
   if (kind === 'word') return wordTextGroups(call, words!, ev);
   if (step === 'setting') return settingGroups(call, ev!);

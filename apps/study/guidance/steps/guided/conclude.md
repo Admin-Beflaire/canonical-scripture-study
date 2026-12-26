@@ -30,4 +30,4 @@ Give this one verse everything it holds; do not run ahead to the next.
 
 A claim or objection of the reader gets no quick reply. Look into it: the word with `study`, a verse in its unit with `passage`. If it needs a study of its own, add it to the plan, and argue nothing from it before.
 
-A reader who wants no questions gets the verses one after another, each studied and given as fully. A reply holds as many as can be done fully; then say where the study stands and what comes next.
+One reply holds one step, also for a reader who wants no questions: they say when to go on. The last verse gets the same care as the first. Do not repeat what an earlier step found, but look for what this verse has of its own: its words, its world, what it leaves open, where else Scripture speaks of it.

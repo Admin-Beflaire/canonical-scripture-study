@@ -132,14 +132,8 @@ test('initialize sends the pointer; guidance returns the core, the tool guidance
 test('each guide tool returns its files; wrong arguments are refused', async () => {
   const joined = (...parts: string[]) =>
     `${parts.map(p => p.trimEnd()).join('\n\n')}\n`;
-  const {search, plan, points, studyFile, views, variants, websites} = GUIDANCE;
+  const {search, points, studyFile, views, variants, websites} = GUIDANCE;
   assert.equal(await text('guide_plan'), joined(search));
-  const found = questionsIn(search).map(() => 'found');
-  assert.equal(
-    await text('guide_plan', {answers: found.slice(1)}),
-    joined(search),
-  );
-  assert.equal(await text('guide_plan', {answers: found}), joined(plan));
   assert.equal(await text('guide_study_file'), joined(studyFile));
   assert.equal(await text('guide_views'), joined(views, points));
   assert.equal(await text('guide_variants'), joined(variants));
@@ -167,6 +161,37 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
       'invalid_input',
     );
   }
+});
+
+test('guide_plan gives the plan only when every thing was searched by itself', async () => {
+  const {thing: search, plan} = GUIDANCE;
+  const answers = questionsIn(search).map(() => 'a finding');
+  const how = `${search.trimEnd()}\n`;
+  for (const args of [
+    {thing: 'rest'},
+    {thing: 'rest', answers: answers.slice(1)},
+    {thing: 'rest', answers: answers.map(() => ' ')},
+  ])
+    assert.equal(await text('guide_plan', args), how, JSON.stringify(args));
+  const searched = async (thing: string) => {
+    const result = await text('guide_plan', {thing, answers});
+    assert.ok(!result.includes('a finding'), 'answers go nowhere');
+    return JSON.parse(/keep (\{.*?\}) for/.exec(result)![1]) as Json;
+  };
+  const rest = await searched('rest');
+  const sign = await searched('a sign');
+  assert.equal(rest.thing, 'rest');
+  const missing = await text('guide_plan', {
+    things: [rest, {thing: 'holiness'}, {...sign, mark: rest.mark}],
+  });
+  assert.match(missing, /: holiness; a sign\. A plan needs/);
+  assert.ok(!missing.includes(sign.mark), 'no mark in the message');
+  assert.equal(
+    await text('guide_plan', {things: [{...rest, thing: ' Rest'}, sign]}),
+    `${plan.trimEnd()}\n`,
+  );
+  for (const args of [{answers}, {thing: 'rest', things: [rest]}])
+    assert.equal((await tool('guide_plan', args)).isError, true);
 });
 
 test('guide_conclusion asks first, then says which passages were studied', async () => {
@@ -463,6 +488,7 @@ const FILES: [string, string][] = [
   ['gods-character.md', GUIDANCE.godsCharacter],
   ['points.md', GUIDANCE.points],
   ['search.md', GUIDANCE.search],
+  ['thing.md', GUIDANCE.thing],
   ['plan.md', GUIDANCE.plan],
   ['check.md', GUIDANCE.check],
   ['conclusion.md', GUIDANCE.conclusion],

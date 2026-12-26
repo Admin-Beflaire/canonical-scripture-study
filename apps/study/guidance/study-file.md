@@ -7,10 +7,11 @@ The file belongs to the reader. It records the study so that it can go on later,
 ```
 # <the question>
 **What the reader believes:** <only when they agree to it being written down>
+**Things:** <each thing that must be known, its mark, and the list found for it, with the places searched>
 **Plan**
 | Part | Question | Finding |
 | Verse | Why it belongs | State: open, read, or studied with its mark |
-**Left out:** <passages read and left out, with the reason> **Searched:** <words, books and sources>
+**Left out:** <passages read and left out, with the reason>
 ## <verse>
 **Translation:** <with its footnotes>
 **Words:** <each word studied, with what was found>

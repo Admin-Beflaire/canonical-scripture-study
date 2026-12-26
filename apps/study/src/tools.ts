@@ -197,13 +197,13 @@ async function checkBefore(
   if (!before) {
     if (all) return;
     throw invalid(
-      `answers: a passage of a guided study begins with one answer for each of the ${asked.length} questions of its plan. If \`guide_plan\` is not in this conversation, call it first; otherwise answer its questions:\n${asked.join('\n')}`,
+      `answers: a passage of a guided study begins with one answer for each of the ${asked.length} questions of its plan. Answer them from the study so far; when its plan is not in this conversation, \`guide_plan\` with \`things\` gives it again:\n${asked.join('\n')}`,
     );
   }
   if (all && mark === (await markOf(args, before))) return;
   if (all)
     throw invalid(
-      `mark: the step ${step} needs the mark in \`then\` of the last response of the step ${before} for the same ${kind === 'word' ? 'words' : 'refs'}. Ask for the step ${before} and read it to its last response; then answer its questions from it.`,
+      `mark: the step ${step} needs the mark in \`then\` of the last response of the step ${before} for the same ${kind === 'word' ? 'words' : 'refs'}, written the same way. If you have that mark, repeat the call with them as they were; otherwise ask for the step ${before} and read it to its last response; then answer its questions from it.`,
     );
   throw invalid(
     `answers: the step ${step} needs one answer for each of the ${asked.length} questions of the step ${before}. If the evidence of that step is not in this conversation, ask for it again; otherwise answer its questions:\n${asked.join('\n')}`,

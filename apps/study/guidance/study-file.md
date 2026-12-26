@@ -7,10 +7,10 @@ The file belongs to the reader. It records the study so that it can go on later,
 ```
 # <the question>
 **What the reader believes:** <only when they agree to it being written down>
-**Things:** <each thing that must be known, its mark, and the list found for it, with the places searched>
+**Things:** <each `{"thing", "mark"}` as given, and the list found for it, with the places searched>
 **Plan**
 | Part | Question | Finding |
-| Verse | Why it belongs | State: open, read, or studied with its mark |
+| Verse | Why it belongs | State: open, read, or studied: `{"refs", "mark"}` as given |
 **Left out:** <passages read and left out, with the reason>
 ## <verse>
 **Translation:** <with its footnotes>
@@ -31,4 +31,12 @@ The file belongs to the reader. It records the study so that it can go on later,
 
 ## Going on from a file
 
-Read it. Obtain `guidance`, `guide_gods_character`, `guide_plan` and `guide_presentation` with `kind` `guided` again unless they are in your context. Go on at the next verse. A finding in the file is the state of the study, not proof: read a passage again when something new rests on it.
+Read it. Obtain `guidance`, `guide_gods_character` and `guide_presentation` with `kind` `guided` again unless they are in your context. Do not take the question apart again:
+
+- While a thing is still to be searched, go on with it: `guide_plan` with that `thing`.
+- When all are searched, call `guide_plan` with `things`, each with its mark from the file, and go on at the next verse.
+- A file without marks of things goes on at its next verse; `study` gives the questions each step begins with.
+
+Marks stay valid. Copy the `refs` exactly as they stand with the mark.
+
+A finding in the file is the state of the study, not proof: read a passage again when something new rests on it.

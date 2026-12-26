@@ -167,12 +167,20 @@ test('guide_plan gives the plan only when every thing was searched by itself', a
   const {thing: search, plan} = GUIDANCE;
   const answers = questionsIn(search).map(() => 'a finding');
   const how = `${search.trimEnd()}\n`;
-  for (const args of [
-    {thing: 'rest'},
-    {thing: 'rest', answers: answers.slice(1)},
-    {thing: 'rest', answers: answers.map(() => ' ')},
-  ])
-    assert.equal(await text('guide_plan', args), how, JSON.stringify(args));
+  assert.equal(await text('guide_plan', {thing: 'rest'}), how);
+  for (const [given, some] of [
+    [6, answers.slice(1)],
+    [0, answers.map(() => ' ')],
+  ] as const) {
+    const again = await text('guide_plan', {thing: 'rest', answers: some});
+    assert.match(again, new RegExp(`^7 answers .* ${given} were given`));
+    assert.ok(again.endsWith(`\n\n${how}`));
+  }
+  const long = await tool('guide_plan', {
+    thing: 'rest',
+    answers: answers.map(() => 'x'.repeat(8_001)),
+  });
+  assert.match(long.content[0].text, /answers\.0: .*8000/);
   const searched = async (thing: string) => {
     const result = await text('guide_plan', {thing, answers});
     assert.ok(!result.includes('a finding'), 'answers go nowhere');
@@ -204,16 +212,18 @@ test('guide_conclusion asks first, then says which passages were studied', async
     {refs: ['Mark.12.14-15'], mark},
     {refs: ['Ps.23']},
   ];
-  for (const args of [
-    {},
-    {answers},
-    {passages},
-    {passages, answers: answers.slice(1)},
-    {passages, answers: answers.map(() => ' ')},
-  ])
+  for (const [args, line] of [
+    [{}, ''],
+    [{passages}, ''],
+    [{answers}, '`passages` is needed too.\n\n'],
+    [
+      {passages, answers: answers.slice(1)},
+      '5 answers are needed, one for each question and none empty; 4 were given.\n\n',
+    ],
+  ] as const)
     assert.equal(
       await text('guide_conclusion', args),
-      `${check.trimEnd()}\n`,
+      `${line}${check.trimEnd()}\n`,
       JSON.stringify(args),
     );
   const ending = `${conclusion.trimEnd()}\n\n${points.trimEnd()}\n`;

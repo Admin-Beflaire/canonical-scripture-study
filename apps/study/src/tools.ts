@@ -68,6 +68,10 @@ function schemas(b: Bounds) {
   const ids = z
     .array(z.string().regex(ID, 'a source identifier'))
     .max(b.MAX_SOURCES);
+  // Every source, and the step's text.
+  const known = z
+    .array(z.string().regex(ID, 'a source identifier or "step"'))
+    .max(b.MAX_SOURCES + 1);
   const ref = bytes(b.MAX_REF_BYTES, 'a reference');
   const key = bytes(b.MAX_KEY_BYTES, 'a key');
   return {
@@ -79,7 +83,7 @@ function schemas(b: Bounds) {
       books: z.array(z.string().max(8)).min(1).max(b.MAX_REFS).optional(),
       answers: z.array(z.string()).optional(),
       mark: z.string().max(64).optional(),
-      known: ids.optional(),
+      known: known.optional(),
     }),
     [CHARACTER]: z.strictObject({}),
     sources: z.strictObject({
@@ -94,7 +98,7 @@ function schemas(b: Bounds) {
         detail: z.enum(['standard', 'text', 'full']).optional(),
         keys: z.boolean().optional(),
         ns: z.array(z.enum(NAMESPACES)).optional(),
-        known: ids.optional(),
+        known: known.optional(),
       })
       .refine(args => !args.ns || args.keys, {
         message: 'ns needs keys: true',
@@ -103,18 +107,18 @@ function schemas(b: Bounds) {
     entries: z.strictObject({
       keys: z.array(key).min(1).max(b.MAX_KEYS),
       sources: ids.optional(),
-      known: ids.optional(),
+      known: known.optional(),
     }),
     links: z.strictObject({
       ref,
       kinds: z.array(z.enum(['relation', 'support', 'aid'])).optional(),
       sources: ids.optional(),
-      known: ids.optional(),
+      known: known.optional(),
     }),
     occurrences: z.strictObject({
       key,
       sources: ids.optional(),
-      known: ids.optional(),
+      known: known.optional(),
     }),
   };
 }

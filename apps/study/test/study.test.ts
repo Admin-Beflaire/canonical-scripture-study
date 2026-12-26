@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   type Kind,
+  SOURCE_USES,
   STEPS,
   type Step,
   markOf,
@@ -820,6 +821,8 @@ test('known leaves out what the host has: the credit and citation of its sources
   for (const question of questions(GUIDANCE, 'explanation', 'text'))
     assert.ok(preface!.includes(question));
   assert.ok(preface!.length < steps.text.length / 3);
+  const every = ['step', ...Object.keys(SOURCE_USES)];
+  assert.ok(!(await c.call('study', {...args, known: every})).error);
   const other = await c.call('study', {...args, known: ['tagnt']});
   assert.equal(other.preface, `${steps.text.trimEnd()}\n`);
   for (const [name, call] of [

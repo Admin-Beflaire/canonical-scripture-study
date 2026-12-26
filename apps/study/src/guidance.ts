@@ -110,6 +110,7 @@ type File =
   | 'godsCharacter'
   | 'points'
   | 'search'
+  | 'thing'
   | 'plan'
   | 'check'
   | 'conclusion'
@@ -280,7 +281,23 @@ const planned = z.strictObject({
   mark: z.string().max(64).optional(),
 });
 const answersShape = z.array(z.string().max(8_000)).max(20);
-export const planSchema = z.strictObject({answers: answersShape.optional()});
+const thingName = z.string().trim().min(1).max(120);
+/** A thing that must be known, with the mark of its search. */
+const searched = z.strictObject({
+  thing: thingName,
+  mark: z.string().max(64).optional(),
+});
+export const planSchema = z
+  .strictObject({
+    thing: thingName,
+    answers: answersShape,
+    things: z.array(searched).min(1).max(100),
+  })
+  .partial()
+  .refine(
+    ({thing, answers, things}) => !(things && thing) && (!answers || thing),
+    'thing, thing with answers, or things',
+  );
 export const conclusionSchema = z
   .strictObject({
     passages: z.array(planned).min(1).max(1_000),
@@ -404,18 +421,45 @@ async function standing(passages: z.infer<typeof planned>[]) {
   ].join('\n\n');
 }
 
-/** `guide_plan`: first the search and its questions, then, with their answers, how to plan. */
+/** The mark of a thing that was searched for by itself. */
+const markOfThing = (thing: string) =>
+  guidanceCode('mark', 'thing', thing.trim().toLowerCase());
+
+/** The things without a valid mark. */
+async function unsearched(things: readonly z.infer<typeof searched>[]) {
+  const marks = await Promise.all(things.map(t => markOfThing(t.thing)));
+  return things.filter((t, i) => t.mark !== marks[i]).map(t => t.thing);
+}
+
+/** What follows once a thing was searched for. */
+const found = async (thing: string) =>
+  `Searched: keep ${JSON.stringify({thing, mark: await markOfThing(thing)})} for the plan and the study file. Give the reader what you found, as \`guide_plan\` with \`thing\` says. Did this bring up a new thing? Add it to the list. Then take the next thing in the next reply: call \`guide_plan\` with its name in \`thing\`. When every thing on the list was searched, call it with \`things\`, each with its \`thing\` and \`mark\`.`;
+
+/**
+ * `guide_plan`: how to take a question apart; with a thing, how to search for
+ * it and, with the answers, its mark; with every thing and its mark, the plan.
+ */
 const planTool = (guidance: Guidance) => {
-  const asked = questionsIn(guidance.search);
+  const asked = questionsIn(guidance.thing);
   return guideTool(
     'guide_plan',
-    'How to study a larger question with the reader. Call before a theme, a doctrine, a question about who God is or an apparent tension: first without arguments for how to find everything in Scripture that bears on it, then, when you have searched, with answers, your answer to each question, in order, for how to plan the study and explain the method.',
+    'How to study a larger question with the reader. Call before a theme, a doctrine, a question about who God is or an apparent tension. Without arguments: how to take the question apart into the things that must be known. With thing, the name of one of them: how to search all of Scripture for it, and its questions. With thing and answers, your answer to each question in order: the mark of that thing. With things, every one with its mark: how to plan the study and explain the method.',
     planSchema,
-    `no arguments, or answers, one for each of the ${asked.length} questions`,
-    ({answers}) =>
-      answers && answersAll(answers, asked)
-        ? [guidance.plan]
-        : [guidance.search],
+    `no arguments; thing; thing with answers, one for each of its ${asked.length} questions; or things, each with thing and mark`,
+    async ({thing, answers, things}) => {
+      if (things) {
+        const open = await unsearched(things);
+        return open.length
+          ? [
+              `Not searched yet, or without the right mark: ${open.join('; ')}. A plan needs every thing searched. Call \`guide_plan\` with \`thing\` for each, one in each reply.`,
+            ]
+          : [guidance.plan];
+      }
+      if (!thing) return [guidance.search];
+      return answersAll(answers ?? [], asked)
+        ? [await found(thing)]
+        : [guidance.thing];
+    },
   );
 };
 

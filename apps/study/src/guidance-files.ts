@@ -9,6 +9,7 @@ import tools from '../guidance/tools.md';
 import godsCharacter from '../guidance/gods-character.md';
 import points from '../guidance/points.md';
 import search from '../guidance/search.md';
+import thing from '../guidance/thing.md';
 import plan from '../guidance/plan.md';
 import check from '../guidance/check.md';
 import conclusion from '../guidance/conclusion.md';
@@ -60,6 +61,7 @@ export const GUIDANCE: Guidance = {
   godsCharacter,
   points,
   search,
+  thing,
   plan,
   check,
   conclusion,

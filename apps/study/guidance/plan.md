@@ -1,6 +1,6 @@
 # A larger question: the research plan
 
-First call `guide_presentation` with `kind` `guided`, unless it is in your context: its rules, the Sources line included, hold for everything you give the reader in this study.
+The things are found and all of Scripture is searched for each. Now they become a plan.
 
 ## Make the plan
 

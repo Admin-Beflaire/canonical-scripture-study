@@ -60,6 +60,8 @@ export interface Call {
   stats: Stats;
   /** The scheme-map sections read by this call, by object key. */
   sections: Map<string, Promise<Section | null>>;
+  /** Sources whose credit and citation the host already has in its conversation. */
+  known: ReadonlySet<string>;
 }
 
 export function newCall(deps: Deps): Call {
@@ -68,5 +70,6 @@ export function newCall(deps: Deps): Call {
     bounds: {...BOUNDS, ...deps.bounds},
     stats: {d1: 0, rows: 0, r2: 0, bytes: 0},
     sections: new Map(),
+    known: new Set(),
   };
 }

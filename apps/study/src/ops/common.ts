@@ -50,7 +50,11 @@ export function creditField(id: string, cite: string) {
   return credit ? [`"credit":${JSON.stringify(credit)}`] : [];
 }
 
-/** `kind`, `scheme` and `cite` exactly as the lookup returned them, with the source's credit and the pointer to its rules. */
+/**
+ * `kind`, `scheme` and `cite` exactly as the lookup returned them, with the
+ * source's credit and the pointer to its rules; of a source the host already
+ * has, only `kind` and `scheme`.
+ */
 export function putSource(draft: Draft, source: Source) {
   putRules(draft, [source.id]);
   draft.introduce(
@@ -60,8 +64,9 @@ export function putSource(draft: Draft, source: Source) {
       `{${[
         `"kind":${JSON.stringify(source.kind)}`,
         `"scheme":${JSON.stringify(source.scheme)}`,
-        ...creditField(source.id, source.cite),
-        `"cite":${source.cite}`,
+        ...(draft.known.has(source.id)
+          ? []
+          : [...creditField(source.id, source.cite), `"cite":${source.cite}`]),
       ].join(',')}}`,
     ),
   );

@@ -170,6 +170,18 @@ export const stepText = (guidance: Guidance, kind: Kind, step: Step) =>
     ...(step === 'weigh' ? [guidance.points] : []),
   ]);
 
+/** `known` holds this for the text of the step asked for; its other values are sources. */
+export const KNOWN_STEP = 'step';
+
+/** The questions of a step whose whole text the host already has. */
+export const stepAgain = (guidance: Guidance, kind: Kind, step: Step) =>
+  joined([
+    file(guidance, kind, step).split('\n')[0],
+    '## Questions',
+    questions(guidance, kind, step).join('\n'),
+    `How to answer them stands earlier in this conversation. If you cannot see it there, ask this step again without "${KNOWN_STEP}" in \`known\`.`,
+  ]);
+
 /** The numbered questions under `## Questions` of a text. */
 export const questionsIn = (text: string) =>
   (text.split('## Questions\n')[1] ?? '')
@@ -230,7 +242,7 @@ async function next(guidance: Guidance, study: Studied, step: Step) {
   const mark = await markOf(study, step);
   if (!following)
     return kind === 'guided'
-      ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary.`
+      ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary. For the next passage name in \`known\` what you have: "${KNOWN_STEP}" and the sources.`
       : AFTER[kind];
   const count = questions(guidance, kind, step).length;
   const evidence = step === 'weigh' ? '' : 'the evidence, ';

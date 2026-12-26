@@ -28,6 +28,7 @@
 - An item too large for one response arrives as `slice` items `[i, n]`: join their `t` values in order. An article or relation repeated within a result appears again only as its `id`.
 - A result with `next` is not complete: call the same tool with only `cursor` and `code` until you have read everything the study needs, the whole unit included.
 - Combine adjacent verses into one range, and reuse evidence that is still in the conversation.
+- `known` keeps out what you still have in the conversation: name the sources whose `src` entry you have, and in `study` also `"step"` when you have the whole text of that step. Those sources then come without `credit` and `cite`, that step with its questions only. Never name what you no longer see; `sources` gives a credit again.
 
 ## When evidence is missing or a call fails
 

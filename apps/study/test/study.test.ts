@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   type Kind,
+  SOURCE_USES,
   STEPS,
   type Step,
   markOf,
@@ -796,4 +797,47 @@ test('articles with the same body are given once, with their headwords where the
   assert.equal(merged([throwing, putting])[0].h, 'βάλλω');
   const bare = [{id: 'strong:G0001'}, {id: 'strong:G0002'}];
   assert.deepEqual(merged(bare), bare);
+});
+
+test('known leaves out what the host has: the credit and citation of its sources, and all of a step but its questions', async () => {
+  const refs = ['John.1.1', 'Gen.1.1'];
+  const args = {kind: 'explanation', step: 'text', refs} as const;
+  const small = {MAX_RESULT_BYTES: 9000, MIN_SLICE_BYTES: 400};
+  const known = ['step', 'tagnt'];
+  const whole = await c.follow('study', args, small);
+  const less = await c.follow('study', {...args, known}, small);
+  assert.deepEqual(evidenceOf(less), evidenceOf(whole), 'no evidence is lost');
+  const given = (responses: Json[]) =>
+    responses.flatMap(({src = {}}) => Object.entries<Json>(src));
+  for (const [id, entry] of given(less)) {
+    assert.ok(entry.kind && entry.scheme, id);
+    assert.equal('cite' in entry, id !== 'tagnt', id);
+    assert.equal('credit' in entry, id !== 'tagnt', id);
+  }
+  assert.ok(given(less).some(([id]) => id === 'tagnt'));
+  assert.ok(given(less).some(([id]) => id === 'tahot'));
+  const {preface} = await c.call('study', {...args, known});
+  const {steps} = GUIDANCE;
+  for (const question of questions(GUIDANCE, 'explanation', 'text'))
+    assert.ok(preface!.includes(question));
+  assert.ok(preface!.length < steps.text.length / 3);
+  const every = ['step', ...Object.keys(SOURCE_USES)];
+  assert.ok(!(await c.call('study', {...args, known: every})).error);
+  const other = await c.call('study', {...args, known: ['tagnt']});
+  assert.equal(other.preface, `${steps.text.trimEnd()}\n`);
+  for (const [name, call] of [
+    ['passage', {refs: ['John.1.1']}],
+    ['occurrences', {key: 'lemma:λόγος'}],
+    ['links', {ref: 'John.1.1'}],
+    ['entries', {keys: ['strong:G0746']}],
+  ] as const) {
+    const before = (await c.call(name, call)).body;
+    const ids = Object.keys(before.src);
+    const {body} = await c.call(name, {...call, known: ids});
+    for (const id of ids)
+      assert.deepEqual(Object.keys(body.src[id]), ['kind', 'scheme'], name);
+    // A cursor carries the arguments, `known` among them.
+    const rest = (result: Json) => ({...result, src: 0, next: 0});
+    assert.deepEqual(rest(body), rest(before), name);
+  }
 });

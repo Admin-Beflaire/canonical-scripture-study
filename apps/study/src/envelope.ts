@@ -112,8 +112,12 @@ export class Draft {
   /** Evidence items placed whole or as slices. */
   items = 0;
 
-  constructor(root = new Obj()) {
+  /** Sources introduced without their credit and citation. */
+  readonly known: ReadonlySet<string>;
+
+  constructor(root = new Obj(), known: ReadonlySet<string> = new Set()) {
     this.root = root;
+    this.known = known;
   }
 
   mark() {
@@ -212,7 +216,7 @@ export class Scope extends Draft {
   private readonly prefix: string;
 
   constructor(whole: Draft, prefix: string, root: Obj) {
-    super(root);
+    super(root, whole.known);
     this.whole = whole;
     this.prefix = prefix;
   }
@@ -583,7 +587,7 @@ function deliverParts(
   const texts = partsOf(r.draft, item, content);
   const last = texts.length - 1;
   checkResume(texts, at);
-  const fresh = new Draft();
+  const fresh = new Draft(undefined, r.call.known);
   r.window.start(fresh, false);
   const chosen = new Map<number, Node>();
   for (let j = at.part; j <= last; j++) {
@@ -643,7 +647,7 @@ export async function respond(
     cursor(key, widest).length +
     (window.tail?.size ?? 0) +
     64;
-  const draft = new Draft();
+  const draft = new Draft(undefined, call.known);
   const r: Respond = {call, draft, reserve, window};
   const done = (next: string | undefined) => {
     const fields = window.tail?.fields(next !== undefined) ?? {};

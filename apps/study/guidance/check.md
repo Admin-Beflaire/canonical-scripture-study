@@ -12,7 +12,7 @@ Answer these questions from the passages and the wisdom round of this study. Go 
 
 ## How to answer them
 
-- When a conclusion turns on a passage without a mark, study it first, unless the reader wants the verdict now.
+- When a conclusion turns on a passage without a mark, study it first, unless the reader wants the verdict now. The wisdom round is done also then: it needs no new passages.
 - What a verse says stays about its own subject. What you carry from it to another case is a conclusion: check it by the wisdom round, not by whether the verse names the case.
 - A conclusion that clearly conflicts with God's character does not stand, yours or another's: go back to the texts it rests on.
 - What carried the conclusion in the study file belongs in the answer, and so does everything that weighs against it.

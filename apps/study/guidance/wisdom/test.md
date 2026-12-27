@@ -3,10 +3,11 @@
 ## Questions
 
 1. Which passage speaks most strongly against each answer, your own first? Whom or what does it speak of, in what kind of writing, and how does Scripture use the same words elsewhere? Can it be read in its own context in a way that fits the whole, without force?
-2. What does an answer you already found carry with it in Scripture? Follow it to what belongs to it.
-3. Do like cases get the same answer? Where two differ, or are not equally sure, which passage makes the difference?
-4. How sure is each answer, in the four words below, and on which passages and lines does it rest?
-5. What is still "possible" and matters to the reader? On which word, person or act does it hang, and which passages have you not yet used for it?
+2. Which other serious reading of each deciding passage would change an answer, at its strongest, and why do you not follow it?
+3. What does an answer you already found carry with it in Scripture? Follow it to what belongs to it.
+4. Do like cases get the same answer? Where two differ, or are not equally sure, which passage makes the difference?
+5. How sure is each answer, in the four words below, and on which passages and lines does it rest?
+6. What is still "possible" and matters to the reader? On which word, person or act does it hang, and which passages have you not yet used for it?
 
 ## How sure
 
@@ -19,6 +20,6 @@
 
 - When a passage does not name a circumstance, that silence decides the case with that circumstance neither way: ask what its author, and the rest of Scripture, do when it is named.
 - One hard passage does not undo what many carry together, and many do not make a hard one disappear. When an answer has no reply to the strongest passage, say so and change the answer.
-- An answer already found is not open again at the next question. Hold back what follows from it only for a passage that speaks of that very case. If nothing makes the difference between like cases, they get the same answer.
+- An answer already found is not open again only because the next question is harder or less welcome. A passage that bears on its grounds opens it again, for every case that rests on it. If nothing makes the difference between like cases, they get the same answer.
 - Do not raise or lower how sure you are because an answer is welcome or unwelcome, or because interpreters differ: weigh their reasons.
-- Each point of question 5 goes back once on its own: study what you named with `study`, and call `guide_wisdom` with that one question. Only what is still "possible" after that stays so.
+- The points of question 6 go back once: study what you named with `study`, and call `guide_wisdom` with these points together as one question. In that second time nothing goes back again; what is still "possible" then stays so.

@@ -39,6 +39,7 @@ Read it. Obtain `guidance`, `guide_gods_character` and `guide_presentation` with
 - While a thing is still to be searched, go on with it: `guide_plan` with that `thing`.
 - When all are searched, call `guide_plan` with `things`, each with its mark from the file, and go on at the next passage.
 - When all deciding passages are studied, go on with `guide_wisdom` where the file stops: the mark of a round and its answers open the next.
+- A file with a plan verse by verse: choose with the reader the passages on it that decide the question, 8 to 20 with those already studied, keep their marks, and go on with these.
 - A file without marks of things goes on at its next passage; `study` gives the questions each step begins with.
 
 Marks stay valid. Copy the `refs` exactly as they stand with the mark.

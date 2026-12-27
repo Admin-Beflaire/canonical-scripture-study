@@ -1,6 +1,6 @@
 # Layout: the conclusion of a guided study
 
-Use the skeleton of the question. The conclusion stands on the passages already studied: name them, do not repeat them in full. Say how sure each conclusion is: stated, well founded, possible or contradicted. The conclusion's own order goes first: what weighs most, the answer, the line through Scripture, then the hard passages, briefly. The part Why carries the conclusion; leave out the premises where no doctrine is tested, as for a question of what may or must be done.
+Use the skeleton of the question. The conclusion stands on the passages already studied: name them, do not repeat them in full. Say how sure each conclusion is: stated, well founded, possible or contradicted. The conclusion's own order goes first: what weighs most, the answer, the line through Scripture, then the hard passages, briefly. The part Why carries the conclusion; where no doctrine is tested, as for a question of what may or must be done, replace the two parts on premises by one, `### Hard passages`.
 
 ## Theme
 

@@ -473,7 +473,7 @@ async function unsearched(things: readonly z.infer<typeof searched>[]) {
 
 /** What follows once a thing was searched for. */
 const found = async (thing: string) =>
-  `Searched: keep ${JSON.stringify({thing, mark: await markOfThing(thing)})} for the plan and the study file. Give the reader what you found, as \`guide_plan\` with \`thing\` says. Did this bring up a new thing? Add it to the list. Then take the next thing in the next reply: call \`guide_plan\` with its name in \`thing\`. When every thing on the list was searched, call it with \`things\`, each with its \`thing\` and \`mark\`.`;
+  `Searched: keep ${JSON.stringify({thing, mark: await markOfThing(thing)})} for the plan and the study file. Give the reader what you found, as \`guide_plan\` with \`thing\` says. Then take the next part: call \`guide_plan\` with its name in \`thing\`. When every part was searched, call it with \`things\`, each with its \`thing\` and \`mark\`.`;
 
 /**
  * `guide_plan`: how to take a question apart; with a thing, how to search for
@@ -483,7 +483,7 @@ const planTool = (guidance: Guidance) => {
   const asked = questionsIn(guidance.thing);
   return guideTool(
     'guide_plan',
-    'How to study a larger question with the reader. Call before a theme, a doctrine, a question about who God is or an apparent tension. Without arguments: how to take the question apart into the things that must be known. With thing, the name of one of them: how to search all of Scripture for it, and its questions. With thing and answers, your answer to each question in order: the mark of that thing. With things, every one with its mark: how to plan the study and explain the method.',
+    'How to study a larger question with the reader. Call before a theme, a doctrine, a question about who God is or an apparent tension. Without arguments: how to take the question apart into its parts. With thing, the name of one part: how to find its passages, and its questions. With thing and answers, your answer to each question in order: the mark of that part. With things, every one with its mark: how to plan the study and explain the method.',
     planSchema,
     `no arguments; thing; thing with answers, one for each of its ${asked.length} questions; or things, each with thing and mark`,
     async ({thing, answers, things}) => {
@@ -491,7 +491,7 @@ const planTool = (guidance: Guidance) => {
         const open = await unsearched(things);
         return open.length
           ? [
-              `Not searched yet, or without the right mark: ${open.join('; ')}. A plan needs every thing searched. Call \`guide_plan\` with \`thing\` for each, one in each reply.`,
+              `Not searched yet, or without the right mark: ${open.join('; ')}. A plan needs every part searched. Call \`guide_plan\` with \`thing\` for each.`,
             ]
           : [guidance.plan];
       }
@@ -548,7 +548,7 @@ const wisdomTool = (guidance: Guidance) =>
       if (at + 1 < ROUNDS.length)
         return roundText(guidance, question, ROUNDS[at + 1]);
       return [
-        `The wisdom round is done: keep ${JSON.stringify({question, mark: await markOfRound(question, 'done')})} for the study file and, for the question of the study, for \`guide_conclusion\`. What is still "possible" and matters goes back once first: study the passages you named, then call \`guide_wisdom\` with that one question. In a study of one passage, go on with its next step.`,
+        `The wisdom round is done: keep ${JSON.stringify({question, mark: await markOfRound(question, 'done')})} for the study file and, for the question of the study, for \`guide_conclusion\`. If this was the question of the study and something still "possible" matters to it, go back once: study the passages you named, then call \`guide_wisdom\` with all open points together as one question. After that second time do not go back again. In a study of one passage, finish its conclusion.`,
       ];
     },
   );

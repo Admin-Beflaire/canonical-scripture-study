@@ -10,5 +10,5 @@
 ## How to answer them
 
 - Follow each likeness to its end: what did the passage give, ask or forbid in full, and how much of that carries over? A likeness that has to change what a passage is for carries nothing, however well it suits the question.
-- That something is not commanded does not make it doubtful that it is allowed.
+- Keep the questions apart: "not commanded" says that it is not required, not that it is forbidden or allowed. For that, ask what Scripture shows about acting in this kind of matter where nothing is commanded.
 - Question 4 is the heart of this round: write the reasoning out, from what the thing is to what follows from it.

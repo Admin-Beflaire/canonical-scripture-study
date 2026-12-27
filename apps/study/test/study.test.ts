@@ -35,8 +35,8 @@ const ask = async (
   assert.ok(!result.error, result.text);
   return result.body;
 };
-const refused = async (args: object) => {
-  const {body, error} = await c.call('study', args);
+const refused = async (args: object, bounds: object = {}) => {
+  const {body, error} = await c.call('study', args, bounds);
   assert.ok(error, JSON.stringify(body));
   assert.equal(body.error.code, 'invalid_input');
   return body.error.message as string;
@@ -436,9 +436,13 @@ test('scripture gives parallels as references; weigh and conclude bring no evide
   assert.deepEqual(body.parallels, [
     {src: 'step-ot-parallels', by: 'STEP', p: [['Gen.1.1', ['Gen.4.8']]]},
   ]);
+  assert.deepEqual(
+    Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
+    ['then'],
+  );
   for (const step of ['weigh', 'conclude'] as const) {
     const before = c.logs.length;
-    const last = await ask('guided', step, {refs: ['John.1.1']});
+    const last = await ask('explanation', step, {refs: ['John.1.1']});
     assert.deepEqual(Object.keys(last), ['then']);
     assert.equal(c.logs.at(before)!.d1, 0);
   }
@@ -595,11 +599,14 @@ test('a passage of a guided study begins with the questions of the plan', async 
   assert.ok((await ask('guided', 'text', {refs: study.refs})).text);
   const many = ['Mark.12.14-15', 'John.1.1', 'Gen.1.1'];
   assert.match(
-    await refused({
-      ...study,
-      refs: many,
-      ...(await beforeFor({kind: 'guided', refs: many}, 'text')),
-    }),
+    await refused(
+      {
+        ...study,
+        refs: many,
+        ...(await beforeFor({kind: 'guided', refs: many}, 'text')),
+      },
+      {MAX_GUIDED_VERSES: 3},
+    ),
     /4 verses, at most 3 .* guided/,
   );
 });

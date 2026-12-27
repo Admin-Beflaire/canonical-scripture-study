@@ -16,6 +16,8 @@ import {
   INSTRUCTIONS,
   KINDS,
   LAYOUTS,
+  ROUNDS,
+  markOfRound,
   LEADS,
   OWN_STEPS,
   POINTER,
@@ -123,6 +125,8 @@ test('initialize sends the pointer; guidance returns the core, the tool guidance
     'study',
     CHARACTER,
     'guide_plan',
+    'guide_wisdom',
+    'guide_conclusion',
     'guide_views',
     'guide_presentation',
   ])
@@ -207,6 +211,8 @@ test('guide_conclusion asks first, then says which passages were studied', async
   const answers = questionsIn(check).map(() => 'a finding');
   const studied = ['Gen.1.1', 'John.1.1'];
   const mark = await markOf({kind: 'guided', refs: studied}, 'conclude');
+  const question = 'What is rest?';
+  const wisdom = {question, mark: await markOfRound(question, 'done')};
   const passages = [
     {refs: studied, mark},
     {refs: ['Mark.12.14-15'], mark},
@@ -217,7 +223,7 @@ test('guide_conclusion asks first, then says which passages were studied', async
     [{passages}, ''],
     [{answers}, '`passages` is needed too.\n\n'],
     [
-      {passages, answers: answers.slice(1)},
+      {passages, wisdom, answers: answers.slice(1)},
       '5 answers are needed, one for each question and none empty; 4 were given.\n\n',
     ],
   ] as const)
@@ -227,19 +233,62 @@ test('guide_conclusion asks first, then says which passages were studied', async
       JSON.stringify(args),
     );
   const ending = `${conclusion.trimEnd()}\n\n${points.trimEnd()}\n`;
-  const some = await text('guide_conclusion', {passages, answers});
+  for (const other of [
+    undefined,
+    {question: 'What is work?', mark: wisdom.mark},
+    {question, mark: await markOfRound(question, 'test')},
+  ]) {
+    const without = await text('guide_conclusion', {
+      passages,
+      answers,
+      ...(other && {wisdom: other}),
+    });
+    assert.match(without, /^The wisdom round is not done .*`guide_wisdom`/);
+    assert.ok(!without.includes(wisdom.mark), 'no mark in the message');
+  }
+  const some = await text('guide_conclusion', {passages, wisdom, answers});
   assert.ok(some.endsWith(ending));
   assert.match(some, /Studied: Gen\.1\.1, John\.1\.1\.\n/);
   assert.match(some, /still open: Mark\.12\.14-15; Ps\.23\..*provisional/);
   assert.ok(!some.includes('a finding'), 'answers go nowhere');
   const all = await text('guide_conclusion', {
     passages: passages.slice(0, 1),
+    wisdom,
     answers,
   });
   assert.match(all, /Every passage you named was studied/);
   assert.ok(all.endsWith(ending));
   const wrong = await tool('guide_conclusion', {passages: ['Ps.23'], answers});
   assert.equal(JSON.parse(wrong.content[0].text).error.code, 'invalid_input');
+});
+
+test('guide_wisdom opens each round only with an answer to every question of the one before', async () => {
+  const question = 'What is rest?';
+  let args: Json = {question};
+  for (const round of ROUNDS) {
+    const file = GUIDANCE.wisdom[round];
+    const answers = questionsIn(file).map(() => 'a finding');
+    const given = await text('guide_wisdom', args);
+    assert.ok(given.startsWith(file.trimEnd()), round);
+    const mark = await markOfRound(question, round);
+    assert.ok(given.includes(`"${mark}" and those ${answers.length} answers`));
+    for (const some of [undefined, answers.slice(1), answers.map(() => ' ')]) {
+      const again = await text('guide_wisdom', {question, mark, answers: some});
+      assert.match(again, new RegExp(`^${answers.length} answers are needed`));
+      assert.ok(again.includes(file.trimEnd()), 'the same round again');
+    }
+    args = {question: ` ${question} `, mark, answers};
+  }
+  const done = await text('guide_wisdom', args);
+  const mark = await markOfRound(question, 'done');
+  assert.ok(done.includes(JSON.stringify({question, mark})));
+  assert.ok(!done.includes('a finding'), 'answers go nowhere');
+  for (const wrong of [
+    {...args, mark: 'x'},
+    {...args, question: 'Other?'},
+  ])
+    assert.match(await text('guide_wisdom', wrong), /^This is not the mark/);
+  assert.equal((await tool('guide_wisdom', {})).isError, true);
 });
 
 test('a change to the guidance changes exactly the affected codes', async () => {
@@ -513,6 +562,9 @@ const FILES: [string, string][] = [
   ...OWN_STEPS.map(
     name => [`steps/${name}.md`, GUIDANCE.own[name]] as [string, string],
   ),
+  ...ROUNDS.map(
+    round => [`wisdom/${round}.md`, GUIDANCE.wisdom[round]] as [string, string],
+  ),
   ...LAYOUTS.map(
     kind => [`layouts/${kind}.md`, GUIDANCE.layouts[kind]] as [string, string],
   ),
@@ -531,7 +583,9 @@ test('the guidance files are exactly the parts, steps, layouts and source rules,
   );
   for (const [file, text] of FILES) {
     const limit =
-      {'tools.md': 8, 'plan.md': 8, 'layouts/translation.md': 9}[file] ??
+      {'core.md': 7, 'tools.md': 8, 'plan.md': 8, 'layouts/translation.md': 9}[
+        file
+      ] ??
       (file.startsWith('sources/')
         ? 5
         : file.startsWith('steps/') && !file.endsWith('/text.md')

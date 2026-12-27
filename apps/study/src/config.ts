@@ -26,7 +26,7 @@ export const BOUNDS = {
   MAX_STEP_REFS: 4,
   MAX_STEP_VERSES: 60,
   /** Verses of one step of a guided study: one, or a sentence that runs on. */
-  MAX_GUIDED_VERSES: 3,
+  MAX_GUIDED_VERSES: 12,
   MAX_STEP_WORDS: 10,
   /** Verses of one word in one book that `meaning` gives in wording. */
   MAX_WORD_VERSES: 25,

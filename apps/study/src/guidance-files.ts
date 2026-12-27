@@ -31,6 +31,10 @@ import wordText from '../guidance/steps/word/text.md';
 import wordMeaning from '../guidance/steps/word/meaning.md';
 import wordConclude from '../guidance/steps/word/conclude.md';
 import guidedConclude from '../guidance/steps/guided/conclude.md';
+import wisdomPurpose from '../guidance/wisdom/purpose.md';
+import wisdomHeart from '../guidance/wisdom/heart.md';
+import wisdomCases from '../guidance/wisdom/cases.md';
+import wisdomTest from '../guidance/wisdom/test.md';
 import translationLayout from '../guidance/layouts/translation.md';
 import comparisonLayout from '../guidance/layouts/comparison.md';
 import wordLayout from '../guidance/layouts/word.md';
@@ -86,6 +90,12 @@ export const GUIDANCE: Guidance = {
     'word/meaning': wordMeaning,
     'word/conclude': wordConclude,
     'guided/conclude': guidedConclude,
+  },
+  wisdom: {
+    purpose: wisdomPurpose,
+    heart: wisdomHeart,
+    cases: wisdomCases,
+    test: wisdomTest,
   },
   layouts: {
     translation: translationLayout,

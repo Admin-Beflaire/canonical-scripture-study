@@ -25,7 +25,7 @@ export const STEPS = {
   comparison: BASIC,
   word: ['text', 'meaning', 'conclude'],
   explanation: FULL,
-  guided: FULL,
+  guided: ['text', 'setting', 'meaning', 'scripture', 'conclude'],
 } as const;
 export type Kind = keyof typeof STEPS;
 export type Step = (typeof FULL)[number];
@@ -50,6 +50,10 @@ type OwnStep = (typeof OWN_STEPS)[number];
 /** What `guide_presentation` lays out: a kind of study, a guided study as a whole, or existing views. */
 export const LAYOUTS = [...KINDS, 'views'] as const;
 type Layout = (typeof LAYOUTS)[number];
+
+/** The rounds of `guide_wisdom` in order, one file each under `guidance/wisdom/`. */
+export const ROUNDS = ['purpose', 'heart', 'cases', 'test'] as const;
+export type Round = (typeof ROUNDS)[number];
 
 /** The sources with their own rules, one file each under `guidance/sources/`. */
 export const SOURCE_RULES = [
@@ -127,6 +131,7 @@ type File =
 export type Guidance = Readonly<Record<File, string>> & {
   readonly steps: Readonly<Record<Step, string>>;
   readonly own: Readonly<Record<OwnStep, string>>;
+  readonly wisdom: Readonly<Record<Round, string>>;
   readonly layouts: Readonly<Record<Layout, string>>;
   readonly sources: Readonly<Record<RuledSource, string>>;
 };
@@ -242,7 +247,7 @@ async function next(guidance: Guidance, study: Studied, step: Step) {
   const mark = await markOf(study, step);
   if (!following)
     return kind === 'guided'
-      ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary. For the next passage name in \`known\` what you have: "${KNOWN_STEP}" and the sources.`
+      ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary. When all deciding passages are studied, call \`guide_wisdom\` with the question. For the next passage name in \`known\` what you have: "${KNOWN_STEP}" and the sources.`
       : AFTER[kind];
   const count = questions(guidance, kind, step).length;
   const evidence = step === 'weigh' ? '' : 'the evidence, ';
@@ -310,9 +315,17 @@ export const planSchema = z
     ({thing, answers, things}) => !(things && thing) && (!answers || thing),
     'thing, thing with answers, or things',
   );
+const question = z.string().trim().min(1).max(1_000);
+const roundMark = z.string().max(64);
+export const wisdomSchema = z.strictObject({
+  question,
+  mark: roundMark.optional(),
+  answers: answersShape.optional(),
+});
 export const conclusionSchema = z
   .strictObject({
     passages: z.array(planned).min(1).max(1_000),
+    wisdom: z.strictObject({question, mark: roundMark}),
     answers: answersShape,
   })
   .partial();
@@ -460,7 +473,7 @@ async function unsearched(things: readonly z.infer<typeof searched>[]) {
 
 /** What follows once a thing was searched for. */
 const found = async (thing: string) =>
-  `Searched: keep ${JSON.stringify({thing, mark: await markOfThing(thing)})} for the plan and the study file. Give the reader what you found, as \`guide_plan\` with \`thing\` says. Did this bring up a new thing? Add it to the list. Then take the next thing in the next reply: call \`guide_plan\` with its name in \`thing\`. When every thing on the list was searched, call it with \`things\`, each with its \`thing\` and \`mark\`.`;
+  `Searched: keep ${JSON.stringify({thing, mark: await markOfThing(thing)})} for the plan and the study file. Give the reader what you found, as \`guide_plan\` with \`thing\` says. Then take the next part: call \`guide_plan\` with its name in \`thing\`. When every part was searched, call it with \`things\`, each with its \`thing\` and \`mark\`.`;
 
 /**
  * `guide_plan`: how to take a question apart; with a thing, how to search for
@@ -470,7 +483,7 @@ const planTool = (guidance: Guidance) => {
   const asked = questionsIn(guidance.thing);
   return guideTool(
     'guide_plan',
-    'How to study a larger question with the reader. Call before a theme, a doctrine, a question about who God is or an apparent tension. Without arguments: how to take the question apart into the things that must be known. With thing, the name of one of them: how to search all of Scripture for it, and its questions. With thing and answers, your answer to each question in order: the mark of that thing. With things, every one with its mark: how to plan the study and explain the method.',
+    'How to study a larger question with the reader. Call before a theme, a doctrine, a question about who God is or an apparent tension. Without arguments: how to take the question apart into its parts. With thing, the name of one part: how to find its passages, and its questions. With thing and answers, your answer to each question in order: the mark of that part. With things, every one with its mark: how to plan the study and explain the method.',
     planSchema,
     `no arguments; thing; thing with answers, one for each of its ${asked.length} questions; or things, each with thing and mark`,
     async ({thing, answers, things}) => {
@@ -478,7 +491,7 @@ const planTool = (guidance: Guidance) => {
         const open = await unsearched(things);
         return open.length
           ? [
-              `Not searched yet, or without the right mark: ${open.join('; ')}. A plan needs every thing searched. Call \`guide_plan\` with \`thing\` for each, one in each reply.`,
+              `Not searched yet, or without the right mark: ${open.join('; ')}. A plan needs every part searched. Call \`guide_plan\` with \`thing\` for each.`,
             ]
           : [guidance.plan];
       }
@@ -490,22 +503,80 @@ const planTool = (guidance: Guidance) => {
   );
 };
 
+/** The mark of a round of `guide_wisdom` for a question; `done` follows the last. */
+export const markOfRound = (question: string, round: Round | 'done') =>
+  guidanceCode('mark', 'wisdom', round, question.trim().toLowerCase());
+
+/** A round's text, and how to go on from it. */
+async function roundText(guidance: Guidance, question: string, round: Round) {
+  const count = questionsIn(guidance.wisdom[round]).length;
+  return [
+    guidance.wisdom[round],
+    `Write out your answer to each of these ${count} questions for the question ${JSON.stringify(question)}, with the passages it rests on, in the study file or in your reply. Then call \`guide_wisdom\` with this question, \`mark\` "${await markOfRound(question, round)}" and those ${count} answers in \`answers\`. An answer that only points to another or to earlier work is not an answer.`,
+  ];
+}
+
+/**
+ * `guide_wisdom`: what the passages studied ask in the reader's case, one round
+ * of questions after another. A round's mark with an answer to each of its
+ * questions opens the next; the last gives the mark `guide_conclusion` asks for.
+ */
+const wisdomTool = (guidance: Guidance) =>
+  guideTool(
+    'guide_wisdom',
+    'From what the passages say to what they ask in a case they do not name. Call when the deciding passages of a larger question are studied, for one question that is still open, and before you conclude on a case a passage does not name. question: the question, written the same way each time. First without mark and answers: the first round of questions. Then with the mark a round gave and your answer to each of its questions, in order: the next round. After the last: the mark for guide_conclusion.',
+    wisdomSchema,
+    'question; then question with the mark of a round and answers, one for each of its questions',
+    async ({question, mark, answers}) => {
+      if (!mark && !answers) return roundText(guidance, question, ROUNDS[0]);
+      const marks = await Promise.all(
+        ROUNDS.map(round => markOfRound(question, round)),
+      );
+      const at = marks.indexOf(mark ?? '');
+      if (at < 0)
+        return [
+          'This is not the mark of a round for this question as written. Repeat the call with the question and mark exactly as they were given, or begin with this:',
+          ...(await roundText(guidance, question, ROUNDS[0])),
+        ];
+      const round = ROUNDS[at];
+      const asked = questionsIn(guidance.wisdom[round]);
+      if (!answersAll(answers ?? [], asked))
+        return [
+          ...short(answers ?? [], asked),
+          ...(await roundText(guidance, question, round)),
+        ];
+      if (at + 1 < ROUNDS.length)
+        return roundText(guidance, question, ROUNDS[at + 1]);
+      return [
+        `The wisdom round is done: keep ${JSON.stringify({question, mark: await markOfRound(question, 'done')})} for the study file and, for the question of the study, for \`guide_conclusion\`. If this was the question of the study and something still "possible" matters to it, go back once: study the passages you named, then call \`guide_wisdom\` with all open points together as one question. After that second time do not go back again. In a study of one passage, finish its conclusion.`,
+      ];
+    },
+  );
+
 /** `guide_conclusion`: first the questions, then, with their answers, how to conclude. */
 const conclusionTool = (guidance: Guidance) => {
   const asked = questionsIn(guidance.check);
   return guideTool(
     'guide_conclusion',
-    'How to conclude a guided study. Call when its passages have been studied, or when the reader asks for a verdict before that: first without arguments for the questions to answer, then with them. answers: your answer to each question, in order. passages: every passage of the plan and every other one a conclusion rests on, each with its refs and, when it was studied, the mark its last step gave.',
+    'How to conclude a guided study. Call when its passages have been studied, or when the reader asks for a verdict before that: first without arguments for the questions to answer, then with them. answers: your answer to each question, in order. wisdom: the question and mark guide_wisdom gave at its end. passages: every passage of the plan and every other one a conclusion rests on, each with its refs and, when it was studied, the mark its last step gave.',
     conclusionSchema,
-    `no arguments, or passages (each refs, and mark when studied) with answers, one for each of the ${asked.length} questions`,
-    async ({passages, answers}) =>
-      passages && answers && answersAll(answers, asked)
-        ? [await standing(passages), guidance.conclusion, guidance.points]
-        : [
-            ...short(answers, asked),
-            ...(answers && !passages ? ['`passages` is needed too.'] : []),
-            guidance.check,
-          ],
+    `no arguments, or passages (each refs, and mark when studied), wisdom (question and mark) and answers, one for each of the ${asked.length} questions`,
+    async ({passages, wisdom, answers}) => {
+      if (!passages || !answers || !answersAll(answers, asked))
+        return [
+          ...short(answers, asked),
+          ...(answers && !passages ? ['`passages` is needed too.'] : []),
+          guidance.check,
+        ];
+      if (
+        !wisdom ||
+        wisdom.mark !== (await markOfRound(wisdom.question, 'done'))
+      )
+        return [
+          'The wisdom round is not done for this question, or its mark does not belong to the question as written. Call `guide_wisdom` with the question of the study, answer each of its rounds, and repeat this call with `wisdom`.',
+        ];
+      return [await standing(passages), guidance.conclusion, guidance.points];
+    },
   );
 };
 
@@ -537,6 +608,7 @@ export function guideTools(guidance: Guidance): GuideTool[] {
       ),
     ),
     planTool(guidance),
+    wisdomTool(guidance),
     conclusionTool(guidance),
     guideTool(
       'guide_presentation',

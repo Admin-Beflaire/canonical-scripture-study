@@ -33,6 +33,7 @@ import {tool, type Name} from '../src/tools.ts';
 import {
   LAYOUTS,
   OWN_STEPS,
+  ROUNDS,
   SOURCE_RULES,
   STEPS,
   markOf,
@@ -74,6 +75,7 @@ export const GUIDANCE: Guidance = {
   presentation: read('presentation.md'),
   steps: texts(STEPS.explanation, step => `steps/${step}.md`),
   own: texts(OWN_STEPS, name => `steps/${name}.md`),
+  wisdom: texts(ROUNDS, round => `wisdom/${round}.md`),
   layouts: texts(LAYOUTS, kind => `layouts/${kind}.md`),
   sources: texts(SOURCE_RULES, id => `sources/${id}.md`),
 };

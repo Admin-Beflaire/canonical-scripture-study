@@ -1,13 +1,13 @@
 # Step: the meaning
 
-What does the passage mean, and what does it not say?
+What does the passage mean, and what does it leave open?
 
 ## Questions
 
 1. How does this writer use the key words elsewhere?
 2. Which readings do the words allow, also the ones you do not expect? What in this context supports each, and what speaks against it?
 3. Which reading do you choose, and why?
-4. What does the passage not say?
+4. What does the passage leave open?
 
 ## How to answer them
 
@@ -19,4 +19,5 @@ Answer each in few words, naming the verse or word it rests on.
 - Check for each reading which one the evidence supports best, not merely whether it fits the one you prefer.
 - When a passage can mean two opposing things without forcing its wording or context, it proves neither. Say so, and do not use it as proof.
 - Your reading must account for everything the passage says. Say what you cannot yet explain.
+- What a passage leaves open is open: it is no evidence for an answer and none against it.
 - This is your own reading. Do not consult commentaries or other interpretations yet.

@@ -178,7 +178,7 @@ async function resolve(
   }
   if (kind === 'guided' && verses.size > MAX_GUIDED_VERSES)
     throw invalid(
-      `refs: ${verses.size} verses, at most ${MAX_GUIDED_VERSES} in one step of a guided study: take one verse, more only where one sentence runs through them, and the others in steps of their own`,
+      `refs: ${verses.size} verses, at most ${MAX_GUIDED_VERSES} in one step of a guided study: take the verses the question turns on, and others in steps of their own`,
     );
   if (verses.size > MAX_STEP_VERSES)
     throw invalid(

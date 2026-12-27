@@ -1,6 +1,6 @@
 # Layout: the conclusion of a guided study
 
-Use the skeleton of the question. The conclusion stands on the passages already studied: name them, do not repeat them in full. Say how sure each conclusion is: stated, well founded, possible or contradicted. The conclusion's own order goes first: what weighs most, the answer, the line through Scripture, then the hard passages, briefly. For a question of what may or must be done, use the skeleton of a doctrine without the premises.
+Use the skeleton of the question. The conclusion stands on the passages already studied: name them, do not repeat them in full. Say how sure each conclusion is: stated, well founded, possible or contradicted. The conclusion's own order goes first: what weighs most, the answer, the line through Scripture, then the hard passages, briefly. The part Why carries the conclusion; leave out the premises where no doctrine is tested, as for a question of what may or must be done.
 
 ## Theme
 
@@ -26,10 +26,12 @@ Present the theme in the order of the canonical story, with key passages and the
 <what weighs most, then the answer in short, with how sure it is>
 ### From Genesis to new creation
 <how the subject develops, from passages you read>
+### Why
+<the reasons in the order in which they rest on each other: what Scripture says the main things are, what God wants with them, what must be true for that, and what follows>
 ### What the claim needs
 <the premises, numbered>
 ### The premises tested
-<per premise: passages, reasoning, result>
+<per premise, briefly: passages, reasoning, result; the hard passages here, once>
 ### Other positions
 <each at its strongest, then what speaks against it>
 ### Conclusion

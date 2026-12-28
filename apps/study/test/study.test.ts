@@ -312,6 +312,16 @@ test('a name comes with what the lexicon says of it', async () => {
   assert.equal(name.k, 'strong:H7014B');
   assert.match(name.b, /create/);
   assert.ok(responses.some(r => r.src?.bdb?.credit));
+  // The same in small responses, each continued.
+  const parts = await other.follow(
+    'study',
+    {...study, step: 'setting', ...(await beforeFor(study, 'setting'))},
+    {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
+  );
+  assert.deepEqual(
+    parts.flatMap(r => r.names ?? []),
+    responses.flatMap(r => r.names ?? []),
+  );
 });
 
 test('a Hebrew article that the step text gave is not given again', async () => {
@@ -327,6 +337,12 @@ test('a Hebrew article that the step text gave is not given again', async () => 
   ]);
   assert.ok(body.uses.length);
   assert.doesNotMatch(body.then, /Nothing was found/);
+  const [none] = text.missing.find(
+    ([key, reason]: string[]) =>
+      reason === 'no article' && key.startsWith('strong:H'),
+  );
+  const without = await ask('explanation', 'meaning', {refs, words: [none]});
+  assert.deepEqual(without.missing[0], [none, 'no article']);
   const elsewhere = await ask('explanation', 'meaning', {
     refs: ['John.1.1'],
     words,

@@ -13,16 +13,20 @@
 ### Footnotes
 ¹ <chapter:verse> — <the rendered words>: <note>
 
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 At Concise: no unit argument and no footnotes.
 
 ## The translation
 
+- **Words only.** A translation has no pictures, no diagrams and no tables; its footnotes are a list. Give it room: a blank line between sections, and each line of poetry on a line of its own.
+- **Read it aloud before you give it.** Where the original sings, let it sing; where it is blunt, let it be blunt. Where a line stumbles, look again.
 - Translate the asked verses coherently: the reader is to learn which choices were made and why. Where the evidence does not decide, say so.
-- Keep the force and where possible the beauty of poetry and elevated language: rhythm, parallelism, sound, compression, imagery (tohu va-vohu as "wild and waste"). This concerns form, never the meaning of a key term.
+- Keep the force and the beauty of poetry and elevated language: rhythm, parallel lines, sound, compression, imagery. Words that rhyme or answer each other in the original do so in the translation where the language allows. This concerns form, never the meaning of a key term.
 - Reproduce wordplay where the language allows; otherwise explain it in a footnote. Keep Hebrew idioms in the text (merism such as "heaven and earth" for everything, or hendiadys, two words for one idea) and explain them in a footnote.
 - Set in italics each word that has no source word, inflection or construction behind it, including "is" or "are" in a verbless clause, in Dutch too. Do not italicize a word that only renders an inflection or construction ("he said" from one verb, "will", "of" for a genitive). Inside a quotation in small capitals, supplied words are italic small capitals.
 - Mark with ⚑, directly after the word, a rendering of a key term that differs from the major translation traditions.

@@ -13,8 +13,10 @@ Use the skeleton of the question. The conclusion stands on the passages already 
 <where Scripture shows it>
 ### For today
 <application, derived from the original meaning>
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 Present the theme in the order of the canonical story, with key passages and their connections labelled supported or inferred. Label ranked or relevance-based results as suggestions, never as complete. State the keys, sources and books searched, the passages read and what was not examined; call a list complete only for what was searched.
@@ -38,8 +40,10 @@ Present the theme in the order of the canonical story, with key passages and the
 <what follows, how sure each part is, what stays open>
 ### For today
 <application>
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 Separate the evidence from Scripture, the reasoning that connects it to the claim, and the conclusion. Present the main alternative positions in proportion to the length of the answer, each with its evidence. Do not present the result as an authoritative system of doctrine; explain the basis so the reader can examine it.
@@ -55,8 +59,10 @@ Separate the evidence from Scripture, the reasoning that connects it to the clai
 <where Scripture shows it>
 ### For us
 <love, trust and obedience>
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 Present what Scripture shows, with its passages, distinguishing statement from inference. Where it fits, show how this knowledge of God calls for love, trust and obedience, marked as application.
@@ -73,8 +79,10 @@ Present what Scripture shows, with its passages, distinguishing statement from i
 <what stays uncertain and what it affects>
 ### For today
 <application, only where the text warrants it>
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 Concise: the best-supported explanation, and whether serious alternatives exist. Standard: the main explanations compared, with the evidence for each. Full: the range of explanations, with the detailed textual and contextual analysis.

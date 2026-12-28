@@ -13,8 +13,10 @@
 <keys, sources and books; only when usage was surveyed>
 ### For today
 <application, only where the text warrants it>
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 ## What it holds

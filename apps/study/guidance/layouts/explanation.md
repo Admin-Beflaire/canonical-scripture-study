@@ -13,8 +13,10 @@ The parts from the translation to "Where this leads" are given for each literary
 ### Comparison
 ### Where this leads
 
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 The translation follows the translation layout, which comes with this one.

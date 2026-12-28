@@ -13,8 +13,10 @@
 <a view that clearly conflicts with Scripture, with the reason and the verses; only when there is one>
 ### To study this
 <the offer to study the question together, with the passage to begin with>
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 ## What it holds

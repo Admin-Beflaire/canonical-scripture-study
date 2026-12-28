@@ -17,7 +17,7 @@
 ---
 > **Sources:** <one line>
 >
-> **Limits:** <one line>
+> **Limits:** <one line, only when it applies>
 ```
 
 ## What it holds
@@ -25,4 +25,4 @@
 - Words, not lists: a few places told well show more than many references. Name how many places there are and which you read. Count only what you examined, and leave out alternative analyses.
 - What a lexicon says and what you found in the verses are two things: say which is which.
 - No pictures. A small table only where it makes the senses or renderings easier to see.
-- A simple question about the usual meaning, answered after the first step: only the first two parts, with Sources and Limits. Concise: the first part and one good example. Full: every sense with its places, and the Septuagint or the Hebrew behind it.
+- A simple question about the usual meaning, answered after the first step: only the first two parts, with Sources. Concise: the first part and one good example. Full: every sense with its places, and the Septuagint or the Hebrew behind it.

@@ -15,6 +15,7 @@ import {
   merged,
   outline,
   readingText,
+  repeated,
   wordingOf,
   type Hit,
 } from '../src/ops/study-words.ts';
@@ -58,7 +59,14 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
     'allusions',
     'forms',
     'words',
+    'repeated',
   ]);
+  assert.deepEqual(body.repeated.find((w: Json) => w.k === 'strong:G3056').at, [
+    'John.1.1',
+    'John.1.1',
+    'John.1.1',
+  ]);
+  assert.equal(Object.keys(body).at(-1), 'then', 'what comes next is last');
   assert.deepEqual(records(body.text, 'tagnt'), ['John.1.1']);
   assert.ok(body.text.passages[0].texts[0].records[0].w[0][3], 'with analysis');
   const [{rec}] = body.clauses.links;
@@ -446,6 +454,64 @@ test('scripture gives parallels as references; weigh and conclude bring no evide
     assert.deepEqual(Object.keys(last), ['then']);
     assert.equal(c.logs.at(before)!.d1, 0);
   }
+});
+
+test('a written translation is checked against the wording of each base text and the words that return', async () => {
+  const refs = ['John.1.1', 'Gen.1.1'];
+  const body = await ask('translation', 'conclude', {refs});
+  assert.deepEqual(body.contents, ['text', 'repeated']);
+  assert.equal(body.text.view, 'all');
+  assert.deepEqual(records(body.text, 'tagnt'), ['John.1.1']);
+  assert.deepEqual(records(body.text, 'tahot'), ['Gen.1.1']);
+  assert.deepEqual(
+    body.repeated,
+    (await ask('translation', 'text', {refs})).repeated,
+  );
+  const asked = questions(GUIDANCE, 'translation', 'meaning');
+  assert.match(asked.at(-1)!, /translation of all the verses/);
+  const message = await refused({
+    kind: 'translation',
+    step: 'conclude',
+    refs,
+    mark: await markOf({kind: 'translation', refs}, 'meaning'),
+    answers: asked.map((_, i) => (i === asked.length - 1 ? '' : 'found')),
+  });
+  assert.ok(message.includes(asked.at(-1)!), 'not without the translation');
+});
+
+test('a word that returns is one word in every sense letter, and in its written variants only once', () => {
+  const word = (l: string[], m: string) => ({t: 'x', lem: 'שׁוּב', l, m});
+  const verses = [
+    {
+      src: 'tahot',
+      record: {
+        r: 'Ps.23.3',
+        w: [
+          {
+            ...word(['strong:H7725H'], 'morph-heb:HVpi3ms'),
+            v: [word(['strong:H7725G'], 'morph-heb:HVqi3ms')],
+          },
+          word(['strong:H9003', 'strong:H3068G'], 'morph-heb:HR/Npt'),
+        ],
+      },
+    },
+    {
+      src: 'tahot',
+      record: {
+        r: 'Ps.23.6',
+        w: [word(['strong:H9001', 'strong:H7725G'], 'morph-heb:Hc/Vqq1cs')],
+      },
+    },
+  ];
+  assert.deepEqual(repeated(verses), [
+    {
+      src: 'tahot',
+      k: 'strong:H7725',
+      lem: 'שׁוּב',
+      at: ['Ps.23.3', 'Ps.23.6'],
+    },
+  ]);
+  assert.deepEqual(repeated(verses.slice(0, 1)), []);
 });
 
 test('nothing found is said, and the study does not go on', async () => {

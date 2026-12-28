@@ -87,6 +87,34 @@ export function contentKeys(verses: readonly Verse[]): string[] {
   return [...keys];
 }
 
+/** A word that returns: its key without a sense letter, its lemma, and its verse at each occurrence. */
+export interface Repeated {
+  src: string;
+  k: string;
+  lem?: string;
+  at: string[];
+}
+
+/** The content words found more than once in the verses, by their first occurrence. */
+export function repeated(verses: readonly Verse[]): Repeated[] {
+  const found = new Map<string, Repeated>();
+  for (const {src, record} of verses)
+    for (const [i, word] of ((record.w ?? []) as Word[]).entries()) {
+      const {m, l, lem} = correctedWord(record, i, word) as Reading;
+      if (typeof m !== 'string' || !isContent(src, m)) continue;
+      const ids = (l ?? []).filter(id => !isPart(id));
+      const keys = ids.length
+        ? ids.map(id => id.replace(/[A-Za-z]$/, ''))
+        : lemmaForms(lem ?? '').map(form => `lemma:${form}`);
+      for (const k of new Set(keys)) {
+        const name = `${src} ${k}`;
+        if (!found.has(name)) found.set(name, {src, k, lem, at: []});
+        found.get(name)!.at.push(String(record.r));
+      }
+    }
+  return [...found.values()].filter(({at}) => at.length > 1);
+}
+
 export const isGreek = (word: string) =>
   word.startsWith('strong:')
     ? word.startsWith('strong:G')

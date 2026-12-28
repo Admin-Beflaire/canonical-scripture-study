@@ -34,7 +34,12 @@ import {
   type Step,
   type Studied,
 } from '../src/guidance.ts';
-import {SOURCE_CREDITS, creditOf} from '../src/credits.ts';
+import {
+  CREDITS_LINK,
+  FULL_CREDITS,
+  SOURCE_CREDITS,
+  creditOf,
+} from '../src/credits.ts';
 import {DESCRIPTIONS, type Name} from '../src/tools.ts';
 import {createWorker, type Env} from '../src/worker.ts';
 import {GUIDANCE, beforeFor, collection, type Json} from './harness.ts';
@@ -147,8 +152,8 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
     assert.equal(
       await text('guide_presentation', {kind}),
       ['explanation', 'comparison', 'guided'].includes(kind)
-        ? joined(presentation, layouts.translation, layouts[kind])
-        : joined(presentation, layouts[kind]),
+        ? joined(presentation, layouts.translation, layouts[kind], CREDITS_LINK)
+        : joined(presentation, layouts[kind], CREDITS_LINK),
       kind,
     );
   for (const [name, args] of [
@@ -583,9 +588,7 @@ test('the guidance files are exactly the parts, steps, layouts and source rules,
   );
   for (const [file, text] of FILES) {
     const limit =
-      {'core.md': 7, 'tools.md': 8, 'plan.md': 8, 'layouts/translation.md': 9}[
-        file
-      ] ??
+      {'core.md': 7, 'tools.md': 8, 'plan.md': 8}[file] ??
       (file.startsWith('sources/')
         ? 5
         : file.startsWith('steps/') && !file.endsWith('/text.md')
@@ -722,7 +725,7 @@ test('guide_gods_character: the rules once and first, the reference in one slice
   assert.equal(preface, GUIDANCE.godsCharacter);
 });
 
-test('every credit links its provider and every licence of the registered rights', () => {
+test('the credits page gives every credit, which links its provider and every licence of the registered rights', () => {
   const records = (name: string) =>
     JSON.parse(
       readFileSync(
@@ -730,11 +733,22 @@ test('every credit links its provider and every licence of the registered rights
         'utf8',
       ),
     ).scopes as {inputs: string[]; licence_url?: string}[];
+  for (const credits of [SOURCE_CREDITS, FULL_CREDITS])
+    assert.deepEqual(
+      Object.keys(credits).sort(),
+      Object.keys(SOURCE_USES).sort(),
+    );
+  const page = new URL('../../../CREDITS.md', import.meta.url);
   assert.deepEqual(
-    Object.keys(SOURCE_CREDITS).sort(),
-    Object.keys(SOURCE_USES).sort(),
+    readFileSync(page, 'utf8')
+      .split('\n')
+      .filter(line => line.startsWith('- ')),
+    Object.entries(FULL_CREDITS).map(
+      ([id, credit]) => `- **${creditOf(id, '{}')}:** ${credit}`,
+    ),
   );
-  for (const [id, credit] of Object.entries(SOURCE_CREDITS)) {
+  assert.ok(CREDITS_LINK.includes('/blob/main/CREDITS.md)'));
+  for (const [id, credit] of Object.entries(FULL_CREDITS)) {
     const {licences, cite} = MODULES.get(id)!.source;
     const links = credit.match(/\]\((https:[^)]+)\)/g) ?? [];
     let licensed = 0;
@@ -757,6 +771,6 @@ test('every credit links its provider and every licence of the registered rights
     assert.doesNotMatch(given, /[{}]/, id);
   }
   const cite = JSON.stringify({c: "God's Character, version 0.4, from x"});
-  assert.match(creditOf('character-study', cite)!, /, version 0\.4, used/);
+  assert.match(creditOf('character-study', cite)!, /, version 0\.4 \(/);
   assert.doesNotMatch(creditOf('character-study', '{}')!, /version/);
 });

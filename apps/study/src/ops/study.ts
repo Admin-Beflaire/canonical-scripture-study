@@ -47,6 +47,7 @@ import {
   inShort,
   isGreek,
   readings,
+  repeated,
   usesFor,
   wordingOf,
   type Hit,
@@ -491,7 +492,44 @@ function textGroups(call: Call, ev: Evidence): Group[] {
   ];
 }
 
-/** The names of the morphology codes, then the articles of the content words. */
+/** The content words that return in the passage, each with its places. */
+const repeatedGroup = (ev: Evidence): Group => ({
+  field: 'repeated',
+  open: async (_, k) => {
+    const {found, records} = await ev.verses();
+    return ready(
+      k,
+      repeated(records).map(({src, ...word}, i) =>
+        valueItem(i, 'repeated', word, sourceIn(found, src), true),
+      ),
+    );
+  },
+});
+
+/** What a written translation is checked against: the wording of each base text and the words that return. */
+const checkGroups = (call: Call, ev: Evidence): Group[] => [
+  {
+    field: 'text',
+    nested: true,
+    primary: true,
+    open: (w, k) =>
+      passage(
+        call,
+        {
+          ...ALONE,
+          refs: ev.passage.all,
+          sources: textsOf(ev.passage.all),
+          expect: expected,
+          detail: 'text',
+        },
+        w,
+        k,
+      ),
+  },
+  repeatedGroup(ev),
+];
+
+/** The names of the morphology codes, then the articles of the content words and those that return. */
 function wordGroups(call: Call, ev: Evidence): Group[] {
   return [
     {
@@ -539,6 +577,7 @@ function wordGroups(call: Call, ev: Evidence): Group[] {
         };
       },
     },
+    repeatedGroup(ev),
   ];
 }
 
@@ -902,8 +941,10 @@ const wordTextGroups = (
 /** The groups of a step, in the order they are given; `check` ensures the arguments each needs. */
 async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
   const {kind, step, refs, words} = args;
-  if (step === 'weigh' || step === 'conclude') return [];
+  const checks = kind === 'translation' && step === 'conclude';
+  if (step === 'weigh' || (step === 'conclude' && !checks)) return [];
   const ev = refs && new Evidence(call, await resolve(call, refs, kind));
+  if (checks) return checkGroups(call, ev!);
   if (step === 'meaning') return meaningGroups(call, args, ev);
   if (kind === 'word') return wordTextGroups(call, words!, ev);
   if (step === 'setting') return settingGroups(call, ev!);

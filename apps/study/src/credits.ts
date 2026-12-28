@@ -1,9 +1,16 @@
 /**
- * The credit of each source (Study Guidance §2.8): one Markdown line an answer
- * copies into its Sources, with the name and edition, the provider linked,
- * every licence linked and the change made. The sources' registered rights
- * remain the authority; `sources` with `ids` returns them whole.
+ * The credits of the sources (Study Guidance §2.8). An answer names each source
+ * and its makers in short and links the page with the full credits, CREDITS.md:
+ * the name and edition, the provider linked, every licence linked and the
+ * change made. The sources' registered rights remain the authority; `sources`
+ * with `ids` returns them whole.
  */
+const CREDITS_PAGE =
+  'https://github.com/Admin-Beflaire/canonical-scripture-study/blob/main/CREDITS.md';
+
+/** What `guide_presentation` says about the end of a Sources line. */
+export const CREDITS_LINK = `The Sources line ends with this link: [Full credits and licences](${CREDITS_PAGE})`;
+
 const STEP =
   'Tyndale House and [STEPBible.org](https://stepbible.github.io/STEPBible-Data/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reformatted';
 const STEP_LISTS =
@@ -11,7 +18,8 @@ const STEP_LISTS =
 const CC_BY =
   '[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reformatted';
 
-export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
+/** The full credits, as CREDITS.md gives them. */
+export const FULL_CREDITS: Readonly<Record<string, string>> = {
   tahot: `TAHOT (Hebrew Old Testament), ${STEP}`,
   tagnt: `TAGNT (Greek New Testament), ${STEP}`,
   tbesh: `TBESH (brief Hebrew lexicon), ${STEP}`,
@@ -39,7 +47,32 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
   'ubs-realia':
     'Animals, Plants and Trees, and Human-made Things in the Bible, © [United Bible Societies](https://github.com/ubsicap/ubs-open-license), 2025, adapted from the handbooks of Edward R. Hope (© 2005), Robert Koops (© 2012) and Ray Pritz (© 2009), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
   'character-study':
-    "Mark Gatzen, [God's Character](https://what-the-bible-says-about.com/gods-character/), {version}, used with the author's authorization",
+    "Mark Gatzen, [God's Character](https://what-the-bible-says-about.com/gods-character/), used with the author's authorization",
+};
+
+/** The credit of a source as an answer names it: the source and its makers. */
+export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
+  tahot: 'TAHOT (STEP Bible)',
+  tagnt: 'TAGNT (STEP Bible)',
+  tbesh: 'TBESH (STEP Bible)',
+  tbesg: 'TBESG (STEP Bible)',
+  tehmc: 'TEHMC (STEP Bible)',
+  tegmc: 'TEGMC (STEP Bible)',
+  tipnr: 'TIPNR (STEP Bible)',
+  tflsj: 'LSJ (Perseus Project, STEP Bible)',
+  'step-ot-in-nt': 'Old Testament in the New (STEP Bible)',
+  'step-ot-parallels': 'Old Testament parallels (STEP Bible)',
+  bdb: 'BDB (Open Scriptures)',
+  rahlfs: 'Septuagint, ed. Rahlfs (CATSS/CCAT, Eliran Wong, CenterBLC)',
+  catss: 'CATSS Parallel, ed. Tov (CCAT)',
+  'macula-hebrew': 'MACULA Hebrew (Biblica, Groves Center)',
+  'macula-greek': 'MACULA Greek (Biblica)',
+  'bible-quotations': 'Bible Quotation Database (Luke Plant)',
+  'openbible-xrefs': 'Bible Cross References (OpenBible.info)',
+  josephus: 'Josephus, ed. Niese, tr. Whiston (Perseus Digital Library)',
+  'ubs-realia':
+    'Animals, Plants and Things in the Bible (United Bible Societies)',
+  'character-study': "God's Character, {version} (Mark Gatzen)",
 };
 
 /** The credit of a source; the version of the character study comes from its `cite`. */
@@ -49,5 +82,5 @@ export function creditOf(id: string, cite: string): string | undefined {
   const version = cite.match(/version [0-9.]*[0-9]/)?.[0];
   return version
     ? credit.replace('{version}', version)
-    : credit.replace(' {version},', '');
+    : credit.replace(', {version}', '');
 }

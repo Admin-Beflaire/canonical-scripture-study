@@ -18,7 +18,7 @@ The parts from the translation to "Where this leads" are given for each literary
 ---
 > **Sources:** <one line>
 >
-> **Limits:** <one line>
+> **Limits:** <one line, only when it applies>
 ```
 
 The translation follows the translation layout, which comes with this one.

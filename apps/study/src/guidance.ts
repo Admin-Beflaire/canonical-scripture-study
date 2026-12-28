@@ -8,6 +8,7 @@
  */
 import {z} from 'zod';
 import {guidanceCode} from '@css/platform/src/index.ts';
+import {CREDITS_LINK} from './credits.ts';
 import {tailOf, type Tail} from './envelope.ts';
 
 /** The kinds of study, and the steps of each in order. */
@@ -37,6 +38,7 @@ export const INTERPRETS: readonly Kind[] = ['explanation', 'guided'];
 
 /** The steps whose text a kind has of its own, under `guidance/steps/<kind>/`. */
 export const OWN_STEPS = [
+  'translation/meaning',
   'translation/conclude',
   'comparison/text',
   'comparison/conclude',
@@ -230,7 +232,7 @@ const NOTHING =
   'Nothing was found for this request. Correct the reference or word and ask this step again, or tell the reader. Do not go on.';
 const AFTER: Record<Kind, string> = {
   translation:
-    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "translation" and write the answer.',
+    'Answer the questions of this step for yourself and correct your translation. Then call `guide_presentation` with `kind` "translation" and write the answer.',
   comparison:
     'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "comparison" and write the answer.',
   word: 'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "word" and write the answer.',
@@ -619,6 +621,7 @@ export function guideTools(guidance: Guidance): GuideTool[] {
         guidance.presentation,
         ...(TRANSLATES.includes(kind) ? [guidance.layouts.translation] : []),
         guidance.layouts[kind],
+        CREDITS_LINK,
       ],
     ),
   ];

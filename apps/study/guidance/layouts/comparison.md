@@ -14,7 +14,7 @@
 ---
 > **Sources:** <one line>
 >
-> **Limits:** <one line>
+> **Limits:** <one line, only when it applies>
 ```
 
 ## What it holds

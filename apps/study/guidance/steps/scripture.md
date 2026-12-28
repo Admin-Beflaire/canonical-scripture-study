@@ -1,24 +1,24 @@
-# Step: the whole of Scripture
+# Step: the one story
 
-Where does the passage stand in the one story from creation to new creation, with Christ at its center?
+Where does the passage stand in the story from creation to new creation, with Christ at its center? Open the passages that sound along, and read them.
 
 ## Questions
 
-1. What earlier Scripture does it build on, and what does that say in its own context?
-2. What is the subject itself, from its beginning, usually in Genesis: who gave it and what for, what belongs to it, what breaks it? How does it develop?
-3. Which passages that speak of the same subject seem to say otherwise? What do they say in their own context?
-4. Does Scripture show how this passage leads to Christ, and how?
-5. Does your reading fit what the subject is, or does this change it?
+1. Which older passages does it take up, and what do they say in their own place? What does it do with them?
+2. What is the subject itself from its beginning: who gave it and what for, what belongs to it, what breaks it, and how does it grow through the story?
+3. Which later passages take this one up? Which passages stand in tension with it, and what do they teach together that neither teaches alone?
+4. How does Jesus speak of it, how does he live it, and how does the passage lead to him?
+5. Read the passage again with all this in your ears. What do you see now that you did not see before?
 
 ## How to answer them
 
-Answer each in few words, naming the passages you read. Where you looked and found nothing, say so.
+Answer each in few words, naming the passages you read. Open with `passage` at least those your answers rest on, in their own unit. Where you looked and found nothing, say so.
 
-- Take up the quotations and allusions given with the text, and the `parallels` given here. They are leads from lists that people made. Read both passages in their literary units with `passage` before anything rests on one, and compare the wording: a shared common word alone shows no connection.
-- Look for more: `occurrences` of the key words, `links` for related passages. Search on purpose for passages that do not fit your reading.
-- Let what is clear and recurring shed light on what is difficult, not the other way round. A ruling or a case applies what the thing is; read it in that light, and do not define the thing by it.
-- What a passage says of someone or something else is not said of your subject. It may still teach the same wisdom, by what it is for: note it as that, apart from what it says.
-- Say how far a pattern extends, and examine the passages that do not fit it.
+- Take up the quotations and allusions given with the text, and the `parallels` given here: leads from lists that people made. Look for more yourself: `occurrences` of the key words, `links`, and the stories that show the same thing without the word.
+- An echo is real when words, pattern or picture return in a like place. One common word alone is none.
+- What a passage says of someone or something else is not said of your subject. It may still teach the same wisdom, by what it is for: note it as that.
+- To whom is each spoken: Israel as a nation, a king, the nations, the disciples? Jesus does not break what was said before but fills it; ask what it becomes with him.
+- Let what is clear and recurring shed light on what is difficult, not the other way round. Do not smooth a tension away and do not choose one side of it.
 - Later Scripture deepens a passage. It does not change what it first meant.
-- Say which connections Scripture itself makes and which you infer. Invent none, and pass over none: one you infer counts when what both passages are for carries it.
+- Say which connections Scripture itself makes and which you hear. Invent none, and pass over none.
 - Show the way to Christ that Scripture itself takes. Where it shows none, say so.

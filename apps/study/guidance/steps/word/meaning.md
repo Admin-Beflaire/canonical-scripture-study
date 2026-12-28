@@ -1,11 +1,14 @@
-# Step: the use of the word
+# Step: follow the word through Scripture
+
+Who says it, to whom, about what? A word shows what it is in the stories and songs where it lives.
 
 ## Questions
 
-1. In which contexts does each sense occur?
-2. How does its use develop in the order of the books, from the Law to Revelation?
+1. Where does each sense live: in which stories, laws, songs and letters, between whom? Which places show best what the word is, and what happens there?
+2. How does it travel from the Law to Revelation? What does it keep, what does it gain, and what does it become in Christ?
 3. How does the Septuagint render it, or which Hebrew words stand behind it?
-4. Which uses do not fit what you thought it means?
+4. Which uses surprise you, or do not fit what you thought it means? What do they teach you about the word?
+5. Which words does it stand beside, again and again, and which stand against it?
 
 ## How to answer them
 

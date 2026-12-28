@@ -5,7 +5,8 @@
 1. What do you conclude, and on which statement of the text does each conclusion rest?
 2. Read each of those statements again. Does it say this, and does it say it of this subject?
 3. How sure is each conclusion: stated, well founded, possible or contradicted?
-4. What does the passage ask of us: to know God, to love Him and others, to trust and obey?
+4. What does the passage show of God, and what does it ask of us: to know Him, to love Him and others, to trust and obey?
+5. What did you find in its shape, its world and its echoes that is not yet in your answer?
 
 ## How to answer them
 

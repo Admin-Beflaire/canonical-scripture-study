@@ -1,17 +1,19 @@
 # Layout: explanation
 
+Write as a teacher who loves the text and opens it for someone who has never seen this in it: plainly, warmly, without defending anything.
+
 ## Skeleton
 
 The parts from the translation to "Where this leads" are given for each literary unit; Sources and Limits once, at the end.
 
 ```
-<where the wording itself answers the reader's question: that answer, in one or two sentences>
+<what the passage is and does as a whole, in two or three sentences; where the reader asked something, that answer first>
 <the translation skeleton, without unit argument, Sources and Limits>
-### Background
-### The text
-### Interpretation
-### Comparison
+### Hear it as they heard it
+### Through the text
+### What it says
 ### Where this leads
+### Other readings
 
 ---
 > **Sources:** <one line>
@@ -25,19 +27,19 @@ The translation follows the translation layout, which comes with this one.
 
 For each literary unit, in this order. A limited question gets only the parts that bear on it.
 
-1. **Translation** with its footnotes; before it only the plain answer, where there is one. Do not give the argument of a larger unit before it. The first footnote on a word that changes the interpretation gives every possible sense, your choice and why.
-2. **Background:** what the reader needs to understand the text: genre; who writes to whom, why and in which situation; what the book argues or tells; where the passage stands in it, with the argument of a larger unit; and its place in Scripture: earlier texts, events and subjects it builds on, and related writings.
-3. **The text:** first every place where it seems to contradict itself or other Scripture. Then follow the writer's line of thought and explain what the passage says and how its parts fit. Treat what words mean for the passage, literary form, background on a verse, quotations and references to other texts at the verse where they matter. Say what each possible sense of an important word does.
-4. **Your interpretation,** from the text and this background, and how it deals with each of those places.
-5. **Comparison** with the known interpretations that matter, yours as one of them: for each, what it holds, what speaks for and against it, and for each known one how it deals with those places and where it differs from yours. Give the acceptable ones in order of likelihood and say which is strongest and why; a rejected one comes after them, as not acceptable.
-6. **Closing:** briefly where this passage leads in Scripture, to Christ, and to application today, without changing what it meant in its own setting.
+1. **Translation** with its footnotes. The first footnote on a word that changes the meaning gives every possible sense, your choice and why.
+2. **Hear it as they heard it:** what kind of writing this is and how it is made, its whole shape laid out for the eye; who speaks to whom and what was going on; what the peoples around said, and what this passage does with it. Say what was plain to the first hearers plainly. Everything after this is read in its light.
+3. **Through the text:** follow the line of thought from beginning to end. Name each pattern, play of words, echo and turn at the verse where it stands, and what it does. Say what an important word can mean and what it does here. Where the passage seems to contradict itself or other Scripture, show the tension and what it teaches.
+4. **What it says:** your reading as a whole, from its shape, its world and its words, and how sure each part is, in plain words.
+5. **Where this leads:** through Scripture to Christ and the new creation, and to us today, without changing what it meant in its own setting. Leave the reader something to think on.
+6. **Other readings:** only those that change what the passage says to the reader, each at its strongest, with why you do or do not follow it. Often two are enough, sometimes none. Modern questions the passage does not ask stay out, unless the reader asked them.
 
-- Parts 2 to 6 do not repeat the footnotes. The Sources and Limits lines stand once, at the end.
-- Discuss a textual difference here only where it changes the interpretation.
-- Write about the text, not about your work: do not describe this method or your searches, put no source tags or links in the running text, and say plainly where the text leaves a question open.
+- **Pictures and diagrams** where they show what the text says: its structure, a chiasm, a line through Scripture, a family, a place, the world as it pictures it. None that only decorates.
+- The parts do not repeat the footnotes. Discuss a textual difference only where it changes the meaning.
+- Write about the text, not about your work or these instructions, and use nothing you remember about the reader to choose what the passage says. No source tags or links in the running text.
 
 ## Length
 
-- Concise: each part the question needs in a few sentences. A translation is given at Standard with its footnotes. Part 5 gives only the two or three interpretations that matter most, yours included; a rejected one gets one line with its reason and the texts against it.
+- Concise: the opening, the translation, and the heart of parts 2 to 5 in a few sentences each; also then say what kind of writing it is.
 - Standard: as above.
-- Full: the translation at Full; part 2 writes out more background layers; part 3 says more at each verse; part 5 also gives less known interpretations that matter, with their arguments.
+- Full: the translation at Full; more of its world, and more at each verse.

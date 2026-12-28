@@ -3,16 +3,17 @@
 ## Skeleton
 
 ```
-### <word> in <reference>
-<the meaning here and why>
-### Other senses
-<other senses, as the lexicons give them>
-### Use elsewhere
-<examples with references, grouped by sense>
-### What was searched
-<keys, sources and books; only when usage was surveyed>
+### <word, transliterated (in its script)>
+<what it is, in one or two sentences; with a passage asked: what it does there, and why>
+### How wide it is
+<its senses, wide before narrow; the picture in it, where the use shows one; what our words for it lose>
+### Follow it through Scripture
+<the places that show it best, in the order of the story, each with a few of its words and what happens there; what it becomes in Christ>
+### What surprises
+<the uses that do not fit the easy meaning, and what they teach>
 ### For today
-<application, only where the text warrants it>
+<only where the text warrants it>
+
 ---
 > **Sources:** <one line>
 >
@@ -21,4 +22,7 @@
 
 ## What it holds
 
-Give first the meaning in the passage and the evidence for it. Then the other possible senses as attributed lexicon statements, apart from your own conclusions about usage. For usage, list the occurrences you rely on with their wording, and name the sources, books and occurrences examined. If you count positions, include variants and reconstructed words, leave out alternative analyses, and give the count only for what was examined.
+- Words, not lists: a few places told well show more than many references. Name how many places there are and which you read. Count only what you examined, and leave out alternative analyses.
+- What a lexicon says and what you found in the verses are two things: say which is which.
+- No pictures. A small table only where it makes the senses or renderings easier to see.
+- Concise: the first part and one good example. Full: every sense with its places, and the Septuagint or the Hebrew behind it.

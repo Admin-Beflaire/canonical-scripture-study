@@ -16,6 +16,7 @@ import {
   type Key,
   type Window,
 } from '../envelope.ts';
+import type {Row} from '../db.ts';
 import {Reader} from '../evidence.ts';
 import {INTERPRETS, STEPS, hasStep, type Kind, type Step} from '../guidance.ts';
 import {
@@ -32,6 +33,7 @@ import {
   plain,
   putRules,
   putSource,
+  sourceOf,
   type Source,
 } from './common.ts';
 import {linksOf, type LinkSet} from './links.ts';
@@ -264,31 +266,56 @@ function lacks(
   if (field === 'none') putRules(draft, values as string[]);
   for (const value of values) draft.push(list(draft, field), json(value));
 }
+/** A key without its sense letter. */
+const plainKey = (key: string) => key.replace(/[A-Za-z]$/, '');
 const withReason = (keys: readonly string[], reason: string) =>
   keys.map(key => [key, reason]);
 
-/** One value under `field`, with the source it is from. */
+/** One value under `field`, with the sources it is from. */
 const valueItem = (
   i: number,
   field: string,
   value: unknown,
-  source: Source,
+  sources: Source | readonly Source[],
   first: boolean,
 ): Item => ({
   key: [i],
   load: async () => JSON.stringify(value),
   place: (draft, node, intro) => {
-    if (intro && first) putSource(draft, source);
+    if (intro && first)
+      for (const source of [sources].flat()) putSource(draft, source);
     if (node !== SKIP) draft.push(list(draft, field), node);
   },
+});
+
+/** A window without the items whose value `left` recognizes; what these introduce, such as a unit, still comes. */
+const leaving = (window: Window, left: (value: Json) => boolean): Window => ({
+  ...window,
+  items: (async function* () {
+    for await (const item of window.items) {
+      let out = false;
+      yield {
+        key: item.key,
+        load: async () => {
+          const text = await item.load();
+          out = text !== null && left(JSON.parse(text));
+          return out ? 'null' : text;
+        },
+        place: (draft, node, intro) =>
+          item.place(draft, out ? SKIP : node, intro),
+      };
+    }
+  })(),
 });
 
 /** A record of a relation, with the source it is from. */
 interface Relation {
   src: string;
   rec: Fields;
-  /** The side in the passage, the first when both are. */
+  /** The side in the passage, the first when both are, and the verses of each side. */
   near?: string;
+  here: string[];
+  there: string[];
   /** The verses of each side outside the passage, and as references the side that `near` is related to. */
   outside: string[];
   other: string[];
@@ -312,12 +339,15 @@ async function related(
     }),
   );
   const near = sides.find(side => side.touches);
+  const far = sides.find(side => side !== near)!;
   return {
     src,
     rec,
     near: near?.refs.join(', '),
+    here: near?.verses ?? [],
+    there: far.verses,
     outside: sides.flatMap(side => (side.touches ? [] : side.verses)),
-    other: sides.find(side => side !== near)!.refs,
+    other: far.refs,
   };
 }
 
@@ -358,6 +388,46 @@ class Evidence {
     };
   });
 
+  /** For each quotation of the Old Testament where the passage has kyrios: the quoted verses whose Hebrew has YHWH. */
+  async divineName(quotes: readonly Relation[]) {
+    const kyrios = new Set(
+      (await this.verses()).records.flatMap(({src, record}) =>
+        src === 'tagnt' && hasKyrios(record) ? [String(record.r)] : [],
+      ),
+    );
+    const asked = quotes.filter(
+      ({here, there}) =>
+        here.some(verse => kyrios.has(verse)) && !there.some(inNT),
+    );
+    const refs = [...new Set(asked.flatMap(({other}) => other))];
+    if (!refs.length) return new Map<Relation, Fields>();
+    const found = await collect((w, k) =>
+      passage(
+        unbounded(this.call),
+        {...ALONE, refs, sources: ['tahot'], detail: 'text'},
+        w,
+        k,
+      ),
+    );
+    const named = new Map<string, string[]>(
+      (found.passages as Json[]).map(({ref, texts = []}) => [
+        ref,
+        texts.flatMap(({src, records = []}: Json) =>
+          records
+            .filter(({w = []}: Json) => w.some(isYhwh))
+            .map(({r}: Json) => `${found.src[src].scheme}:${r}`),
+        ),
+      ]),
+    );
+    return new Map(
+      asked.flatMap((quote): [Relation, Fields][] => {
+        const yhwh = quote.other.flatMap(ref => named.get(ref) ?? []);
+        const here = quote.here.filter(verse => kyrios.has(verse));
+        return yhwh.length ? [[quote, {kyrios: here, yhwh}]] : [];
+      }),
+    );
+  }
+
   /** Every recorded relation of the passage in the given lists. */
   relations(sources: string[]) {
     return once(async () => {
@@ -375,27 +445,61 @@ class Evidence {
   }
 }
 
-/** Relations as references: per list the passages it relates to each place in the passage. */
+/** Relations as references: once for each pair of places, with the lists that have it. */
 function referenceItems(
   field: string,
   found: Json,
   records: readonly Relation[],
 ): Item[] {
-  const lists = new Map<
+  const pairs = new Map<
     string,
-    {src: string; by: unknown; p: Map<string, string[]>}
+    {near: string; other: string[]; lists: Map<string, Relation>}
   >();
-  for (const {src, rec, near, other} of records) {
+  for (const relation of records) {
+    const {src, rec, near, other} = relation;
     if (!near) continue;
-    const name = `${src} ${String(rec.by)}`;
-    if (!lists.has(name)) lists.set(name, {src, by: rec.by, p: new Map()});
-    const p = lists.get(name)!.p;
+    const name = JSON.stringify([near, other]);
+    if (!pairs.has(name)) pairs.set(name, {near, other, lists: new Map()});
+    pairs.get(name)!.lists.set(`${src} ${String(rec.by)}`, relation);
+  }
+  const groups = new Map<
+    string,
+    {lists: Relation[]; p: Map<string, string[]>}
+  >();
+  for (const {near, other, lists} of pairs.values()) {
+    const name = [...lists.keys()].sort().join();
+    if (!groups.has(name))
+      groups.set(name, {lists: [...lists.values()], p: new Map()});
+    const {p} = groups.get(name)!;
     p.set(near, [...new Set([...(p.get(near) ?? []), ...other])]);
   }
-  return [...lists.values()].map(({src, by, p}, i) =>
-    valueItem(i, field, {src, by, p: [...p]}, sourceIn(found, src), true),
-  );
+  return [...groups.values()].map(({lists, p}, i) => {
+    const sources = [...new Set(lists.map(({src}) => src))];
+    const by = [...new Set(lists.map(({rec}) => rec.by))];
+    return valueItem(
+      i,
+      field,
+      {src: sources, by, p: [...p]},
+      sources.map(id => sourceIn(found, id)),
+      true,
+    );
+  });
 }
+
+/** Whether a quotation covers a relation of another list: a shared place in the passage, and its other side within the quotation's. */
+const covers = (quote: Relation, {here, there}: Relation) =>
+  here.some(verse => quote.here.includes(verse)) &&
+  there.every(verse => quote.there.includes(verse));
+
+/** Whether a word in wording is the divine name, with or without prefixes and points. */
+const isYhwh = (word: Json) =>
+  String(word.t ?? word)
+    .split(/[/\\]/)
+    .some(part => part.replace(/[^\u05d0-\u05ea]/g, '') === 'יהוה');
+
+/** Whether a verse of the New Testament text has kyrios, in any reading. */
+const hasKyrios = (record: Fields) =>
+  readings(record).some(({l}) => l?.some(id => /^strong:G2962/.test(id)));
 
 const without = (record: Fields, names: string[]) =>
   Object.fromEntries(
@@ -410,56 +514,50 @@ const clause: LinkSet['show'] = record => {
 };
 /** An aligned verse: its `id` names both verses. */
 const pairs: LinkSet['show'] = record => without(record, ['a', 'b']);
+/** Only the pairs that the alignment marks: more or less in the Greek, another reading, a doubt. */
+const MARKED = /--\+|---|=|''|\*|\?/;
+const differing: LinkSet['show'] = record => ({
+  id: record.id,
+  ev: ((record.ev ?? []) as string[][]).filter(pair =>
+    pair.some(side => MARKED.test(side)),
+  ),
+  by: record.by,
+});
 const title: LinkSet['show'] = ({id, h}) => ({id, h});
 
-/** The evidence of `text`, and for a word study with `refs` its passage. */
-function textGroups(call: Call, ev: Evidence): Group[] {
-  const {all, hebrew, greek} = ev.passage;
-  const read = (args: PassageArgs) => (w: unknown, k: Key | undefined) =>
+/** Verses without their context or units. */
+const verseWindow =
+  (call: Call, args: PassageArgs) => (w: unknown, k: Key | undefined) =>
     passage(call, {...ALONE, expect: expected, ...args}, w, k);
-  const linked = (set: LinkSet) => (w: unknown, k: Key | undefined) =>
-    linksOf(call, set, w, k);
+
+/** What is quoted, in wording, and what may be: a pair that several lists have comes once. */
+function quotationGroups(call: Call, ev: Evidence): Group[] {
   const relations = ev.relations(['bible-quotations', 'step-ot-in-nt']);
   const isQuote = ({rec}: {rec: Fields}) => rec.by === 'kalvesmaki';
   return [
     {
-      field: 'text',
-      nested: true,
-      primary: true,
-      open: read({refs: all, sources: textsOf(all)}),
-    },
-    {
-      field: 'clauses',
-      nested: true,
-      open: linked({
-        refs: all,
-        sources: [
-          ...(hebrew.length ? ['macula-hebrew'] : []),
-          ...(greek.length ? ['macula-greek'] : []),
-        ],
-        show: clause,
-      }),
-    },
-    ...(hebrew.length
-      ? [
-          {
-            field: 'aligned',
-            nested: true,
-            open: linked({refs: hebrew, sources: ['catss'], show: pairs}),
-          },
-        ]
-      : []),
-    {
       field: 'quotes',
       open: async (_, k) => {
         const {found, records, none} = await relations();
+        const quotes = records.filter(isQuote);
+        const others = records.filter(record => !isQuote(record));
+        const names = await ev.divineName(quotes);
         return ready(
           k,
-          records
-            .filter(isQuote)
-            .map(({src, rec}, i) =>
-              valueItem(i, 'quotes', rec, sourceIn(found, src), i === 0),
-            ),
+          quotes.map((quote, i) => {
+            const {src, rec} = quote;
+            const also = others.filter(other => covers(quote, other));
+            const lists = [...new Set(also.map(other => other.rec.by))];
+            return valueItem(
+              i,
+              'quotes',
+              {...rec, ...(lists.length && {also: lists}), ...names.get(quote)},
+              [src, ...also.map(other => other.src)].map(id =>
+                sourceIn(found, id),
+              ),
+              true,
+            );
+          }),
           draft => lacks(draft, 'none', none),
         );
       },
@@ -477,7 +575,10 @@ function textGroups(call: Call, ev: Evidence): Group[] {
           ...toRanges([...outside].filter(verse => verse.includes(':'))),
         ];
         return refs.length
-          ? read({refs, sources: textsOf(refs), detail: 'text'})(w, k)
+          ? verseWindow(call, {refs, sources: textsOf(refs), detail: 'text'})(
+              w,
+              k,
+            )
           : nothing;
       },
     },
@@ -485,10 +586,59 @@ function textGroups(call: Call, ev: Evidence): Group[] {
       field: 'allusions',
       open: async (_, k) => {
         const {found, records} = await relations();
-        const others = records.filter(record => !isQuote(record));
+        const quotes = records.filter(isQuote);
+        const others = records.filter(
+          record => !isQuote(record) && !quotes.some(q => covers(q, record)),
+        );
         return ready(k, referenceItems('allusions', found, others));
       },
     },
+  ];
+}
+
+/** The evidence of `text`, and for a word study with `refs` its passage. */
+function textGroups(call: Call, ev: Evidence): Group[] {
+  const {all, hebrew, greek} = ev.passage;
+  const linked = (set: LinkSet) => (w: unknown, k: Key | undefined) =>
+    linksOf(call, set, w, k);
+  return [
+    {
+      field: 'text',
+      nested: true,
+      primary: true,
+      open: verseWindow(call, {refs: all, sources: textsOf(all)}),
+    },
+    {
+      field: 'clauses',
+      nested: true,
+      open: linked({
+        refs: all,
+        sources: [
+          ...(hebrew.length ? ['macula-hebrew'] : []),
+          ...(greek.length ? ['macula-greek'] : []),
+        ],
+        show: clause,
+      }),
+    },
+    ...(hebrew.length
+      ? [
+          {
+            field: 'differences',
+            nested: true,
+            open: async (w: unknown, k: Key | undefined) =>
+              leaving(
+                await linked({
+                  refs: hebrew,
+                  sources: ['catss'],
+                  show: differing,
+                })(w, k),
+                // A record named again was given before.
+                rec => typeof rec === 'string' || !rec.ev.length,
+              ),
+          },
+        ]
+      : []),
+    ...quotationGroups(call, ev),
   ];
 }
 
@@ -512,19 +662,11 @@ const checkGroups = (call: Call, ev: Evidence): Group[] => [
     field: 'text',
     nested: true,
     primary: true,
-    open: (w, k) =>
-      passage(
-        call,
-        {
-          ...ALONE,
-          refs: ev.passage.all,
-          sources: textsOf(ev.passage.all),
-          expect: expected,
-          detail: 'text',
-        },
-        w,
-        k,
-      ),
+    open: verseWindow(call, {
+      refs: ev.passage.all,
+      sources: textsOf(ev.passage.all),
+      detail: 'text',
+    }),
   },
   repeatedGroup(ev),
 ];
@@ -602,14 +744,15 @@ async function* formItems(
     };
 }
 
-/** The literary units of the passage, whole and in wording. */
+/** The literary units of the passage in wording; the verses of the passage itself stand in `text`. */
 function sectionGroup(call: Call, ev: Evidence): Group {
   return {
     field: 'sections',
     nested: true,
     primary: true,
     open: async (w, k) => {
-      const {found, texts} = await ev.verses();
+      const {found, texts, records} = await ev.verses();
+      const given = new Set(records.map(({record}) => record.r));
       const units = new Set<string>();
       const starts: string[] = [];
       const loose: string[] = [];
@@ -623,7 +766,7 @@ function sectionGroup(call: Call, ev: Evidence): Group {
         }
       const refs = [...starts, ...toRanges(loose)];
       if (!refs.length) return nothing;
-      return passage(
+      const window = await passage(
         call,
         {
           refs,
@@ -635,7 +778,74 @@ function sectionGroup(call: Call, ev: Evidence): Group {
         w,
         k,
       );
+      // Hebrew and Greek verses can share a label and differ in numbering: then all stay.
+      const labels = new Set(texts.map(text => text.src));
+      return labels.has('tahot') && labels.has('rahlfs')
+        ? window
+        : leaving(window, ({k: kind, r}) => !kind && given.has(r));
     },
+  };
+}
+
+/**
+ * The names of the passage, each with what the lexicon of its language says of
+ * it, which may give its meaning; an article is read with its item, and comes
+ * with the first of the names that share it.
+ */
+async function nameWindow(
+  call: Call,
+  names: readonly Row[],
+  wording: ReadonlyMap<string, ReadonlySet<string>>,
+  shape: Shape,
+  k: Key | undefined,
+): Promise<Window> {
+  const {rows} = await articleRows(
+    call,
+    names.map(row => String(row.k)),
+    name => [isGreek(name) ? 'tbesg' : 'bdb'],
+  );
+  const articles = new Map(
+    rows
+      .filter(({k: key, id}) => (id === 'tbesg') === isGreek(String(key)))
+      .map(row => [plainKey(String(row.k)), row]),
+  );
+  const planned = names.map((row, i) => {
+    const key = plainKey(String(row.k));
+    const article = articles.get(key);
+    articles.delete(key);
+    return {row, i, article};
+  });
+  const rest = planned.slice((checkKey(k, [true])?.[0] as number) ?? 0);
+  async function* items(): AsyncGenerator<Item> {
+    const read = articleItems(
+      call,
+      rest.flatMap(({article}) => (article ? [article] : [])),
+      undefined,
+      {field: 'names', shape},
+    );
+    for (const {row, i, article} of rest) {
+      const next = article && (await read.next());
+      if (next?.done) return;
+      const name = String(row.k);
+      const sources = [row, ...(article ? [article] : [])].map(sourceOf);
+      const value = {k: name, t: [...(wording.get(name) ?? [])]};
+      yield {
+        ...valueItem(i, 'names', value, sources, true),
+        load: async () => {
+          if (!next) return JSON.stringify(value);
+          const text = await next.value.load();
+          if (text === null) return null;
+          const b = (JSON.parse(text) as Json).a
+            .flatMap((entry: Json) => entry.b ?? [])
+            .join('\n\n');
+          return JSON.stringify({...value, ...(b && {b})});
+        },
+      };
+    }
+  }
+  return {
+    start: draft => lacks(draft, 'none', names.length ? [] : ['tipnr']),
+    items: items(),
   };
 }
 
@@ -658,25 +868,7 @@ function settingGroups(call: Call, ev: Evidence): Group[] {
         const {rows} = await articleRows(call, [...new Set(ids)], () => [
           'tipnr',
         ]);
-        return ready(
-          k,
-          rows.map((row, i) =>
-            valueItem(
-              i,
-              'names',
-              {k: row.k, t: [...(wording.get(String(row.k)) ?? [])]},
-              {
-                no: 0,
-                id: String(row.id),
-                kind: String(row.kind),
-                scheme: String(row.scheme),
-                cite: String(row.cite),
-              },
-              i === 0,
-            ),
-          ),
-          draft => lacks(draft, 'none', rows.length ? [] : ['tipnr']),
-        );
+        return nameWindow(call, rows, wording, inShort(ev.passage.verses), k);
       },
     },
     {
@@ -693,21 +885,41 @@ function settingGroups(call: Call, ev: Evidence): Group[] {
   ];
 }
 
-/** The articles of the requested words, whole. */
+/** The articles of the requested words, whole; `before` names the words whose whole article an earlier step gave. */
 function entriesGroup(
   call: Call,
   words: readonly string[],
   sources: (word: string) => string[],
+  before: () => Promise<readonly string[]> = async () => [],
 ): Group {
   return {
     field: 'entries',
     primary: true,
     open: async (_, k) => {
       const {rows, missing} = await articleRows(call, words, sources);
+      const earlier = new Set(await before());
+      const given = words.filter(
+        word => earlier.has(word) && !missing.includes(word),
+      );
+      // A row stands under its word or, without the sense letter, for several.
+      const wanted = new Set(
+        words
+          .filter(word => !given.includes(word))
+          .flatMap(word => [word, plainKey(word)]),
+      );
+      const left = new Set(
+        given
+          .flatMap(word => [word, plainKey(word)])
+          .filter(key => !wanted.has(key)),
+      );
+      const rest = rows.filter(row => !left.has(String(row.k)));
       return {
         start: draft =>
-          lacks(draft, 'missing', withReason(missing, 'no article')),
-        items: articleItems(call, rows, checkKey(k, [true]), {
+          lacks(draft, 'missing', [
+            ...withReason(missing, 'no article'),
+            ...withReason(given, 'article given in the step text'),
+          ]),
+        items: articleItems(call, rest, checkKey(k, [true]), {
           field: 'entries',
           shape: inShort(),
         }),
@@ -904,7 +1116,12 @@ function meaningGroups(
   if (kind === 'word') return uses;
   const lexicons = (word: string) =>
     isGreek(word) ? ['tbesg', 'tflsj'] : ['bdb'];
-  return [entriesGroup(call, words, lexicons), ...uses];
+  // The step `text` gives the Hebrew articles of the passage whole, the Greek ones in outline.
+  const before = async () =>
+    ev
+      ? contentKeys((await ev.verses()).records).filter(key => !isGreek(key))
+      : [];
+  return [entriesGroup(call, words, lexicons, before), ...uses];
 }
 
 function scriptureGroups(ev: Evidence): Group[] {

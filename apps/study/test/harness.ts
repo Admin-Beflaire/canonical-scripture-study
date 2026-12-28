@@ -388,6 +388,10 @@ const STEP_SOURCES = [
     id: 'step-ot-in-nt',
     records: [
       relation('John.1.1', 'Gen.31.55', 'STEP'),
+      // The same pair as in the quotations.
+      relation('John.1.1', 'Gen.1.1', 'STEP'),
+      // The same pair as in another list.
+      relation('John.1.1', 'Gen.4.8', 'STEP'),
       // A side in the text's own numbering: reader verse Gen.31.55.
       relation('Mark.12.14', 'heb-mt:Gen.32.1', 'STEP'),
     ],
@@ -400,7 +404,12 @@ const STEP_SOURCES = [
     id: 'catss',
     records: [
       relation('Gen.1.1', 'Gen.1.1', 'CATSS', {
-        ev: [['ב/ראשׁית', 'ἐν ἀρχῇ']],
+        ev: [
+          ['ב/ראשׁית', 'ἐν ἀρχῇ'],
+          ['--+', 'τὸ'],
+          ['ו/שׁבתי =ו/שׁבת/י =v', 'καὶ τὸ κατοικεῖν με'],
+          ['ה/ארץ', '---'],
+        ],
       }),
     ],
   },

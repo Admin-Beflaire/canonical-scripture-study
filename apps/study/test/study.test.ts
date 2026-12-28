@@ -72,30 +72,37 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
   const [{rec}] = body.clauses.links;
   assert.deepEqual(Object.keys(rec), ['id', 'frame', 'subj', 'b', 'by']);
   assert.deepEqual(
-    body.quotes.map((q: Json) => q.id),
-    ['John.1.1~Gen.1.1~kalvesmaki'],
+    body.quotes.map((q: Json) => [q.id, q.also]),
+    [['John.1.1~Gen.1.1~kalvesmaki', ['STEP']]],
+    'another list that has the quotation is named with it',
   );
   assert.deepEqual(records(body.quoted, 'tahot'), ['Gen.1.1']);
   assert.equal(body.quoted.view, 'all', 'the quoted passage in wording');
   assert.deepEqual(body.allusions, [
     {
-      src: 'bible-quotations',
-      by: 'bible-researcher',
+      src: ['bible-quotations', 'step-ot-in-nt'],
+      by: ['bible-researcher', 'STEP'],
       p: [['John.1.1', ['Gen.4.8']]],
     },
-    {src: 'step-ot-in-nt', by: 'STEP', p: [['John.1.1', ['Gen.31.55']]]},
+    {src: ['step-ot-in-nt'], by: ['STEP'], p: [['John.1.1', ['Gen.31.55']]]},
   ]);
   assert.match(body.forms['morph-grk:N-DSF'], /Noun/i);
   const words = body.words.map((w: Json) => w.k);
   assert.ok(words.includes('strong:G0746'));
   assert.ok(!words.includes('strong:G3588'), 'no article for the article');
-  for (const {src} of [...body.words, ...body.allusions])
+  for (const src of [...body.words, ...body.allusions].flatMap(x => x.src))
     assert.ok(body.src[src].credit, `${src} has its credit`);
   // An Old Testament passage brings the aligned Septuagint and who quotes it.
   const old = await ask('translation', 'text', {refs: ['Gen.1.1']});
   assert.deepEqual(records(old.text, 'tahot'), ['Gen.1.1']);
   assert.deepEqual(old.text.passages[0].none, ['rahlfs']);
-  assert.deepEqual(Object.keys(old.aligned.links[0].rec), ['id', 'ev', 'by']);
+  const [{rec: marked}] = old.differences.links;
+  assert.deepEqual(Object.keys(marked), ['id', 'ev', 'by']);
+  assert.deepEqual(
+    marked.ev.map(([hebrew]: string[]) => hebrew),
+    ['--+', 'ו/שׁבתי =ו/שׁבת/י =v', 'ה/ארץ'],
+    'only what the alignment marks',
+  );
   assert.deepEqual(records(old.quoted, 'tagnt'), ['John.1.1']);
 });
 
@@ -110,6 +117,13 @@ test('setting: each literary unit once and in wording, names and things', async 
   );
   assert.equal(body.sections.units['heb-mt-1:Gen.1.1'].name, 'Creation');
   assert.equal(body.sections.view, 'all');
+  const [first, second] = body.sections.passages;
+  assert.ok(!('records' in first.texts[0]), 'the passage stands in `text`');
+  assert.deepEqual(
+    second.texts[0].records.map((r: Json) => r.r),
+    ['Gen.32.2'],
+    'only what surrounds it',
+  );
   assert.deepEqual(body.things.links[0].rec, {
     id: 'note:ubs-realia/sky',
     h: 'Sky',
@@ -145,7 +159,8 @@ test('word: every lexicon, its passage and unit, and its use in both Testaments'
   });
   assert.deepEqual(text.contents, ['entries', 'family', 'text', 'sections']);
   assert.ok(text.entries.some((e: Json) => e.src === 'bdb'));
-  assert.deepEqual(records(text.sections, 'tahot'), ['Gen.1.1']);
+  assert.deepEqual(records(text.text, 'tahot'), ['Gen.1.1']);
+  assert.equal(text.sections.units['heb-mt-1:Gen.1.1'].name, 'Creation');
   const alone = await ask('word', 'text', {words: ['strong:H1254A']});
   assert.deepEqual(alone.contents, ['entries', 'family']);
   const use = await ask('word', 'meaning', {
@@ -232,8 +247,8 @@ test('a relation recorded in the numbering of the text is found from its reader 
   const body = await ask('explanation', 'text', {refs: ['Gen.31.55']});
   assert.deepEqual(body.allusions, [
     {
-      src: 'step-ot-in-nt',
-      by: 'STEP',
+      src: ['step-ot-in-nt'],
+      by: ['STEP'],
       p: [['Gen.31.55', ['John.1.1', 'Mark.12.14']]],
     },
   ]);
@@ -246,14 +261,17 @@ test('a relation recorded in the numbering of the text is found from its reader 
 
 test('verses without a reader verse are read in every step', async () => {
   const refs = ['lxx:Sir.1.1-4'];
-  const verses = ['Sir.1.1', 'Sir.1.2', 'Sir.1.3', 'Sir.1.4'];
-  for (const [step, group] of [
-    ['text', 'text'],
-    ['setting', 'sections'],
-  ] as const) {
-    const body = await ask('explanation', step, {refs});
-    assert.deepEqual(records(body[group], 'rahlfs'), verses, group);
-  }
+  const {text} = await ask('explanation', 'text', {refs});
+  assert.deepEqual(records(text, 'rahlfs'), [
+    'Sir.1.1',
+    'Sir.1.2',
+    'Sir.1.3',
+    'Sir.1.4',
+  ]);
+  const {sections, then} = await ask('explanation', 'setting', {refs});
+  assert.ok(sections.passages[0].texts[0].req, 'where the verses belong');
+  assert.ok(!('records' in sections.passages[0].texts[0]), 'not once more');
+  assert.doesNotMatch(then, /Nothing was found/);
   // The word is searched in the Septuagint, the only text of the book.
   const body = await ask('explanation', 'meaning', {
     refs,
@@ -271,11 +289,65 @@ test('verses without a reader verse are read in every step', async () => {
   ]);
   assert.deepEqual(records(body.wording, 'rahlfs'), ['Sir.1.2', 'Sir.1.3']);
   // A book outside the reader's Bible.
-  const psalm = await ask('explanation', 'setting', {refs: ['lxx:PssSol.17']});
-  assert.deepEqual(records(psalm.sections, 'rahlfs'), [
+  const psalm = await ask('explanation', 'text', {refs: ['lxx:PssSol.17']});
+  assert.deepEqual(records(psalm.text, 'rahlfs'), [
     'PssSol.17.1',
     'PssSol.17.2',
   ]);
+});
+
+test('a name comes with what the lexicon says of it', async () => {
+  const other = await collection();
+  const {db} = other.t.saids;
+  db.exec(
+    "INSERT INTO entry SELECT source_no, 'strong:H7014', pg, np, v FROM entry WHERE k = 'strong:H1254A' AND source_no = (SELECT source_no FROM source WHERE id = 'bdb')",
+  );
+  const study = {kind: 'explanation' as const, refs: ['Gen.4.8']};
+  const responses = await other.follow('study', {
+    ...study,
+    step: 'setting',
+    ...(await beforeFor(study, 'setting')),
+  });
+  const [name] = responses.flatMap(r => r.names ?? []);
+  assert.equal(name.k, 'strong:H7014B');
+  assert.match(name.b, /create/);
+  assert.ok(responses.some(r => r.src?.bdb?.credit));
+  // The same in small responses, each continued.
+  const parts = await other.follow(
+    'study',
+    {...study, step: 'setting', ...(await beforeFor(study, 'setting'))},
+    {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
+  );
+  assert.deepEqual(
+    parts.flatMap(r => r.names ?? []),
+    responses.flatMap(r => r.names ?? []),
+  );
+});
+
+test('a Hebrew article that the step text gave is not given again', async () => {
+  const refs = ['Gen.1.1'];
+  const words = ['strong:H1254A'];
+  const text = await ask('explanation', 'text', {refs});
+  assert.ok(text.words.some((w: Json) => w.k === words[0]));
+  const body = await ask('explanation', 'meaning', {refs, words});
+  assert.ok(!body.entries?.length);
+  assert.deepEqual(body.missing[0], [
+    words[0],
+    'article given in the step text',
+  ]);
+  assert.ok(body.uses.length);
+  assert.doesNotMatch(body.then, /Nothing was found/);
+  const [none] = text.missing.find(
+    ([key, reason]: string[]) =>
+      reason === 'no article' && key.startsWith('strong:H'),
+  );
+  const without = await ask('explanation', 'meaning', {refs, words: [none]});
+  assert.deepEqual(without.missing[0], [none, 'no article']);
+  const elsewhere = await ask('explanation', 'meaning', {
+    refs: ['John.1.1'],
+    words,
+  });
+  assert.equal(elsewhere.entries[0].k, words[0]);
 });
 
 test('names and the relatives of a word, each once', async () => {
@@ -442,7 +514,7 @@ test('many uses of a word stay cheap: a scheme map is prepared once', async () =
 test('scripture gives parallels as references; weigh and conclude bring no evidence', async () => {
   const body = await ask('explanation', 'scripture', {refs: ['Gen.1.1']});
   assert.deepEqual(body.parallels, [
-    {src: 'step-ot-parallels', by: 'STEP', p: [['Gen.1.1', ['Gen.4.8']]]},
+    {src: ['step-ot-parallels'], by: ['STEP'], p: [['Gen.1.1', ['Gen.4.8']]]},
   ]);
   assert.deepEqual(
     Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
@@ -523,6 +595,31 @@ test('a word that returns is one word in every sense letter, and in its written 
     },
   ]);
   assert.deepEqual(repeated(verses.slice(0, 1)), []);
+});
+
+test('a quotation says where kyrios stands for the divine name', async () => {
+  const other = await collection();
+  const {objects} = other.t.evidence;
+  // Words of the same length in the stored records, so that their addresses hold.
+  const change = (key: string, from: string, to: string) => {
+    const text = new TextDecoder().decode(objects.get(key));
+    assert.ok(text.includes(from), from);
+    assert.equal(Buffer.byteLength(from), Buffer.byteLength(to));
+    objects.set(key, new TextEncoder().encode(text.replaceAll(from, to)));
+  };
+  const args = {kind: 'explanation', step: 'text', refs: ['John.1.1']};
+  const quote = async () => (await other.call('study', args)).body.quotes[0];
+  assert.ok(!('yhwh' in (await quote())), 'neither side has the name');
+  change('text/tagnt/John.1.ndjson', 'strong:G3056', 'strong:G2962');
+  assert.ok(!('yhwh' in (await quote())), 'the Hebrew has another word');
+  const stored = new TextDecoder().decode(
+    objects.get('text/tahot/Gen.1.ndjson'),
+  );
+  const [, [, word]] = [...stored.matchAll(/"t":"([^"]*)"/g)];
+  const points = (Buffer.byteLength(word) - 8) / 2;
+  change('text/tahot/Gen.1.ndjson', word, `יהוה${'\u05b0'.repeat(points)}`);
+  const {kyrios, yhwh} = await quote();
+  assert.deepEqual([kyrios, yhwh], [['John.1.1'], ['heb-mt:Gen.1.1']]);
 });
 
 test('nothing found is said, and the study does not go on', async () => {

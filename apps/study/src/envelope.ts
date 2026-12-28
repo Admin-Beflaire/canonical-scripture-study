@@ -61,6 +61,7 @@ const FIELD_ORDER = [
   'sections',
   'clauses',
   'aligned',
+  'differences',
   'quotes',
   'quoted',
   'allusions',

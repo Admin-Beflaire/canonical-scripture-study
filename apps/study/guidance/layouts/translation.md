@@ -13,16 +13,20 @@
 ### Footnotes
 ¹ <chapter:verse> — <the rendered words>: <note>
 
-**Sources:** <one line>
-**Limits:** <one line>
+---
+> **Sources:** <one line>
+>
+> **Limits:** <one line>
 ```
 
 At Concise: no unit argument and no footnotes.
 
 ## The translation
 
+- **Words only.** A translation has no pictures, no diagrams and no tables; its footnotes are a list. Give it room: a blank line between sections, and each line of poetry on a line of its own.
+- **Read it aloud before you give it.** Where the original sings, let it sing; where it is blunt, let it be blunt. Where a line stumbles, look again.
 - Translate the asked verses coherently: the reader is to learn which choices were made and why. Where the evidence does not decide, say so.
-- Keep the force and where possible the beauty of poetry and elevated language: rhythm, parallelism, sound, compression, imagery (tohu va-vohu as "wild and waste"). This concerns form, never the meaning of a key term.
+- Keep the force and the beauty of poetry and elevated language: rhythm, parallel lines, sound, compression, imagery. Words that rhyme or answer each other in the original do so in the translation where the language allows. This concerns form, never the meaning of a key term.
 - Reproduce wordplay where the language allows; otherwise explain it in a footnote. Keep Hebrew idioms in the text (merism such as "heaven and earth" for everything, or hendiadys, two words for one idea) and explain them in a footnote.
 - Set in italics each word that has no source word, inflection or construction behind it, including "is" or "are" in a verbless clause, in Dutch too. Do not italicize a word that only renders an inflection or construction ("he said" from one verb, "will", "of" for a genitive). Inside a quotation in small capitals, supplied words are italic small capitals.
 - Mark with ⚑, directly after the word, a rendering of a key term that differs from the major translation traditions.
@@ -54,7 +58,7 @@ Make each of these decisions at every length, also at Concise, where no footnote
 
 ## Length and layout
 
-- Length changes only the footnotes and the summary of a larger unit. At Standard and Full, when the asked verses depend on a larger unit, give its argument in one or two sentences before the translation, except in an explanation, where the background gives it.
+- Length changes only the footnotes and the summary of a larger unit. At Standard and Full, when the asked verses depend on a larger unit, give its argument in one or two sentences before the translation, except in an explanation, where the opening gives it.
 - Write the answer as normal markdown, not inside a code block. Leave out every part that does not apply. At Concise write no footnotes, no such summary and no explanation; "translation only" also suggests Concise. At Concise these still appear: a question you must ask first; one line when you correct an earlier translation; [square brackets], a reconstruction mark and ⚑ in the text; the Sources and Limits lines.
 - When new evidence changes an earlier translation, say what changed and why in one line.
 - Title: "Working translation — <reference>" (Dutch: "Werkvertaling — <referentie>"), naming the unit translated, once, without the length. In the rest of the answer write a verse of that unit as chapter:verse, or "verse 3" when the unit is one chapter; name other passages in full.

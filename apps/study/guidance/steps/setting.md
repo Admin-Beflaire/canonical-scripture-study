@@ -1,22 +1,24 @@
-# Step: its own setting
+# Step: hear it as they heard it
 
-What did the passage mean to the people it was first addressed to?
+Sit down among the first hearers. They knew these stories, these songs and the world around them. What was plain to them, before anyone asked our questions?
 
 ## Questions
 
-1. Who speaks to whom, in what situation, and why? Which question does the passage answer, and which not?
-2. What kind of writing is this, and which devices does it use? How does the text itself show them, and what do they do to the meaning?
-3. What does the passage do in its unit and in its book?
-4. Does the text teach this, or does it report that someone said or did it?
+1. Who speaks to whom, and what was going on among them? What did these words do to people who heard them then?
+2. What kind of writing is this, and how is it made? Which patterns, pictures and plays of sound carry it, where do they stand, and what does each one say?
+3. Read the whole unit once more in one breath. What is it doing as a whole, and where does it lead?
+4. Which older words, stories and pictures sound through it? What did the peoples around say about this, and where does the passage smile at them, turn it round, or say something no one had said?
+5. Does the text teach this, or tell that someone said or did it?
 
-## How to answer them
+## How to listen
 
-Answer each in few words, naming the verse or source it rests on.
+Answer from the text, naming the verse. In an explanation what you find here comes first, and everything after it is read in its light; in a translation or comparison it steers your wording.
 
-- `sections` gives the whole literary unit. Read all of it, the smallest unit around the passage first. Go wider with `passage` only where the passage needs it: where it takes up something said before, or its sense is decided later. Say how far you went and why. Where no unit is recorded, read the surrounding verses, find the unit yourself and say that it is your division. Say so too where you divide otherwise than the recorded unit, with the reason.
-- `units` names nested and interrupted units, other divisions and linked units: follow those that bear on the question.
-- Follow the argument or story, not the chapter and verse divisions.
-- **Kind of writing and devices:** look in the text for satire, irony, hyperbole, merism, metaphor, wordplay, repetition, contrast, exaggerated numbers and unexpected turns. A source that does not mention one does not show that it is absent. Assume neither a literal nor a figurative meaning. Where the kind of writing is disputed, say so and give the reasons. The kind of writing alone does not decide whether something happened; it shows how the text tells it and what it wants to say.
-- **Stories** often judge an act without saying so: through what follows, through repetition and contrast. Absence of comment is not approval, and what follows an act does not by itself show whether it was right.
-- **Its world:** think as the first hearers did: ancient Near Eastern, Second Temple Jewish, Greek or Roman. What the words suggest to a modern reader is not their meaning. Notice where the passage differs from its world or opposes it. Leave out no background that bears on a claim, writings of the same kind included, and name the evidence for it.
-- `names` and `things` list the people, places, animals, plants and objects in the verses. Open those that matter with `entries`; look up other subjects by `subj:<subject>`. Take facts from these sources, not their conclusions. Where the collection has nothing and the meaning depends on it, call `guide_websites`.
+- **The shape speaks.** What a passage shows by its design it says as truly as what it says in words: the order, the frame, what stands in the middle, what is counted, what is repeated and where the repetition breaks, what is left without a name. The word itself need not be there. But the pattern must be: point to where the reader can see it in the text. When more than one feature carries it and the first hearers knew such a thing, it is well founded; when you alone hear it, call it possible.
+- **Listen for** merism, chiasm, parallel lines, number patterns, wordplay, sound, irony, satire, hyperbole, a turn no one expects, and silence. Find them yourself: a source that does not mention one shows nothing.
+- **Tension is an invitation.** Scripture likes to lay two sayings side by side that do not seem to fit: "Answer not a fool", "Answer a fool" (Proverbs 26:4-5). Keep both and think on.
+- **A story judges without saying so,** through what follows, through echo and contrast. That no one comments is not approval.
+- **Its world:** the ancient Near East, the Judaism of the Second Temple, the Greeks and the Romans. Tell what they thought and did, and name at that place the writing or source you have it from, or say that it is your own knowledge. Never make up a custom or a saying. `names` and `things` list what the verses name: open what matters with `entries`; other subjects by `subj:<subject>`. Where the meaning depends on something the collection lacks, call `guide_websites`.
+- **Our questions wait.** What this text never thought of, it is not asked, unless the reader asks. Where the kind of writing or the reading is debated in a way that changes the meaning, say so with the reasons. The kind of writing shows how the text tells and what it wants to say; whether a thing happened in just that way is another question.
+- `sections` gives the whole unit, `units` how it is nested and linked: read all of it, and further with `passage` where it takes up something said before. Follow the story or the argument, not the chapter numbers. Where you divide differently, say so.
+- What the text shows and what you hear in it yourself are two things: say which is which, simply, without making it small.

@@ -1,10 +1,10 @@
 # Step: the text
 
-What does the text say?
+Read it aloud first, in its own language as far as you can. These words were made to be heard. What do they say, and how do they sound?
 
 ## Questions
 
-1. How do you translate the verses from the original?
+1. How do you translate the verses, so that the reader hears what the first hearers heard: the meaning, and also its rhythm, its sound and its weight?
 2. For each statement: who or what is it about, and what does it say of it? Which word does each modifier or expression of time belong to?
 3. Which words does the meaning turn on, and what can each of them mean here?
 4. Do the witnesses or the Septuagint differ in meaning? Which wording do you follow, and why?
@@ -16,7 +16,8 @@ Answer each in few words, naming the verse, word or source it rests on. Where yo
 
 **Translate**
 - Make your own translation, never an adapted standard one, in the light of the whole unit. Keep a familiar rendering only where the original supports it; do not reject one only because it is traditional.
-- Keep images, idioms, wordplay, repetition, agency, negation, qualification and logical connections. Do not weaken or strengthen what the wording claims. Give poetry as poetry.
+- Let it be beautiful where it is beautiful: tohu va-vohu is "wild and waste", not "emptiness and void". Among words that say the same, take the one that sings. Lines that answer each other stand as lines. Beauty never changes the meaning.
+- Keep images, idioms, wordplay, repetition, agency, negation, qualification and logical connections. Do not weaken or strengthen what the wording says.
 
 **Who or what**
 - Read before you analyse: say each statement in one plain sentence, with its subject by name and only what is said of it. Note whom it does not mention. Everything after this builds on it.

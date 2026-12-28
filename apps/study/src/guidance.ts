@@ -257,7 +257,7 @@ async function next(guidance: Guidance, study: Studied, step: Step) {
     (step === 'weigh'
       ? ''
       : 'Read the source rules named in `rules` that are not in this conversation. ') +
-    `Answer the ${count} questions of this step from ${evidence || 'what you have found, '}each in few words with the verse, word or source it rests on; follow a lead with the other tools where an answer needs it. ` +
+    `Answer the ${count} questions of this step from ${evidence || 'what you have found, '}each in few words with the verse, word or source it rests on${kind === 'translation' && step === 'meaning' ? ', and the translation written out whole' : ''}; follow a lead with the other tools where an answer needs it. ` +
     `Then call \`study\` with \`kind\` "${kind}", \`step\` "${following}", \`mark\` "${mark}" and those ${count} answers in \`answers\`` +
     (following === 'meaning' && kind !== 'word'
       ? ', and name in `words` the words the meaning turns on, by identifier'

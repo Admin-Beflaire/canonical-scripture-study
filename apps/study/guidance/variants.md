@@ -19,7 +19,7 @@ For smoothing, embarrassment, exaggeration and theological change, follow establ
 
 - Where the evidence does not decide, a tie included, translate the variant that fits the context best, say in the footnote that it is not settled, and give the other wording there.
 - Where no witness makes sense, and only then, use the best scholarly reconstruction, mark it as a reconstruction and say who proposed it and what the witnesses read.
-- A variant chosen at one place says nothing about another: weigh each by itself. Where the chosen wording differs from the Hebrew text or from the Septuagint, a footnote gives the other.
+- A variant chosen at one place says nothing about another: weigh each by itself. Where the chosen wording differs from the Hebrew text or from the Septuagint and that changes the meaning, a footnote gives the other.
 - God's character never decides a variant or a translation.
 - Do not show points or checks unless the reader asks how a variant was chosen; then show the points that decided it.
 

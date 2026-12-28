@@ -24,6 +24,7 @@ import meaningStep from '../guidance/steps/meaning.md';
 import scriptureStep from '../guidance/steps/scripture.md';
 import weighStep from '../guidance/steps/weigh.md';
 import concludeStep from '../guidance/steps/conclude.md';
+import translationMeaning from '../guidance/steps/translation/meaning.md';
 import translationConclude from '../guidance/steps/translation/conclude.md';
 import comparisonText from '../guidance/steps/comparison/text.md';
 import comparisonConclude from '../guidance/steps/comparison/conclude.md';
@@ -83,6 +84,7 @@ export const GUIDANCE: Guidance = {
     conclude: concludeStep,
   },
   own: {
+    'translation/meaning': translationMeaning,
     'translation/conclude': translationConclude,
     'comparison/text': comparisonText,
     'comparison/conclude': comparisonConclude,

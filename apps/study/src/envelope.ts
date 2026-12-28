@@ -66,6 +66,7 @@ const FIELD_ORDER = [
   'allusions',
   'forms',
   'words',
+  'repeated',
   'names',
   'things',
   'units',

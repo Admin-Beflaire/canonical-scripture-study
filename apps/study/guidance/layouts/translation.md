@@ -58,7 +58,7 @@ Make each of these decisions at every length, also at Concise, where no footnote
 
 ## Length and layout
 
-- Length changes only the footnotes and the summary of a larger unit. At Standard and Full, when the asked verses depend on a larger unit, give its argument in one or two sentences before the translation, except in an explanation, where the background gives it.
+- Length changes only the footnotes and the summary of a larger unit. At Standard and Full, when the asked verses depend on a larger unit, give its argument in one or two sentences before the translation, except in an explanation, where the opening gives it.
 - Write the answer as normal markdown, not inside a code block. Leave out every part that does not apply. At Concise write no footnotes, no such summary and no explanation; "translation only" also suggests Concise. At Concise these still appear: a question you must ask first; one line when you correct an earlier translation; [square brackets], a reconstruction mark and ⚑ in the text; the Sources and Limits lines.
 - When new evidence changes an earlier translation, say what changed and why in one line.
 - Title: "Working translation — <reference>" (Dutch: "Werkvertaling — <referentie>"), naming the unit translated, once, without the length. In the rest of the answer write a verse of that unit as chapter:verse, or "verse 3" when the unit is one chapter; name other passages in full.

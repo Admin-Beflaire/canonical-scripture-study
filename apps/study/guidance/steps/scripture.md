@@ -18,7 +18,7 @@ Answer each in few words, naming the passages you read. Open with `passage` at l
 - An echo is real when words, pattern or picture return in a like place. One common word alone is none.
 - What a passage says of someone or something else is not said of your subject. It may still teach the same wisdom, by what it is for: note it as that.
 - To whom is each spoken: Israel as a nation, a king, the nations, the disciples? Jesus does not break what was said before but fills it; ask what it becomes with him.
-- Let what is clear and recurring shed light on what is difficult, not the other way round. Do not smooth a tension away and do not choose one side of it.
+- Let what is clear and recurring shed light on what is difficult, not the other way round. Look on purpose for passages that do not fit your reading. Do not smooth a tension away, and do not choose one side of it unless Scripture itself does.
 - Later Scripture deepens a passage. It does not change what it first meant.
 - Say which connections Scripture itself makes and which you hear. Invent none, and pass over none.
 - Show the way to Christ that Scripture itself takes. Where it shows none, say so.

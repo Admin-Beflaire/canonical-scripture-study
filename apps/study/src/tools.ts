@@ -210,7 +210,7 @@ async function checkBefore(
     : questionsIn(guidance.plan);
   if (utf8(JSON.stringify(answers)) > call.bounds.MAX_ANSWERS_BYTES)
     throw invalid(
-      `answers: at most ${call.bounds.MAX_ANSWERS_BYTES} bytes; a few words each`,
+      `answers: at most ${call.bounds.MAX_ANSWERS_BYTES} bytes; a few words each, and a translation without notes`,
     );
   const all = answersAll(answers, asked);
   if (!before) {

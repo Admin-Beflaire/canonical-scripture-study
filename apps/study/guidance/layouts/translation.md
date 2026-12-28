@@ -42,7 +42,7 @@ Each says first what the word or expression is and means, gives the evidence, an
 
 ## Length
 
-- **Concise:** only the translation, your best effort, with its italics and small capitals and the Sources line. No unit argument, brackets or footnotes; one short line when whole verses are left out. "Translation only" also asks for this.
+- **Concise:** only the translation, your best effort, with its italics and small capitals and the Sources line. No unit argument, brackets or footnotes; one short line when whole verses are left out or a wording is a reconstruction. "Translation only" also asks for this.
 - **Standard:** footnotes of one to five sentences.
 - **Full:** the same footnotes with the alternatives weighed against each other and other places where the word occurs.
 

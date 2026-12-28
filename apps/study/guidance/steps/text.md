@@ -16,12 +16,12 @@ These words were made to be heard. What do they say, and how do they sound?
 Answer each in few words, naming the verse, word or source it rests on. Where you looked and found nothing, say so.
 
 **Translate**
-- Translate the whole unit as its first hearers heard it. Its literary form and the beauty of its language are as much part of the translation as the literal meaning of its words: tohu va-vohu is "wild and waste".
+- Make your own translation from the source text, never an adapted existing one. Translate the asked verses in the light of the whole unit, as its first hearers heard it. Its literary form and the beauty of its language are as much part of the translation as the literal meaning of its words: tohu va-vohu is "wild and waste".
 - Consider everything a word can mean. The source text, its grammar, its context and its use elsewhere in Scripture and in its own time decide what it means here.
 - First establish the evidence for each word and sentence the meaning turns on; then translate.
 - Keep images, idioms, wordplay, who acts, negation, qualification and every connecting word. Render a repeated word the same way where its meaning is the same.
 - Test each familiar phrase on the source words, and your wording on your own findings: where they point to another word, use that word.
-- Use a dictionary for where and how a word is used. Its theological conclusions are not evidence.
+- Use a dictionary for where and how a word is used. Its theological conclusions are not evidence, and yours do not belong in the translation. The evidence decides the wording; never fit the evidence to the wording.
 
 **Sources**
 - Base the translation on every available source that has the passage. Old Testament: the Masoretic Text and the Septuagint are the base together; all others support. New Testament: the Greek text with the variants it records.

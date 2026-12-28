@@ -477,6 +477,17 @@ test('a written translation is checked against the wording of each base text and
     answers: asked.map((_, i) => (i === asked.length - 1 ? '' : 'found')),
   });
   assert.ok(message.includes(asked.at(-1)!), 'not without the translation');
+  // Sixty long verses in a script of three bytes a letter still fit.
+  const whole = await c.call('study', {
+    kind: 'translation',
+    step: 'conclude',
+    refs,
+    mark: await markOf({kind: 'translation', refs}, 'meaning'),
+    answers: asked.map((_, i) =>
+      i === asked.length - 1 ? 'अ'.repeat(13_000) : 'found',
+    ),
+  });
+  assert.ok(!whole.error, whole.text);
 });
 
 test('a word that returns is one word in every sense letter, and in its written variants only once', () => {

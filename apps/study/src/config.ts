@@ -30,7 +30,8 @@ export const BOUNDS = {
   MAX_STEP_WORDS: 10,
   /** Verses of one word in one book that `meaning` gives in wording. */
   MAX_WORD_VERSES: 25,
-  MAX_ANSWERS_BYTES: 16_384,
+  /** The answers to one step; those of a translation hold it whole, in any script. */
+  MAX_ANSWERS_BYTES: 40_960,
   MAX_STEP_READ_BYTES: 524_288,
   MAX_STEP_READS: 150,
   /** Lookup batches after which a step opens no further group. */

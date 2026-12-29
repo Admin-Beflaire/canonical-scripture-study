@@ -31,12 +31,19 @@
 
 ## Footnotes
 
-Each says first what the word or expression is and means, gives the evidence, and says what decides, or that the evidence does not decide. It is about the words, not an interpretation of the passage or an account of your work. Transliteration first, then the original script. Notes on the same words are one footnote; straightforward wording gets none. Footnote:
+A footnote teaches a reader who does not know the language. On a word or a name it goes in this order:
+
+1. the form in the text, transliterated and then in its script, and the dictionary word it comes from, with what the form adds: beni is ben, "son", with "my" attached;
+2. everything that dictionary word can mean, as a short list;
+3. what the word you chose means here, what decides it or that the evidence does not decide, and what a reader could wrongly hear in it.
+
+Each word that needs a note has its own, also where two stand together; a word that returns with the same meaning repeats the number. A footnote is about the words, not an interpretation of the passage or an account of your work. Straightforward wording gets none. Footnote:
 
 - wording that can really be read in more than one way, a word or the grammar of a sentence: every sense possible here, and why this one;
 - a difference between sources that changes the meaning: who has which wording, and why this one;
+- a traditional rendering that readers know and that says something else than the source word, whether or not you kept it: that it is traditional, what the word actually says, and what the rendering does not mean here;
 - a quotation of other Scripture: the connection, and which wording it follows; where several passages are plausible, all of them;
-- the meaning of a name of a person, place or thing, where it first appears: the text's own explanation or wordplay first; say when it is uncertain;
+- every name of a person, place or thing, where it first appears, Yahweh and the names in the heading of a psalm included: what it means, the text's own explanation or wordplay first. Where the evidence gives no meaning, use your own knowledge, marked so, and say when it is uncertain or unknown. In a list of names one footnote may hold them all, and in a guided study a name is explained once;
 - Sheol, Hades, Gehenna and Tartarus: what the name stands for;
 - an idiom or wordplay the translation cannot carry, and a reconstruction: who proposed it and what the witnesses read.
 
@@ -52,5 +59,5 @@ Length never changes the study or the choices.
 
 - Normal markdown, not a code block. The title names the unit translated, once (Dutch: "Werkvertaling — <referentie>", with "Voetnoten"). Elsewhere write a verse of that unit as chapter:verse, and other passages in full.
 - Chapter headings only when there are several chapters; verse numbers restart in each. A section heading describes the content and states no doctrine.
-- Verse numbers in normal size; footnote markers raised (¹ ² ³) after the wording they explain. A further place with the same note repeats its number.
+- Verse numbers in normal size; footnote markers raised (¹ ² ³) after the wording they explain.
 - When new evidence changes an earlier translation, say what changed and why in one line.

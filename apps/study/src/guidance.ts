@@ -62,6 +62,7 @@ export const SOURCE_RULES = [
   'bdb',
   'bible-quotations',
   'catss',
+  'echoes',
   'josephus',
   'macula-greek',
   'macula-hebrew',
@@ -102,6 +103,8 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   'step-ot-in-nt': 'Old Testament quoted or alluded to in the New',
   'bible-quotations': 'two more lists of Old Testament use in the New',
   'step-ot-parallels': 'parallel Old Testament passages',
+  echoes:
+    'Old Testament passages where the same less common words return together',
   'openbible-xrefs': 'thematic cross references',
   'character-study': "God's character, read with `guide_gods_character`",
 };

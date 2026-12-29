@@ -389,6 +389,19 @@ const STEP_SOURCES = [
     ],
   },
   {
+    id: 'echoes',
+    records: [
+      note('echoes/Gen.1.1', 'Gen.1.1', {
+        to: [
+          ['Gen.31.55', 90, [['Gen.1.1', 'Gen.31.55', 'אֶ֫רֶץ בָּרָא']]],
+          ['Gen.4.8', 60, [['Gen.1.1', 'Gen.4.8', 'שָׂדֶה בָּרָא']]],
+          // Within the passage when both are asked, and another verse of this side.
+          ['Gen.4.9', 95, [['Gen.1.2', 'Gen.4.9', 'רוּחַ מַי']]],
+        ],
+      }),
+    ],
+  },
+  {
     id: 'ubs-realia',
     records: [note('ubs-realia/sky', 'Gen.1.1', {h: 'Sky', b: 'Long text.'})],
   },

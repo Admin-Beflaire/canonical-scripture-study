@@ -14,7 +14,7 @@ Where does the passage stand in the story from creation to new creation, with Ch
 
 Answer each in few words, naming the passages you read. Open with `passage` at least those your answers rest on, in their own unit. Where you looked and found nothing, say so.
 
-- Take up the quotations and allusions given with the text, and the `parallels` given here: leads from lists that people made. Look for more yourself: `occurrences` of the key words, `links`, and the stories that show the same thing without the word.
+- Take up the quotations and allusions given with the text, and the `parallels` given here: leads from lists that people made. `echoes` lists by chapter where several less common words of the passage return together in the Hebrew Bible, found by rule and with chance among them: go through all of them by their words, and open the ones where the words matter in both places. Look for more yourself: `occurrences` of the key words, `links`, and the stories that show the same thing without the word.
 - An echo is real when words, pattern or picture return in a like place. One common word alone is none.
 - What a passage says of someone or something else is not said of your subject. It may still teach the same wisdom, by what it is for: note it as that.
 - To whom is each spoken: Israel as a nation, a king, the nations, the disciples? Jesus does not break what was said before but fills it; ask what it becomes with him.

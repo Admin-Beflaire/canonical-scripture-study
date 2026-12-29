@@ -45,6 +45,7 @@ import viewsLayout from '../guidance/layouts/views.md';
 import bdb from '../guidance/sources/bdb.md';
 import bibleQuotations from '../guidance/sources/bible-quotations.md';
 import catss from '../guidance/sources/catss.md';
+import echoes from '../guidance/sources/echoes.md';
 import josephus from '../guidance/sources/josephus.md';
 import maculaGreek from '../guidance/sources/macula-greek.md';
 import maculaHebrew from '../guidance/sources/macula-hebrew.md';
@@ -112,6 +113,7 @@ export const GUIDANCE: Guidance = {
     bdb,
     'bible-quotations': bibleQuotations,
     catss,
+    echoes,
     josephus,
     'macula-greek': maculaGreek,
     'macula-hebrew': maculaHebrew,

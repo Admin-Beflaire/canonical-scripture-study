@@ -17,7 +17,11 @@
 > **Sources:** <one line>
 >
 > **Limits:** <one line, only when it applies>
+
+<only when an explanation follows in a later reply: the closing line>
 ```
+
+**The closing line** tells the reader what comes next, in their language: Next comes the explanation. Say "go on", or first ask or correct something in the translation. Then stop: the explanation is a reply of its own. When only a translation was asked, or both are given in one reply, there is no closing line and no stop.
 
 ## The translation
 

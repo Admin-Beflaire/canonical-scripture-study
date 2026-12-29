@@ -34,7 +34,7 @@ The file belongs to the reader. It records the study so that it can go on later,
 
 ## Going on from a file
 
-Read it. Obtain `guidance`, `guide_gods_character` and `guide_presentation` with `kind` `guided` again unless they are in your context. Do not take the question apart again:
+Read it. Obtain `guidance`, `guide_gods_character` and `guide_presentation` with `kind` `guided` and with `translation` again unless they are in your context. Do not take the question apart again:
 
 - While a thing is still to be searched, go on with it: `guide_plan` with that `thing`.
 - When all are searched, call `guide_plan` with `things`, each with its mark from the file, and go on at the next passage.

@@ -11,6 +11,7 @@ import {createLocalJWKSet, exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {guidanceCode} from '@css/platform/src/index.ts';
 import {MODULES} from '../../../preparation/src/modules.ts';
 import {
+  ALL_STEPS,
   CHARACTER,
   GUIDANCE_DESCRIPTION,
   INSTRUCTIONS,
@@ -94,7 +95,7 @@ const tool = async (name: string, args: object = {}) =>
 const text = async (name: string, args: object = {}) =>
   (await tool(name, args)).content[0].text;
 const codes = await guidanceCodes(GUIDANCE);
-const steps = STEPS.explanation;
+const steps = ALL_STEPS;
 
 test('initialize sends the pointer; guidance returns the core, the tool guidance and the code', async () => {
   const init = await rpc('initialize', {
@@ -152,7 +153,7 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
   for (const kind of LAYOUTS)
     assert.equal(
       await text('guide_presentation', {kind}),
-      ['explanation', 'comparison', 'guided'].includes(kind)
+      kind === 'comparison'
         ? joined(
             presentation,
             layouts.translation,
@@ -313,7 +314,7 @@ test('a change to the guidance changes exactly the affected codes', async () => 
   const {core, tools, godsCharacter, presentation, points, own} = GUIDANCE;
   assert.deepEqual(await changed({core: `${core} `}), [true, true]);
   assert.deepEqual(await changed({tools: `${tools} `}), [true, true]);
-  assert.deepEqual(await changed({steps: {...GUIDANCE.steps, weigh: 'x'}}), [
+  assert.deepEqual(await changed({steps: {...GUIDANCE.steps, whole: 'x'}}), [
     true,
     true,
   ]);
@@ -342,6 +343,10 @@ async function expectedNext(study: Studied, step: Step) {
     return [
       `\`guide_presentation\` with \`kind\` "${kind}"`,
       ...(kind === 'guided' ? [JSON.stringify({refs, mark})] : []),
+      // The explanation goes on from the finished translation.
+      ...(kind === 'translation'
+        ? ['`step` "whole"', `\`mark\` "${mark}"`, '`guide_gods_character`']
+        : []),
     ];
   return [
     `\`kind\` "${kind}", \`step\` "${next}", \`mark\` "${mark}" and those ${count} answers`,
@@ -372,20 +377,10 @@ test('every kind and step has its text and questions, and a last line for what c
       const {body, error, preface} = await c.call('study', {
         step,
         ...study,
-        ...(kind === 'word' ||
-        (step === 'meaning' && ['explanation', 'guided'].includes(kind))
-          ? {words: ['strong:H1254A']}
-          : {}),
         ...(await beforeFor(study, step)),
       });
       assert.ok(!error, `${name} ${JSON.stringify(body)}`);
-      assert.equal(
-        preface,
-        step === 'weigh'
-          ? `${file.trimEnd()}\n\n${GUIDANCE.points.trimEnd()}\n`
-          : `${file.trimEnd()}\n`,
-        name,
-      );
+      assert.equal(preface, `${file.trimEnd()}\n`, name);
       for (const part of await expectedNext(study, step))
         assert.ok(body.then.includes(part), `${name}: ${body.then}`);
       assert.equal(Object.keys(body).at(-1), 'then', name);
@@ -487,8 +482,8 @@ test('every evidence call needs a current code, checked before any read', async 
   }
   for (const kind of ['explanation', 'guided'] as const) {
     const refs = ['John.1.1'];
-    const before = await beforeFor({kind, refs}, 'text');
-    const args = {kind, step: 'text', refs, ...before};
+    const before = await beforeFor({kind, refs}, 'whole');
+    const args = {kind, step: 'whole', refs, ...before};
     await refusal(
       'study',
       {...args, code: codes.evidence},
@@ -519,10 +514,12 @@ test('the host path: guidance gives a code, evidence runs with it, and a forced 
   const refused = await call('entries', {cursor: next});
   assert.equal(JSON.parse(refused.content[0].text).error.code, 'guidance');
   // A begun explanation goes on with either code.
+  const refs = ['John.1.1', 'Mark.12.14-15', 'Gen.1.1', 'Gen.4.8'];
   const study = await call('study', {
     kind: 'explanation',
-    step: 'text',
-    refs: ['John.1.1', 'Mark.12.14-15'],
+    step: 'whole',
+    refs,
+    ...(await beforeFor({kind: 'explanation', refs}, 'whole')),
     code: codes.explaining,
   });
   const more = JSON.parse(study.content[1].text);

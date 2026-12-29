@@ -170,7 +170,7 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
     [
       'study',
       {
-        kind: 'explanation',
+        kind: 'translation',
         step: 'text',
         refs: ['John.1.1', 'Mark.12.14-15', 'Gen.1.1'],
       },

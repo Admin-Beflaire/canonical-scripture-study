@@ -12,7 +12,7 @@ Sit down among the first hearers. They knew these stories, these songs and the w
 
 ## How to listen
 
-Answer from the text, naming the verse. In an explanation what you find here comes first, and everything after it is read in its light; in a translation or comparison it steers your wording.
+Answer from the text, naming the verse. What you find here steers your wording, and an explanation that follows builds on it.
 
 - **The shape speaks.** What a passage shows by its design it says as truly as what it says in words: the order, the frame, what stands in the middle, what is counted, what is repeated and where the repetition breaks, what is left without a name. The word itself need not be there. But the pattern must be: point to where the reader can see it in the text. When more than one feature carries it and the first hearers knew such a thing, it is well founded; when you alone hear it, call it possible.
 - **Listen for** merism, chiasm, parallel lines, number patterns, wordplay, sound, irony, satire, hyperbole, a turn no one expects, and silence. Find them yourself: a source that does not mention one shows nothing.

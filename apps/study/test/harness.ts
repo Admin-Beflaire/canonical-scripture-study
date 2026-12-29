@@ -32,14 +32,12 @@ import type {Deps} from '../src/context.ts';
 import {tool, type Name} from '../src/tools.ts';
 import {
   LAYOUTS,
+  ALL_STEPS,
   OWN_STEPS,
   ROUNDS,
   SOURCE_RULES,
-  STEPS,
   markOf,
-  questions,
-  questionsIn,
-  stepBeside,
+  stepBefore,
   type Guidance,
   type Step,
   type Studied,
@@ -73,7 +71,7 @@ export const GUIDANCE: Guidance = {
   variants: read('variants.md'),
   websites: read('websites.md'),
   presentation: read('presentation.md'),
-  steps: texts(STEPS.explanation, step => `steps/${step}.md`),
+  steps: texts(ALL_STEPS, step => `steps/${step}.md`),
   own: texts(OWN_STEPS, name => `steps/${name}.md`),
   wisdom: texts(ROUNDS, round => `wisdom/${round}.md`),
   layouts: texts(LAYOUTS, kind => `layouts/${kind}.md`),
@@ -82,14 +80,12 @@ export const GUIDANCE: Guidance = {
 
 /** What a step takes from the step before it: placeholder answers to its questions, and its mark. */
 export async function beforeFor(study: Studied, step: Step) {
-  const before = stepBeside(study.kind, step, -1);
-  if (before)
-    return {
-      answers: questions(GUIDANCE, study.kind, before).map(() => 'found'),
-      mark: await markOf(study, before),
-    };
-  return study.kind === 'guided'
-    ? {answers: questionsIn(GUIDANCE.plan).map(() => 'found')}
+  const before = stepBefore(GUIDANCE, study.kind, step);
+  return before
+    ? {
+        answers: before.asked.map(() => 'found'),
+        mark: await markOf({...study, kind: before.kind}, before.step),
+      }
     : {};
 }
 

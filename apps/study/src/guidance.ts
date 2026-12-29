@@ -13,27 +13,29 @@ import {tailOf, type Tail} from './envelope.ts';
 
 /** The kinds of study, and the steps of each in order. */
 const BASIC = ['text', 'setting', 'meaning', 'conclude'] as const;
-const FULL = [
+/** The steps on top of a finished translation. */
+const EXEGESIS = ['whole', 'scripture', 'conclude'] as const;
+const EVERY = [
   'text',
   'setting',
   'meaning',
+  'whole',
   'scripture',
-  'weigh',
   'conclude',
 ] as const;
 export const STEPS = {
   translation: BASIC,
   comparison: BASIC,
   word: ['text', 'meaning', 'conclude'],
-  explanation: FULL,
-  guided: ['text', 'setting', 'meaning', 'scripture', 'conclude'],
+  explanation: EXEGESIS,
+  guided: EXEGESIS,
 } as const;
 export type Kind = keyof typeof STEPS;
-export type Step = (typeof FULL)[number];
+export type Step = (typeof EVERY)[number];
 export const KINDS = Object.keys(STEPS) as Kind[];
-export const ALL_STEPS: readonly Step[] = FULL;
+export const ALL_STEPS: readonly Step[] = EVERY;
 
-/** The kinds that interpret, and so need the reference on God's character. */
+/** The kinds that interpret: they begin from a finished translation, and need the reference on God's character. */
 export const INTERPRETS: readonly Kind[] = ['explanation', 'guided'];
 
 /** The steps whose text a kind has of its own, under `guidance/steps/<kind>/`. */
@@ -179,12 +181,9 @@ const joined = (parts: readonly string[]) =>
 const file = (guidance: Guidance, kind: Kind, step: Step) =>
   guidance.own[`${kind}/${step}` as OwnStep] ?? guidance.steps[step];
 
-/** The text a step begins with; `weigh` brings the points it weighs by. */
+/** The text a step begins with. */
 export const stepText = (guidance: Guidance, kind: Kind, step: Step) =>
-  joined([
-    file(guidance, kind, step),
-    ...(step === 'weigh' ? [guidance.points] : []),
-  ]);
+  joined([file(guidance, kind, step)]);
 
 /** `known` holds this for the text of the step asked for; its other values are sources. */
 export const KNOWN_STEP = 'step';
@@ -208,6 +207,27 @@ export const questionsIn = (text: string) =>
 /** The questions of a step. */
 export const questions = (guidance: Guidance, kind: Kind, step: Step) =>
   questionsIn(file(guidance, kind, step));
+
+/** What a kind that interprets begins with, first in `answers`. */
+export const FINISHED =
+  '1. The translation you gave the reader, whole and in plain characters, with what was corrected since.';
+
+/** The step before a step, with what the step needs an answer to: for a kind that interprets, the finished translation. */
+export function stepBefore(guidance: Guidance, kind: Kind, step: Step) {
+  const before = stepBeside(kind, step, -1);
+  if (before)
+    return {kind, step: before, asked: questions(guidance, kind, before)};
+  if (!INTERPRETS.includes(kind)) return undefined;
+  const plan = kind === 'guided' ? questionsIn(guidance.plan) : [];
+  return {
+    kind: 'translation' as const,
+    step: 'conclude' as const,
+    asked: [
+      FINISHED,
+      ...plan.map((question, i) => question.replace(/^\d+/, String(i + 2))),
+    ],
+  };
+}
 
 /** Whether there is one answer, not empty, for each question. */
 export const answersAll = (
@@ -241,7 +261,7 @@ const NOTHING =
   'Nothing was found for this request. Correct the reference or word and ask this step again, or tell the reader. Do not go on.';
 const AFTER: Record<Kind, string> = {
   translation:
-    'Answer the questions of this step for yourself and correct your translation. Then call `guide_presentation` with `kind` "translation" and write the answer.',
+    'Answer the questions of this step for yourself and correct your translation. Then call `guide_presentation` with `kind` "translation", unless its layout is still in this conversation, and write the answer.',
   comparison:
     'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "comparison" and write the answer.',
   word: 'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "word" and write the answer.',
@@ -251,22 +271,27 @@ const AFTER: Record<Kind, string> = {
     'Answer the questions of this step for yourself. Then open the passage with the reader as this step says, after `guide_presentation` with `kind` "guided" if it is not in this conversation.',
 };
 
+/** How a finished translation leads to an explanation, only where one was asked. */
+const built = (mark: string) =>
+  'If only a translation was asked, the study ends here. ' +
+  'If an explanation was asked, or the passage belongs to a guided study, this translation is a reply of its own that ends with the closing line of its layout; then wait for the reader. Do not wait, and leave that line out, when the reader asked for everything at once or for you to go on by yourself, or already has this translation, which you then do not show again. ' +
+  `For the explanation call \`guide_gods_character\` if it is not in this conversation, then \`study\` with \`kind\` "explanation", in a guided study "guided", \`step\` "whole", the same \`refs\`, \`mark\` "${mark}" and in \`answers\` the finished translation, in a guided study followed by your answers to the questions of its plan.`;
+
 /** What comes next after a response of a step whose evidence is complete. */
 async function next(guidance: Guidance, study: Studied, step: Step) {
   const {kind, refs} = study;
   const following = stepBeside(kind, step, 1);
   const mark = await markOf(study, step);
+  if (kind === 'translation' && !following)
+    return `${AFTER[kind]} ${built(mark)}`;
   if (!following)
     return kind === 'guided'
       ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary. When all deciding passages are studied, call \`guide_wisdom\` with the question. For the next passage name in \`known\` what you have: "${KNOWN_STEP}" and the sources.`
       : AFTER[kind];
   const count = questions(guidance, kind, step).length;
-  const evidence = step === 'weigh' ? '' : 'the evidence, ';
   return (
-    (step === 'weigh'
-      ? ''
-      : 'Read the source rules named in `rules` that are not in this conversation. ') +
-    `Answer the ${count} questions of this step from ${evidence || 'what you have found, '}each in few words with the verse, word or source it rests on${kind === 'translation' && step === 'meaning' ? ', and the translation written out whole' : ''}; follow a lead with the other tools where an answer needs it. ` +
+    'Read the source rules named in `rules` that are not in this conversation. ' +
+    `Answer the ${count} questions of this step from the evidence, each in few words with the verse, word or source it rests on${kind === 'translation' && step === 'meaning' ? ', and the translation written out whole' : ''}; follow a lead with the other tools where an answer needs it. ` +
     `Then call \`study\` with \`kind\` "${kind}", \`step\` "${following}", \`mark\` "${mark}" and those ${count} answers in \`answers\`` +
     (following === 'meaning' && kind !== 'word'
       ? ', and name in `words` the words the meaning turns on, by identifier'
@@ -592,7 +617,7 @@ const conclusionTool = (guidance: Guidance) => {
 };
 
 /** The layouts that also need the translation layout. */
-const TRANSLATES: readonly Layout[] = ['explanation', 'comparison', 'guided'];
+const TRANSLATES: readonly Layout[] = ['comparison'];
 
 /** The guide tools, `guidance` first; `guide_gods_character` reads evidence and stands with those tools. */
 export function guideTools(guidance: Guidance, version = ''): GuideTool[] {

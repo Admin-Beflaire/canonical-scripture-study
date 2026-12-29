@@ -46,6 +46,7 @@ import bdb from '../guidance/sources/bdb.md';
 import bibleQuotations from '../guidance/sources/bible-quotations.md';
 import catss from '../guidance/sources/catss.md';
 import echoes from '../guidance/sources/echoes.md';
+import echoesNt from '../guidance/sources/echoes-nt.md';
 import josephus from '../guidance/sources/josephus.md';
 import maculaGreek from '../guidance/sources/macula-greek.md';
 import maculaHebrew from '../guidance/sources/macula-hebrew.md';
@@ -114,6 +115,7 @@ export const GUIDANCE: Guidance = {
     'bible-quotations': bibleQuotations,
     catss,
     echoes,
+    'echoes-nt': echoesNt,
     josephus,
     'macula-greek': maculaGreek,
     'macula-hebrew': maculaHebrew,

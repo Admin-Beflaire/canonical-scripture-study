@@ -10,6 +10,8 @@ import {adapter as characterStudy} from '../sources/character-study/adapter.ts';
 import characterStudySource from '../sources/character-study/source.json' with {type: 'json'};
 import {adapter as echoes} from '../sources/echoes/adapter.ts';
 import echoesSource from '../sources/echoes/source.json' with {type: 'json'};
+import {adapter as echoesNt} from '../sources/echoes-nt/adapter.ts';
+import echoesNtSource from '../sources/echoes-nt/source.json' with {type: 'json'};
 import {adapter as maculaGreek} from '../sources/macula-greek/adapter.ts';
 import maculaGreekSource from '../sources/macula-greek/source.json' with {type: 'json'};
 import {adapter as maculaHebrew} from '../sources/macula-hebrew/adapter.ts';
@@ -59,6 +61,7 @@ const modules: [unknown, Adapter][] = [
   [catssSource, catss],
   [characterStudySource, characterStudy],
   [echoesSource, echoes],
+  [echoesNtSource, echoesNt],
   [maculaGreekSource, maculaGreek],
   [maculaHebrewSource, maculaHebrew],
   [nameOriginsSource, nameOrigins],

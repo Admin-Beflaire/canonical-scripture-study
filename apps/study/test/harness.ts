@@ -403,7 +403,12 @@ const STEP_SOURCES = [
           ['Gen.4.9', 95, [['Gen.1.2', 'Gen.4.9', 'רוּחַ מַי']]],
         ],
       }),
-      note('echoes/John.1.1', 'John.1.1', {
+    ],
+  },
+  {
+    id: 'echoes-nt',
+    records: [
+      note('echoes-nt/John.1.1', 'John.1.1', {
         to: [['Mark.12.14', 70, [['John.1.1', 'Mark.12.14', 'λόγος θεός']]]],
       }),
     ],

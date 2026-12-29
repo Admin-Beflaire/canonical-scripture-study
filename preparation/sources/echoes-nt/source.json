@@ -1,0 +1,41 @@
+{
+  "id": "echoes-nt",
+  "kind": "aid",
+  "identity": {
+    "name": "Echoes in the New Testament",
+    "author": "Canonical Scripture Study, from STEPBible.org",
+    "edition": "Passages that share less common words, found in TAGNT by a fixed rule",
+    "origin": "https://github.com/STEPBible/STEPBible-Data",
+    "language": ["grc"]
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "tagnt-mat-jhn"
+    },
+    {
+      "record": "stepbible",
+      "input": "tagnt-act-rev"
+    }
+  ],
+  "notices": [
+    "Changes: the words of TAGNT are compared verse by verse, and the places that share several less common words are kept with those words in dictionary form, as stated in the source's preparation specification. The places are chosen by a fixed rule and not by the provider."
+  ],
+  "cite": {
+    "c": "Echoes in the New Testament, made by Canonical Scripture Study from TAGNT (STEPBible.org, based on work at Tyndale House Cambridge)",
+    "by": {
+      "CSS": "Canonical Scripture Study, by rule from the named source"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tagnt-mat-jhn.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Mat-Jhn%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt"
+    },
+    {
+      "name": "tagnt-act-rev.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Act-Rev%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt"
+    }
+  ]
+}

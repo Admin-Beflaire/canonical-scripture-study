@@ -548,6 +548,7 @@ test('scripture gives parallels as references and echoes by chapter; weigh and c
   assert.deepEqual(later.echoes, [
     {to: 'Mark.12', at: [['John.1.1', 'Mark.12.14', 'λόγος θεός']]},
   ]);
+  assert.ok(later.src['echoes-nt'].credit);
   assert.equal(later.parallels, undefined);
   assert.deepEqual(
     Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),

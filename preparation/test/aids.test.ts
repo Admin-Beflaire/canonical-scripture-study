@@ -1,7 +1,11 @@
 /** The language aids of W11d, prepared from excerpts of their real inputs. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {entryKey, readRecords} from '@css/contracts/src/data/index.ts';
+import {
+  entryKey,
+  readRecords,
+  serializeObject,
+} from '@css/contracts/src/data/index.ts';
 import type {Rec} from '../src/context.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
@@ -174,26 +178,45 @@ const NAMES = new Map([
   ['tbesg.txt', 'names-tbesg-excerpt.txt'],
 ]);
 
+const {adapter: nameOrigins} = MODULES.get('name-origins')!;
+const nameInputs = (
+  change: (name: string, text: string) => string = (_, x) => x,
+) =>
+  new Map(
+    [...NAMES].map(([name, file]) => [
+      name,
+      new TextEncoder().encode(change(name, text.decode(fixture(file)))),
+    ]),
+  );
+
 test('a name comes with the words it is built from and the verse where the text gives it', async () => {
-  const {adapter} = MODULES.get('name-origins')!;
-  const inputs = (
-    change: (name: string, text: string) => string = (_, x) => x,
-  ) =>
-    new Map(
-      [...NAMES].map(([name, file]) => [
-        name,
-        new TextEncoder().encode(change(name, text.decode(fixture(file)))),
-      ]),
-    );
-  const elements = adapter.read(inputs());
-  const objects = adapter.map(elements);
+  const elements = nameOrigins.read(nameInputs());
+  const objects = nameOrigins.map(elements);
   const names = new Map(
     objects.flatMap(({records}) => records).map(r => [r.record.id, r.record]),
   );
   // Neither a word that is no name nor what Strong says a name means is kept.
   assert.deepEqual(
     [...names.keys()],
-    ['strong:H2332', 'strong:H3478', 'strong:H4872'],
+    [
+      'strong:H2332',
+      'strong:H3478',
+      'strong:H3315',
+      'strong:H4872',
+      'strong:H0048',
+      'strong:H0087',
+      'strong:H7014',
+    ],
+  );
+  // Said at a birth, and played on beside the name.
+  assert.deepEqual(names.get('strong:H7014')!.at, ['heb-mt:Gen.4.1']);
+  assert.deepEqual(names.get('strong:H3315')!.at, ['heb-mt:Gen.9.27']);
+  const abram = names.get('strong:H0087')!;
+  assert.deepEqual(abram.at, ['heb-mt:Gen.17.5']);
+  // Built from the name Abiram, it has the words of that name.
+  assert.deepEqual(
+    (abram.of as Rec[]).map(({k}) => k),
+    ['strong:H0001', 'strong:H7311'],
   );
   const plain = (value: unknown) =>
     JSON.parse(JSON.stringify(value).normalize('NFC')) as unknown;
@@ -201,6 +224,7 @@ test('a name comes with the words it is built from and the verse where the text 
     id: 'strong:H3478',
     k: ['strong:G2474'],
     h: 'יִשְׂרָאֵל',
+    by: 'CSS',
     of: [
       {
         k: 'strong:H8280',
@@ -217,24 +241,34 @@ test('a name comes with the words it is built from and the verse where the text 
       },
     ],
     at: ['heb-mt:Gen.32.29'],
-    by: 'CSS',
   };
   assert.deepEqual(plain(names.get('strong:H3478')), plain(israel));
   assert.deepEqual(names.get('strong:H4872')!.at, ['heb-mt:Exod.2.10']);
   assert.deepEqual(names.get('strong:H2332')!.at, ['heb-mt:Gen.3.20']);
   assert.doesNotMatch(JSON.stringify([...names.values()]), /rule as God/);
-  const stored = new Map(
-    objects.map(({key, records}) => [key, records.map(r => r.record)]),
-  );
-  assert.deepEqual(adapter.check(elements, stored), []);
-  names.get('strong:H3478')!.at = ['heb-mt:Gen.1.1'];
-  assert.match(adapter.check(elements, stored)[0].detail!, /^at: /);
   // The name of verse 27 is asked for there and not given.
   assert.ok(!JSON.stringify([...names.values()]).includes('Gen.32.28'));
+});
+
+test('names read back from storage agree with the source, and another layout is refused', () => {
+  const elements = nameOrigins.read(nameInputs());
+  const objects = nameOrigins.map(elements);
+  // As they are read back from storage, which orders the fields itself.
+  const stored = new Map(
+    objects.map(({key, records}) => [
+      key,
+      readRecords(serializeObject(records)).map(({record}) => record),
+    ]),
+  );
+  assert.deepEqual(nameOrigins.check(elements, stored), []);
+  [...stored.values()].flat().find(({id}) => id === 'strong:H3478')!.at = [
+    'heb-mt:Gen.1.1',
+  ];
+  assert.match(nameOrigins.check(elements, stored)[0].detail!, /^at: /);
   assert.throws(
     () =>
-      adapter.read(
-        inputs((name, x) =>
+      nameOrigins.read(
+        nameInputs((name, x) =>
           name === 'hebrew-strong.xml'
             ? x.replace('id="H8280"', 'id="8280"')
             : x,

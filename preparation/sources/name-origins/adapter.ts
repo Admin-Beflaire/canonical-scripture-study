@@ -35,6 +35,10 @@ const DOUBT =
 
 /** `name` in Hebrew, and `call`. */
 const [SHEM, QARA] = [8034, 7121];
+/** `bear` and `say`. */
+const [YALAD, AMAR] = [3205, 559];
+/** A god whose name people call on. */
+const BAAL = 1168;
 /** Words too common to show that a verse plays on a name: kin, God and His name, be, say, that and the like. */
 const COMMON = new Set([
   1,
@@ -50,6 +54,7 @@ const COMMON = new Set([
   802,
   853,
   1004,
+  BAAL,
   1121,
   1323,
   1961,
@@ -66,8 +71,10 @@ const COMMON = new Set([
   SHEM,
 ]);
 /** The name of God: people call on it everywhere, so the rule does not find where He explains it. Set by hand. */
-const YAHWEH = 3068;
+const YAHWEH = [3068, 3069];
 const EXPLAINED = ['Exod.3.14', 'Exod.3.15'];
+/** A word in more verses than this stands beside a name by chance. */
+const FREQUENT = 200;
 /** Verses kept for one name: the best, and one more that is as good. */
 const MOST = 2;
 
@@ -95,6 +102,9 @@ interface Name extends Element {
   greek: string[];
   verses: string[];
 }
+
+/** A word that is only a name. */
+const isName = (entry?: Derived) => /^n-pr\b/.test(entry?.pos ?? '');
 
 const spec = (message: string, at: string, detail: string) =>
   new OpError('spec', message, [{at, detail}]);
@@ -174,6 +184,26 @@ function readGreek(bytes: Uint8Array): Map<number, string[]> {
   return forms;
 }
 
+/** The words a name is built from; of a name inside it, the words of that name. */
+function partsOf(
+  dictionary: ReadonlyMap<number, Derived>,
+  number: number,
+  within: readonly number[] = [],
+): number[] {
+  return [
+    ...new Set(
+      (dictionary.get(number)?.from ?? []).flatMap(n => {
+        if (within.includes(n)) return [];
+        const inner =
+          isName(dictionary.get(n)) && !COMMON.has(n)
+            ? partsOf(dictionary, n, [...within, number])
+            : [];
+        return inner.length ? inner : [n];
+      }),
+    ),
+  ];
+}
+
 /** The entries a word goes back to, step by step. */
 function originsOf(dictionary: ReadonlyMap<number, Derived>, number: number) {
   const found = new Set<number>();
@@ -193,12 +223,32 @@ interface Tagged {
 }
 
 /** The numbers of a verse's words, without prefixes and suffixes (H9000 and up). */
-const tagged = (rows: readonly WordRow[]): Tagged[] =>
+const tagged = (
+  rows: readonly WordRow[],
+  dictionary: ReadonlyMap<number, Derived>,
+): Tagged[] =>
   rows.flatMap((row, at) =>
     [...row.cells[3].matchAll(/H(\d{4})/g)]
       .map(([, n]) => Number(n))
       .filter(number => number < 9000)
-      .map(number => ({at, number, name: /Np/.test(row.cells[4])})),
+      .map(number => ({
+        at,
+        number,
+        name: /Np/.test(row.cells[4]) || isName(dictionary.get(number)),
+      })),
+  );
+
+/** What a verse that gives a name counts, and one that explains it too. */
+const [GIVES, EXPLAINS] = [3, 5];
+
+/** Whether someone calls by this name: `call X`, `call me X`. */
+const isCalled = (words: readonly Tagged[], number: number) =>
+  words.some(
+    word =>
+      word.number === number &&
+      words.some(
+        ({at, number: n}) => n === QARA && word.at > at && word.at - at <= 3,
+      ),
   );
 
 /**
@@ -211,6 +261,7 @@ function naming(
   number: number,
   dictionary: ReadonlyMap<number, Derived>,
   origins: ReadonlySet<number>,
+  frequent: ReadonlySet<number>,
 ): number {
   const places = (n: number) =>
     words.filter(word => word.number === n).map(({at}) => at);
@@ -218,18 +269,46 @@ function naming(
   const others = [...new Set(words.map(word => word.number))].filter(
     n => n !== number && !COMMON.has(n),
   );
-  const played = others.some(
-    n =>
-      origins.has(n) || dictionary.get(n)?.from.some(root => origins.has(root)),
-  );
+  const related = (n: number) =>
+    origins.has(n) ||
+    (dictionary.get(n)?.from.some(root => origins.has(root)) ?? false);
+  const played = others.some(related);
   const near = (from: number, to: number, by: readonly number[]) =>
     own.some(p => by.some(q => p - q >= from && p - q <= to));
+  // The name nearest to `name` is the one given, unless it is one the given
+  // name is made after (Shemer, Samaria).
+  const first = (q: number) => {
+    const next = words.find(({at, name}) => name && at > q)?.number;
+    return (
+      next === number ||
+      (next !== undefined &&
+        [...originsOf(dictionary, next)].some(o => origins.has(o)))
+    );
+  };
   const given =
-    near(1, 4, shem) && shem.some(q => qara.some(c => c < q && q - c <= 3));
+    near(1, 4, played ? shem : shem.filter(first)) &&
+    shem.some(q => qara.some(c => c < q && q - c <= 3));
   const beside = near(-3, 4, shem) && played;
-  const called = near(1, 3, qara) && played;
-  if (!given && !beside && !called) return 0;
-  return 1 + (given ? 2 : 0) + (played ? 2 : 0);
+  const called = isCalled(words, number) && played;
+  if (given || beside || called)
+    return GIVES + (given ? 2 : 0) + (played ? EXPLAINS - GIVES : 0);
+  // Said at a birth without naming it, or played on in the next words.
+  const born = near(1, 3, places(YALAD)) && places(AMAR).length > 0 && played;
+  const close = near(
+    -3,
+    3,
+    words
+      .filter(
+        word =>
+          !word.name &&
+          word.number !== number &&
+          !COMMON.has(word.number) &&
+          !frequent.has(word.number) &&
+          related(word.number),
+      )
+      .map(({at}) => at),
+  );
+  return born ? 2 : close ? 1 : 0;
 }
 
 function namingVerses(
@@ -238,21 +317,46 @@ function namingVerses(
 ): Map<number, string[]> {
   const found = new Map<number, {r: string; score: number}[]>();
   const origins = new Map<number, Set<number>>();
-  for (const [r, verse] of verses(rows)) {
-    const words = tagged(verse);
-    if (!words.some(({number}) => number === SHEM || number === QARA)) continue;
+  const all = [...verses(rows)].map(([r, verse]) => ({
+    r,
+    words: tagged(verse, dictionary),
+  }));
+  const counts = new Map<number, number>();
+  for (const {words} of all)
+    for (const n of new Set(words.map(({number}) => number)))
+      counts.set(n, (counts.get(n) ?? 0) + 1);
+  const frequent = new Set(
+    [...counts].flatMap(([n, count]) => (count > FREQUENT ? [n] : [])),
+  );
+  const note = (number: number, r: string, score: number) =>
+    found.set(number, [...(found.get(number) ?? []), {r, score}]);
+  for (const {r, words} of all) {
+    let explained = false;
     const names = words
-      .filter(word => word.name && word.number !== YAHWEH)
+      .filter(word => word.name && !YAHWEH.includes(word.number))
       .map(({number}) => number);
+    const left: number[] = [];
     for (const number of new Set(names)) {
       if (!origins.has(number)) {
         const own = originsOf(dictionary, number);
         COMMON.forEach(n => own.delete(n));
         origins.set(number, own);
       }
-      const score = naming(words, number, dictionary, origins.get(number)!);
-      if (score) found.set(number, [...(found.get(number) ?? []), {r, score}]);
+      const score = naming(
+        words,
+        number,
+        dictionary,
+        origins.get(number)!,
+        frequent,
+      );
+      if (score) note(number, r, score);
+      else left.push(number);
+      explained ||= score >= EXPLAINS;
     }
+    // One name is given for another: `call me not X, call me Y`.
+    if (explained && words.filter(({number}) => number === QARA).length > 1)
+      for (const number of left)
+        if (isCalled(words, number)) note(number, r, EXPLAINS);
   }
   return new Map(
     [...found].map(([number, places]) => [
@@ -274,17 +378,17 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Name[] {
     .filter(([name]) => name.startsWith('tahot-'))
     .flatMap(([name, bytes]) => readTagged(name, bytes, TAHOT_HEADER));
   const places = namingVerses(dictionary, rows);
-  places.set(YAHWEH, EXPLAINED);
+  YAHWEH.forEach(number => places.set(number, EXPLAINED));
   if (places.size < 2 || !greek.size)
     throw spec('Inputs give no names', 'tahot, tbesg', 'verses or Greek forms');
   return [...dictionary]
     .filter(([number, {pos}]) => /\bn-pr\b/.test(pos) && number < 9000)
-    .map(([number, {word, from, doubt}]) => ({
+    .map(([number, {word, doubt}]) => ({
       object: `H${Math.floor(number / 1000)}`,
       at: `${DICTIONARY}:H${number}`,
       number,
       word,
-      parts: from.flatMap(n => {
+      parts: partsOf(dictionary, number).flatMap(n => {
         const part = dictionary.get(n);
         return part
           ? [
@@ -310,12 +414,13 @@ const article = (name: Name): Rec =>
     id: strong('H', name.number),
     k: name.greek,
     h: name.word,
+    // The stored form puts the fields of one source after the common ones.
+    by: 'CSS',
     of: name.parts.map(({number, word, def, meaning}) =>
       compact({k: strong('H', number), w: word, def, strong: meaning}),
     ),
     doubt: name.doubt ? 1 : undefined,
     at: name.verses.map(r => `heb-mt:${r}`),
-    by: 'CSS',
   });
 
 /** The stored fields as the supplied values require them. */
@@ -324,6 +429,7 @@ const fields = (name: Name) =>
     ['id', `strong:H${String(10_000 + name.number).slice(1)}`],
     ['k', name.greek],
     ['h', name.word],
+    ['by', 'CSS'],
     [
       'of',
       name.parts.map(({number, word, def, meaning}) => ({
@@ -335,7 +441,6 @@ const fields = (name: Name) =>
     ],
     ['doubt', name.doubt ? 1 : undefined],
     ['at', name.verses.map(r => 'heb-mt:' + r)],
-    ['by', 'CSS'],
   ] as const;
 
 const key = (row: Element) => articleKey('name-origins', row.object);

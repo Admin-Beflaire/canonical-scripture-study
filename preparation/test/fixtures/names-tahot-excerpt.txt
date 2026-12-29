@@ -66,3 +66,41 @@ Exo.2.10#13=L	כִּ֥י	ki	that	{H3588A}	HTc			H3588A			{H3588A=כִּי=for}
 Exo.2.10#14=L	מִן\־	min-	from	{H4480A}\H9014	HR			H4480A			{H4480A=מִן־=from}\H9014=־=link					
 Exo.2.10#15=L	הַ/מַּ֖יִם	ha./Ma.yim	the/ water	H9009/{H4325G}	HTd/Ncmpa			H4325G			H9009=ה=the/{H4325G=מַי=water}					
 Exo.2.10#16=L	מְשִׁיתִֽ/הוּ\׃	me.shi.Ti./hu	I drew/ him	{H4871}/H9033\H9016	HVqp1cs/Sp3ms			H4871			{H4871=מָשָׁה=to draw}/H9033=Os3m=him\H9016=׃=verseEnd					
+Gen.4.1#01=L	וְ/הָ֣/אָדָ֔ם	ve./Ha./'a.Dam	and/ the/ man	H9002/H9009/{H0120H}	HC/Td/Ncmsa			H0120H			H9002=ו=and/H9009=ה=the/{H0120H=אָדָם=Adam»Adam@Gen.2.19-Jud}					
+Gen.4.1#02=L	יָדַ֖ע	ya.Da'	he knew	{H3045}	HVqp3ms			H3045			{H3045=יָדַע=to know}					
+Gen.4.1#03=L	אֶת\־	'et-	<obj.>	{H0853}\H9014	HTo			H0853_A			{H0853=אֵת=[Obj.]}\H9014=־=link					
+Gen.4.1#04=L	חַוָּ֣ה	cha.Vah	Eve	{H2332}	HNpf			H2332			{H2332=חַוָּה=Eve»Eve@Gen.3.20-1Ti}					
+Gen.4.1#05=L	אִשְׁתּ֑/וֹ	'ish.T/o	wife/ his	{H0802H}/H9023	HNcfsc/Sp3ms			H0802H			{H0802H=אִשָּׁה=: wife»woman:2_wife;_widow}/H9023=Ps3m=his					
+Gen.4.1#06=L	וַ/תַּ֙הַר֙	va./Ta.har	and/ she conceived	H9001/{H2029}	Hc/Vqw3fs			H2029			H9001=ו=&/{H2029=הָרָה=to conceive}					
+Gen.4.1#07=L	וַ/תֵּ֣לֶד	va./Te.led	and/ she bore	H9001/{H3205}	Hc/Vqw3fs			H3205			H9001=ו=&/{H3205=יָלַד=to beget}					
+Gen.4.1#08=L	אֶת\־	'et-	<obj.>	{H0853}\H9014	HTo			H0853_B			{H0853=אֵת=[Obj.]}\H9014=־=link					
+Gen.4.1#09=L	קַ֔יִן	Ka.yin	Cain	{H7014B}	HNpm			H7014B			{H7014B=קַ֫יִן=Cain»Cain@Gen.4.1-Jud}					
+Gen.4.1#10=L	וַ/תֹּ֕אמֶר	va./To.mer	and/ she said	H9001/{H0559}	Hc/Vqw3fs			H0559			H9001=ו=&/{H0559=אָמַר=to say}					
+Gen.4.1#11=L	קָנִ֥יתִי	ka.Ni.ti	I have acquired	{H7069}	HVqp1cs			H7069			{H7069=קָנָה=to buy}					
+Gen.4.1#12=L	אִ֖ישׁ	'ish	a man	{H0376G}	HNcmsa			H0376G			{H0376G=אִישׁ=: man»man:1_man}					
+Gen.4.1#13=L	אֶת\־	'et-	with	{H0854}\H9014	HR			H0854			{H0854=אֵת=with}\H9014=־=link					
+Gen.4.1#14=L	יְהוָֽה\׃	Yah.weh	Yahweh	{H3068G}\H9016	HNpt			H3068G			{H3068G=יהוה=LORD»LORD@Gen.1.1-Heb}\H9016=׃=verseEnd					
+Gen.9.27#01=L	יַ֤פְתְּ	yaft	may he make spacious	{H6601A}	HVhj3ms			H6601A			{H6601A=פָּתָה=to open wide}					
+Gen.9.27#02=L	אֱלֹהִים֙	'E.lo.Him	God	{H0430G}	HNcmpa			H0430G			{H0430G=אֱלֹהִים=God»LORD@Gen.1.1-Heb}					
+Gen.9.27#03=L	לְ/יֶ֔פֶת	le./Ye.fet	<to>/ Japheth	H9005/{H3315}	HR/Npm			H3315			H9005=ל=to/{H3315=יֶ֫פֶת=Japheth»Japheth@Gen.5.32-1Ch}					
+Gen.9.27#04=L	וְ/יִשְׁכֹּ֖ן	ve./yish.Kon	and/ let him dwell	H9002/{H7931}	HC/Vqu3ms			H7931			H9002=ו=and/{H7931=שָׁכַן=to dwell}					
+Gen.9.27#05=L	בְּ/אָֽהֳלֵי\־	be./'o.ho.lei-	in/ [the] tents of	H9003/{H0168G}\H9014	HR/Ncmpc			H0168G			H9003=ב=in/{H0168G=אֹ֫הֶל=: tent»tent:1_tent}\H9014=־=link					
+Gen.9.27#06=L	שֵׁ֑ם	Shem	Shem	{H8035}	HNpm			H8035			{H8035=שֵׁם=Shem»Shem@Gen.5.32-Luk}					
+Gen.9.27#07=L	וִ/יהִ֥י	vi./Hi	and/ let him be	H9002/{H1961}	HC/Vqj3ms			H1961			H9002=ו=and/{H1961=הָיָה=to be}					
+Gen.9.27#08=L	כְנַ֖עַן	khe.Na.'an	Canaan	{H3667G}	HNpm			H3667G			{H3667G=כְּנַ֫עַן=Canaan»Canaan@Gen.9.18-1Ch}					
+Gen.9.27#09=L	עֶ֥בֶד	'E.ved	a slave	{H5650}	HNcmsa			H5650			{H5650=עֶ֫בֶד=servant;_slave}					
+Gen.9.27#10=L	לָֽ/מוֹ\׃	la./mo	to <the>/ them	H9005/{H9038}\H9016	HRd/Sp3mp			H9038			H9005=ל=to/{H9038=Op3m=them}\H9016=׃=verseEnd					
+Gen.17.5#01=L	וְ/לֹא\־	ve./lo'-	and/ not	H9002/{H3808}\H9014	HC/Tn			H3808			H9002=ו=and/{H3808=לֹא=not}\H9014=־=link					
+Gen.17.5#02=L	יִקָּרֵ֥א	yi.ka.Re'	it will be called	{H7121H}	HVNi3ms			H7121H			{H7121H=קָרָא=: call_by»to call:2_call_by;_name}					
+Gen.17.5#03=L	ע֛וֹד	od	again	{H5750}	HAcmsa			H5750			{H5750=עוֹד=still}					
+Gen.17.5#04=L	אֶת\־	'et-	<obj.>	{H0853}\H9014	HTo			H0853			{H0853=אֵת=[Obj.]}\H9014=־=link					
+Gen.17.5#05=L	שִׁמְ/ךָ֖	shim./Kha	name/ your	{H8034}/H9021	HNcmsc/Sp2ms			H8034_A			{H8034=שֵׁם=name}/H9021=Ps2m=your					
+Gen.17.5#06=L	אַבְרָ֑ם	'av.Ram	Abram	{H0087}	HNpm			H0087			{H0087=אַבְרָם=Abram»Abraham@Gen.11.26-1Pe}					
+Gen.17.5#07=L	וְ/הָיָ֤ה	ve./ha.Yah	and/ it will be	H9001/{H1961}	Hc/Vqq3ms			H1961			H9001=ו=&/{H1961=הָיָה=to be}					
+Gen.17.5#08=L	שִׁמְ/ךָ֙	shim./Kha	name/ your	{H8034}/H9021	HNcmsc/Sp2ms			H8034_B			{H8034=שֵׁם=name}/H9021=Ps2m=your					
+Gen.17.5#09=L	אַבְרָהָ֔ם	'av.ra.Ham	Abraham	{H0085}	HNpm			H0085			{H0085=אַבְרָהָם=Abraham»Abraham@Gen.11.26-1Pe}					
+Gen.17.5#10=L	כִּ֛י	ki	for	{H3588A}	HTc			H3588A			{H3588A=כִּי=for}					
+Gen.17.5#11=L	אַב\־	'av-	a father of	{H0001G}\H9014	HNcmsc			H0001G			{H0001G=אָב=father}\H9014=־=link					
+Gen.17.5#12=L	הֲמ֥וֹן	ha.Mon	a multitude of	{H1995A}	HNcmsc			H1995A			{H1995A=הָמוֹן=crowd}					
+Gen.17.5#13=L	גּוֹיִ֖ם	go.Yim	nations	{H1471A}	HNcmpa			H1471A			{H1471A=גּוֹי=nation}					
+Gen.17.5#14=L	נְתַתִּֽי/ךָ\׃	ne.ta.Ti./kha	I have made/ you	{H5414I}/H9031\H9016	HVqp1cs/Sp2ms			H5414I			{H5414I=נָתַן=: make»to give:3_make}/H9031=Os2m=you\H9016=׃=verseEnd					

@@ -528,6 +528,7 @@ test('scripture gives parallels as references and echoes by chapter; weigh and c
   assert.deepEqual(body.echoes, [
     {to: 'Gen.31', at: [['Gen.1.1', 'Gen.31.55', 'אֶ֫רֶץ בָּרָא']]},
     {to: 'Gen.4', at: [['Gen.1.1', 'Gen.4.8', 'שָׂדֶה בָּרָא']]},
+    {to: 'Gen.32', at: [['Gen.1.1', 'Gen.32.1', 'אֱלֹהִים הָלַךְ']]},
   ]);
   assert.ok(body.src.echoes.credit);
   const both = await ask('explanation', 'scripture', {
@@ -535,7 +536,7 @@ test('scripture gives parallels as references and echoes by chapter; weigh and c
   });
   assert.deepEqual(
     both.echoes.map(({to}: {to: string}) => to),
-    ['Gen.31'],
+    ['Gen.31', 'Gen.32'],
     'an echo within the passage is no other place',
   );
   const across = await ask('explanation', 'scripture', {

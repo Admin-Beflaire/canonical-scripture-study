@@ -113,6 +113,8 @@ const laterInput = (words: Words) =>
     ],
   ]);
 
+type Echo = [string, number, [string, string, string, number][]];
+
 const byVerse = (adapter: Adapter, inputs: ReadonlyMap<string, Uint8Array>) =>
   new Map(
     adapter
@@ -154,14 +156,19 @@ test('words that return together lead from each place to the other', () => {
   assert.deepEqual(there.p, [
     {s: 'Gen.2.2-Gen.2.3', n: ['Gen.2.2', 'Gen.2.3']},
   ]);
-  const [[place, score, pairs]] = there.to as [string, number, string[][]][];
+  const [[place, score, pairs]] = there.to as Echo[];
   assert.equal(place, 'Exod.39.42-Exod.39.43');
   assert.ok(score >= 50);
-  assert.deepEqual(pairs, [
-    ['Gen.2.2', 'Exod.39.43', `${FORM}${BLESS} ${FORM}${WORK}`],
-    ['Gen.2.3', 'Exod.39.42', `${FORM}7673 ${FORM}${WORK}`],
-  ]);
-  const back = echoes.get('Exod.39.42')!.to as [string, number, string[][]][];
+  assert.deepEqual(
+    pairs.map(pair => pair.slice(0, 3)),
+    [
+      ['Gen.2.2', 'Exod.39.43', `${FORM}${BLESS} ${FORM}${WORK}`],
+      ['Gen.2.3', 'Exod.39.42', `${FORM}7673 ${FORM}${WORK}`],
+    ],
+  );
+  const parts = pairs.map(([, , , part]) => part);
+  assert.ok(Math.abs(parts[0] + parts[1] - score) <= 1);
+  const back = echoes.get('Exod.39.42')!.to as Echo[];
   assert.deepEqual(
     back.map(([to]) => to),
     ['Gen.2.2-Gen.2.3'],
@@ -180,6 +187,36 @@ test('the New Testament is compared by the words of its critical text', () => {
     (echoes.get('Acts.10.47')!.to as [string][]).map(([to]) => to),
     ['John.3.5'],
   );
+});
+
+test('a weaker echo between the same places leaves what only it has', () => {
+  const [strong, other, weak] = [
+    [2001, 2002, 2003],
+    [2004, 2005, 2006],
+    [2007, 2008],
+  ];
+  const echoes = byVerse(
+    later,
+    laterInput({
+      // The strongest echo: both ends of the scene in Acts.
+      'Acts.10.5': strong,
+      'Acts.10.13': other,
+      'John.3.15': other,
+      'John.3.16': strong,
+      // Two words that stand elsewhere too: no echo alone, but one with its neighbour.
+      'Acts.10.8': weak,
+      'John.3.5': weak,
+      'John.15.1': weak,
+      'Acts.20.1': weak,
+    }),
+  );
+  const pairs = (echoes.get('John.3.5')?.to as Echo[]).flatMap(([, , shared]) =>
+    shared.map(([x, y]) => `${x} ${y}`),
+  );
+  assert.ok(pairs.includes('John.3.5 Acts.10.8'));
+  assert.ok(pairs.includes('John.3.16 Acts.10.5'));
+  assert.ok(pairs.includes('John.3.15 Acts.10.13'));
+  assert.equal(new Set(pairs).size, pairs.length);
 });
 
 test('echoes read back from storage agree with the text, and a change is found', () => {

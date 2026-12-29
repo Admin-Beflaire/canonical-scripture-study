@@ -53,11 +53,13 @@ interface Match {
   words: number[];
 }
 
+/** Verse here, verse there, shared words, and their part of the score. */
+type Pair = [number, number, number[], number];
+
 /** A place that echoes a piece: for each verse of the piece its best match there. */
 interface Echo {
   score: number;
-  /** [verse of the piece, verse there, shared words]. */
-  pairs: [number, number, number[]][];
+  pairs: Pair[];
 }
 
 /** One text, compared with itself. */
@@ -245,7 +247,7 @@ function together(best: ReadonlyMap<number, Match>, index: Words): Echo {
   let score = 0;
   const pairs = [...best]
     .sort(([a, x], [b, y]) => y.score - x.score || a - b)
-    .map(([at, match]): Echo['pairs'][number] => {
+    .map(([at, match]): Pair => {
       let [fresh, whole] = [0, 0];
       for (const word of match.words) {
         const weight = index.weight(word) ** 2;
@@ -253,8 +255,9 @@ function together(best: ReadonlyMap<number, Match>, index: Words): Echo {
         fresh += heard.has(word) ? weight * AGAIN : weight;
         heard.add(word);
       }
-      score += (match.score * fresh) / whole;
-      return [at, match.verse, match.words];
+      const part = (match.score * fresh) / whole;
+      score += part;
+      return [at, match.verse, match.words, part];
     });
   return {score, pairs};
 }
@@ -298,7 +301,7 @@ interface Found {
   score: number;
   a: [number, number];
   b: [number, number];
-  pairs: Echo['pairs'];
+  pairs: Pair[];
 }
 
 const span = (verses: readonly number[]): [number, number] => [
@@ -312,8 +315,8 @@ const overlap = (x: readonly [number, number], y: readonly [number, number]) =>
 function ordered({score, pairs}: Echo): Found {
   const turned = pairs[0][0] > pairs[0][1];
   const both = pairs
-    .map(([x, y, words]): Echo['pairs'][number] =>
-      turned ? [y, x, words] : [x, y, words],
+    .map(([x, y, words, part]): Pair =>
+      turned ? [y, x, words, part] : [x, y, words, part],
     )
     .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
   return {
@@ -324,42 +327,54 @@ function ordered({score, pairs}: Echo): Found {
   };
 }
 
-/** Of echoes between the same two places only the strongest. */
+/**
+ * Echoes between overlapping places as one: the strongest, with the pairs of
+ * verses that only the others have. Every pair is kept once.
+ */
 function strongest(echoes: readonly Found[]): Found[] {
-  const kept = new Map<string, Found[]>();
+  const kept = new Map<string, {echo: Found; pairs: Pair[]}[]>();
+  const seen = new Set<string>();
   // Places in neighbouring blocks may still overlap.
   const block = (verse: number) => Math.floor(verse / PLACE);
-  const taken = (echo: Found, i: number, j: number) =>
-    [i - 1, i, i + 1].some(x =>
-      [j - 1, j, j + 1].some(y =>
-        kept
-          .get(`${x} ${y}`)
-          ?.some(({a, b}) => overlap(a, echo.a) && overlap(b, echo.b)),
-      ),
-    );
-  return echoes
-    .toSorted((x, y) => y.score - x.score || x.a[0] - y.a[0] || x.b[0] - y.b[0])
-    .filter(echo => {
-      const [i, j] = [block(echo.a[0]), block(echo.b[0])];
-      if (taken(echo, i, j)) return false;
-      const place = `${i} ${j}`;
-      kept.set(place, [...(kept.get(place) ?? []), echo]);
-      return true;
-    });
+  const near = (n: number) => [n - 1, n, n + 1];
+  const holder = ({a, b}: Found) =>
+    near(block(a[0]))
+      .flatMap(x => near(block(b[0])).map(y => kept.get(`${x} ${y}`) ?? []))
+      .flat()
+      .find(({echo}) => overlap(echo.a, a) && overlap(echo.b, b));
+  const sorted = echoes.toSorted(
+    (x, y) => y.score - x.score || x.a[0] - y.a[0] || x.b[0] - y.b[0],
+  );
+  for (const echo of sorted) {
+    const pairs = echo.pairs.filter(([x, y]) => !seen.has(`${x} ${y}`));
+    if (!pairs.length) continue;
+    for (const [x, y] of pairs) seen.add(`${x} ${y}`);
+    const held = holder(echo);
+    if (held) {
+      held.pairs.push(...pairs);
+      continue;
+    }
+    const place = `${block(echo.a[0])} ${block(echo.b[0])}`;
+    kept.set(place, [...(kept.get(place) ?? []), {echo, pairs}]);
+  }
+  return [...kept.values()]
+    .flat()
+    .map(({echo, pairs}) => ordered({score: echo.score, pairs}))
+    .sort((x, y) => y.score - x.score || x.a[0] - y.a[0] || x.b[0] - y.b[0]);
 }
 
 /** `Gen.2.2`, or `Gen.2.2-Gen.2.3`. */
 const labels = (all: readonly Verse[], [from, to]: readonly [number, number]) =>
   labelText(verseRange(all[from].first, all[to].last, all[from].first));
 
-type Shared = readonly [string, string, string];
+type Shared = readonly [string, string, string, number];
 
 /** The echoes of one verse: those whose place on this side begins there. */
 interface Heard extends Element {
   id: string;
   /** This side, to the end of the longest echo. */
   n: Reference['n'];
-  /** The other place, the score, and the verses here and there with their shared words. */
+  /** The other place, the score, and the verses here and there with their shared words and their part of the score. */
   to: [string, number, Shared[]][];
 }
 
@@ -382,17 +397,18 @@ function read(text: Text, inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
     here: readonly [number, number],
     there: readonly [number, number],
     score: number,
-    pairs: Echo['pairs'],
+    pairs: Pair[],
   ) => {
     const verse = byVerse.get(here[0]) ?? {end: here[1], to: []};
     verse.end = Math.max(verse.end, here[1]);
     verse.to.push([
       labels(all, there),
       Math.round(score),
-      pairs.map(([x, y, words]) => [
+      pairs.map(([x, y, words, part]) => [
         all[x].first,
         all[y].first,
         words.map(word => all[x].words.get(word)!).join(' '),
+        Math.round(part),
       ]),
     ]);
     byVerse.set(here[0], verse);
@@ -404,7 +420,7 @@ function read(text: Text, inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
       a,
       score,
       pairs
-        .map(([x, y, words]): Echo['pairs'][number] => [y, x, words])
+        .map(([x, y, words, part]): Pair => [y, x, words, part])
         .sort((x, y) => x[0] - y[0] || x[1] - y[1]),
     );
   }

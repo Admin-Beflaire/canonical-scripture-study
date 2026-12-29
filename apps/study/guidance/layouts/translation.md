@@ -33,7 +33,7 @@
 
 A footnote teaches a reader who does not know the language. On a word or a name it goes in this order:
 
-1. the form in the text, transliterated and then in its script, and the dictionary word it comes from, with what the form adds: nafshi is nephesh with "my" attached;
+1. the form in the text, transliterated and then in its script, and the dictionary word it comes from, with what the form adds: beni is ben, "son", with "my" attached;
 2. everything that dictionary word can mean;
 3. what the word you chose means here, what decides it or that the evidence does not decide, and what a reader could wrongly hear in it. The traditional rendering may be named.
 

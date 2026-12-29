@@ -68,4 +68,52 @@
 		<meaning>to <def>prevail</def></meaning>
 		<usage>have power (as a prince).</usage>
 	</entry>
+	<entry id="H48">
+		<w pos="n-pr-m" pron="ab-ee-rawm'" xlit="ʼĂbîyrâm" xml:lang="x-pn">אֲבִירָם</w>
+		<source>from <w src="H1">1</w> and <w src="H7311">7311</w>; father of height (i.e. lofty);</source>
+		<meaning><def>Abiram</def>, the name of two Israelites</meaning>
+		<usage>Abiram.</usage>
+	</entry>
+	<entry id="H87">
+		<w pos="n-pr-m" pron="ab-rawm'" xlit="ʼAbrâm" xml:lang="x-pn">אַבְרָם</w>
+		<source>contracted from <w src="H48">48</w>; high father;</source>
+		<meaning><def>Abram</def>, the original name of Abraham</meaning>
+		<usage>Abram.</usage>
+	</entry>
+	<entry id="H3315">
+		<w pos="n-pr-m" pron="yeh'-feth" xlit="Yepheth" xml:lang="x-pn">יֶפֶת</w>
+		<source>from <w src="H6601">6601</w>; <def>expansion</def>;</source>
+		<meaning><def>Jepheth</def>, a son of Noah; also his posterity</meaning>
+		<usage>Japheth.</usage>
+	</entry>
+	<entry id="H6601">
+		<w pos="v" pron="paw-thaw'" xlit="pâthâh" xml:lang="heb">פָּתָה</w>
+		<source>a primitive root;</source>
+		<meaning>to <def>open</def>, i.e. <def>be</def> (causatively, <def>make</def>) <def>roomy</def>; usually figuratively (in a mental or moral sense) to <def>be</def> (causatively, <def>make</def>) <def>simple</def> or (in a sinister way) <def>delude</def></meaning>
+		<usage>allure, deceive, enlarge, entice, flatter, persuade, silly (one).</usage>
+	</entry>
+	<entry id="H7013">
+		<w pos="n-m" pron="kah'-yin" xlit="qayin" xml:lang="heb">קַיִן</w>
+		<source>from <w src="H6969">6969</w> in the original sense of fixity;</source>
+		<meaning>a <def>lance</def> (as striking fast)</meaning>
+		<usage>spear.</usage>
+	</entry>
+	<entry id="H7014">
+		<w pos="n-pr-m" pron="kah'-yin" xlit="Qayin" xml:lang="x-pn">קַיִן</w>
+		<source>the same as <w src="H7013">7013</w> (with a play upon the affinity to <w src="H7069">7069</w>);</source>
+		<meaning><def>Kajin</def>, the name of the first child, also of a place in Palestine, and of an Oriental tribe</meaning>
+		<usage>Cain, Kenite(-s).</usage>
+	</entry>
+	<entry id="H7069">
+		<w pos="v" pron="kaw-naw'" xlit="qânâh" xml:lang="heb">קָנָה</w>
+		<source>a primitive root;</source>
+		<meaning>to <def>erect</def>, i.e. <def>create</def>; by extension, to <def>procure</def>, especially by purchase (causatively, <def>sell</def>); by implication to <def>own</def></meaning>
+		<usage>attain, buy(-er), teach to keep cattle, get, provoke to jealousy, possess(-or), purchase, recover, redeem, × surely, × verily.</usage>
+	</entry>
+	<entry id="H7311">
+		<w pos="v" pron="room" xlit="rûwm" xml:lang="heb">רוּם</w>
+		<source>a primitive root;</source>
+		<meaning>to <def>be high</def> actively, to <def>rise</def> or <def>raise</def> (in various applications, literally or figuratively)</meaning>
+		<usage>bring up, exalt (self), extol, give, go up, haughty, heave (up), (be, lift up on, make on, set up on, too) high(-er, one), hold up, levy, lift(-er) up, (be) lofty, (× a-) loud, mount up, offer (up),   presumptuously, (be) promote(-ion), proud, set up, tall(-er), take (away, off, up), breed worms.</usage>
+	</entry>
 </lexicon>

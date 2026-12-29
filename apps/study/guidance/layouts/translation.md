@@ -35,7 +35,7 @@ A footnote teaches a reader who does not know the language. On a word or a name 
 
 1. the form in the text, transliterated and then in its script, and the dictionary word it comes from, with what the form adds: beni is ben, "son", with "my" attached;
 2. everything that dictionary word can mean;
-3. what the word you chose means here, what decides it or that the evidence does not decide, and what a reader could wrongly hear in it. The traditional rendering may be named.
+3. what the word you chose means here, what decides it or that the evidence does not decide, and what a reader could wrongly hear in it. Where the wording is a traditional rendering and the source word says something else, say so: that it is traditional, what the word actually says, and what the rendering does not mean here.
 
 Each word has its own footnote, also where two stand together; a word that returns with the same meaning repeats the number. A footnote is about the words, not an interpretation of the passage or an account of your work. Straightforward wording gets none. Footnote:
 

@@ -50,7 +50,7 @@ const records = (group: Json, src: string) =>
   );
 
 test('text: the verses with their analysis, grammar, quotations with their wording, forms and words', async () => {
-  const body = await ask('explanation', 'text', {refs: ['John.1.1']});
+  const body = await ask('translation', 'text', {refs: ['John.1.1']});
   assert.deepEqual(body.contents, [
     'text',
     'clauses',
@@ -107,7 +107,7 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
 });
 
 test('setting: each literary unit once and in wording, names and things', async () => {
-  const body = await ask('explanation', 'setting', {
+  const body = await ask('translation', 'setting', {
     refs: ['Gen.1.1', 'Gen.31.55', 'heb-mt:Gen.1.1'],
   });
   assert.deepEqual(body.contents, ['sections', 'names', 'things']);
@@ -133,14 +133,14 @@ test('setting: each literary unit once and in wording, names and things', async 
 test('meaning: the words whole, every use, and the verses of the chosen books in wording', async () => {
   const refs = ['John.1.1'];
   const words = ['strong:G0746'];
-  const body = await ask('explanation', 'meaning', {refs, words});
+  const body = await ask('translation', 'meaning', {refs, words});
   assert.equal(body.entries[0].k, 'strong:G0746');
   assert.doesNotMatch(body.entries[0].a[0].b, /<[A-Za-z/]/, 'reading text');
   assert.deepEqual(body.uses, [
     {key: 'strong:G0746', src: 'tagnt', p: [['John.1', [['1', 1]]]]},
   ]);
   assert.deepEqual(records(body.wording, 'tagnt'), ['John.1.1']);
-  const mark = await ask('explanation', 'meaning', {
+  const mark = await ask('translation', 'meaning', {
     refs,
     words,
     books: ['Mark'],
@@ -207,7 +207,7 @@ test('every content word and form of the verses is given or named as missing', a
     ],
     ['lxx:Sir.1.1-4', ['G4678', 'G3056', 'G2936'], 'N-NSF N-NSM V-AAI3S'],
   ] as const) {
-    const body = await ask('explanation', 'text', {refs: [ref]});
+    const body = await ask('translation', 'text', {refs: [ref]});
     const given = (body.words ?? []).map((w: Json) => w.k);
     const without = reasons(body, 'no article');
     assert.ok(given.length && without.length, ref);
@@ -234,7 +234,7 @@ test('the grammar record keeps every participant and subject as stored', async (
     sources: ['macula-greek'],
   });
   const stored = body.links[0].rec;
-  const text = await ask('explanation', 'text', {refs: ['John.1.1']});
+  const text = await ask('translation', 'text', {refs: ['John.1.1']});
   const {frame, subj, b} = text.clauses.links[0].rec;
   assert.deepEqual(
     {frame, subj, b},
@@ -244,7 +244,7 @@ test('the grammar record keeps every participant and subject as stored', async (
 });
 
 test('a relation recorded in the numbering of the text is found from its reader verse', async () => {
-  const body = await ask('explanation', 'text', {refs: ['Gen.31.55']});
+  const body = await ask('translation', 'text', {refs: ['Gen.31.55']});
   assert.deepEqual(body.allusions, [
     {
       src: ['step-ot-in-nt'],
@@ -252,7 +252,7 @@ test('a relation recorded in the numbering of the text is found from its reader 
       p: [['Gen.31.55', ['John.1.1', 'Mark.12.14']]],
     },
   ]);
-  const other = await ask('explanation', 'text', {refs: ['Mark.12.14']});
+  const other = await ask('translation', 'text', {refs: ['Mark.12.14']});
   assert.deepEqual(
     other.allusions.map((a: Json) => a.p),
     [[['Mark.12.14', ['Gen.31.55']]]],
@@ -261,19 +261,19 @@ test('a relation recorded in the numbering of the text is found from its reader 
 
 test('verses without a reader verse are read in every step', async () => {
   const refs = ['lxx:Sir.1.1-4'];
-  const {text} = await ask('explanation', 'text', {refs});
+  const {text} = await ask('translation', 'text', {refs});
   assert.deepEqual(records(text, 'rahlfs'), [
     'Sir.1.1',
     'Sir.1.2',
     'Sir.1.3',
     'Sir.1.4',
   ]);
-  const {sections, then} = await ask('explanation', 'setting', {refs});
+  const {sections, then} = await ask('translation', 'setting', {refs});
   assert.ok(sections.passages[0].texts[0].req, 'where the verses belong');
   assert.ok(!('records' in sections.passages[0].texts[0]), 'not once more');
   assert.doesNotMatch(then, /Nothing was found/);
   // The word is searched in the Septuagint, the only text of the book.
-  const body = await ask('explanation', 'meaning', {
+  const body = await ask('translation', 'meaning', {
     refs,
     words: ['strong:G3056'],
   });
@@ -289,7 +289,7 @@ test('verses without a reader verse are read in every step', async () => {
   ]);
   assert.deepEqual(records(body.wording, 'rahlfs'), ['Sir.1.2', 'Sir.1.3']);
   // A book outside the reader's Bible.
-  const psalm = await ask('explanation', 'text', {refs: ['lxx:PssSol.17']});
+  const psalm = await ask('translation', 'text', {refs: ['lxx:PssSol.17']});
   assert.deepEqual(records(psalm.text, 'rahlfs'), [
     'PssSol.17.1',
     'PssSol.17.2',
@@ -302,7 +302,7 @@ test('a name comes with what the lexicon says of it', async () => {
   db.exec(
     "INSERT INTO entry SELECT source_no, 'strong:H7014', pg, np, v FROM entry WHERE k = 'strong:H1254A' AND source_no = (SELECT source_no FROM source WHERE id = 'bdb')",
   );
-  const study = {kind: 'explanation' as const, refs: ['Gen.4.8']};
+  const study = {kind: 'translation' as const, refs: ['Gen.4.8']};
   const responses = await other.follow('study', {
     ...study,
     step: 'setting',
@@ -336,9 +336,9 @@ test('a name comes with what the lexicon says of it', async () => {
 test('a Hebrew article that the step text gave is not given again', async () => {
   const refs = ['Gen.1.1'];
   const words = ['strong:H1254A'];
-  const text = await ask('explanation', 'text', {refs});
+  const text = await ask('translation', 'text', {refs});
   assert.ok(text.words.some((w: Json) => w.k === words[0]));
-  const body = await ask('explanation', 'meaning', {refs, words});
+  const body = await ask('translation', 'meaning', {refs, words});
   assert.ok(!body.entries?.length);
   assert.deepEqual(body.missing[0], [
     words[0],
@@ -350,9 +350,9 @@ test('a Hebrew article that the step text gave is not given again', async () => 
     ([key, reason]: string[]) =>
       reason === 'no article' && key.startsWith('strong:H'),
   );
-  const without = await ask('explanation', 'meaning', {refs, words: [none]});
+  const without = await ask('translation', 'meaning', {refs, words: [none]});
   assert.deepEqual(without.missing[0], [none, 'no article']);
-  const elsewhere = await ask('explanation', 'meaning', {
+  const elsewhere = await ask('translation', 'meaning', {
     refs: ['John.1.1'],
     words,
   });
@@ -361,7 +361,7 @@ test('a Hebrew article that the step text gave is not given again', async () => 
 
 test('names and the relatives of a word, each once', async () => {
   const names = await all(
-    'explanation',
+    'translation',
     'setting',
     {refs: ['Gen.4.8']},
     'names',
@@ -398,7 +398,7 @@ test('uses are found under every sense letter, and what is missing is said for e
     ],
   );
   assert.equal(body.missing, undefined);
-  const mark = await ask('explanation', 'meaning', {
+  const mark = await ask('translation', 'meaning', {
     refs: ['John.1.1'],
     words: ['strong:G9999', 'strong:G0746'],
     books: ['Mark'],
@@ -410,7 +410,7 @@ test('uses are found under every sense letter, and what is missing is said for e
   ]);
   // The Greek of an Old Testament book is searched in the Septuagint.
   for (const refs of [['Gen.1.1'], ['lxx:Sir.1.1-2']]) {
-    const old = await ask('explanation', 'meaning', {
+    const old = await ask('translation', 'meaning', {
       refs,
       words: ['strong:G0746'],
       books: ['Gen'],
@@ -443,13 +443,13 @@ test('uses are found under every sense letter, and what is missing is said for e
 test('of a very common word the verses nearest the passage come in wording, and the rest is named', async () => {
   const args = {refs: ['lxx:Sir.1.3'], words: ['strong:G3056']};
   const bounds = {MAX_WORD_VERSES: 1};
-  const body = await ask('explanation', 'meaning', args, bounds);
+  const body = await ask('translation', 'meaning', args, bounds);
   assert.equal(records(body.wording, 'rahlfs').length, 1);
   assert.equal(body.uses.at(-1).p[0][1].length, 2, 'every use is listed');
   assert.deepEqual(reasons(body, body.missing.at(-1)[1]), ['strong:G3056']);
   assert.match(body.missing.at(-1)[1], /^1 of its 2 verses in rahlfs Sir /);
   // A reference without a verse still names its book.
-  const none = await ask('explanation', 'meaning', {
+  const none = await ask('translation', 'meaning', {
     ...args,
     refs: ['lxx:Sir.1.99'],
   });
@@ -520,7 +520,7 @@ test('many uses of a word stay cheap: a scheme map is prepared once', async () =
   assert.equal(reads.filter(key => key === 'schemes/lxx/Sir.ndjson').length, 1);
 });
 
-test('scripture gives parallels as references and echoes by chapter; weigh and conclude bring no evidence', async () => {
+test('scripture gives parallels as references and echoes by chapter; conclude brings no evidence', async () => {
   const body = await ask('explanation', 'scripture', {refs: ['Gen.1.1']});
   assert.deepEqual(body.parallels, [
     {src: ['step-ot-parallels'], by: ['STEP'], p: [['Gen.1.1', ['Gen.4.8']]]},
@@ -555,7 +555,7 @@ test('scripture gives parallels as references and echoes by chapter; weigh and c
     Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
     ['then'],
   );
-  for (const step of ['weigh', 'conclude'] as const) {
+  for (const step of ['conclude'] as const) {
     const before = c.logs.length;
     const last = await ask('explanation', step, {refs: ['John.1.1']});
     assert.deepEqual(Object.keys(last), ['then']);
@@ -642,7 +642,7 @@ test('a quotation says where kyrios stands for the divine name', async () => {
     assert.equal(Buffer.byteLength(from), Buffer.byteLength(to));
     objects.set(key, new TextEncoder().encode(text.replaceAll(from, to)));
   };
-  const args = {kind: 'explanation', step: 'text', refs: ['John.1.1']};
+  const args = {kind: 'translation', step: 'text', refs: ['John.1.1']};
   const quote = async () => (await other.call('study', args)).body.quotes[0];
   assert.ok(!('yhwh' in (await quote())), 'neither side has the name');
   change('text/tagnt/John.1.ndjson', 'strong:G3056', 'strong:G2962');
@@ -658,7 +658,7 @@ test('a quotation says where kyrios stands for the divine name', async () => {
 });
 
 test('nothing found is said, and the study does not go on', async () => {
-  const body = await ask('explanation', 'text', {refs: ['John.3.16']});
+  const body = await ask('translation', 'text', {refs: ['John.3.16']});
   assert.match(body.then, /Nothing was found/);
   assert.deepEqual(body.text.missing, [['John.3.16', 'none']]);
   const word = await ask('word', 'text', {words: ['strong:G9999']});
@@ -669,26 +669,21 @@ test('nothing found is said, and the study does not go on', async () => {
 test('arguments a kind or step does not take are refused with what to do', async () => {
   const refs = ['John.1.1'];
   const cases: [object, RegExp][] = [
-    [{kind: 'word', step: 'weigh', words: ['strong:G0746']}, /has the steps/],
-    [{kind: 'explanation', step: 'text'}, /refs: name the passage/],
+    [{kind: 'word', step: 'whole', words: ['strong:G0746']}, /has the steps/],
+    [{kind: 'translation', step: 'text'}, /refs: name the passage/],
     [{kind: 'word', step: 'text'}, /words: name the word/],
     [
-      {
-        kind: 'explanation',
-        step: 'meaning',
-        refs,
-        ...(await beforeFor({kind: 'explanation', refs}, 'meaning')),
-      },
-      /words: name the words/,
+      {kind: 'explanation', step: 'text', refs},
+      /has the steps whole.*after every step of kind translation/,
     ],
     [
-      {kind: 'explanation', step: 'text', refs, words: ['strong:G0746']},
+      {kind: 'translation', step: 'text', refs, words: ['strong:G0746']},
       /only in the step meaning/,
     ],
-    [{kind: 'explanation', step: 'text', refs, books: ['John']}, /books: only/],
+    [{kind: 'translation', step: 'text', refs, books: ['John']}, /books: only/],
     [{kind: 'word', step: 'text', words: ['theos']}, /a word is/],
-    [{kind: 'explanation', step: 'text', refs: ['Ps.119']}, /literary units/],
-    [{kind: 'explanation', step: 'text', refs: ['Jn 1:1']}, /a reference is/],
+    [{kind: 'translation', step: 'text', refs: ['Ps.119']}, /literary units/],
+    [{kind: 'translation', step: 'text', refs: ['Jn 1:1']}, /a reference is/],
     [{kind: 'sermon', step: 'text', refs}, /kind/],
     [
       {
@@ -710,9 +705,9 @@ test('arguments a kind or step does not take are refused with what to do', async
 
 test('each step needs an answer to every question of the step before; answers go nowhere', async () => {
   const refs = ['Gen.4.8'];
-  const asked = questions(GUIDANCE, 'explanation', 'text');
+  const asked = questions(GUIDANCE, 'translation', 'text');
   const secret = 'a finding of the reader';
-  const step = {kind: 'explanation', step: 'setting', refs};
+  const step = {kind: 'translation', step: 'setting', refs};
   for (const answers of [
     undefined,
     [],
@@ -732,7 +727,7 @@ test('each step needs an answer to every question of the step before; answers go
     /at most/,
   );
   const before = c.logs.length;
-  const {mark} = await beforeFor({kind: 'explanation', refs}, 'setting');
+  const {mark} = await beforeFor({kind: 'translation', refs}, 'setting');
   const args = {...step, mark, answers: asked.map(() => secret)};
   const responses = await c.follow('study', args, {
     MAX_RESULT_BYTES: 5000,
@@ -745,12 +740,12 @@ test('each step needs an answer to every question of the step before; answers go
   const logged = c.logs.slice(before);
   assert.ok(!JSON.stringify(logged).includes(secret));
   for (const line of logged)
-    assert.deepEqual([line.kind, line.step], ['explanation', 'setting']);
+    assert.deepEqual([line.kind, line.step], ['translation', 'setting']);
   await refused({...step, mark, answers: [secret]});
   const failed = c.logs.at(-1)!;
   assert.deepEqual(
     [failed.outcome, failed.kind, failed.step],
-    ['error', 'explanation', 'setting'],
+    ['error', 'translation', 'setting'],
   );
   await refused({kind: secret, step: secret});
   assert.ok(!JSON.stringify(c.logs.at(-1)).includes(secret));
@@ -762,23 +757,23 @@ test('a step gives its mark with its last response only, and the next step needs
   const small = {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400};
   const responses = await c.follow(
     'study',
-    {kind: 'explanation', step: 'text', refs},
+    {kind: 'translation', step: 'text', refs},
     small,
   );
-  const mark = await markOf({kind: 'explanation', refs}, 'text');
+  const mark = await markOf({kind: 'translation', refs}, 'text');
   assert.ok(responses.length > 1);
   assert.deepEqual(
     responses.map(({then}) => then.includes(mark)),
     responses.map((_, i) => i === responses.length - 1),
   );
-  const {answers} = await beforeFor({kind: 'explanation', refs}, 'setting');
-  const setting = {kind: 'explanation', step: 'setting', refs, answers};
+  const {answers} = await beforeFor({kind: 'translation', refs}, 'setting');
+  const setting = {kind: 'translation', step: 'setting', refs, answers};
   const wrong = [
     undefined,
     'x',
-    await markOf({kind: 'explanation', refs}, 'setting'),
+    await markOf({kind: 'translation', refs}, 'setting'),
     await markOf({kind: 'guided', refs}, 'text'),
-    await markOf({kind: 'explanation', refs: ['John.1.1']}, 'text'),
+    await markOf({kind: 'translation', refs: ['John.1.1']}, 'text'),
   ];
   for (const other of wrong) {
     const message = await refused({...setting, ...(other && {mark: other})});
@@ -792,27 +787,70 @@ test('a step gives its mark with its last response only, and the next step needs
   });
   assert.ok(!error, JSON.stringify(body));
   assert.doesNotMatch(JSON.stringify(c.logs), new RegExp(mark));
-  const nothing = await ask('explanation', 'text', {refs: ['3John.1.1']});
+  const nothing = await ask('translation', 'text', {refs: ['3John.1.1']});
   assert.doesNotMatch(nothing.then, /mark/, 'nothing found, no way on');
 });
 
-test('a passage of a guided study begins with the questions of the plan', async () => {
-  const study = {kind: 'guided', step: 'text', refs: ['John.1.1']} as const;
+test('an explanation goes on from the finished translation of the same passage', async () => {
+  const refs = ['John.1.1'];
+  const step = {kind: 'explanation', step: 'whole', refs} as const;
+  const translation = 'In the beginning was the Word';
+  const mark = await markOf({kind: 'translation', refs}, 'conclude');
+  for (const answers of [undefined, [], [' ']]) {
+    const message = await refused({...step, mark, ...(answers && {answers})});
+    assert.match(message, /study it first with `kind` "translation"/);
+    assert.match(message, /The translation you gave the reader/);
+  }
+  for (const other of [
+    undefined,
+    await markOf({kind: 'translation', refs}, 'meaning'),
+    await markOf({kind: 'translation', refs: ['Gen.1.1']}, 'conclude'),
+  ]) {
+    const message = await refused({
+      ...step,
+      answers: [translation],
+      ...(other && {mark: other}),
+    });
+    assert.match(message, /^mark: .*finished translation/);
+    assert.ok(!message.includes(mark), 'the refusal gives no mark');
+  }
+  // The last step of the translation gives what the first of the explanation takes.
+  const last = await ask('translation', 'conclude', {refs});
+  assert.ok(last.then.includes(mark));
+  const {body, error} = await c.call('study', {
+    ...step,
+    mark,
+    answers: [translation],
+  });
+  assert.ok(!error, JSON.stringify(body));
+  assert.deepEqual(body.contents, ['text', 'sections']);
+  assert.deepEqual(records(body.text, 'tagnt'), refs);
+  assert.doesNotMatch(JSON.stringify(c.logs), new RegExp(translation));
+});
+
+test('a passage of a guided study begins with its translation and the questions of the plan', async () => {
+  const refs = ['John.1.1'];
+  const study = {kind: 'guided', step: 'whole', refs} as const;
   const asked = questionsIn(GUIDANCE.plan);
   assert.ok(asked.length);
-  for (const answers of [undefined, ['only one'], asked.map(() => ' ')]) {
-    const message = await refused({...study, ...(answers && {answers})});
+  const {answers: given, mark} = await beforeFor(
+    {kind: 'guided', refs},
+    'whole',
+  );
+  assert.equal(given!.length, asked.length + 1);
+  for (const answers of [undefined, ['only one'], given!.map(() => ' ')]) {
+    const message = await refused({...study, mark, ...(answers && {answers})});
     assert.match(message, /`guide_plan`/);
-    assert.ok(message.includes(asked.at(-1)!));
+    assert.ok(message.includes(asked.at(-1)!.replace(/^\d+/, '')));
   }
-  assert.ok((await ask('guided', 'text', {refs: study.refs})).text);
+  assert.ok((await ask('guided', 'whole', {refs})).text);
   const many = ['Mark.12.14-15', 'John.1.1', 'Gen.1.1'];
   assert.match(
     await refused(
       {
         ...study,
         refs: many,
-        ...(await beforeFor({kind: 'guided', refs: many}, 'text')),
+        ...(await beforeFor({kind: 'guided', refs: many}, 'whole')),
       },
       {MAX_GUIDED_VERSES: 3},
     ),
@@ -866,9 +904,10 @@ test('small responses and reads give the same evidence once, in every step', asy
   const refs = ['John.1.1', 'Mark.12.14-15', 'Gen.1.1', 'Gen.4.8'];
   const words = ['strong:G0746', 'strong:H1254A'];
   const cases: [Kind, Step, object][] = [
-    ['explanation', 'text', {refs}],
-    ['explanation', 'setting', {refs}],
-    ['explanation', 'meaning', {refs, words}],
+    ['translation', 'text', {refs}],
+    ['translation', 'setting', {refs}],
+    ['translation', 'meaning', {refs, words}],
+    ['explanation', 'whole', {refs}],
     ['explanation', 'scripture', {refs}],
     ['word', 'text', {words, refs}],
     ['word', 'meaning', {words, books: ['John', 'Gen']}],
@@ -905,7 +944,7 @@ test('small responses and reads give the same evidence once, in every step', asy
 
 test('a cursor outside the step, or of another tool, is refused', async () => {
   const {next} = await ask(
-    'explanation',
+    'translation',
     'text',
     {refs: ['John.1.1', 'Gen.1.1']},
     {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
@@ -988,9 +1027,12 @@ test('content words, reading text and the outline of a brief lexicon', () => {
     );
 });
 
-test('every kind begins with text and ends with its conclusion', () => {
-  for (const steps of Object.values(STEPS)) {
-    assert.equal(steps[0], 'text');
+test('every kind begins with text, or with the whole after a translation, and ends with its conclusion', () => {
+  for (const [kind, steps] of Object.entries(STEPS)) {
+    assert.equal(
+      steps[0],
+      ['explanation', 'guided'].includes(kind) ? 'whole' : 'text',
+    );
     assert.equal(steps.at(-1), 'conclude');
   }
 });
@@ -1017,7 +1059,7 @@ test('articles with the same body are given once, with their headwords where the
 
 test('known leaves out what the host has: the credit and citation of its sources, and all of a step but its questions', async () => {
   const refs = ['John.1.1', 'Gen.1.1'];
-  const args = {kind: 'explanation', step: 'text', refs} as const;
+  const args = {kind: 'translation', step: 'text', refs} as const;
   const small = {MAX_RESULT_BYTES: 9000, MIN_SLICE_BYTES: 400};
   const known = ['step', 'tagnt'];
   const whole = await c.follow('study', args, small);
@@ -1034,7 +1076,7 @@ test('known leaves out what the host has: the credit and citation of its sources
   assert.ok(given(less).some(([id]) => id === 'tahot'));
   const {preface} = await c.call('study', {...args, known});
   const {steps} = GUIDANCE;
-  for (const question of questions(GUIDANCE, 'explanation', 'text'))
+  for (const question of questions(GUIDANCE, 'translation', 'text'))
     assert.ok(preface!.includes(question));
   assert.ok(preface!.length < steps.text.length / 3);
   const every = ['step', ...Object.keys(SOURCE_USES)];

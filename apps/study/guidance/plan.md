@@ -5,7 +5,7 @@ The parts are searched. Now the passages become a plan.
 ## Make the plan
 
 1. **The deciding passages** of all parts together, 8 to 12 to begin with, in an order in which one helps the next: what the thing is first, then the rulings, cases and disputed texts, which are read in its light. So Jesus answers a question about a Sabbath rule from what the Sabbath was made for (Mark 2:23-28). Every part has at least one.
-2. **Each gets the full exegesis,** with as much around the key verses as it needs, at most twelve verses in one step.
+2. **Each gets the translation and the full exegesis,** with as much around the key verses as it needs, at most twelve verses.
 3. **The supporting passages** are listed too, each read in its own unit.
 4. **Then the wisdom round,** `guide_wisdom`, for the whole question. What is still open after it and matters goes back once, with passages not yet used for it.
 5. **The study file:** call `guide_study_file` and keep one from the start, unless the reader does not want it.
@@ -31,13 +31,13 @@ They can add passages and questions, change the order, narrow the question, or d
 
 ## Then study
 
-Take one passage at a time with `study` and `kind` `guided`, from `text` to `conclude`, each step to its last response. The last says how to open the passage with the reader, and gives the mark that shows it was studied. Finish and save one before you begin the next. When a passage changes an earlier finding, say so and adapt the plan.
+Take one passage at a time, in two replies: first its translation, with `study` and `kind` `translation`; then `study` with `kind` `guided`, from `whole` to `conclude`. Read each step to its last response. The last says how to open the passage with the reader, and gives the mark that shows it was studied. Finish and save one before you begin the next. When a passage changes an earlier finding, say so and adapt the plan.
 
 When all deciding passages are studied, call `guide_wisdom` with the question, then `guide_conclusion`.
 
 ## Questions
 
-Each passage begins with your `answers` to these, in few words:
+The step `whole` of each passage begins with the finished translation, then your `answers` to these, in few words:
 
 1. Which part of the question does this passage decide, and what have the passages before it found so far?
 2. What do you not yet know about it, and which claim could it carry or break?

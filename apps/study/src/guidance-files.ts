@@ -22,7 +22,7 @@ import textStep from '../guidance/steps/text.md';
 import settingStep from '../guidance/steps/setting.md';
 import meaningStep from '../guidance/steps/meaning.md';
 import scriptureStep from '../guidance/steps/scripture.md';
-import weighStep from '../guidance/steps/weigh.md';
+import wholeStep from '../guidance/steps/whole.md';
 import concludeStep from '../guidance/steps/conclude.md';
 import translationMeaning from '../guidance/steps/translation/meaning.md';
 import translationConclude from '../guidance/steps/translation/conclude.md';
@@ -82,8 +82,8 @@ export const GUIDANCE: Guidance = {
     text: textStep,
     setting: settingStep,
     meaning: meaningStep,
+    whole: wholeStep,
     scripture: scriptureStep,
-    weigh: weighStep,
     conclude: concludeStep,
   },
   own: {

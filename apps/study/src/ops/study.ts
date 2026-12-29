@@ -656,18 +656,21 @@ const repeatedGroup = (ev: Evidence): Group => ({
   },
 });
 
+/** The verses of the passage in the wording of each base text. */
+const wordingGroup = (call: Call, ev: Evidence): Group => ({
+  field: 'text',
+  nested: true,
+  primary: true,
+  open: verseWindow(call, {
+    refs: ev.passage.all,
+    sources: textsOf(ev.passage.all),
+    detail: 'text',
+  }),
+});
+
 /** What a written translation is checked against: the wording of each base text and the words that return. */
 const checkGroups = (call: Call, ev: Evidence): Group[] => [
-  {
-    field: 'text',
-    nested: true,
-    primary: true,
-    open: verseWindow(call, {
-      refs: ev.passage.all,
-      sources: textsOf(ev.passage.all),
-      detail: 'text',
-    }),
-  },
+  wordingGroup(call, ev),
   repeatedGroup(ev),
 ];
 
@@ -1264,9 +1267,11 @@ const wordTextGroups = (
 async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
   const {kind, step, refs, words} = args;
   const checks = kind === 'translation' && step === 'conclude';
-  if (step === 'weigh' || (step === 'conclude' && !checks)) return [];
+  if (step === 'conclude' && !checks) return [];
   const ev = refs && new Evidence(call, await resolve(call, refs, kind));
   if (checks) return checkGroups(call, ev!);
+  if (step === 'whole')
+    return [wordingGroup(call, ev!), sectionGroup(call, ev!)];
   if (step === 'meaning') return meaningGroups(call, args, ev);
   if (kind === 'word') return wordTextGroups(call, words!, ev);
   if (step === 'setting') return settingGroups(call, ev!);
@@ -1277,7 +1282,9 @@ async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
 /** Refuse arguments a kind or step does not take. */
 function check({kind, step, refs, words, books}: StudyArgs) {
   if (!hasStep(kind, step))
-    throw invalid(`step: ${kind} has the steps ${STEPS[kind].join(', ')}`);
+    throw invalid(
+      `step: ${kind} has the steps ${STEPS[kind].join(', ')}${INTERPRETS.includes(kind) ? ', after every step of kind translation for the same refs' : ''}`,
+    );
   if (!refs && kind !== 'word')
     throw invalid('refs: name the passage, in every step');
   refs?.forEach(parseRef);
@@ -1290,11 +1297,8 @@ function check({kind, step, refs, words, books}: StudyArgs) {
 
 function checkWords(kind: Kind, step: Step, words?: readonly string[]) {
   const word = kind === 'word';
-  const needed = word || (step === 'meaning' && INTERPRETS.includes(kind));
-  if (!words && needed)
-    throw invalid(
-      `words: name ${word ? 'the word' : 'the words the meaning turns on'}, as strong:<number> or lemma:<word>`,
-    );
+  if (!words && word)
+    throw invalid('words: name the word, as strong:<number> or lemma:<word>');
   if (words && !word && step !== 'meaning')
     throw invalid('words: only in the step meaning');
   words?.forEach(checkWord);

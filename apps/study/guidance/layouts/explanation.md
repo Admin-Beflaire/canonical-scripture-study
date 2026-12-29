@@ -23,9 +23,9 @@ The translation is already with the reader, in the reply before this one. Do not
 ## The form
 
 - These five headings and no others, not numbered. Under them running text in short paragraphs, as a teacher talks.
-- No tables, and lists only for a series that stands in the text itself.
+- No tables, and lists only for a series that stands in the text itself. The shape of the passage laid out for the eye, a picture or a diagram may stand between the paragraphs.
 - No list of interpretations. Where something can really be read in two ways, one or two sentences at its verse: what each would mean, and which one you hear and why.
-- Nothing about questions the passage does not ask, also not to say that it leaves them open.
+- Nothing about questions the passage does not ask, also not to say that it leaves them open, unless the reader asked: then say so plainly.
 
 ## What each part holds
 

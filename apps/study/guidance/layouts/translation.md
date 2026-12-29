@@ -12,7 +12,7 @@
 
 ### Footnotes
 ¹ <chapter:verse> — <the rendered words>: <the form in the text, in Latin letters and then in its script>, from <the dictionary word>, which can mean <everything it can mean>. Here <what it means, why, and what it does not mean>.
-² <chapter:verse> — <a name>: <what it means, from which words, and what the text itself makes of it>
+² <chapter:verse> — <a name>: <the form in the text, in Latin letters and then in its script>, from <the name or word behind it>, which means <what it means, from which words>. Here <what the text itself makes of it>.
 
 ---
 > **Sources:** <one line>

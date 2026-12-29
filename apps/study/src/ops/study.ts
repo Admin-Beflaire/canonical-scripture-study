@@ -1200,7 +1200,10 @@ const echoGroup = (call: Call, ev: Evidence): Group => ({
     const found = await collect((w, at) =>
       linksOf(unbounded(call), {refs: all, sources: [ECHOES]}, w, at),
     );
-    const records = (found.links as Json[]).map(({rec}) => rec);
+    // A record that belongs to two chapters comes back as its id the second time.
+    const records = (found.links as Json[]).flatMap(({rec}) =>
+      typeof rec === 'object' ? [rec] : [],
+    );
     return ready(
       k,
       echoesOf(records, [...verses]).map((echo, i) =>

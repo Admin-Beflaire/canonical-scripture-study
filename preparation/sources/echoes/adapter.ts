@@ -90,20 +90,21 @@ function readVerses(inputs: ReadonlyMap<string, Uint8Array>): Verse[] {
   const rows = [...inputs].flatMap(([name, bytes]) =>
     readTagged(name, bytes, TAHOT_HEADER),
   );
-  return [...verses(rows)].flatMap(([label, all]) => {
+  const read: Verse[] = [];
+  for (const [label, all] of verses(rows)) {
     // The heading of a psalm has verse 0: the same few words in all of them.
     const own = all.filter(({eng}) => !eng.endsWith('.0'));
-    return own.length
-      ? [
-          {
-            book: label.split('.')[0],
-            first: own[0].eng,
-            last: own.at(-1)!.eng,
-            words: contentWords(own),
-          },
-        ]
-      : [];
-  });
+    if (!own.length) continue;
+    const words = contentWords(own);
+    const [first, last] = [own[0].eng, own.at(-1)!.eng];
+    const before = read.at(-1);
+    if (before?.first === first) {
+      // Two Hebrew verses that are one here (1 Samuel 20:42).
+      before.last = last;
+      words.forEach((form, word) => before.words.set(word, form));
+    } else read.push({book: label.split('.')[0], first, last, words});
+  }
+  return read;
 }
 
 /** Where each word stands, and how rare it is. */

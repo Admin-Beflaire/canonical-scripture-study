@@ -5,6 +5,7 @@ import {readRecords, serializeObject} from '@css/contracts/src/data/index.ts';
 import type {Rec} from '../src/context.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
+import {ADMISSION, instance} from './harness.ts';
 import {NRSVA} from '../src/common/nrsva.ts';
 import {COLUMNS, TAHOT_HEADER} from '../src/readers/step-tagged.ts';
 
@@ -55,6 +56,13 @@ function input(more: Readonly<Record<string, number[]>>, book = 'Exo') {
       }),
     ),
   );
+  // A Hebrew verse more than the reader's chapter has, under the label of the last.
+  if (more['Exod.40.39'])
+    lines.push(
+      ...more['Exod.40.39'].map((number, i) =>
+        row(`${book}.40.38(40.39)`, i + 1, number, 'HNcmsa'),
+      ),
+    );
   return new Map([
     [
       'tahot-gen-deu.txt',
@@ -125,5 +133,36 @@ test('inputs without an echo are refused', () => {
   assert.throws(
     () => adapter.read(input({})),
     (error: unknown) => error instanceof OpError && error.code === 'spec',
+  );
+});
+
+test('the echoes are indexed, also where two Hebrew verses have one label', async () => {
+  const [body] = input({
+    'Exod.40.38': [2001, 2002],
+    'Exod.40.39': [2003, 2004],
+    'Gen.10.1': [2001, 2002],
+    'Gen.30.1': [2003, 2004],
+  }).values();
+  const t = instance();
+  // The other files each hold one verse.
+  const others = ['Jos', 'Job', 'Isa'].map((book, i) =>
+    [TAHOT_HEADER, row(`${book}.1.1`, 1, 3001 + i, 'HNcmsa'), ''].join('\n'),
+  );
+  MODULES.get('echoes')!.source.inputs.forEach(({url}, i) =>
+    t.web.routes.set(url!, () => new Response(i ? others[i - 1] : body)),
+  );
+  await t.step('register', 'echoes', {admission: ADMISSION});
+  for (const op of ['acquire', 'prepare', 'check', 'index'] as const)
+    await t.step(op, 'echoes');
+  assert.equal(t.present('echoes', t.saids.db), true);
+  const last = readRecords(
+    t.evidence.objects.get('art/echoes/Exod.40.ndjson')!,
+  );
+  assert.deepEqual(
+    last.map(({record}) => [
+      record.id,
+      (record.to as [string][]).map(([to]) => to).sort(),
+    ]),
+    [['note:echoes/Exod.40.38', ['Gen.10.1', 'Gen.30.1']]],
   );
 });

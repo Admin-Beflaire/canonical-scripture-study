@@ -538,6 +538,12 @@ test('scripture gives parallels as references and echoes by chapter; weigh and c
     ['Gen.31'],
     'an echo within the passage is no other place',
   );
+  const across = await ask('explanation', 'scripture', {
+    refs: ['Gen.3.24', 'Gen.4.8'],
+  });
+  assert.deepEqual(across.echoes, [
+    {to: 'Gen.31', at: [['Gen.4.8', 'Gen.31.55', 'שָׂדֶה קוּם']]},
+  ]);
   assert.deepEqual(
     Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
     ['then'],

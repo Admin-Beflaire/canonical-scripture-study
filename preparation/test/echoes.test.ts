@@ -1,77 +1,119 @@
-/** The echoes, on synthetic verses under the labels of Genesis and Exodus. */
+/** The echoes, on synthetic verses under the labels of Genesis, Exodus, John and Acts. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readRecords, serializeObject} from '@css/contracts/src/data/index.ts';
-import type {Rec} from '../src/context.ts';
+import type {Adapter, Rec} from '../src/context.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
 import {ADMISSION, instance} from './harness.ts';
 import {NRSVA} from '../src/common/nrsva.ts';
-import {COLUMNS, TAHOT_HEADER} from '../src/readers/step-tagged.ts';
+import {
+  COLUMNS,
+  TAGNT_HEADER,
+  TAHOT_HEADER,
+} from '../src/readers/step-tagged.ts';
 
-const {adapter} = MODULES.get('echoes')!;
+const {adapter: old} = MODULES.get('echoes')!;
+const {adapter: later} = MODULES.get('echoes-nt')!;
 const FORM = 'שלום';
 const [WORK, BLESS, COMMON, YAHWEH] = [4399, 1288, 6213, 3068];
 
-const row = (label: string, no: number, number: number, grammar: string) => {
-  const tag = `H${String(number).padStart(4, '0')}`;
-  const cells = [
-    `${label}#${String(no).padStart(2, '0')}=L`,
+const line = (cells: string[]) =>
+  [...cells, ...Array<string>(COLUMNS - cells.length).fill('')].join('\t');
+const place = (label: string, no: number, type: string) =>
+  `${label}#${String(no).padStart(2, '0')}=${type}`;
+const digits = (number: number) => String(number).padStart(4, '0');
+
+const hebrew = (label: string, no: number, number: number) => {
+  const tag = `H${digits(number)}`;
+  const grammar = number === YAHWEH ? 'HNpt' : 'HNcmsa';
+  return line([
+    place(label, no, 'L'),
     FORM,
     '',
     '',
     `{${tag}}`,
     grammar,
-    '',
-    '',
-    '',
-    '',
-    '',
+    ...Array<string>(5).fill(''),
     `{${tag}=${FORM}${number}=gloss}`,
-  ];
-  return [...cells, ...Array<string>(COLUMNS - cells.length).fill('')].join(
-    '\t',
-  );
+  ]);
 };
 
+const [BE, GREEK] = ['εἰμί', 'λόγος'];
+/** From these numbers on a word stands in few critical editions, and only in later ones. */
+const [FEW, LATER] = [8900, 9000];
+const typeOf = (number: number) =>
+  number < FEW ? 'NKO' : number < LATER ? 'no' : 'K';
+const greek = (label: string, no: number, number: number) =>
+  line([
+    place(label, no, typeOf(number)),
+    `${GREEK} (logos)`,
+    '',
+    `G${digits(number)}=N-NSM`,
+    `${number === 1511 ? BE : `${GREEK}${number}`}=gloss`,
+    'NA28',
+  ]);
+
 /** Every verse of two books has a word of its own and a common one; `more` adds words. */
-function input(more: Readonly<Record<string, number[]>>, book = 'Exo') {
+function file(
+  books: readonly (readonly [string, string])[],
+  header: string,
+  row: (label: string, no: number, number: number) => string,
+  more: Readonly<Record<string, number[]>>,
+) {
   let own = 5000;
-  const lines = [
-    ['Gen', 'Gen'],
-    ['Exod', book],
-  ].flatMap(([osis, step]) =>
+  const lines = books.flatMap(([osis, step]) =>
     NRSVA[osis].flatMap(([chapter, verses]) =>
       verses.flatMap(verse => {
-        const label = `${step}.${chapter}.${verse}`;
         own += 1;
-        const numbers = [
+        return [
           own % 9000,
           COMMON,
           ...(more[`${osis}.${chapter}.${verse}`] ?? []),
-        ];
-        return numbers.map((number, i) =>
-          row(label, i + 1, number, number === YAHWEH ? 'HNpt' : 'HNcmsa'),
-        );
+        ].map((number, i) => row(`${step}.${chapter}.${verse}`, i + 1, number));
       }),
     ),
   );
   // A Hebrew verse more than the reader's chapter has, under the label of the last.
-  if (more['Exod.40.39'])
-    lines.push(
-      ...more['Exod.40.39'].map((number, i) =>
-        row(`${book}.40.38(40.39)`, i + 1, number, 'HNcmsa'),
-      ),
-    );
-  return new Map([
-    [
-      'tahot-gen-deu.txt',
-      new TextEncoder().encode([TAHOT_HEADER, ...lines, ''].join('\n')),
-    ],
-  ]);
+  (more['Exod.40.39'] ?? []).forEach((number, i) =>
+    lines.push(row('Exo.40.38(40.39)', i + 1, number)),
+  );
+  return new TextEncoder().encode([header, ...lines, ''].join('\n'));
 }
 
-const byVerse = (inputs: ReadonlyMap<string, Uint8Array>) =>
+type Words = Readonly<Record<string, number[]>>;
+const oldInput = (words: Words) =>
+  new Map([
+    [
+      'tahot-gen-deu.txt',
+      file(
+        [
+          ['Gen', 'Gen'],
+          ['Exod', 'Exo'],
+        ],
+        TAHOT_HEADER,
+        hebrew,
+        words,
+      ),
+    ],
+  ]);
+const laterInput = (words: Words) =>
+  new Map([
+    [
+      'tagnt-mat-jhn.txt',
+      file(
+        [
+          ['John', 'Jhn'],
+          ['Acts', 'Act'],
+        ],
+        TAGNT_HEADER,
+        greek,
+        words,
+      ),
+    ],
+  ]);
+
+const byVerse = (adapter: Adapter, inputs: ReadonlyMap<string, Uint8Array>) =>
   new Map(
     adapter
       .map(adapter.read(inputs))
@@ -79,7 +121,7 @@ const byVerse = (inputs: ReadonlyMap<string, Uint8Array>) =>
       .map(({record}) => [String(record.id).split('/')[1], record]),
   );
 
-const inputs = input({
+const OLD: Words = {
   'Gen.2.2': [WORK, BLESS],
   'Gen.2.3': [WORK, 7673],
   // Too near to be another place and too weak alone; one word alone.
@@ -90,10 +132,23 @@ const inputs = input({
   // The name of God joins nothing.
   'Gen.20.1': [YAHWEH, COMMON],
   'Exod.3.4': [YAHWEH, COMMON],
-});
+};
+const NEW: Words = {
+  'John.3.5': [5204, 4151],
+  'John.3.11': [3141, 3140],
+  'Acts.10.47': [5204, 4151],
+  'John.16.1': [8901, 8902],
+  'Acts.15.1': [8901, 8902],
+  // Words of later editions only, and forms of `be`.
+  'John.8.1': [9001, 9002],
+  'Acts.20.1': [9001, 9002],
+  'John.12.1': [1511, 3141],
+  'Acts.2.1': [1511, 3141],
+};
+const inputs = oldInput(OLD);
 
 test('words that return together lead from each place to the other', () => {
-  const echoes = byVerse(inputs);
+  const echoes = byVerse(old, inputs);
   assert.deepEqual([...echoes.keys()], ['Gen.2.2', 'Exod.39.42']);
   const there = echoes.get('Gen.2.2')!;
   assert.deepEqual(there.p, [
@@ -114,30 +169,43 @@ test('words that return together lead from each place to the other', () => {
   assert.deepEqual(back[0][2][0].slice(0, 2), ['Exod.39.42', 'Gen.2.3']);
 });
 
+test('the New Testament is compared by the words of its critical text', () => {
+  const echoes = byVerse(later, laterInput(NEW));
+  assert.deepEqual(
+    [...echoes.keys()],
+    ['John.3.5', 'John.16.1', 'Acts.10.47', 'Acts.15.1'],
+  );
+  assert.equal(echoes.get('John.3.5')!.id, 'note:echoes-nt/John.3.5');
+  assert.deepEqual(
+    (echoes.get('Acts.10.47')!.to as [string][]).map(([to]) => to),
+    ['John.3.5'],
+  );
+});
+
 test('echoes read back from storage agree with the text, and a change is found', () => {
-  const elements = adapter.read(inputs);
+  const elements = old.read(inputs);
   const stored = new Map(
-    adapter
+    old
       .map(elements)
       .map(({key, records}): [string, Rec[]] => [
         key,
         readRecords(serializeObject(records)).map(({record}) => record),
       ]),
   );
-  assert.deepEqual(adapter.check(elements, stored), []);
+  assert.deepEqual(old.check(elements, stored), []);
   [...stored.values()][0][0].to = [];
-  assert.match(adapter.check(elements, stored)[0].detail!, /^to: /);
+  assert.match(old.check(elements, stored)[0].detail!, /^to: /);
 });
 
-test('inputs without an echo are refused', () => {
-  assert.throws(
-    () => adapter.read(input({})),
-    (error: unknown) => error instanceof OpError && error.code === 'spec',
-  );
+test('a text without an echo is refused', () => {
+  const spec = (error: unknown) =>
+    error instanceof OpError && error.code === 'spec';
+  assert.throws(() => old.read(oldInput({})), spec);
+  assert.throws(() => later.read(laterInput({})), spec);
 });
 
 test('the echoes are indexed, also where two Hebrew verses have one label', async () => {
-  const [body] = input({
+  const [body] = oldInput({
     'Exod.40.38': [2001, 2002],
     'Exod.40.39': [2003, 2004],
     'Gen.10.1': [2001, 2002],
@@ -145,21 +213,25 @@ test('the echoes are indexed, also where two Hebrew verses have one label', asyn
   }).values();
   const t = instance();
   // The other files each hold one verse.
-  const others = ['Jos', 'Job', 'Isa'].map((book, i) =>
-    [TAHOT_HEADER, row(`${book}.1.1`, 1, 3001 + i, 'HNcmsa'), ''].join('\n'),
-  );
+  const one = (header: string, line: string) => [header, line, ''].join('\n');
+  const others = [
+    one(TAHOT_HEADER, hebrew('Jos.1.1', 1, 3001)),
+    one(TAHOT_HEADER, hebrew('Job.1.1', 1, 3002)),
+    one(TAHOT_HEADER, hebrew('Isa.1.1', 1, 3003)),
+  ];
+  const bodies = [body, ...others];
   MODULES.get('echoes')!.source.inputs.forEach(({url}, i) =>
-    t.web.routes.set(url!, () => new Response(i ? others[i - 1] : body)),
+    t.web.routes.set(url!, () => new Response(bodies[i])),
   );
   await t.step('register', 'echoes', {admission: ADMISSION});
   for (const op of ['acquire', 'prepare', 'check', 'index'] as const)
     await t.step(op, 'echoes');
   assert.equal(t.present('echoes', t.saids.db), true);
-  const last = readRecords(
+  const stored = readRecords(
     t.evidence.objects.get('art/echoes/Exod.40.ndjson')!,
   );
   assert.deepEqual(
-    last.map(({record}) => [
+    stored.map(({record}) => [
       record.id,
       (record.to as [string][]).map(([to]) => to).sort(),
     ]),

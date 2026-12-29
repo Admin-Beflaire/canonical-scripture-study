@@ -406,6 +406,14 @@ const STEP_SOURCES = [
     ],
   },
   {
+    id: 'echoes-nt',
+    records: [
+      note('echoes-nt/John.1.1', 'John.1.1', {
+        to: [['Mark.12.14', 70, [['John.1.1', 'Mark.12.14', 'λόγος θεός']]]],
+      }),
+    ],
+  },
+  {
     id: 'ubs-realia',
     records: [note('ubs-realia/sky', 'Gen.1.1', {h: 'Sky', b: 'Long text.'})],
   },

@@ -1190,15 +1190,17 @@ function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
     .map(([to, {at}]) => ({to, at}));
 }
 
-const ECHOES = 'echoes';
+/** The source with the echoes of a passage: each Testament is compared with itself. */
+const echoSource = (ref: string) => (inNT(ref) ? 'echoes-nt' : 'echoes');
 
 /** Passages where several of the less common words of this one return together. */
 const echoGroup = (call: Call, ev: Evidence): Group => ({
-  field: ECHOES,
+  field: 'echoes',
   open: async (_, k) => {
     const {all, verses} = ev.passage;
+    const sources = [...new Set(all.map(echoSource))];
     const found = await collect((w, at) =>
-      linksOf(unbounded(call), {refs: all, sources: [ECHOES]}, w, at),
+      linksOf(unbounded(call), {refs: all, sources}, w, at),
     );
     // A record that belongs to two chapters comes back as its id the second time.
     const records = (found.links as Json[]).flatMap(({rec}) =>
@@ -1207,10 +1209,16 @@ const echoGroup = (call: Call, ev: Evidence): Group => ({
     return ready(
       k,
       echoesOf(records, [...verses]).map((echo, i) =>
-        valueItem(i, ECHOES, echo, sourceIn(found, ECHOES), true),
+        valueItem(
+          i,
+          'echoes',
+          echo,
+          sourceIn(found, echoSource(`${echo.to}.1`)),
+          true,
+        ),
       ),
       draft => {
-        list(draft, ECHOES);
+        list(draft, 'echoes');
         lacks(draft, 'none', (found.none ?? []) as string[]);
       },
     );
@@ -1218,8 +1226,7 @@ const echoGroup = (call: Call, ev: Evidence): Group => ({
 });
 
 function scriptureGroups(call: Call, ev: Evidence): Group[] {
-  const {hebrew} = ev.passage;
-  if (!hebrew.length) return [];
+  if (!ev.passage.hebrew.length) return [echoGroup(call, ev)];
   const parallels = ev.relations(['step-ot-parallels']);
   return [
     {

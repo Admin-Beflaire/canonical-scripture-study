@@ -381,9 +381,13 @@ test('every kind and step has its text and questions, and a last line for what c
       });
       assert.ok(!error, `${name} ${JSON.stringify(body)}`);
       assert.equal(preface, `${file.trimEnd()}\n`, name);
+      // Evidence that needs more responses comes first.
+      const last = body.next
+        ? (await c.follow('study', {cursor: body.next})).at(-1)!
+        : body;
       for (const part of await expectedNext(study, step))
-        assert.ok(body.then.includes(part), `${name}: ${body.then}`);
-      assert.equal(Object.keys(body).at(-1), 'then', name);
+        assert.ok(last.then.includes(part), `${name}: ${last.then}`);
+      assert.equal(Object.keys(last).at(-1), 'then', name);
     }
 });
 

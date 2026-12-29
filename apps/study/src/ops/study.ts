@@ -747,6 +747,21 @@ async function* formItems(
     };
 }
 
+/** One reference for each literary unit that verses stand in, those already in `units` left out, and the verses without a unit. */
+function unitRefs(found: Json, texts: readonly Json[], units: Set<string>) {
+  const starts: string[] = [];
+  const loose: string[] = [];
+  for (const {src, req} of texts)
+    for (const [native, readers, unit] of (req ?? []) as Json[]) {
+      const own = `${found.src[src].scheme}:${native}`;
+      // Without correspondences the verse has its reader label.
+      if (!unit) loose.push(readers ? (readers[0]?.[0] ?? own) : native);
+      else if (!units.has(unit)) starts.push(own);
+      if (unit) units.add(unit);
+    }
+  return [...starts, ...toRanges(loose)];
+}
+
 /** The literary units of the passage in wording; the verses of the passage itself stand in `text`. */
 function sectionGroup(call: Call, ev: Evidence): Group {
   return {
@@ -756,18 +771,7 @@ function sectionGroup(call: Call, ev: Evidence): Group {
     open: async (w, k) => {
       const {found, texts, records} = await ev.verses();
       const given = new Set(records.map(({record}) => record.r));
-      const units = new Set<string>();
-      const starts: string[] = [];
-      const loose: string[] = [];
-      for (const {src, req} of texts)
-        for (const [native, readers, unit] of (req ?? []) as Json[]) {
-          const own = `${found.src[src].scheme}:${native}`;
-          // Without correspondences the verse has its reader label.
-          if (!unit) loose.push(readers ? (readers[0]?.[0] ?? own) : native);
-          else if (!units.has(unit)) starts.push(own);
-          if (unit) units.add(unit);
-        }
-      const refs = [...starts, ...toRanges(loose)];
+      const refs = unitRefs(found, texts, new Set());
       if (!refs.length) return nothing;
       const window = await passage(
         call,
@@ -1200,11 +1204,67 @@ function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
 /** The source with the echoes of a passage: each Testament is compared with itself. */
 const echoSource = (ref: string) => (inNT(ref) ? 'echoes-nt' : 'echoes');
 
-/** Passages where several of the less common words of this one return together. */
-const echoGroup = (call: Call, ev: Evidence): Group => ({
-  field: 'echoes',
-  open: async (_, k) => {
-    const {all, verses} = ev.passage;
+/** The chapters whose passages come in wording beside the echoes, the strongest first. */
+const BESIDE = 4;
+
+/**
+ * The literary units where these echoes stand, in wording. Each comes once,
+ * whatever number of its verses are echoes; those of the passage itself, which
+ * the step before gave, stay out.
+ */
+async function besideWindow(
+  call: Call,
+  ev: Evidence,
+  echoes: readonly {at: string[][]}[],
+  w: unknown,
+  k: Key | undefined,
+): Promise<Window> {
+  const verses = echoes.flatMap(({at}) =>
+    toRanges([...new Set(at.map(([, there]) => there))]),
+  );
+  if (!verses.length) return nothing;
+  const sources = [
+    ...new Set(verses.map(ref => (inNT(ref) ? 'tagnt' : 'tahot'))),
+  ];
+  const own = new Set<string>();
+  const {found, texts} = await ev.verses();
+  unitRefs(found, texts, own);
+  const there = await collect((at, key) =>
+    passage(
+      unbounded(call),
+      {...ALONE, refs: verses, sources, detail: 'text'},
+      at,
+      key,
+    ),
+  );
+  const refs = unitRefs(
+    there,
+    (there.passages as Json[]).flatMap(({texts: all = []}) => all),
+    own,
+  );
+  if (!refs.length) return nothing;
+  return passage(
+    call,
+    {
+      refs,
+      sources,
+      context: 'block',
+      detail: 'text',
+      expect: () => [],
+    },
+    w,
+    k,
+  );
+}
+
+/**
+ * Passages where several of the less common words of this one return
+ * together, and the literary units of the strongest in wording, to be read
+ * beside it.
+ */
+function echoGroups(call: Call, ev: Evidence): Group[] {
+  const {all, verses} = ev.passage;
+  const heard = once(async () => {
     const sources = [...new Set(all.map(echoSource))];
     const found = await collect((w, at) =>
       linksOf(unbounded(call), {refs: all, sources}, w, at),
@@ -1213,31 +1273,49 @@ const echoGroup = (call: Call, ev: Evidence): Group => ({
     const records = (found.links as Json[]).flatMap(({rec}) =>
       typeof rec === 'object' ? [rec] : [],
     );
-    return ready(
-      k,
-      echoesOf(records, [...verses]).map((echo, i) =>
-        valueItem(
-          i,
-          'echoes',
-          echo,
-          sourceIn(found, echoSource(`${echo.to}.1`)),
-          true,
-        ),
-      ),
-      draft => {
-        list(draft, 'echoes');
-        lacks(draft, 'none', (found.none ?? []) as string[]);
+    return {found, echoes: echoesOf(records, [...verses])};
+  });
+  return [
+    {
+      field: 'echoes',
+      open: async (_, k) => {
+        const {found, echoes} = await heard();
+        return ready(
+          k,
+          echoes.map((echo, i) =>
+            valueItem(
+              i,
+              'echoes',
+              echo,
+              sourceIn(found, echoSource(`${echo.to}.1`)),
+              true,
+            ),
+          ),
+          draft => {
+            list(draft, 'echoes');
+            lacks(draft, 'none', (found.none ?? []) as string[]);
+          },
+        );
       },
-    );
-  },
-});
+    },
+    {
+      field: 'beside',
+      nested: true,
+      open: async (w, k) => {
+        const {echoes} = await heard();
+        return besideWindow(call, ev, echoes.slice(0, BESIDE), w, k);
+      },
+    },
+  ];
+}
 
 function scriptureGroups(call: Call, ev: Evidence): Group[] {
   // What is quoted in wording stands in the step `text`; here its places suffice.
   const quotations = quotationGroups(call, ev).filter(
     ({field}) => field !== 'quoted',
   );
-  if (!ev.passage.hebrew.length) return [...quotations, echoGroup(call, ev)];
+  if (!ev.passage.hebrew.length)
+    return [...quotations, ...echoGroups(call, ev)];
   const parallels = ev.relations(['step-ot-parallels']);
   return [
     ...quotations,
@@ -1251,7 +1329,7 @@ function scriptureGroups(call: Call, ev: Evidence): Group[] {
         });
       },
     },
-    echoGroup(call, ev),
+    ...echoGroups(call, ev),
   ];
 }
 

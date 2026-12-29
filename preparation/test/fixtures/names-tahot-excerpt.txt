@@ -1,0 +1,68 @@
+TAHOT Gen-Deu - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt
+TAHOT Jos-Est - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt
+TAHOT Job-Sng - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt
+TAHOT Isa-Mal - Translators Amalgamated Hebrew OT - STEPBible.org CC BY.txt
+(This is saved as 4  files because a single file too large for Github)																
+=================================================																
+																
+	==============================================================															
+	Data created by www.STEPBible.org based on work at Tyndale House Cambridge (CC BY 4.0)															
+	==============================================================												
+	This licence allows you to:												
+	* Include any part of this data in software or publications and send it to AI servers  without requesting permission 												
+	* Download the data and reformat it for your application												
+	* Send any proposed corrections to STEPBible@Gmail.com to be verified 												
+	  (You MAY make changes yourself, but you should include a note of changes that can be viewed by those who use your new data)												
+	* Attribute the data to Tyndale House and STEPBible.org, and include a link to STEPBible.github.io/STEPBible-Data as the source of this data. 												
+	 Please do not post copies of this data file elsewhere, so that this remains the single up-to-date source"												
+	* We'd love to hear about your project and add it to our Partners Page when you make it available. Email us at STEPBible@Gmail.com.												
+Eng (Heb) Ref & Type	Hebrew	Transliteration	Translation	dStrongs	Grammar	Meaning Variants	Spelling Variants	Root dStrong+Instance	Alternative Strongs+Instance	Conjoin word	Expanded Strong tags					
+Gen.3.20#01=L	וַ/יִּקְרָ֧א	va/i.yik.Ra'	and/ he called	H9001/{H7121H}	Hc/Vqw3ms			H7121H			H9001=ו=&/{H7121H=קָרָא=: call_by»to call:2_call_by;_name}					
+Gen.3.20#02=L	הָֽ/אָדָ֛ם	ha./'a.Dam	the/ man	H9009/{H0120H}	HTd/Ncmsa			H0120H			H9009=ה=the/{H0120H=אָדָם=Adam»Adam@Gen.2.19-Jud}					
+Gen.3.20#03=L	שֵׁ֥ם	shem	[the] name of	{H8034}	HNcmsc			H8034			{H8034=שֵׁם=name}					
+Gen.3.20#04=L	אִשְׁתּ֖/וֹ	'ish.T/o	wife/ his	{H0802H}/H9023	HNcfsc/Sp3ms			H0802H			{H0802H=אִשָּׁה=: wife»woman:2_wife;_widow}/H9023=Ps3m=his					
+Gen.3.20#05=L	חַוָּ֑ה	cha.Vah	Eve	{H2332}	HNpf			H2332			{H2332=חַוָּה=Eve»Eve@Gen.3.20-1Ti}					
+Gen.3.20#06=L	כִּ֛י	ki	for	{H3588A}	HTc			H3588A			{H3588A=כִּי=for}					
+Gen.3.20#07=L	הִ֥וא	hi'	she	{H1931}	HPp3fs			H1931			{H1931=הוּא=he;_she;_it}					
+Gen.3.20#08=L	הָֽיְתָ֖ה	ha.ye.Tah	she was	{H1961}	HVqp3fs			H1961			{H1961=הָיָה=to be}					
+Gen.3.20#09=L	אֵ֥ם	'em	[the] mother of	{H0517}	HNcfsc			H0517			{H0517=אֵם=mother}					
+Gen.3.20#10=L	כָּל\־	kol-	every	{H3605}\H9014	HNcmsa			H3605			{H3605=כֹּל=all}\H9014=־=link					
+Gen.3.20#11=L	חָֽי\׃	Chai	living [person]	{H2416A}\H9016	HAamsa			H2416A			{H2416A=חַי=alive}\H9016=׃=verseEnd					
+Gen.32.27(32.28)#01=L	וַ/יֹּ֥אמֶר	va/i.Yo.mer	and/ he said	H9001/{H0559}	Hc/Vqw3ms			H0559_A			H9001=ו=&/{H0559=אָמַר=to say}					
+Gen.32.27(32.28)#02=L	אֵלָ֖י/ו	'e.La/v	to/ him	{H0413}/H9033	HRd/Sp3ms			H0413			{H0413=אֶל=to(wards)}/H9033=Os3m=him					
+Gen.32.27(32.28)#03=L	מַה\־	mah-	what?	{H4100}\H9014	HPi			H4100			{H4100=מָה=what?}\H9014=־=link					
+Gen.32.27(32.28)#04=L	שְּׁמֶ֑/ךָ	she.Me./kha	[is] name/ your	{H8034}/H9021	HNcmsc/Sp2ms			H8034			{H8034=שֵׁם=name}/H9021=Ps2m=your					
+Gen.32.27(32.28)#05=L	וַ/יֹּ֖אמֶר	va/i.Yo.mer	and/ he said	H9001/{H0559}	Hc/Vqw3ms			H0559_B			H9001=ו=&/{H0559=אָמַר=to say}					
+Gen.32.27(32.28)#06=L	יַעֲקֹֽב\׃	ya.'a.Ko	Jacob	{H3290}\H9016	HNpm			H3290			{H3290=יַעֲקֹב=Jacob»Israel@Gen.25.26-Rev}\H9016=׃=verseEnd					
+Gen.32.28(32.29)#01=L	וַ/יֹּ֗אמֶר	va/i.Yo.mer	and/ he said	H9001/{H0559}	Hc/Vqw3ms			H0559_A			H9001=ו=&/{H0559=אָמַר=to say}					
+Gen.32.28(32.29)#02=L	לֹ֤א	lo'	not	{H3808}	HTn			H3808			{H3808=לֹא=not}					
+Gen.32.28(32.29)#03=L	יַעֲקֹב֙	ya.'a.Ko	Jacob	{H3290}	HNpm			H3290			{H3290=יַעֲקֹב=Jacob»Israel@Gen.25.26-Rev}					
+Gen.32.28(32.29)#04=L	יֵאָמֵ֥ר	ye.'a.Mer	it will be called	{H0559}	HVNi3ms			H0559_B			{H0559=אָמַר=to say}					
+Gen.32.28(32.29)#05=L	עוֹד֙	'Od	again	{H5750}	HAcmsa			H5750			{H5750=עוֹד=still}					
+Gen.32.28(32.29)#06=L	שִׁמְ/ךָ֔	shim./Kha	name/ your	{H8034}/H9021	HNcmsc/Sp2ms			H8034			{H8034=שֵׁם=name}/H9021=Ps2m=your					
+Gen.32.28(32.29)#07=L	כִּ֖י	ki	that	{H3588B}	HTc			H3588B_a	H3588A_A		{H3588B=כִּי [אם]=except}					
+Gen.32.28(32.29)#08=L	אִם\־	'im-	except	{H0518B}\H9014	HTc			H0518B	H3588B_b		{H0518B=[כִּי] אם=:except»if:5_except}\H9014=־=link					
+Gen.32.28(32.29)#09=L	יִשְׂרָאֵ֑ל	Yis.ra.'El	Israel	{H3478}	HNpm			H3478			{H3478=יִשְׂרָאֵל=Israel»Israel@Gen.25.26-Rev}					
+Gen.32.28(32.29)#10=L	כִּֽי\־	ki-	for	{H3588A}\H9014	HTc			H3588A_C			{H3588A=כִּי=for}\H9014=־=link					
+Gen.32.28(32.29)#11=L	שָׂרִ֧יתָ	sa.Ri.ta	you have struggled	{H8280}	HVqp2ms			H8280			{H8280=שָׂרָה=to strive}					
+Gen.32.28(32.29)#12=L	עִם\־	'im-	with	{H5973A}\H9014	HR			H5973A_A			{H5973A=עִם=with}\H9014=־=link					
+Gen.32.28(32.29)#13=L	אֱלֹהִ֛ים	'E.lo.Him	God	{H0430G}	HNcmpa			H0430G			{H0430G=אֱלֹהִים=God»LORD@Gen.1.1-Heb}					
+Gen.32.28(32.29)#14=L	וְ/עִם\־	ve./'im-	and/ with	H9002/{H5973A}\H9014	HC/R			H5973A_B			H9002=ו=and/{H5973A=עִם=with}\H9014=־=link					
+Gen.32.28(32.29)#15=L	אֲנָשִׁ֖ים	'a.na.Shim	people	{H0582}	HNcmpa			H0582	H0376G		{H0582=אֱנוֹשׁ=human}					
+Gen.32.28(32.29)#16=L	וַ/תּוּכָֽל\׃	va./tu.Khal	and/ you have prevailed	H9001/{H3201}\H9016	Hc/Vqw2ms			H3201			H9001=ו=&/{H3201=יָכֹל=be able}\H9016=׃=verseEnd					
+Exo.2.10#01=L	וַ/יִגְדַּ֣ל	va./yig.Dal	and/ he grew up	H9001/{H1431}	Hc/Vqw3ms			H1431			H9001=ו=&/{H1431=גָּדַל=to magnify}					
+Exo.2.10#02=L	הַ/יֶּ֗לֶד	hai./Ye.led	the/ child	H9009/{H3206}	HTd/Ncmsa			H3206			H9009=ה=the/{H3206=יֶ֫לֶד=youth}					
+Exo.2.10#03=L	וַ/תְּבִאֵ֙/הוּ֙	va./te.vi.'E./hu	and/ she took/ him	H9001/{H0935P}/H9033	Hc/Vhw3fs/Sp3ms			H0935P			H9001=ו=&/{H0935P=בּוֹא=: bring»to come (in):2_bring;_take_in}/H9033=Os3m=him					
+Exo.2.10#04=L	לְ/בַת\־	le./vat-	to/ [the] daughter of	H9005/{H1323G}\H9014	HR/Ncfsc			H1323G			H9005=ל=to/{H1323G=בַּת=: daughter»daughter:1_daughter}\H9014=־=link					
+Exo.2.10#05=L	פַּרְעֹ֔ה	par.'Oh	Pharaoh	{H6547I}	HNtmsa			H6547I			{H6547I=פַּרְעֹה=Pharaoh»Pharaoh@Exo.1.11-Heb}					
+Exo.2.10#06=L	וַֽ/יְהִי\־	va/y.hi-	and/ he became	H9001/{H1961}\H9014	Hc/Vqw3ms			H1961			H9001=ו=&/{H1961=הָיָה=to be}\H9014=־=link					
+Exo.2.10#07=L	לָ֖/הּ	la/h	to/ her	H9005/{H9034}	HRd/Sp3fs			H9034			H9005=ל=to/{H9034=Os3f=her}					
+Exo.2.10#08=L	לְ/בֵ֑ן	le./Ven	<into>/ a son	H9005/{H1121A}	HR/Ncmsa			H1121A			H9005=ל=to/{H1121A=בֵּן=: child»son:1_child;_son}					
+Exo.2.10#09=L	וַ/תִּקְרָ֤א	va./tik.Ra'	and/ she called	H9001/{H7121H}	Hc/Vqw3fs			H7121H			H9001=ו=&/{H7121H=קָרָא=: call_by»to call:2_call_by;_name}					
+Exo.2.10#10=L	שְׁמ/וֹ֙	she.M/o	name/ his	{H8034}/H9023	HNcmsc/Sp3ms			H8034			{H8034=שֵׁם=name}/H9023=Ps3m=his					
+Exo.2.10#11=L	מֹשֶׁ֔ה	mo.Sheh	Moses	{H4872}	HNpm			H4872			{H4872=מֹשֶׁה=Moses»Moses@Exo.2.10-Rev}					
+Exo.2.10#12=L	וַ/תֹּ֕אמֶר	va./To.mer	and/ she said	H9001/{H0559}	Hc/Vqw3fs			H0559			H9001=ו=&/{H0559=אָמַר=to say}					
+Exo.2.10#13=L	כִּ֥י	ki	that	{H3588A}	HTc			H3588A			{H3588A=כִּי=for}					
+Exo.2.10#14=L	מִן\־	min-	from	{H4480A}\H9014	HR			H4480A			{H4480A=מִן־=from}\H9014=־=link					
+Exo.2.10#15=L	הַ/מַּ֖יִם	ha./Ma.yim	the/ water	H9009/{H4325G}	HTd/Ncmpa			H4325G			H9009=ה=the/{H4325G=מַי=water}					
+Exo.2.10#16=L	מְשִׁיתִֽ/הוּ\׃	me.shi.Ti./hu	I drew/ him	{H4871}/H9033\H9016	HVqp1cs/Sp3ms			H4871			{H4871=מָשָׁה=to draw}/H9033=Os3m=him\H9016=׃=verseEnd					

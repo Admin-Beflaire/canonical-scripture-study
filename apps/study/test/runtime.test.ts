@@ -193,7 +193,7 @@ test('in the Workers runtime every tool returns what the Node path returns, thro
   const call = async (name: string, args: object) =>
     (await rpc('tools/call', {name, arguments: args})).result.content[0]
       .text as string;
-  assert.ok((await call('guidance', {})).startsWith(GUIDANCE.core.trimEnd()));
+  assert.ok((await call('guidance', {})).includes(GUIDANCE.core.trimEnd()));
   assert.ok(
     (await call('guide_presentation', {kind: 'word'})).startsWith(
       GUIDANCE.presentation.trimEnd(),

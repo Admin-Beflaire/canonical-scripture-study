@@ -374,6 +374,21 @@ const STEP_SOURCES = [
     records: [note('syntax.Gen.1.1', 'Gen.1.1', {b: 'clause:'})],
   },
   {
+    id: 'name-origins',
+    records: [
+      {
+        form: 'article' as const,
+        record: {
+          id: 'strong:H7014',
+          h: 'קַיִן',
+          of: [{k: 'strong:H7069', w: 'קָנָה', def: 'get'}],
+          at: ['heb-mt:Gen.4.1'],
+          by: 'SYN',
+        },
+      },
+    ],
+  },
+  {
     id: 'ubs-realia',
     records: [note('ubs-realia/sky', 'Gen.1.1', {h: 'Sky', b: 'Long text.'})],
   },

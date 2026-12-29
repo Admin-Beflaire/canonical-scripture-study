@@ -9,7 +9,8 @@ const CREDITS_PAGE =
   'https://github.com/Admin-Beflaire/canonical-scripture-study/blob/main/CREDITS.md';
 
 /** What `guide_presentation` says about the end of a Sources line. */
-export const CREDITS_LINK = `The Sources line ends with this link: [Full credits and licences](${CREDITS_PAGE})`;
+export const creditsEnd = (version: string) =>
+  `The Sources line ends with this: [Full credits and licences](${CREDITS_PAGE}) · Study ${version}`;
 
 const STEP =
   'Tyndale House and [STEPBible.org](https://stepbible.github.io/STEPBible-Data/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reformatted';
@@ -37,6 +38,7 @@ export const FULL_CREDITS: Readonly<Record<string, string>> = {
     'Septuaginta, ed. Alfred Rahlfs (1935), text and morphology of [CATSS/CCAT](https://ccat.sas.upenn.edu/), University of Pennsylvania ([user declaration](https://ccat.sas.upenn.edu/gopher/text/religion/biblical/lxxmorph/0-user-declaration.txt)), Eliran Wong ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)) and [CenterBLC](https://github.com/CenterBLC/LXX) (Copyright 2021, MIT), with readings of Paul de Lagarde (1883) from [Google Books](https://books.google.com/) (public domain) and [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and verse correspondences of [STEPBible.org](https://stepbible.github.io/STEPBible-Data/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), reformatted',
   catss:
     'CATSS Parallel Hebrew-Aramaic and Greek texts, ed. Emanuel Tov, [Center for Computer Analysis of Texts](https://ccat.sas.upenn.edu/), University of Pennsylvania, [user declaration](https://ccat.sas.upenn.edu/gopher/text/religion/biblical/parallel/00.user-declaration.txt), reformatted',
+  'name-origins': `Origins of the Hebrew names, made by Canonical Scripture Study from Strong's Hebrew dictionary and the Lexical Index of the [Open Scriptures Hebrew Bible Project](https://github.com/openscriptures/HebrewLexicon), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and from TAHOT and TBESG, ${STEP}`,
   'macula-hebrew': `[MACULA Hebrew Linguistic Datasets](https://github.com/Clear-Bible/macula-hebrew/), © 2022-2024 Biblica, Inc., with Westminster Hebrew Syntax without Morphology, © 1991-2018 The J. Alan Groves Center, ${CC_BY}`,
   'macula-greek': `[MACULA Greek Linguistic Datasets](https://github.com/Clear-Bible/macula-greek/), © 2022-2024 Biblica, Inc., with the SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software, ${CC_BY}`,
   'bible-quotations':
@@ -65,6 +67,7 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
   bdb: 'BDB (Open Scriptures)',
   rahlfs: 'Septuagint, ed. Rahlfs (CATSS/CCAT, Eliran Wong, CenterBLC)',
   catss: 'CATSS Parallel, ed. Tov (CCAT)',
+  'name-origins': 'Name origins (Open Scriptures, STEP Bible)',
   'macula-hebrew': 'MACULA Hebrew (Biblica, Groves Center)',
   'macula-greek': 'MACULA Greek (Biblica)',
   'bible-quotations': 'Bible Quotation Database (Luke Plant)',

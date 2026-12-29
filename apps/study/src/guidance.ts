@@ -8,7 +8,7 @@
  */
 import {z} from 'zod';
 import {guidanceCode} from '@css/platform/src/index.ts';
-import {CREDITS_LINK} from './credits.ts';
+import {creditsEnd} from './credits.ts';
 import {tailOf, type Tail} from './envelope.ts';
 
 /** The kinds of study, and the steps of each in order. */
@@ -65,6 +65,7 @@ export const SOURCE_RULES = [
   'josephus',
   'macula-greek',
   'macula-hebrew',
+  'name-origins',
   'openbible-xrefs',
   'rahlfs',
   'step-ot-in-nt',
@@ -91,6 +92,8 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   tehmc: 'Hebrew morphology codes',
   tegmc: 'Greek morphology codes',
   tipnr: 'who and where: people and places',
+  'name-origins':
+    'what a Hebrew name is built from, and where the text explains it',
   'ubs-realia': 'animals, plants and things the Bible names',
   josephus: 'first-century Jewish historian, Greek and English',
   catss: 'which Greek words render which Hebrew words',
@@ -586,7 +589,7 @@ const conclusionTool = (guidance: Guidance) => {
 const TRANSLATES: readonly Layout[] = ['explanation', 'comparison', 'guided'];
 
 /** The guide tools, `guidance` first; `guide_gods_character` reads evidence and stands with those tools. */
-export function guideTools(guidance: Guidance): GuideTool[] {
+export function guideTools(guidance: Guidance, version = ''): GuideTool[] {
   return [
     guideTool(
       'guidance',
@@ -599,6 +602,7 @@ export function guideTools(guidance: Guidance): GuideTool[] {
               id => guidance.sources[id],
             )
           : [
+              `You use Study ${version}.`,
               guidance.core,
               guidance.tools,
               `## Code\n\nPass \`code\` with every evidence call: \`${(await guidanceCodes(guidance)).evidence}\`. Keep it only together with this guidance.`,
@@ -621,7 +625,7 @@ export function guideTools(guidance: Guidance): GuideTool[] {
         guidance.presentation,
         ...(TRANSLATES.includes(kind) ? [guidance.layouts.translation] : []),
         guidance.layouts[kind],
-        CREDITS_LINK,
+        creditsEnd(version),
       ],
     ),
   ];

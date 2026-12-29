@@ -35,13 +35,14 @@ import {
   type Studied,
 } from '../src/guidance.ts';
 import {
-  CREDITS_LINK,
   FULL_CREDITS,
   SOURCE_CREDITS,
   creditOf,
+  creditsEnd,
 } from '../src/credits.ts';
 import {DESCRIPTIONS, type Name} from '../src/tools.ts';
 import {createWorker, type Env} from '../src/worker.ts';
+import pkg from '../package.json' with {type: 'json'};
 import {GUIDANCE, beforeFor, collection, type Json} from './harness.ts';
 
 const c = await collection();
@@ -105,7 +106,7 @@ test('initialize sends the pointer; guidance returns the core, the tool guidance
   const guidance = await text('guidance');
   assert.ok(
     guidance.startsWith(
-      `${GUIDANCE.core.trimEnd()}\n\n${GUIDANCE.tools.trimEnd()}\n\n`,
+      `You use Study ${pkg.version}.\n\n${GUIDANCE.core.trimEnd()}\n\n${GUIDANCE.tools.trimEnd()}\n\n`,
     ),
   );
   assert.ok(guidance.includes(`\`${codes.evidence}\``));
@@ -152,8 +153,13 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
     assert.equal(
       await text('guide_presentation', {kind}),
       ['explanation', 'comparison', 'guided'].includes(kind)
-        ? joined(presentation, layouts.translation, layouts[kind], CREDITS_LINK)
-        : joined(presentation, layouts[kind], CREDITS_LINK),
+        ? joined(
+            presentation,
+            layouts.translation,
+            layouts[kind],
+            creditsEnd(pkg.version),
+          )
+        : joined(presentation, layouts[kind], creditsEnd(pkg.version)),
       kind,
     );
   for (const [name, args] of [
@@ -747,7 +753,7 @@ test('the credits page gives every credit, which links its provider and every li
       ([id, credit]) => `- **${creditOf(id, '{}')}:** ${credit}`,
     ),
   );
-  assert.ok(CREDITS_LINK.includes('/blob/main/CREDITS.md)'));
+  assert.ok(creditsEnd(pkg.version).includes('/blob/main/CREDITS.md)'));
   for (const [id, credit] of Object.entries(FULL_CREDITS)) {
     const {licences, cite} = MODULES.get(id)!.source;
     const links = credit.match(/\]\((https:[^)]+)\)/g) ?? [];

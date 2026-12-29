@@ -445,8 +445,13 @@ function registerEvidenceTools(
  * logs one line, so the order of guidance and evidence calls in a conversation
  * is visible.
  */
-function registerGuides(server: McpServer, deps: Deps, guidance: Guidance) {
-  for (const guide of guideTools(guidance))
+function registerGuides(
+  server: McpServer,
+  deps: Deps,
+  guidance: Guidance,
+  version: string,
+) {
+  for (const guide of guideTools(guidance, version))
     server.registerTool(
       guide.name,
       {
@@ -481,7 +486,7 @@ export function studyServer(
     {name: 'css-study', version},
     {capabilities: {tools: {}}, instructions: INSTRUCTIONS},
   );
-  registerGuides(server, deps, guidance);
+  registerGuides(server, deps, guidance, version);
   registerEvidenceTools(server, deps, guidance);
   return server;
 }

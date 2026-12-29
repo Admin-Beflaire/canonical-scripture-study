@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<index xsi:schemaLocation="http://openscriptures.github.com/morphhb/namespace LiSchema.xsd" 
+	   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	   xmlns="http://openscriptures.github.com/morphhb/namespace">
+	<part xml:lang="heb">
+		<entry id="aac">
+			<w xlit="ʾāb">אָב</w> <pos>N</pos> <def>father</def>
+			<xref bdb="a.ae.ab" strong="1" twot="4a"/>
+			<etym type="sub">aao</etym>
+		</entry>
+		<entry id="aqq">
+			<w xlit="ʾēl">אֵל</w> <pos>N</pos> <def>god</def>
+			<xref bdb="a.dl.ab" strong="410" twot="93a"/>
+			<etym type="sub">arm</etym>
+		</entry>
+		<entry id="dqe">
+			<w xlit="ḥāwâ">חָוָה</w> <pos>V</pos> <def>tell</def>
+			<xref bdb="h.bc.aa" strong="2331" twot="618"/>
+			<etym root="חוה" type="main">akx</etym>
+		</entry>
+		<entry id="fmf">
+			<w xlit="yiśrāʾēl">יִשְׂרָאֵל</w> <pos>Np</pos> <def>Israel</def>
+			<xref bdb="u.ce.ab" strong="3478" twot="2287a"/>
+			<etym type="sub">njg</etym>
+		</entry>
+		<entry id="hse">
+			<w xlit="māšâ">מָשָׁה</w> <pos>V</pos> <def>draw</def>
+			<xref bdb="m.ds.aa" strong="4871" twot="1253"/>
+			<etym root="משׁה" type="main"/>
+		</entry>
+		<entry id="njg">
+			<w xlit="śārâ">שָׂרָה</w> <pos>V</pos> <def>persist</def>
+			<xref bdb="u.ce.aa" strong="8280" twot="2287"/>
+			<etym root="שׂרה" type="main">fmf</etym>
+		</entry>
+	</part>
+</index>

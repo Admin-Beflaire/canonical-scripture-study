@@ -167,6 +167,83 @@ test('BDB refuses an unknown layout, a dangling index entry and a changed record
   assert.match(item.detail!, /^ix: /);
 });
 
+const NAMES = new Map([
+  ['hebrew-strong.xml', 'hebrew-strong-excerpt.xml'],
+  ['lexical-index.xml', 'names-index-excerpt.xml'],
+  ['tahot-gen-deu.txt', 'names-tahot-excerpt.txt'],
+  ['tbesg.txt', 'names-tbesg-excerpt.txt'],
+]);
+
+test('a name comes with the words it is built from and the verse where the text gives it', async () => {
+  const {adapter} = MODULES.get('name-origins')!;
+  const inputs = (
+    change: (name: string, text: string) => string = (_, x) => x,
+  ) =>
+    new Map(
+      [...NAMES].map(([name, file]) => [
+        name,
+        new TextEncoder().encode(change(name, text.decode(fixture(file)))),
+      ]),
+    );
+  const elements = adapter.read(inputs());
+  const objects = adapter.map(elements);
+  const names = new Map(
+    objects.flatMap(({records}) => records).map(r => [r.record.id, r.record]),
+  );
+  // Neither a word that is no name nor what Strong says a name means is kept.
+  assert.deepEqual(
+    [...names.keys()],
+    ['strong:H2332', 'strong:H3478', 'strong:H4872'],
+  );
+  const plain = (value: unknown) =>
+    JSON.parse(JSON.stringify(value).normalize('NFC')) as unknown;
+  const israel = {
+    id: 'strong:H3478',
+    k: ['strong:G2474'],
+    h: 'יִשְׂרָאֵל',
+    of: [
+      {
+        k: 'strong:H8280',
+        w: 'שָׂרָה',
+        def: 'persist',
+        strong: 'to prevail',
+      },
+      {
+        k: 'strong:H0410',
+        w: 'אֵל',
+        def: 'god',
+        strong:
+          'strength; as adjective, mighty; especially the Almighty (but used also of any deity)',
+      },
+    ],
+    at: ['heb-mt:Gen.32.29'],
+    by: 'CSS',
+  };
+  assert.deepEqual(plain(names.get('strong:H3478')), plain(israel));
+  assert.deepEqual(names.get('strong:H4872')!.at, ['heb-mt:Exod.2.10']);
+  assert.deepEqual(names.get('strong:H2332')!.at, ['heb-mt:Gen.3.20']);
+  assert.doesNotMatch(JSON.stringify([...names.values()]), /rule as God/);
+  const stored = new Map(
+    objects.map(({key, records}) => [key, records.map(r => r.record)]),
+  );
+  assert.deepEqual(adapter.check(elements, stored), []);
+  names.get('strong:H3478')!.at = ['heb-mt:Gen.1.1'];
+  assert.match(adapter.check(elements, stored)[0].detail!, /^at: /);
+  // The name of verse 27 is asked for there and not given.
+  assert.ok(!JSON.stringify([...names.values()]).includes('Gen.32.28'));
+  assert.throws(
+    () =>
+      adapter.read(
+        inputs((name, x) =>
+          name === 'hebrew-strong.xml'
+            ? x.replace('id="H8280"', 'id="8280"')
+            : x,
+        ),
+      ),
+    refused('spec', /not the declared XML/),
+  );
+});
+
 test('TIPNR gives each individual its numbers, names, relations and complete references', async () => {
   const {articles, t} = await indexed('tipnr');
   assert.deepEqual(

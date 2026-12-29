@@ -1150,8 +1150,8 @@ function meaningGroups(
 const TOGETHER = 4;
 const [FEWEST, MOST, ALL] = [4, 8, 72];
 
-/** An echo: its other place, its score, and the verses here and there with the words they share. */
-type Echo = [string, number, [string, string, string][]];
+/** An echo: its other place, its score, and the verses here and there with the words they share and their part of the score. */
+type Echo = [string, number, [string, string, string, number][]];
 
 /**
  * The strongest echoes of every part of the passage, by the chapter they lead
@@ -1161,10 +1161,14 @@ function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
   const place = new Map(verses.map((verse, i) => [verse, i]));
   const found = records
     .flatMap(({to}) => to)
-    .map(([, score, shared]) => ({
-      score,
-      shared: shared.filter(([here]) => place.has(here)),
-    }))
+    .map(([, , all]) => {
+      // It counts for what it has in this passage.
+      const shared = all.filter(([here]) => place.has(here));
+      return {
+        score: shared.reduce((sum, [, , , part]) => sum + part, 0),
+        shared,
+      };
+    })
     .filter(
       ({shared}) =>
         shared.length > 0 && !shared.some(([, there]) => place.has(there)),
@@ -1182,7 +1186,7 @@ function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
     const name = shared[0][1].split('.').slice(0, 2).join('.');
     const chapter = chapters.get(name) ?? {score: 0, at: []};
     chapter.score += score;
-    chapter.at.push(...shared);
+    chapter.at.push(...shared.map(pair => pair.slice(0, 3) as string[]));
     chapters.set(name, chapter);
   }
   return [...chapters]

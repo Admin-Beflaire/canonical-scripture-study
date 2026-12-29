@@ -393,14 +393,23 @@ const STEP_SOURCES = [
     records: [
       // One record on two chapters.
       note('echoes/Gen.3.24', ['Gen.3.24', 'Gen.4.8'], {
-        to: [['Gen.31.55', 80, [['Gen.4.8', 'Gen.31.55', 'שָׂדֶה קוּם']]]],
+        to: [['Gen.31.55', 80, [['Gen.4.8', 'Gen.31.55', 'שָׂדֶה קוּם', 80]]]],
       }),
       note('echoes/Gen.1.1', 'Gen.1.1', {
         to: [
-          ['Gen.31.55', 90, [['Gen.1.1', 'Gen.31.55', 'אֶ֫רֶץ בָּרָא']]],
-          ['Gen.4.8', 60, [['Gen.1.1', 'Gen.4.8', 'שָׂדֶה בָּרָא']]],
+          // Strong, but not by what it has in Genesis 1:1.
+          [
+            'Gen.32.1',
+            99,
+            [
+              ['Gen.1.1', 'Gen.32.1', 'אֱלֹהִים הָלַךְ', 9],
+              ['Gen.1.3', 'Gen.32.2', 'אָמַר רָאָה', 90],
+            ],
+          ],
+          ['Gen.31.55', 90, [['Gen.1.1', 'Gen.31.55', 'אֶ֫רֶץ בָּרָא', 90]]],
+          ['Gen.4.8', 60, [['Gen.1.1', 'Gen.4.8', 'שָׂדֶה בָּרָא', 60]]],
           // Within the passage when both are asked, and another verse of this side.
-          ['Gen.4.9', 95, [['Gen.1.2', 'Gen.4.9', 'רוּחַ מַי']]],
+          ['Gen.4.9', 95, [['Gen.1.2', 'Gen.4.9', 'רוּחַ מַי', 95]]],
         ],
       }),
     ],
@@ -409,7 +418,9 @@ const STEP_SOURCES = [
     id: 'echoes-nt',
     records: [
       note('echoes-nt/John.1.1', 'John.1.1', {
-        to: [['Mark.12.14', 70, [['John.1.1', 'Mark.12.14', 'λόγος θεός']]]],
+        to: [
+          ['Mark.12.14', 70, [['John.1.1', 'Mark.12.14', 'λόγος θεός', 70]]],
+        ],
       }),
     ],
   },

@@ -53,8 +53,8 @@ interface Match {
   words: number[];
 }
 
-/** Verse here, verse there, shared words. */
-type Pair = [number, number, number[]];
+/** Verse here, verse there, shared words, and their part of the score. */
+type Pair = [number, number, number[], number];
 
 /** A place that echoes a piece: for each verse of the piece its best match there. */
 interface Echo {
@@ -255,8 +255,9 @@ function together(best: ReadonlyMap<number, Match>, index: Words): Echo {
         fresh += heard.has(word) ? weight * AGAIN : weight;
         heard.add(word);
       }
-      score += (match.score * fresh) / whole;
-      return [at, match.verse, match.words];
+      const part = (match.score * fresh) / whole;
+      score += part;
+      return [at, match.verse, match.words, part];
     });
   return {score, pairs};
 }
@@ -314,7 +315,9 @@ const overlap = (x: readonly [number, number], y: readonly [number, number]) =>
 function ordered({score, pairs}: Echo): Found {
   const turned = pairs[0][0] > pairs[0][1];
   const both = pairs
-    .map(([x, y, words]): Pair => (turned ? [y, x, words] : [x, y, words]))
+    .map(([x, y, words, part]): Pair =>
+      turned ? [y, x, words, part] : [x, y, words, part],
+    )
     .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
   return {
     score,
@@ -364,14 +367,14 @@ function strongest(echoes: readonly Found[]): Found[] {
 const labels = (all: readonly Verse[], [from, to]: readonly [number, number]) =>
   labelText(verseRange(all[from].first, all[to].last, all[from].first));
 
-type Shared = readonly [string, string, string];
+type Shared = readonly [string, string, string, number];
 
 /** The echoes of one verse: those whose place on this side begins there. */
 interface Heard extends Element {
   id: string;
   /** This side, to the end of the longest echo. */
   n: Reference['n'];
-  /** The other place, the score, and the verses here and there with their shared words. */
+  /** The other place, the score, and the verses here and there with their shared words and their part of the score. */
   to: [string, number, Shared[]][];
 }
 
@@ -401,10 +404,11 @@ function read(text: Text, inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
     verse.to.push([
       labels(all, there),
       Math.round(score),
-      pairs.map(([x, y, words]) => [
+      pairs.map(([x, y, words, part]) => [
         all[x].first,
         all[y].first,
         words.map(word => all[x].words.get(word)!).join(' '),
+        Math.round(part),
       ]),
     ]);
     byVerse.set(here[0], verse);
@@ -416,7 +420,7 @@ function read(text: Text, inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
       a,
       score,
       pairs
-        .map(([x, y, words]): Pair => [y, x, words])
+        .map(([x, y, words, part]): Pair => [y, x, words, part])
         .sort((x, y) => x[0] - y[0] || x[1] - y[1]),
     );
   }

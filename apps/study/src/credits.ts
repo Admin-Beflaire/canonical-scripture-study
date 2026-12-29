@@ -33,7 +33,7 @@ export const FULL_CREDITS: Readonly<Record<string, string>> = {
     STEP,
   'step-ot-in-nt': `Old Testament used in the New Testament, ${STEP_LISTS}`,
   'step-ot-parallels': `Old Testament parallels, ${STEP_LISTS}`,
-  echoes: `Echoes in the Hebrew Bible, made by Canonical Scripture Study from TAHOT, ${STEP}`,
+  echoes: `Echoes within the Hebrew Bible and the New Testament, made by Canonical Scripture Study from TAHOT and TAGNT, ${STEP}`,
   bdb: `Brown, Driver and Briggs, A Hebrew and English Lexicon of the Old Testament, digital edition of the [Open Scriptures Hebrew Bible Project](https://github.com/openscriptures/HebrewLexicon), ${CC_BY}`,
   rahlfs:
     'Septuaginta, ed. Alfred Rahlfs (1935), text and morphology of [CATSS/CCAT](https://ccat.sas.upenn.edu/), University of Pennsylvania ([user declaration](https://ccat.sas.upenn.edu/gopher/text/religion/biblical/lxxmorph/0-user-declaration.txt)), Eliran Wong ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)) and [CenterBLC](https://github.com/CenterBLC/LXX) (Copyright 2021, MIT), with readings of Paul de Lagarde (1883) from [Google Books](https://books.google.com/) (public domain) and [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and verse correspondences of [STEPBible.org](https://stepbible.github.io/STEPBible-Data/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), reformatted',
@@ -65,7 +65,7 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
   tflsj: 'LSJ (Perseus Project, STEP Bible)',
   'step-ot-in-nt': 'Old Testament in the New (STEP Bible)',
   'step-ot-parallels': 'Old Testament parallels (STEP Bible)',
-  echoes: 'Echoes (from TAHOT, STEP Bible)',
+  echoes: 'Echoes (from TAHOT and TAGNT, STEP Bible)',
   bdb: 'BDB (Open Scriptures)',
   rahlfs: 'Septuagint, ed. Rahlfs (CATSS/CCAT, Eliran Wong, CenterBLC)',
   catss: 'CATSS Parallel, ed. Tov (CCAT)',

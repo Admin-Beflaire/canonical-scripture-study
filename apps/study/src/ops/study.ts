@@ -1218,8 +1218,7 @@ const echoGroup = (call: Call, ev: Evidence): Group => ({
 });
 
 function scriptureGroups(call: Call, ev: Evidence): Group[] {
-  const {hebrew} = ev.passage;
-  if (!hebrew.length) return [];
+  if (!ev.passage.hebrew.length) return [echoGroup(call, ev)];
   const parallels = ev.relations(['step-ot-parallels']);
   return [
     {

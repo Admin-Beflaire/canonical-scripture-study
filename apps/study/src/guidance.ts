@@ -104,7 +104,7 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   'bible-quotations': 'two more lists of Old Testament use in the New',
   'step-ot-parallels': 'parallel Old Testament passages',
   echoes:
-    'Old Testament passages where the same less common words return together',
+    'passages of the same Testament where the same less common words return together',
   'openbible-xrefs': 'thematic cross references',
   'character-study': "God's character, read with `guide_gods_character`",
 };

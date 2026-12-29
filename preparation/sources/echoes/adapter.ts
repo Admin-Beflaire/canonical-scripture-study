@@ -1,7 +1,7 @@
 /**
- * Echoes in the Hebrew Bible: passages in which several of the same less
- * common words return together, found by a fixed rule in TAHOT. See spec.md in
- * this directory.
+ * Echoes within the Hebrew Bible and within the Greek New Testament: passages
+ * in which several of the same less common words return together, found by a
+ * fixed rule in TAHOT and TAGNT. See spec.md in this directory.
  */
 import {articleKey} from '@css/contracts/src/data/index.ts';
 import type {Reference} from '@css/contracts/src/data/index.ts';
@@ -16,6 +16,7 @@ import type {Adapter, Element, Mapped} from '../../src/context.ts';
 import {OpError} from '../../src/errors.ts';
 import {
   readTagged,
+  TAGNT_HEADER,
   TAHOT_HEADER,
   verses,
   type WordRow,
@@ -27,16 +28,12 @@ const PIECE = 4;
 const PLACE = 12;
 /** Verses on both sides of a verse that are its own surroundings. */
 const NEAR = 30;
-/** A word in more verses than this is too common to be heard again. */
-const COMMON = 1000;
-/** Two words that stand together in more verses than this are a fixed phrase; three or more still count. */
-const PHRASE = 400;
+/** Two words that stand together in more verses than a text's `phrase` are a fixed phrase; this many words still count. */
 const MANY = 3;
 /** A word heard before in the same two places counts for this part. */
 const AGAIN = 0.3;
-/** Places kept for one piece, and the least that a place must score. */
+/** Places kept for one piece. */
 const KEPT = 10;
-const LEAST = 50;
 /** The words of one verse that are compared, the rarest first: the bits of a number. */
 const BITS = 30;
 
@@ -63,10 +60,23 @@ interface Echo {
   pairs: [number, number, number[]][];
 }
 
-const CONTENT = /^(?:N|V|A[a-z]|D$)/;
+/** One text, compared with itself. */
+interface Text {
+  /** The start of its input names, and its column heading. */
+  name: string;
+  header: string;
+  words(rows: readonly WordRow[]): Map<number, string>;
+  /** A word in this many verses is too common to be heard again. */
+  common: number;
+  phrase: number;
+  /** The least that a place must score. */
+  least: number;
+}
+
+const HEBREW_CONTENT = /^(?:N|V|A[a-z]|D$)/;
 const DIVINE = 3068;
 
-function contentWords(rows: readonly WordRow[]): Map<number, string> {
+function hebrewWords(rows: readonly WordRow[]): Map<number, string> {
   const words = new Map<number, string>();
   for (const {cells} of rows) {
     const grammar = cells[4].replace(/^[HA]/, '').split('/');
@@ -79,23 +89,61 @@ function contentWords(rows: readonly WordRow[]): Map<number, string> {
       const number = Number(/H(\d{4})/.exec(tag)?.[1]);
       // From H9000 on come prefixes, suffixes and signs.
       if (!number || number >= 9000 || number === DIVINE) return;
-      if (CONTENT.test(grammar[i] ?? ''))
+      if (HEBREW_CONTENT.test(grammar[i] ?? ''))
         words.set(number, forms.get(number) ?? '');
     });
   }
   return words;
 }
 
-function readVerses(inputs: ReadonlyMap<string, Uint8Array>): Verse[] {
-  const rows = [...inputs].flatMap(([name, bytes]) =>
-    readTagged(name, bytes, TAHOT_HEADER),
-  );
+const BE = 'εἰμί'.normalize('NFC');
+const GREEK_CONTENT = /^(?:N|V|A|ADV)(?:-|$)/;
+
+/** The words of the critical text: those only in other editions have no `N` in their type. */
+function greekWords(rows: readonly WordRow[]): Map<number, string> {
+  const words = new Map<number, string>();
+  for (const {type, cells} of rows) {
+    const form = cells[3].split(/[=,]/)[0].trim();
+    // `be` has a number for some of its forms.
+    if (!type.includes('N') || form.normalize('NFC') === BE) continue;
+    for (const [, n, grammar] of cells[2].matchAll(/G(\d{4})[A-Za-z]?=(\S+)/g))
+      if (GREEK_CONTENT.test(grammar)) words.set(Number(n), form);
+  }
+  return words;
+}
+
+const TEXTS: readonly Text[] = [
+  {
+    name: 'tahot',
+    header: TAHOT_HEADER,
+    words: hebrewWords,
+    common: 1000,
+    phrase: 400,
+    least: 50,
+  },
+  {
+    name: 'tagnt',
+    header: TAGNT_HEADER,
+    words: greekWords,
+    common: 345,
+    phrase: 135,
+    least: 40,
+  },
+];
+
+function readVerses(
+  text: Text,
+  inputs: ReadonlyMap<string, Uint8Array>,
+): Verse[] {
+  const rows = [...inputs]
+    .filter(([name]) => name.startsWith(text.name))
+    .flatMap(([name, bytes]) => readTagged(name, bytes, text.header));
   const read: Verse[] = [];
   for (const [label, all] of verses(rows)) {
     // The heading of a psalm has verse 0: the same few words in all of them.
     const own = all.filter(({eng}) => !eng.endsWith('.0'));
     if (!own.length) continue;
-    const words = contentWords(own);
+    const words = text.words(own);
     const [first, last] = [own[0].eng, own.at(-1)!.eng];
     const before = read.at(-1);
     if (before?.first === first) {
@@ -111,8 +159,10 @@ function readVerses(inputs: ReadonlyMap<string, Uint8Array>): Verse[] {
 class Words {
   readonly #places = new Map<number, number[]>();
   readonly #total: number;
+  readonly text: Text;
 
-  constructor(all: readonly Verse[]) {
+  constructor(all: readonly Verse[], text: Text) {
+    this.text = text;
     this.#total = all.length;
     all.forEach(({words}, i) => {
       for (const word of words.keys()) {
@@ -147,7 +197,7 @@ function worth(
   for (const [other, count] of sets)
     if ((other & set) === set) together += count;
   const score =
-    together > PHRASE && shared.length < MANY
+    together > index.text.phrase && shared.length < MANY
       ? 0
       : Math.min(
           index.rarity(together - 1),
@@ -161,7 +211,7 @@ function worth(
 /** Every verse outside its surroundings that shares words with this one, by verse. */
 function matchesOf(at: number, all: readonly Verse[], index: Words): Match[] {
   const words = [...all[at].words.keys()]
-    .filter(word => index.places(word).length < COMMON)
+    .filter(word => index.places(word).length < index.text.common)
     .sort((a, b) => index.places(a).length - index.places(b).length || a - b)
     .slice(0, BITS);
   const shares = new Map<number, number>();
@@ -231,7 +281,7 @@ function echoesOf(
       if ((best.get(at)?.score ?? 0) < match.score) best.set(at, match);
     }
     const echo = together(best, index);
-    if (echo.score >= LEAST) echoes.push({...echo, start});
+    if (echo.score >= index.text.least) echoes.push({...echo, start});
   });
   const kept: typeof echoes = [];
   for (const echo of echoes.sort(
@@ -314,9 +364,9 @@ interface Heard extends Element {
   to: [string, number, Shared[]][];
 }
 
-function read(inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
-  const all = readVerses(inputs);
-  const index = new Words(all);
+function heardIn(text: Text, inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
+  const all = readVerses(text, inputs);
+  const index = new Words(all, text);
   const matches = all.map((_, at) => matchesOf(at, all, index));
   const found = all.flatMap(({book}, at) => {
     const piece = all
@@ -326,7 +376,7 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
   });
   if (!found.length)
     throw new OpError('spec', 'Inputs give no echoes', [
-      {at: 'tahot', detail: 'verses'},
+      {at: text.name, detail: 'verses'},
     ]);
   const byVerse = new Map<number, {end: number; to: Heard['to']}>();
   const hear = (
@@ -372,6 +422,9 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
       };
     });
 }
+
+const read = (inputs: ReadonlyMap<string, Uint8Array>) =>
+  TEXTS.flatMap(text => heardIn(text, inputs));
 
 const key = (row: Element) => articleKey('echoes', row.object);
 

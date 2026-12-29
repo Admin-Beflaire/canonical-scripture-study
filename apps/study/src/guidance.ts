@@ -274,7 +274,7 @@ const AFTER: Record<Kind, string> = {
 /** How a finished translation leads to an explanation, only where one was asked. */
 const built = (mark: string) =>
   'If only a translation was asked, the study ends here. ' +
-  'If an explanation was asked, or the passage belongs to a guided study, this translation is a reply of its own that ends with the closing line of its layout; then wait for the reader. Do not wait, and leave that line out, when the reader asked for everything at once or for you to go on by yourself, or already has this translation. ' +
+  'If an explanation was asked, or the passage belongs to a guided study, this translation is a reply of its own that ends with the closing line of its layout; then wait for the reader. Do not wait, and leave that line out, when the reader asked for everything at once or for you to go on by yourself, or already has this translation, which you then do not show again. ' +
   `For the explanation call \`guide_gods_character\` if it is not in this conversation, then \`study\` with \`kind\` "explanation", in a guided study "guided", \`step\` "whole", the same \`refs\`, \`mark\` "${mark}" and in \`answers\` the finished translation, in a guided study followed by your answers to the questions of its plan.`;
 
 /** What comes next after a response of a step whose evidence is complete. */

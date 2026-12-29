@@ -225,7 +225,7 @@ async function checkBefore(
 /** Why a kind that interprets cannot begin: it stands on a finished translation of the same passage. */
 const first = (kind: Kind, asked: readonly string[], all: boolean) =>
   all
-    ? `mark: \`${kind}\` begins from a finished translation: it needs the mark in \`then\` of the last step of \`kind\` "translation" for the same refs, written the same way. If you have that mark, repeat the call with them as they were; otherwise study the translation first, from the step text on. If the reader already has the translation and only the mark is lost, go through its steps again to check it, do not write it out again, and go straight on to the step whole.`
+    ? `mark: \`${kind}\` begins from a finished translation: it needs the mark in \`then\` of the last step of \`kind\` "translation" for the same refs, written the same way. If you have that mark, repeat the call with them as they were; otherwise study the translation first, from the step text on. If the reader already has the translation and only the mark is lost, go through its steps again to check it, do not show it to the reader again, and go straight on to the step whole.`
     : `answers: \`${kind}\` begins from a finished translation. If this passage is not translated in this conversation, study it first with \`kind\` "translation", from the step text on. Then give one answer for each of these${kind === 'guided' ? '; when the plan is not in this conversation, `guide_plan` with `things` gives it again' : ''}:\n${asked.join('\n')}`;
 
 /** The window of a call, with the fields its responses end with. */

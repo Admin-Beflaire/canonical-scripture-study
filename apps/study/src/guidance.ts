@@ -271,13 +271,19 @@ const AFTER: Record<Kind, string> = {
     'Answer the questions of this step for yourself. Then open the passage with the reader as this step says, after `guide_presentation` with `kind` "guided" if it is not in this conversation.',
 };
 
+/** How a finished translation leads to an explanation, only where one was asked. */
+const built = (mark: string) =>
+  'If only a translation was asked, the study ends here. ' +
+  'If an explanation was asked, or the passage belongs to a guided study, this translation is a reply of its own that ends with the closing line of its layout; then wait for the reader. Do not wait, and leave that line out, when the reader asked for everything at once or for you to go on by yourself, or already has this translation. ' +
+  `For the explanation call \`guide_gods_character\` if it is not in this conversation, then \`study\` with \`kind\` "explanation", in a guided study "guided", \`step\` "whole", the same \`refs\`, \`mark\` "${mark}" and in \`answers\` the finished translation, in a guided study followed by your answers to the questions of its plan.`;
+
 /** What comes next after a response of a step whose evidence is complete. */
 async function next(guidance: Guidance, study: Studied, step: Step) {
   const {kind, refs} = study;
   const following = stepBeside(kind, step, 1);
   const mark = await markOf(study, step);
   if (kind === 'translation' && !following)
-    return `${AFTER[kind]} When an explanation was asked, or the passage belongs to a larger study, the translation is a reply of its own, with the closing line of its layout: wait for the reader, unless they asked for everything at once or for you to go on by yourself. Then call \`guide_gods_character\` if it is not in this conversation, and \`study\` with \`kind\` "explanation", in a larger study "guided", \`step\` "whole", the same \`refs\`, \`mark\` "${mark}" and in \`answers\` first the finished translation.`;
+    return `${AFTER[kind]} ${built(mark)}`;
   if (!following)
     return kind === 'guided'
       ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary. When all deciding passages are studied, call \`guide_wisdom\` with the question. For the next passage name in \`known\` what you have: "${KNOWN_STEP}" and the sources.`

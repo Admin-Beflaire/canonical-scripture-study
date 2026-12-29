@@ -14,7 +14,7 @@ Where does the passage stand in the story from creation to new creation, with Ch
 
 Answer each in few words, naming the passages you read. Open with `passage` at least those your answers rest on, in their own unit. Where you looked and found nothing, say so.
 
-- `echoes` lists by chapter where several less common words of the passage return together in the same Testament, found by rule and with chance among them. Go through all of them by their words, and open those where the words matter in both places. For the Old Testament `parallels` gives leads from lists that people made; the step `text` of the translation gave quotations and allusions.
+- `echoes` lists by chapter where several less common words of the passage return together in the same Testament, found by rule and with chance among them. Go through all of them by their words, and open those where the words matter in both places. `quotes`, `allusions` and, for the Old Testament, `parallels` give leads from lists that people made.
 - The lists only bring you to a place. Look for more yourself: `occurrences` of the key words, `links`, and the stories that show the same thing without the word.
 - What has no match yet in the other passage is a question, not a gap. Look again, now for a picture or an event.
 - An echo is real when words, pattern or picture return in a like place. One common word alone is none.

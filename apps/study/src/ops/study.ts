@@ -1233,9 +1233,14 @@ const echoGroup = (call: Call, ev: Evidence): Group => ({
 });
 
 function scriptureGroups(call: Call, ev: Evidence): Group[] {
-  if (!ev.passage.hebrew.length) return [echoGroup(call, ev)];
+  // What is quoted in wording stands in the step `text`; here its places suffice.
+  const quotations = quotationGroups(call, ev).filter(
+    ({field}) => field !== 'quoted',
+  );
+  if (!ev.passage.hebrew.length) return [...quotations, echoGroup(call, ev)];
   const parallels = ev.relations(['step-ot-parallels']);
   return [
+    ...quotations,
     {
       field: 'parallels',
       open: async (_, k) => {

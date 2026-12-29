@@ -545,12 +545,21 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
   assert.deepEqual(across.echoes, [
     {to: 'Gen.31', at: [['Gen.4.8', 'Gen.31.55', 'שָׂדֶה קוּם']]},
   ]);
+  const {quotes, allusions} = await ask('translation', 'text', {
+    refs: ['John.1.1'],
+  });
   const later = await ask('explanation', 'scripture', {refs: ['John.1.1']});
   assert.deepEqual(later.echoes, [
     {to: 'Mark.12', at: [['John.1.1', 'Mark.12.14', 'λόγος θεός']]},
   ]);
   assert.ok(later.src['echoes-nt'].credit);
   assert.equal(later.parallels, undefined);
+  assert.deepEqual(later.contents, ['quotes', 'allusions', 'echoes']);
+  assert.deepEqual(
+    [later.quotes, later.allusions],
+    [quotes, allusions],
+    'the leads the translation gave',
+  );
   assert.deepEqual(
     Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
     ['then'],
@@ -816,6 +825,10 @@ test('an explanation goes on from the finished translation of the same passage',
   }
   // The last step of the translation gives what the first of the explanation takes.
   const last = await ask('translation', 'conclude', {refs});
+  assert.match(
+    last.then,
+    /If only a translation was asked, the study ends here/,
+  );
   assert.ok(last.then.includes(mark));
   const {body, error} = await c.call('study', {
     ...step,

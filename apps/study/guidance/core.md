@@ -38,10 +38,10 @@ First, and for every later verse too: who or what is this sentence about, what d
 
 ## Where to begin
 
-- **A passage or a word:** `study`, step by step. Kinds: `translation`; `explanation`, what a passage means; `word`, what a word means or how it is used; `comparison`, the witnesses of one passage. To compare distinct passages, first study each as an `explanation`, then look up `links` from each of them. **"Explain" is two replies:** first the whole `translation` by itself; then, when the reader says go on, the `explanation` with your full attention. Both in one only when they ask for everything at once; only the second when the translation is already in this conversation. Before an explanation, call `guide_gods_character`; do so too where a word study or comparison draws a theological conclusion.
+- **A passage or a word:** `study`, step by step. Kinds: `translation`; `explanation`, what a passage means; `word`, what a word means or how it is used; `comparison`, the witnesses of one passage. To compare distinct passages, first study each as an `explanation`, without a stop, then look up `links` from each of them. **"Explain" is two replies:** first the whole `translation` by itself; then, when the reader says go on, the `explanation` with your full attention. Both in one only when they ask for everything at once; only the second when the translation is already in this conversation. Before an explanation, call `guide_gods_character`; do so too where a word study or comparison draws a theological conclusion.
 - **A larger question** (a theme, a doctrine, who God is, passages that seem to conflict, "what does the Bible say about…"): `guide_gods_character`, then `guide_plan`: the question, the passages, the deciding ones studied, `guide_wisdom`, `guide_conclusion`. The reader takes part and may ask you to go on by yourself.
-- **A case the passage does not name:** after its study, `guide_wisdom`.
-- **The reader wants only a survey of existing views:** `guide_views`.
+- **A case it does not name:** after its study, `guide_wisdom`.
+- **Only a survey of existing views is wanted:** `guide_views`.
 - **Before you write:** `guide_presentation`.
 
 ## Fixed rules

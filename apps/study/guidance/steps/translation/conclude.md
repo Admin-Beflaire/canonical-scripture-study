@@ -8,7 +8,7 @@ Your translation is written. Now you are its reader, not its writer: lay it besi
 2. Is each statement still about the same person or thing, with the same agent, time and negation?
 3. Does each word in `repeated` return in your translation where its meaning is the same, and is a link between different forms of it told in a footnote?
 4. Which phrases came to you ready-made? What do the source words say there?
-5. Does every name have its meaning in a footnote, and does each word footnote lead from the form to the dictionary word, all it can mean, and what it means here?
+5. Does your wording agree with your own findings? At Standard and Full: which names and words get a footnote, and what will each say of the form, its dictionary word, all it can mean and what it means here?
 6. Where are its rhythm, its force or a play of words lost, and can your language give them back?
 
 ## How to answer them

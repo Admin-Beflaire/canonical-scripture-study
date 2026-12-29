@@ -75,6 +75,8 @@ const YAHWEH = [3068, 3069];
 const EXPLAINED = ['Exod.3.14', 'Exod.3.15'];
 /** A word in more verses than this stands beside a name by chance. */
 const FREQUENT = 200;
+/** Names that people call on: the rule would take that for giving the name. */
+const CALLED_ON = new Set([...YAHWEH, BAAL]);
 /** Verses kept for one name: the best, and one more that is as good. */
 const MOST = 2;
 
@@ -275,14 +277,15 @@ function naming(
   const played = others.some(related);
   const near = (from: number, to: number, by: readonly number[]) =>
     own.some(p => by.some(q => p - q >= from && p - q <= to));
-  // The name nearest to `name` is the one given, unless it is one the given
-  // name is made after (Shemer, Samaria).
+  // The first name after `name` is the one given; the second where it follows
+  // the first directly, which is then whose name it is (Joseph,
+  // Zaphenath-paaneah), or is made after it (Shemer, Samaria).
   const first = (q: number) => {
-    const next = words.find(({at, name}) => name && at > q)?.number;
+    const [next, second] = words.filter(({at, name}) => name && at > q);
+    if (!next || next.number === number) return !!next;
     return (
-      next === number ||
-      (next !== undefined &&
-        [...originsOf(dictionary, next)].some(o => origins.has(o)))
+      (second?.number === number && second.at === next.at + 1) ||
+      [...originsOf(dictionary, next.number)].some(o => origins.has(o))
     );
   };
   const given =
@@ -333,7 +336,7 @@ function namingVerses(
   for (const {r, words} of all) {
     let explained = false;
     const names = words
-      .filter(word => word.name && !YAHWEH.includes(word.number))
+      .filter(word => word.name && !CALLED_ON.has(word.number))
       .map(({number}) => number);
     const left: number[] = [];
     for (const number of new Set(names)) {

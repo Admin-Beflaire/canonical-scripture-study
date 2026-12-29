@@ -182,6 +182,36 @@ test('the New Testament is compared by the words of its critical text', () => {
   );
 });
 
+test('a weaker echo between the same places leaves what only it has', () => {
+  const [strong, other, weak] = [
+    [2001, 2002, 2003],
+    [2004, 2005, 2006],
+    [2007, 2008],
+  ];
+  const echoes = byVerse(
+    later,
+    laterInput({
+      // The strongest echo: both ends of the scene in Acts.
+      'Acts.10.5': strong,
+      'Acts.10.13': other,
+      'John.3.15': other,
+      'John.3.16': strong,
+      // Two words that stand elsewhere too: no echo alone, but one with its neighbour.
+      'Acts.10.8': weak,
+      'John.3.5': weak,
+      'John.15.1': weak,
+      'Acts.20.1': weak,
+    }),
+  );
+  const pairs = (
+    echoes.get('John.3.5')?.to as [string, number, string[][]][]
+  ).flatMap(([, , shared]) => shared.map(([x, y]) => `${x} ${y}`));
+  assert.ok(pairs.includes('John.3.5 Acts.10.8'));
+  assert.ok(pairs.includes('John.3.16 Acts.10.5'));
+  assert.ok(pairs.includes('John.3.15 Acts.10.13'));
+  assert.equal(new Set(pairs).size, pairs.length);
+});
+
 test('echoes read back from storage agree with the text, and a change is found', () => {
   const elements = old.read(inputs);
   const stored = new Map(

@@ -46,7 +46,7 @@ const records = (group: Json, src: string) =>
   group.passages.flatMap((p: Json) =>
     (p.texts ?? [])
       .filter((t: Json) => t.src === src)
-      .flatMap((t: Json) => t.records.map((r: Json) => r.r)),
+      .flatMap((t: Json) => (t.records ?? []).map((r: Json) => r.r)),
   );
 
 test('text: the verses with their analysis, grammar, quotations with their wording, forms and words', async () => {
@@ -554,7 +554,32 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
   ]);
   assert.ok(later.src['echoes-nt'].credit);
   assert.equal(later.parallels, undefined);
-  assert.deepEqual(later.contents, ['quotes', 'allusions', 'echoes']);
+  assert.deepEqual(later.contents, ['quotes', 'allusions', 'echoes', 'beside']);
+  // The strongest passages come in wording, a literary unit once whatever number of its verses are echoes.
+  assert.deepEqual(records(later.beside, 'tagnt'), ['Mark.12.14']);
+  const beside = async (refs: string[]) => {
+    const input = {kind: 'explanation', refs} as const;
+    const before = await beforeFor(input, 'scripture');
+    const parts = await c.follow('study', {
+      ...input,
+      step: 'scripture',
+      ...before,
+    });
+    return parts.flatMap(part =>
+      part.beside ? records(part.beside, 'tahot') : [],
+    );
+  };
+  assert.deepEqual(await beside(['Gen.1.1']), [
+    'Gen.32.1',
+    'Gen.32.2',
+    'Gen.4.8',
+  ]);
+  assert.deepEqual(await beside(['Gen.4.8']), ['Gen.32.1', 'Gen.32.2']);
+  assert.deepEqual(
+    await beside(['Gen.1.1', 'Gen.31.55']),
+    ['Gen.4.8'],
+    'the units of the passage itself came before',
+  );
   assert.deepEqual(
     [later.quotes, later.allusions],
     [quotes, allusions],
@@ -883,10 +908,10 @@ const inList = (group: string) => (body: Json) =>
   (body[group] ?? []).map((v: Json) => [group, v]);
 /** Where each group of a step holds its evidence. */
 const HOLDERS: ((body: Json) => [string, Json][])[] = [
-  ...['text', 'quoted', 'sections', 'wording'].map(inText),
+  ...['text', 'quoted', 'sections', 'beside', 'wording'].map(inText),
   ...['clauses', 'aligned', 'things'].map(inLinks),
   ...['quotes', 'allusions', 'words', 'names'].map(inList),
-  ...['entries', 'family', 'parallels'].map(inList),
+  ...['entries', 'family', 'parallels', 'echoes'].map(inList),
   body => Object.entries(body.forms ?? {}),
   body =>
     (body.uses ?? []).flatMap((use: Json) =>

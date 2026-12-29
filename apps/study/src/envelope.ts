@@ -83,6 +83,7 @@ const FIELD_ORDER = [
   'wording',
   'parallels',
   'echoes',
+  'beside',
   'links',
   'hits',
   'none',

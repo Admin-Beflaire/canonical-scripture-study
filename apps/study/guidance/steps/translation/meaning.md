@@ -6,7 +6,7 @@ You have the words, the sources and the whole unit. Settle what is open, and wri
 
 1. How does this writer use the key words elsewhere, and what do they do here?
 2. Which words or sentences can really be read in more than one way, and which reading do you follow, on what evidence?
-3. Which names have a meaning, and does the text itself explain or play on them?
+3. Name every name in the verses, those of God and Jesus and the word Christ included: what does each mean, and does the text itself explain or play on it?
 4. What is your translation of all the verses, written out whole, verse by verse?
 
 ## How to answer them

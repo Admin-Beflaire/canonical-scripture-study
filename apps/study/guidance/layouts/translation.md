@@ -11,7 +11,8 @@
 <verse number> <text>
 
 ### Footnotes
-¹ <chapter:verse> — <the rendered words>: <note>
+¹ <chapter:verse> — <the rendered words>: <the form in the text, in Latin letters and then in its script>, from <the dictionary word>, which can mean <everything it can mean>. Here <what it means, why, and what it does not mean>.
+² <chapter:verse> — <a name>: <what it means, from which words, and what the text itself makes of it>
 
 ---
 > **Sources:** <one line>

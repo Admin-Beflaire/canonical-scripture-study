@@ -1146,7 +1146,78 @@ function meaningGroups(
   return [entriesGroup(call, words, lexicons, before), ...uses];
 }
 
-function scriptureGroups(ev: Evidence): Group[] {
+/** Verses of the passage that are ranked together, and the echoes kept for them. */
+const TOGETHER = 4;
+const [FEWEST, MOST, ALL] = [4, 8, 72];
+
+/** An echo: its other place, its score, and the verses here and there with the words they share. */
+type Echo = [string, number, [string, string, string][]];
+
+/**
+ * The strongest echoes of every part of the passage, by the chapter they lead
+ * to, the chapter with the strongest echoes first.
+ */
+function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
+  const place = new Map(verses.map((verse, i) => [verse, i]));
+  const found = records
+    .flatMap(({to}) => to)
+    .map(([, score, shared]) => ({
+      score,
+      shared: shared.filter(([here]) => place.has(here)),
+    }))
+    .filter(
+      ({shared}) =>
+        shared.length > 0 && !shared.some(([, there]) => place.has(there)),
+    )
+    .sort((a, b) => b.score - a.score);
+  const parts = Math.ceil(verses.length / TOGETHER);
+  const most = Math.min(MOST, Math.max(FEWEST, Math.floor(ALL / parts)));
+  const counts = new Map<number, number>();
+  const chapters = new Map<string, {score: number; at: string[][]}>();
+  for (const {score, shared} of found) {
+    const part = Math.floor(place.get(shared[0][0])! / TOGETHER);
+    const count = counts.get(part) ?? 0;
+    if (count === most) continue;
+    counts.set(part, count + 1);
+    const name = shared[0][1].split('.').slice(0, 2).join('.');
+    const chapter = chapters.get(name) ?? {score: 0, at: []};
+    chapter.score += score;
+    chapter.at.push(...shared);
+    chapters.set(name, chapter);
+  }
+  return [...chapters]
+    .sort(([, a], [, b]) => b.score - a.score)
+    .map(([to, {at}]) => ({to, at}));
+}
+
+const ECHOES = 'echoes';
+
+/** Passages where several of the less common words of this one return together. */
+const echoGroup = (call: Call, ev: Evidence): Group => ({
+  field: ECHOES,
+  open: async (_, k) => {
+    const {all, verses} = ev.passage;
+    const found = await collect((w, at) =>
+      linksOf(unbounded(call), {refs: all, sources: [ECHOES]}, w, at),
+    );
+    // A record that belongs to two chapters comes back as its id the second time.
+    const records = (found.links as Json[]).flatMap(({rec}) =>
+      typeof rec === 'object' ? [rec] : [],
+    );
+    return ready(
+      k,
+      echoesOf(records, [...verses]).map((echo, i) =>
+        valueItem(i, ECHOES, echo, sourceIn(found, ECHOES), true),
+      ),
+      draft => {
+        list(draft, ECHOES);
+        lacks(draft, 'none', (found.none ?? []) as string[]);
+      },
+    );
+  },
+});
+
+function scriptureGroups(call: Call, ev: Evidence): Group[] {
   const {hebrew} = ev.passage;
   if (!hebrew.length) return [];
   const parallels = ev.relations(['step-ot-parallels']);
@@ -1161,6 +1232,7 @@ function scriptureGroups(ev: Evidence): Group[] {
         });
       },
     },
+    echoGroup(call, ev),
   ];
 }
 
@@ -1187,7 +1259,7 @@ async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
   if (step === 'meaning') return meaningGroups(call, args, ev);
   if (kind === 'word') return wordTextGroups(call, words!, ev);
   if (step === 'setting') return settingGroups(call, ev!);
-  if (step === 'scripture') return scriptureGroups(ev!);
+  if (step === 'scripture') return scriptureGroups(call, ev!);
   return [...textGroups(call, ev!), ...wordGroups(call, ev!)];
 }
 

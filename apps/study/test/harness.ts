@@ -347,8 +347,8 @@ function dense(t: Prepared) {
   publish(t.text.db, 90, 'rahlfs', 'text', 'lxx');
 }
 
-const at = (n: string) => ({s: n, n});
-const note = (id: string, on: string, more: object) => ({
+const at = (n: string | [string, string]) => ({s: [n].flat().join('-'), n});
+const note = (id: string, on: string | [string, string], more: object) => ({
   form: 'article' as const,
   record: {id: `note:${id}`, p: [at(on)], ...more, by: 'SYN'},
 });
@@ -386,6 +386,23 @@ const STEP_SOURCES = [
           by: 'SYN',
         },
       },
+    ],
+  },
+  {
+    id: 'echoes',
+    records: [
+      // One record on two chapters.
+      note('echoes/Gen.3.24', ['Gen.3.24', 'Gen.4.8'], {
+        to: [['Gen.31.55', 80, [['Gen.4.8', 'Gen.31.55', 'שָׂדֶה קוּם']]]],
+      }),
+      note('echoes/Gen.1.1', 'Gen.1.1', {
+        to: [
+          ['Gen.31.55', 90, [['Gen.1.1', 'Gen.31.55', 'אֶ֫רֶץ בָּרָא']]],
+          ['Gen.4.8', 60, [['Gen.1.1', 'Gen.4.8', 'שָׂדֶה בָּרָא']]],
+          // Within the passage when both are asked, and another verse of this side.
+          ['Gen.4.9', 95, [['Gen.1.2', 'Gen.4.9', 'רוּחַ מַי']]],
+        ],
+      }),
     ],
   },
   {

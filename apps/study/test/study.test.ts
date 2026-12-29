@@ -520,10 +520,29 @@ test('many uses of a word stay cheap: a scheme map is prepared once', async () =
   assert.equal(reads.filter(key => key === 'schemes/lxx/Sir.ndjson').length, 1);
 });
 
-test('scripture gives parallels as references; weigh and conclude bring no evidence', async () => {
+test('scripture gives parallels as references and echoes by chapter; weigh and conclude bring no evidence', async () => {
   const body = await ask('explanation', 'scripture', {refs: ['Gen.1.1']});
   assert.deepEqual(body.parallels, [
     {src: ['step-ot-parallels'], by: ['STEP'], p: [['Gen.1.1', ['Gen.4.8']]]},
+  ]);
+  assert.deepEqual(body.echoes, [
+    {to: 'Gen.31', at: [['Gen.1.1', 'Gen.31.55', 'אֶ֫רֶץ בָּרָא']]},
+    {to: 'Gen.4', at: [['Gen.1.1', 'Gen.4.8', 'שָׂדֶה בָּרָא']]},
+  ]);
+  assert.ok(body.src.echoes.credit);
+  const both = await ask('explanation', 'scripture', {
+    refs: ['Gen.1.1', 'Gen.4.8'],
+  });
+  assert.deepEqual(
+    both.echoes.map(({to}: {to: string}) => to),
+    ['Gen.31'],
+    'an echo within the passage is no other place',
+  );
+  const across = await ask('explanation', 'scripture', {
+    refs: ['Gen.3.24', 'Gen.4.8'],
+  });
+  assert.deepEqual(across.echoes, [
+    {to: 'Gen.31', at: [['Gen.4.8', 'Gen.31.55', 'שָׂדֶה קוּם']]},
   ]);
   assert.deepEqual(
     Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),

@@ -19,7 +19,7 @@ A name is a word that TAHOT tags as one or whose dictionary entry is only a name
 - **At a birth:** the name follows `bear` (H3205) within three words, and the verse has `say` (H0559) and a word of its origin (Cain, Genesis 4:1).
 - **Played on:** a word of its origin that is no name stands within three words of it and occurs in at most 200 verses (Japheth, Genesis 9:27).
 
-A word of its origin is an entry the name goes back to through any number of derivations, or one derived directly from such an entry. Words too common to show a play on the name (father, brother, son, God, Yahweh, Baal, be, say and the like) do not count. The ranks, from high to low: given with a word of its origin; given alone, beside, called and given up, which are equal; at a birth; played on. The best verse is kept, and one more of the same rank, in the order of the text.
+A word of its origin is an entry the name goes back to through any number of derivations, or one derived directly from such an entry. Words too common to show a play on the name (father, brother, uncle, son, God, Yahweh, Baal, be, say and the like) do not count. The ranks, from high to low: given with a word of its origin; given alone, beside, called and given up, which are equal; at a birth; played on. The best verse is kept, and one more of the same rank, in the order of the text.
 
 For Yahweh and Baal the rule is not used, because people call on those names. The verses of Yahweh are set by hand, Exodus 3:14 and 3:15, where God explains it.
 

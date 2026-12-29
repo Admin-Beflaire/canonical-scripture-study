@@ -1,0 +1,57 @@
+{
+  "id": "echoes",
+  "kind": "aid",
+  "identity": {
+    "name": "Echoes in the Hebrew Bible",
+    "author": "Canonical Scripture Study, from STEPBible.org",
+    "edition": "Passages that share less common words, found in TAHOT by a fixed rule",
+    "origin": "https://github.com/STEPBible/STEPBible-Data",
+    "language": ["hbo", "arc"]
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "tahot-gen-deu"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-jos-est"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-job-sng"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-isa-mal"
+    }
+  ],
+  "notices": [
+    "Changes: the words of TAHOT are compared verse by verse, and the places that share several less common words are kept with those words in dictionary form, as stated in the source's preparation specification. The places are chosen by a fixed rule and not by the provider."
+  ],
+  "cite": {
+    "c": "Echoes in the Hebrew Bible, made by Canonical Scripture Study from TAHOT (STEPBible.org, based on work at Tyndale House Cambridge)",
+    "by": {
+      "CSS": "Canonical Scripture Study, by rule from the named source"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "tahot-gen-deu.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Gen-Deu%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-jos-est.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Jos-Est%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-job-sng.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Job-Sng%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-isa-mal.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Isa-Mal%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    }
+  ]
+}

@@ -353,7 +353,9 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
       b,
       a,
       score,
-      pairs.map(([x, y, words]) => [y, x, words]),
+      pairs
+        .map(([x, y, words]): Echo['pairs'][number] => [y, x, words])
+        .sort((x, y) => x[0] - y[0] || x[1] - y[1]),
     );
   }
   return [...byVerse]

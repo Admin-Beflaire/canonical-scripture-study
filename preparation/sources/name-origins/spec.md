@@ -4,7 +4,7 @@ The Hebrew names of the Bible with the words they are built from and the verses 
 
 ## Retention
 
-Each entry of `HebrewStrong.xml` whose part of speech is a proper name (`n-pr…`) becomes one article when its derivation names another entry or a verse is found for it. Fields: `id` `strong:H####`; `k` the Greek forms of the name; `h` the name; `of`, the entries its `<source>` names, in order, each with its identifier `k`, its word `w` and `def`, the distinct definitions of its number in the Lexical Index (that of a proper name only where there is no other); `doubt` 1 where the derivation is called probable, uncertain, foreign or the like; `at`, the verses, as `heb-mt:` labels; `by` `CSS`.
+Each entry of `HebrewStrong.xml` whose part of speech is a proper name (`n-pr…`) becomes one article when its derivation names another entry or a verse is found for it. Fields: `id` `strong:H####`; `k` the Greek forms of the name; `h` the name; `of`, the entries its `<source>` names, in order, each with its identifier `k`, its word `w` and `def`, the distinct definitions of its number in the Lexical Index (that of a proper name only where there is no other), and `strong`, what `HebrewStrong.xml` says that word means, without its markup and not for a word that is itself a name; `doubt` 1 where the derivation is called probable, uncertain, foreign or the like; `at`, the verses, as `heb-mt:` labels; `by` `CSS`.
 
 Parts are the thousands of the Strong's number.
 
@@ -12,11 +12,13 @@ Parts are the thousands of the Strong's number.
 
 A verse of TAHOT counts for a name in it when one of these holds. `name` is H8034, `call` H7121; distances are in written words.
 
-- **Given:** `call` stands at most three words before `name`, and the name one to four words after it.
+- **Given:** `call` stands at most three words before `name`, and the name one to four words after `name`, also where the verse has `name` twice.
 - **Beside:** the name stands within three words before to four after `name`, and the verse has a word of the name's origin.
 - **Called:** the name follows `call` within three words, and the verse has a word of its origin.
 
-A word of its origin is an entry the name goes back to through any number of derivations, or one derived from such an entry. Words too common to show a play on the name (father, son, God, be, say and the like) do not count. A verse scores two for `given` and two for a word of its origin; the best verse is kept, and one more with the same score, in the order of the text.
+A word of its origin is an entry the name goes back to through any number of derivations, or one derived from such an entry. Words too common to show a play on the name (father, brother, son, God, Yahweh, be, say and the like) do not count. A verse scores two for `given` and two for a word of its origin; the best verse is kept, and one more with the same score, in the order of the text.
+
+For Yahweh the rule is not used, because people call on that name everywhere: its verses are set by hand, Exodus 3:14 and 3:15, where God explains it.
 
 The rule finds most of the well-known places. It misses explanations without `name` and `call` (Cain, Genesis 4:1) and can keep a verse that only mentions the name.
 
@@ -27,7 +29,7 @@ The rule finds most of the well-known places. It misses explanations without `na
 
 ## Check
 
-An entry outside the layout, a duplicate or a file without entries fails as `spec`. Every stored field is compared with the values read from the inputs.
+An entry outside the layout, a duplicate a file without entries, or inputs without any verse or Greek form fails as `spec`. Every stored field is compared with the values read from the inputs.
 
 ## Attribution
 

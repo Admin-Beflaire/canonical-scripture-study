@@ -202,8 +202,19 @@ test('a name comes with the words it is built from and the verse where the text 
     k: ['strong:G2474'],
     h: 'יִשְׂרָאֵל',
     of: [
-      {k: 'strong:H8280', w: 'שָׂרָה', def: 'persist'},
-      {k: 'strong:H0410', w: 'אֵל', def: 'god'},
+      {
+        k: 'strong:H8280',
+        w: 'שָׂרָה',
+        def: 'persist',
+        strong: 'to prevail',
+      },
+      {
+        k: 'strong:H0410',
+        w: 'אֵל',
+        def: 'god',
+        strong:
+          'strength; as adjective, mighty; especially the Almighty (but used also of any deity)',
+      },
     ],
     at: ['heb-mt:Gen.32.29'],
     by: 'CSS',

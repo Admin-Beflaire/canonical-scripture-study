@@ -29,24 +29,33 @@ const GREEK = 'tbesg.txt';
 const ENTRY = /<entry id="H(\d+)">(.*?)<\/entry>/gs;
 const WORD = /<w\b[^>]*\bpos="([^"]*)"[^>]*>([^<]+)<\/w>/;
 const SOURCE = /<source>(.*?)<\/source>/s;
+const MEANING = /<meaning>(.*?)<\/meaning>/s;
 const DOUBT =
   /\b(?:probably|perhaps|apparently|uncertain|unused|foreign|doubtful)\b/;
 
 /** `name` in Hebrew, and `call`. */
 const [SHEM, QARA] = [8034, 7121];
-/** Words too common to show that a verse plays on a name: father, son, God, be, say, that and the like. */
+/** Words too common to show that a verse plays on a name: kin, God and His name, be, say, that and the like. */
 const COMMON = new Set([
   1,
+  136,
+  251,
+  269,
   410,
   413,
   430,
+  517,
   559,
   776,
   802,
   853,
   1004,
   1121,
+  1323,
   1961,
+  3050,
+  3068,
+  3069,
   3117,
   3205,
   3588,
@@ -56,12 +65,17 @@ const COMMON = new Set([
   QARA,
   SHEM,
 ]);
+/** The name of God: people call on it everywhere, so the rule does not find where He explains it. Set by hand. */
+const YAHWEH = 3068;
+const EXPLAINED = ['Exod.3.14', 'Exod.3.15'];
 /** Verses kept for one name: the best, and one more that is as good. */
 const MOST = 2;
 
 interface Derived {
   pos: string;
   word: string;
+  /** What the dictionary says the word means, without its markup. */
+  meaning?: string;
   from: number[];
   doubt: boolean;
 }
@@ -70,6 +84,7 @@ interface Part {
   number: number;
   word: string;
   def?: string;
+  meaning?: string;
 }
 
 interface Name extends Element {
@@ -99,6 +114,11 @@ function readDictionary(bytes: Uint8Array): Map<number, Derived> {
     entries.set(Number(id), {
       pos: word[1],
       word: word[2],
+      meaning:
+        MEANING.exec(body)?.[1]
+          .replace(/<[^>]+>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim() || undefined,
       from: [
         ...new Set(
           [...source.matchAll(/\bsrc="H(\d+)"/g)].map(([, n]) => Number(n)),
@@ -221,7 +241,9 @@ function namingVerses(
   for (const [r, verse] of verses(rows)) {
     const words = tagged(verse);
     if (!words.some(({number}) => number === SHEM || number === QARA)) continue;
-    const names = words.filter(word => word.name).map(({number}) => number);
+    const names = words
+      .filter(word => word.name && word.number !== YAHWEH)
+      .map(({number}) => number);
     for (const number of new Set(names)) {
       if (!origins.has(number)) {
         const own = originsOf(dictionary, number);
@@ -252,6 +274,9 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Name[] {
     .filter(([name]) => name.startsWith('tahot-'))
     .flatMap(([name, bytes]) => readTagged(name, bytes, TAHOT_HEADER));
   const places = namingVerses(dictionary, rows);
+  places.set(YAHWEH, EXPLAINED);
+  if (places.size < 2 || !greek.size)
+    throw spec('Inputs give no names', 'tahot, tbesg', 'verses or Greek forms');
   return [...dictionary]
     .filter(([number, {pos}]) => /\bn-pr\b/.test(pos) && number < 9000)
     .map(([number, {word, from, doubt}]) => ({
@@ -262,7 +287,15 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Name[] {
       parts: from.flatMap(n => {
         const part = dictionary.get(n);
         return part
-          ? [{number: n, word: part.word, def: definitions.get(n)}]
+          ? [
+              {
+                number: n,
+                word: part.word,
+                def: definitions.get(n),
+                // Of a name inside a name its explanation is left out too.
+                meaning: /\bn-pr\b/.test(part.pos) ? undefined : part.meaning,
+              },
+            ]
           : [];
       }),
       doubt,
@@ -277,8 +310,8 @@ const article = (name: Name): Rec =>
     id: strong('H', name.number),
     k: name.greek,
     h: name.word,
-    of: name.parts.map(({number, word, def}) =>
-      compact({k: strong('H', number), w: word, def}),
+    of: name.parts.map(({number, word, def, meaning}) =>
+      compact({k: strong('H', number), w: word, def, strong: meaning}),
     ),
     doubt: name.doubt ? 1 : undefined,
     at: name.verses.map(r => `heb-mt:${r}`),
@@ -293,10 +326,11 @@ const fields = (name: Name) =>
     ['h', name.word],
     [
       'of',
-      name.parts.map(({number, word, def}) => ({
+      name.parts.map(({number, word, def, meaning}) => ({
         k: `strong:H${String(10_000 + number).slice(1)}`,
         w: word,
         ...(def ? {def} : {}),
+        ...(meaning ? {strong: meaning} : {}),
       })),
     ],
     ['doubt', name.doubt ? 1 : undefined],

@@ -787,10 +787,25 @@ function sectionGroup(call: Call, ev: Evidence): Group {
   };
 }
 
+const lexiconOf = (name: string) => (isGreek(name) ? 'tbesg' : 'bdb');
+const ORIGINS = 'name-origins';
+
+/** For the names, by position, the row of its article in a source: with the first of the names that share it. */
+function shared(names: readonly Row[], rows: readonly Row[]) {
+  const left = new Map(rows.map(row => [plainKey(String(row.k)), row]));
+  return names.map(row => {
+    const key = plainKey(String(row.k));
+    const article = left.get(key);
+    left.delete(key);
+    return article;
+  });
+}
+
 /**
  * The names of the passage, each with what the lexicon of its language says of
- * it, which may give its meaning; an article is read with its item, and comes
- * with the first of the names that share it.
+ * it, the words it is built from (`of`) and the verses that give or explain it
+ * (`at`). An article is read with its item, and comes with the first of the
+ * names that share it.
  */
 async function nameWindow(
   call: Call,
@@ -802,43 +817,50 @@ async function nameWindow(
   const {rows} = await articleRows(
     call,
     names.map(row => String(row.k)),
-    name => [isGreek(name) ? 'tbesg' : 'bdb'],
+    name => [lexiconOf(name), ORIGINS],
   );
-  const articles = new Map(
-    rows
-      .filter(({k: key, id}) => (id === 'tbesg') === isGreek(String(key)))
-      .map(row => [plainKey(String(row.k)), row]),
+  const from = (checkKey(k, [true])?.[0] as number) ?? 0;
+  const said = shared(
+    names,
+    rows.filter(({k: key, id}) => id === lexiconOf(String(key))),
   );
-  const planned = names.map((row, i) => {
-    const key = plainKey(String(row.k));
-    const article = articles.get(key);
-    articles.delete(key);
-    return {row, i, article};
-  });
-  const rest = planned.slice((checkKey(k, [true])?.[0] as number) ?? 0);
-  async function* items(): AsyncGenerator<Item> {
-    const read = articleItems(
+  const origins = shared(
+    names,
+    rows.filter(({id}) => id === ORIGINS),
+  );
+  const articles = (of: readonly (Row | undefined)[], shape: Shape) =>
+    articleItems(
       call,
-      rest.flatMap(({article}) => (article ? [article] : [])),
+      of.slice(from).flatMap(row => (row ? [row] : [])),
       undefined,
       {field: 'names', shape},
     );
-    for (const {row, i, article} of rest) {
-      const next = article && (await read.next());
-      if (next?.done) return;
+  const read = async (item: Item | undefined): Promise<Json[] | null> => {
+    if (!item) return [];
+    const text = await item.load();
+    return text === null ? null : (JSON.parse(text) as Json).a;
+  };
+  async function* items(): AsyncGenerator<Item> {
+    const lexicon = articles(said, shape);
+    const built = articles(origins, ({of, doubt, at}) => ({of, doubt, at}));
+    for (const [i, row] of names.entries()) {
+      if (i < from) continue;
+      const entry = said[i] && (await lexicon.next());
+      const origin = origins[i] && (await built.next());
+      if (entry?.done || origin?.done) return;
       const name = String(row.k);
-      const sources = [row, ...(article ? [article] : [])].map(sourceOf);
+      const sources = [row, said[i], origins[i]].flatMap(found =>
+        found ? [sourceOf(found)] : [],
+      );
       const value = {k: name, t: [...(wording.get(name) ?? [])]};
       yield {
         ...valueItem(i, 'names', value, sources, true),
         load: async () => {
-          if (!next) return JSON.stringify(value);
-          const text = await next.value.load();
-          if (text === null) return null;
-          const b = (JSON.parse(text) as Json).a
-            .flatMap((entry: Json) => entry.b ?? [])
-            .join('\n\n');
-          return JSON.stringify({...value, ...(b && {b})});
+          const texts = await read(entry?.value);
+          const parts = texts && (await read(origin?.value));
+          if (!texts || !parts) return null;
+          const b = texts.flatMap(({b}) => b ?? []).join('\n\n');
+          return JSON.stringify({...value, ...(b && {b}), ...parts[0]});
         },
       };
     }

@@ -4,7 +4,8 @@
     {
       "inputs": [
         "oshb-bdb-21c9add1",
-        "oshb-index-21c9add1"
+        "oshb-index-21c9add1",
+        "oshb-strong-21c9add1"
       ],
       "revision": "21c9add13bc727d3a951361778e97e3ff7afd1ce",
       "evidence": [

@@ -1,0 +1,34 @@
+# Name origins — preparation specification
+
+The Hebrew names of the Bible with the words they are built from and the verses where the text gives or explains them. Made by Canonical Scripture Study from Strong's Hebrew dictionary and the Lexical Index of the Open Scriptures Hebrew Lexicon, TAHOT and TBESG, at the declared commits. Kind `aid`, `refscheme` `nrsva` (no references are projected).
+
+## Retention
+
+Each entry of `HebrewStrong.xml` whose part of speech is a proper name (`n-pr…`) becomes one article when its derivation names another entry or a verse is found for it. Fields: `id` `strong:H####`; `k` the Greek forms of the name; `h` the name; `of`, the entries its `<source>` names, in order, each with its identifier `k`, its word `w` and `def`, the distinct definitions of its number in the Lexical Index (that of a proper name only where there is no other); `doubt` 1 where the derivation is called probable, uncertain, foreign or the like; `at`, the verses, as `heb-mt:` labels; `by` `CSS`.
+
+Parts are the thousands of the Strong's number.
+
+## The verses
+
+A verse of TAHOT counts for a name in it when one of these holds. `name` is H8034, `call` H7121; distances are in written words.
+
+- **Given:** `call` stands at most three words before `name`, and the name one to four words after it.
+- **Beside:** the name stands within three words before to four after `name`, and the verse has a word of the name's origin.
+- **Called:** the name follows `call` within three words, and the verse has a word of its origin.
+
+A word of its origin is an entry the name goes back to through any number of derivations, or one derived from such an entry. Words too common to show a play on the name (father, son, God, be, say and the like) do not count. A verse scores two for `given` and two for a word of its origin; the best verse is kept, and one more with the same score, in the order of the text.
+
+The rule finds most of the well-known places. It misses explanations without `name` and `call` (Cain, Genesis 4:1) and can keep a verse that only mentions the name.
+
+## Omission
+
+- Strong's explanation of a name: it is a conclusion, and at times not that of the text (Israel, Genesis 32:28; Peleg, Genesis 10:25).
+- Names of the New Testament without a Hebrew name in TBESG.
+
+## Check
+
+An entry outside the layout, a duplicate or a file without entries fails as `spec`. Every stored field is compared with the values read from the inputs.
+
+## Attribution
+
+`cite.by.CSS` labels each record. Licences and attribution come from the `openscriptures` and `stepbible` records of `collection/licences/`.

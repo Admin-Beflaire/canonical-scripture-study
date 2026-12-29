@@ -48,6 +48,7 @@ import catss from '../guidance/sources/catss.md';
 import josephus from '../guidance/sources/josephus.md';
 import maculaGreek from '../guidance/sources/macula-greek.md';
 import maculaHebrew from '../guidance/sources/macula-hebrew.md';
+import nameOrigins from '../guidance/sources/name-origins.md';
 import openbibleXrefs from '../guidance/sources/openbible-xrefs.md';
 import rahlfs from '../guidance/sources/rahlfs.md';
 import stepOtInNt from '../guidance/sources/step-ot-in-nt.md';
@@ -114,6 +115,7 @@ export const GUIDANCE: Guidance = {
     josephus,
     'macula-greek': maculaGreek,
     'macula-hebrew': maculaHebrew,
+    'name-origins': nameOrigins,
     'openbible-xrefs': openbibleXrefs,
     rahlfs,
     'step-ot-in-nt': stepOtInNt,

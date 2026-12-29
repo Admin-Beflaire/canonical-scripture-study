@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lexicon xsi:schemaLocation="http://openscriptures.github.com/morphhb/namespace StrongSchema.xsd" 
+		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+		 xmlns="http://openscriptures.github.com/morphhb/namespace">
+	<entry id="H1">
+		<w pos="n-m" pron="awb" xlit="ʼâb" xml:lang="heb">אָב</w>
+		<source>a primitive word;</source>
+		<meaning><def>father</def>, in a literal and immediate, or figurative and remote application</meaning>
+		<usage>chief, (fore-) father(-less), × patrimony, principal. Compare names in 'Abi-'.</usage>
+	</entry>
+	<entry id="H410">
+		<w pos="n-m" pron="ale" xlit="ʼêl" xml:lang="heb">אֵל</w>
+		<source>shortened from <w src="H352">352</w>;</source>
+		<meaning><def>strength</def>; as adjective, <def>mighty</def>; especially the <def>Almighty</def> (but used also of any <def>deity</def>)</meaning>
+		<usage>God (god), × goodly, × great, idol, might(-y one), power, strong. Compare names in '-el.'</usage>
+	</entry>
+	<entry id="H2331">
+		<w pos="v" pron="khaw-vah'" xlit="châvâh" xml:lang="heb">חָוָה</w>
+		<source>a primitive root; (compare <w src="H2324">2324</w>, <w src="H2421">2421</w>);</source>
+		<meaning>properly, to <def>live</def>; by implication (intensively) to <def>declare</def> or <def>show</def></meaning>
+		<usage>show.</usage>
+	</entry>
+	<entry id="H2332">
+		<w pos="n-pr-f" pron="khav-vaw'" xlit="Chavvâh" xml:lang="x-pn">חַוָּה</w>
+		<source>causatively from <w src="H2331">2331</w>; life-giver;</source>
+		<meaning><def>Chavvah</def> (or <def>Eve</def>), the first woman</meaning>
+		<usage>Eve.</usage>
+	</entry>
+	<entry id="H3478">
+		<w pos="n-pr-m" pron="yis-raw-ale'" xlit="Yisrâʼêl" xml:lang="x-pn">יִשְׂרָאֵל</w>
+		<source>from <w src="H8280">8280</w> and <w src="H410">410</w>;</source>
+		<meaning><def>he will rule as God</def>; <def>Jisraël</def>, a symbolical name of Jacob; also (typically) of his posterity</meaning>
+		<usage>Israel.</usage>
+	</entry>
+	<entry id="H4136">
+		<w pos="n-m" pron="mool" xlit="mûwl" xml:lang="heb">מוּל</w>
+		<source>or <w pron="mole" xlit="môwl">מוֹל</w>; (Deuteronomy 1:1), or <w pron="mole" xlit="môwʼl">מוֹאל</w>; (Nehemiah 12:38), or <w pron="mool" xlit="mul">מֻל</w>; (Numbers 22:5), from <w src="H4135">4135</w>;</source>
+		<meaning>properly, <def>abrupt</def>, i.e. <def>a precipice</def>; by implication, the <def>front</def>; used only adverbially (with prepositional prefix) <def>opposite</def></meaning>
+		<usage>(over) against, before, (fore-) front, from, (God-) ward, toward, with.</usage>
+	</entry>
+	<entry id="H4871">
+		<w pos="v" pron="maw-shaw'" xlit="mâshâh" xml:lang="heb">מָשָׁה</w>
+		<source>a primitive root;</source>
+		<meaning>to <def>pull out</def> (literally or figuratively)</meaning>
+		<usage>draw(out).</usage>
+	</entry>
+	<entry id="H4872">
+		<w pos="n-pr-m" pron="mo-sheh'" xlit="Môsheh" xml:lang="x-pn">מֹשֶׁה</w>
+		<source>from <w src="H4871">4871</w>; <def>drawing</def> out (of the water), i.e. <def>rescued</def>;</source>
+		<meaning><def>Mosheh</def>, the Israelite lawgiver</meaning>
+		<usage>Moses.</usage>
+	</entry>
+	<entry id="H7121">
+		<w pos="v" pron="kaw-raw'" xlit="qârâʼ" xml:lang="heb">קָרָא</w>
+		<source>a primitive root (rather identical with <w src="H7122">7122</w> through the idea of accosting a person met);</source>
+		<meaning>to <def>call out to</def> (i.e. properly, address by name, but used in a wide variety of applications)</meaning>
+		<usage>bewray (self), that are bidden, call (for, forth, self, upon), cry (unto), (be) famous, guest, invite, mention, (give) name, preach, (make) proclaim(-ation), pronounce, publish, read, renowned, say.</usage>
+	</entry>
+	<entry id="H8034">
+		<w pos="n-m" pron="shame" xlit="shêm" xml:lang="heb">שֵׁם</w>
+		<source>a primitive word [perhaps rather from <w src="H7760">7760</w> through the idea of definite and conspicuous <def>position</def>; compare <w src="H8064">8064</w>];</source>
+		<meaning>an <def>appellation</def>, as a mark or memorial of individuality; by implication <def>honor</def>, <def>authority</def>, <def>character</def></meaning>
+		<usage>  base, (in-) fame(-ous), named(-d), renown, report.</usage>
+	</entry>
+	<entry id="H8280">
+		<w pos="v" pron="saw-raw'" xlit="sârâh" xml:lang="heb">שָׂרָה</w>
+		<source>a primitive root;</source>
+		<meaning>to <def>prevail</def></meaning>
+		<usage>have power (as a prince).</usage>
+	</entry>
+</lexicon>

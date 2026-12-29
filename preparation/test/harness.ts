@@ -93,6 +93,7 @@ export const FIXTURES: Record<string, string> = {
   'tipnr.txt': 'tipnr-excerpt.txt',
   'brown-driver-briggs.xml': 'bdb-excerpt.xml',
   'lexical-index.xml': 'lexical-index-excerpt.xml',
+  'hebrew-strong.xml': 'hebrew-strong-excerpt.xml',
   'cross-references.zip': 'cross-references.zip',
   'tn_GEN.tsv': 'tn-gen-excerpt.tsv',
   'tn_JHN.tsv': 'tn-jhn-excerpt.tsv',

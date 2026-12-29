@@ -15,4 +15,4 @@ Answer the first three in few words, naming the verse or word each rests on. The
 
 - `entries` gives the full article of each word you named, unless `missing` says that the step text gave it, `uses` where it occurs, `wording` the verses in the books you asked for. For other writings of the same author, ask this step again with `books`. Of a word that is common in a book, `wording` gives the verses nearest the passage, in another book the first ones, and `missing` says how many there are: choose others from `uses`. A use counts only as it stands in its own passage.
 - Read the grammar with the words: a sentence too can have two readings. A form, a preposition or a missing article that does not fit your rendering counts against it.
-- For the meaning of a name, look at the passage where it is given and at what `names` said in the step before. A likeness in sound is not yet a meaning.
+- For the meaning of a name, open the verses that `names` gave in `at` in the step before: what the text says there comes first. Then the words in `of`. A likeness in sound is not yet a meaning.

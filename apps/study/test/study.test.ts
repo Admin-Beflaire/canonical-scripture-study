@@ -311,7 +311,16 @@ test('a name comes with what the lexicon says of it', async () => {
   const [name] = responses.flatMap(r => r.names ?? []);
   assert.equal(name.k, 'strong:H7014B');
   assert.match(name.b, /create/);
-  assert.ok(responses.some(r => r.src?.bdb?.credit));
+  assert.deepEqual(
+    [name.of, name.at],
+    [[{k: 'strong:H7069', w: 'קָנָה', def: 'get'}], ['heb-mt:Gen.4.1']],
+    'what it is built from, and where the text explains it',
+  );
+  for (const id of ['bdb', 'name-origins'])
+    assert.ok(
+      responses.some(r => r.src?.[id]?.credit),
+      id,
+    );
   // The same in small responses, each continued.
   const parts = await other.follow(
     'study',

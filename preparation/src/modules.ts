@@ -12,6 +12,8 @@ import {adapter as maculaGreek} from '../sources/macula-greek/adapter.ts';
 import maculaGreekSource from '../sources/macula-greek/source.json' with {type: 'json'};
 import {adapter as maculaHebrew} from '../sources/macula-hebrew/adapter.ts';
 import maculaHebrewSource from '../sources/macula-hebrew/source.json' with {type: 'json'};
+import {adapter as nameOrigins} from '../sources/name-origins/adapter.ts';
+import nameOriginsSource from '../sources/name-origins/source.json' with {type: 'json'};
 import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
 import openbibleXrefsSource from '../sources/openbible-xrefs/source.json' with {type: 'json'};
 import {adapter as rahlfs} from '../sources/rahlfs/adapter.ts';
@@ -56,6 +58,7 @@ const modules: [unknown, Adapter][] = [
   [characterStudySource, characterStudy],
   [maculaGreekSource, maculaGreek],
   [maculaHebrewSource, maculaHebrew],
+  [nameOriginsSource, nameOrigins],
   [openbibleXrefsSource, openbibleXrefs],
   [rahlfsSource, rahlfs],
   [stepOtInNtSource, stepOtInNt],

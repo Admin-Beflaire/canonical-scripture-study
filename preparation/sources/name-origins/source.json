@@ -1,0 +1,81 @@
+{
+  "id": "name-origins",
+  "kind": "aid",
+  "identity": {
+    "name": "Origins of the Hebrew names of the Bible",
+    "author": "Canonical Scripture Study, from Open Scriptures Hebrew Bible Project and STEPBible.org",
+    "edition": "Derivations of HebrewStrong.xml, definitions of LexicalIndex.xml, verses found in TAHOT by a fixed rule",
+    "origin": "https://github.com/openscriptures/HebrewLexicon",
+    "language": ["hbo", "arc", "en"]
+  },
+  "licences": [
+    {
+      "record": "openscriptures",
+      "input": "oshb-strong-21c9add1"
+    },
+    {
+      "record": "openscriptures",
+      "input": "oshb-index-21c9add1"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-gen-deu"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-jos-est"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-job-sng"
+    },
+    {
+      "record": "stepbible",
+      "input": "tahot-isa-mal"
+    },
+    {
+      "record": "stepbible",
+      "input": "tbesg"
+    }
+  ],
+  "notices": [
+    "Changes: combined and reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification. Of Strong's dictionary only the words a name is derived from are kept, not its explanation of the name; the verses are chosen by a fixed rule and not by the providers."
+  ],
+  "cite": {
+    "c": "Origins of the Hebrew names of the Bible, made by Canonical Scripture Study from Strong's Hebrew dictionary and the Lexical Index (Open Scriptures Hebrew Bible Project) and from TAHOT and TBESG (STEPBible.org, based on work at Tyndale House Cambridge)",
+    "by": {
+      "CSS": "Canonical Scripture Study, by rule from the named sources"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "hebrew-strong.xml",
+      "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/21c9add13bc727d3a951361778e97e3ff7afd1ce/HebrewStrong.xml"
+    },
+    {
+      "name": "lexical-index.xml",
+      "url": "https://raw.githubusercontent.com/openscriptures/HebrewLexicon/21c9add13bc727d3a951361778e97e3ff7afd1ce/LexicalIndex.xml"
+    },
+    {
+      "name": "tahot-gen-deu.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Gen-Deu%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-jos-est.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Jos-Est%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-job-sng.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Job-Sng%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tahot-isa-mal.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAHOT%20Isa-Mal%20-%20Translators%20Amalgamated%20Hebrew%20OT%20-%20STEPBible.org%20CC%20BY.txt"
+    },
+    {
+      "name": "tbesg.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TBESG%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Greek%20-%20STEPBible.org%20CC%20BY.txt"
+    }
+  ]
+}

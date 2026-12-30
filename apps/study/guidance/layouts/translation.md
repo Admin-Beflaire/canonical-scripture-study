@@ -22,7 +22,7 @@
 <only when an explanation follows in a later reply: the closing line>
 ```
 
-**The closing line** tells the reader what comes next, in their language: Next comes the explanation. Say "go on", or first ask or correct something in the translation. Then stop: the explanation is a reply of its own. When only a translation was asked, or both are given in one reply, there is no closing line and no stop.
+**The closing line** tells the reader what comes next, in their language: Next we look at what this passage said to those who first heard it. Say "go on", or first ask or correct something in the translation. Then stop: each lesson of the explanation is a reply of its own. When only a translation was asked, or both are given in one reply, there is no closing line and no stop.
 
 ## The translation
 

@@ -80,11 +80,14 @@ export const GUIDANCE: Guidance = {
 
 /** What a step takes from the step before it: placeholder answers to its questions, and its mark. */
 export async function beforeFor(study: Studied, step: Step) {
-  const before = stepBefore(GUIDANCE, study.kind, step);
+  const before = stepBefore(GUIDANCE, study.kind, step, study.part);
   return before
     ? {
         answers: before.asked.map(() => 'found'),
-        mark: await markOf({...study, kind: before.kind}, before.step),
+        mark: await markOf(
+          {...study, kind: before.kind, part: before.part},
+          before.step,
+        ),
       }
     : {};
 }

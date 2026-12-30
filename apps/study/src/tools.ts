@@ -50,7 +50,7 @@ import {links} from './ops/links.ts';
 import {occurrences} from './ops/occurrences.ts';
 import {passage} from './ops/passage.ts';
 import {sources} from './ops/sources.ts';
-import {study, type StudyArgs} from './ops/study.ts';
+import {BESIDE, study, type StudyArgs} from './ops/study.ts';
 
 const ID = /^[a-z][a-z0-9-]{1,39}$/;
 const CONTROL = /\p{Cc}/u;
@@ -81,6 +81,7 @@ function schemas(b: Bounds) {
       books: z.array(z.string().max(8)).min(1).max(b.MAX_REFS).optional(),
       answers: z.array(z.string()).optional(),
       mark: z.string().max(64).optional(),
+      part: z.number().int().min(1).max(BESIDE).optional(),
       known: known.optional(),
     }),
     [CHARACTER]: z.strictObject({}),
@@ -138,7 +139,7 @@ const CURSOR =
   ' A result with next continues by calling the tool again with only {cursor: next, code}.';
 export const DESCRIPTIONS: Record<Name, string> = {
   study:
-    'The way to study any passage or word, step by step: each step returns its questions, how to answer them, the evidence for them and what comes next. The other evidence tools are for leads. kind: translation, explanation (what a passage means), word, comparison (witnesses of one passage) or guided (a passage of a guided study). An explanation is built on a translation: first every step of kind translation, then explanation. step: for a translation or comparison text, setting, meaning, conclude; for explanation and guided whole, scripture, conclude; for a word text, meaning, conclude; each result names the next. refs: the passage, at most 60 verses, in guided at most twelve, those the question turns on, the same in every step. words: the word studied, or in meaning the words the meaning turns on (strong:G4687 or lemma:<word>). books: in meaning, the books whose verses come in wording. answers: from the second step, your answer to each question of the step before, in order; in the step whole, first the finished translation and in guided then your answers to the last questions of guide_plan. mark: from the second step, the mark that the last response of the step before gave (for whole: the last step of the translation) for these refs or, in a word study, these words.' +
+    'The way to study any passage or word, step by step: each step returns its questions, how to answer them, the evidence for them and what comes next. The other evidence tools are for leads. kind: translation, explanation (what a passage means), word, comparison (witnesses of one passage) or guided (a passage of a guided study). An explanation is built on a translation: first every step of kind translation, then explanation. step: for a translation or comparison text, setting, meaning, conclude; for explanation whole, scripture, beside, line, conclude; for guided whole, scripture, conclude; for a word text, meaning, conclude; each result names the next. refs: the passage, at most 60 verses, in guided at most twelve, those the question turns on, the same in every step. words: the word studied, or in meaning the words the meaning turns on (strong:G4687 or lemma:<word>). books: in meaning, the books whose verses come in wording. answers: from the second step, your answer to each question of the step before, in order; in the step whole, first the finished translation and in guided then your answers to the last questions of guide_plan. mark: from the second step, the mark that the last response of the step before gave (for whole: the last step of the translation) for these refs or, in a word study, these words. part: in the step beside, which chapter is laid beside the passage, 1 first and then as `then` says.' +
     KNOWN +
     ' With "step" in known, a step whose text you still have gives only its questions.' +
     CURSOR,
@@ -196,9 +197,9 @@ async function checkBefore(
   args: StudyArgs,
   {answers = [], mark}: Before,
 ) {
-  const {kind, step} = args;
+  const {kind, step, part} = args;
   if (!hasStep(kind, step)) return;
-  const before = stepBefore(guidance, kind, step);
+  const before = stepBefore(guidance, kind, step, part);
   if (!before) {
     if (answers.length) throw invalid('answers: the first step takes none');
     return;
@@ -210,15 +211,23 @@ async function checkBefore(
     );
   const all = answersAll(answers, asked);
   const marked =
-    mark === (await markOf({...args, kind: before.kind}, before.step));
+    mark ===
+    (await markOf(
+      {...args, kind: before.kind, part: before.part},
+      before.step,
+    ));
   if (all && marked) return;
+  const later =
+    step === 'beside' && !part
+      ? ' For a later chapter also name its `part`, as `then` said.'
+      : '';
   if (before.kind !== kind) throw invalid(first(kind, asked, all));
   if (all)
     throw invalid(
-      `mark: the step ${step} needs the mark in \`then\` of the last response of the step ${before.step} for the same ${kind === 'word' ? 'words' : 'refs'}, written the same way. If you have that mark, repeat the call with them as they were; otherwise ask for the step ${before.step} and read it to its last response; then answer its questions from it.`,
+      `mark: the step ${step} needs the mark in \`then\` of the last response of the step ${before.step}${before.part ? `, part ${before.part},` : ''} for the same ${kind === 'word' ? 'words' : 'refs'}, written the same way. If you have that mark, repeat the call with them as they were; otherwise ask for the step ${before.step} and read it to its last response; then answer its questions from it.${later}`,
     );
   throw invalid(
-    `answers: the step ${step} needs one answer for each of the ${asked.length} questions of the step ${before.step}. If the evidence of that step is not in this conversation, ask for it again; otherwise answer its questions:\n${asked.join('\n')}`,
+    `answers: the step ${step} needs one answer for each of the ${asked.length} questions of the step ${before.step}. If the evidence of that step is not in this conversation, ask for it again; otherwise answer its questions.${later}\n${asked.join('\n')}`,
   );
 }
 
@@ -239,8 +248,11 @@ async function open(
 ): Promise<Window> {
   if (name === 'study') {
     const step = args as unknown as StudyArgs;
-    const {window, found} = await study(call, step, k);
-    return {...window, tail: await stepTail(guidance, step, step.step, found)};
+    const {window, found, chapters} = await study(call, step, k);
+    return {
+      ...window,
+      tail: await stepTail(guidance, step, step.step, found, chapters),
+    };
   }
   if (name === CHARACTER) {
     const {explaining} = await guidanceCodes(guidance);

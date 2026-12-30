@@ -2,7 +2,7 @@
 
 ## Before you write
 
-Is anything the answer rests on still unread, or a question of a step still open that you can answer? Do it now. Anything you can still do is not a Limit.
+Is anything the answer rests on still unread, or a question of the steps so far still open that you can answer? Do it now. Anything you can still do is not a Limit.
 
 ## Following the layout
 

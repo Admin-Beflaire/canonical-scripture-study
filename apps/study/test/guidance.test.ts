@@ -348,6 +348,16 @@ async function expectedNext(study: Studied, step: Step) {
         ? ['`step` "whole"', `\`mark\` "${mark}"`, '`guide_gods_character`']
         : []),
     ];
+  if (kind === 'explanation') {
+    const lesson = {
+      whole: 'What they heard',
+      beside: 'Scripture beside Scripture',
+    }[step as string];
+    return [
+      `\`step\` "${next}", the same \`refs\`, \`mark\` "${mark}" and `,
+      ...(lesson ? [`the lesson "${lesson}"`, 'wait for the reader'] : []),
+    ];
+  }
   return [
     `\`kind\` "${kind}", \`step\` "${next}", \`mark\` "${mark}" and those ${count} answers`,
     ...(kind === 'word' && step === 'text' ? ['answered now'] : []),
@@ -371,7 +381,8 @@ test('every kind and step has its text and questions, and a last line for what c
       assert.ok(asked.length >= 3, name);
       const study = {
         kind,
-        refs: ['Gen.1.1'],
+        // One chapter lies beside it, so its steps follow one another directly.
+        refs: [kind === 'explanation' ? 'John.1.1' : 'Gen.1.1'],
         ...(kind === 'word' && {words: ['strong:H1254A']}),
       };
       const {body, error, preface} = await c.call('study', {

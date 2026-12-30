@@ -47,7 +47,7 @@ export const FULL_CREDITS: Readonly<Record<string, string>> = {
     'Luke Plant, [Bible Quotation Database](https://github.com/spookylukey/bible-quotation-database), [public domain](https://github.com/spookylukey/bible-quotation-database/blob/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/LICENSE.txt), from the lists of bible-researcher.com and kalvesmaki.com, reformatted',
   'openbible-xrefs': `[OpenBible.info](https://www.openbible.info/labs/cross-references/), Bible Cross References, ${CC_BY}`,
   josephus:
-    'Flavius Josephus, Greek ed. B. Niese, English tr. W. Whiston, [Perseus Digital Library](https://www.perseus.tufts.edu/) ([source files](https://github.com/PerseusDL/canonical-greekLit)), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
+    'Flavius Josephus, Greek ed. B. Niese, chapter titles W. Whiston, [Perseus Digital Library](https://www.perseus.tufts.edu/) ([source files](https://github.com/PerseusDL/canonical-greekLit)), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
   'ubs-hebrew':
     'UBS Dictionary of Biblical Hebrew © [United Bible Societies](https://github.com/ubsicap/ubs-open-license), 2023, adapted from Semantic Dictionary of Biblical Hebrew © 2000-2023 United Bible Societies, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), without its notes, reformatted; what is shown of it falls under the same licence',
   'ubs-realia':
@@ -78,7 +78,7 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
   'macula-greek': 'MACULA Greek (Biblica)',
   'bible-quotations': 'Bible Quotation Database (Luke Plant)',
   'openbible-xrefs': 'Bible Cross References (OpenBible.info)',
-  josephus: 'Josephus, ed. Niese, tr. Whiston (Perseus Digital Library)',
+  josephus: 'Josephus, ed. Niese (Perseus Digital Library)',
   'ubs-hebrew': 'UBS Dictionary of Biblical Hebrew (United Bible Societies)',
   'ubs-realia':
     'Animals, Plants and Things in the Bible (United Bible Societies)',

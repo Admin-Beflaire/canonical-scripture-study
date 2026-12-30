@@ -112,7 +112,7 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   'name-origins':
     'what a Hebrew name is built from, and where the text explains it',
   'ubs-realia': 'animals, plants and things the Bible names',
-  josephus: 'first-century Jewish historian, Greek and English',
+  josephus: 'first-century Jewish historian, in Greek',
   catss: 'which Greek words render which Hebrew words',
   'macula-hebrew': 'grammar of a Hebrew verse: clauses, who is meant',
   'macula-greek': 'grammar of a Greek NT verse: clauses, who is meant',

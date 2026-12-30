@@ -163,17 +163,25 @@ test('the handbooks lose what is about the handbook or about other languages', a
   assert.match(text('realia'), /# Translation:/);
 });
 
-test('Josephus gives each chapter its English and Greek, by section and chapter', async () => {
+test('Josephus gives each chapter in Greek, by section and chapter', async () => {
   const {articles, keys} = await indexed('josephus');
   assert.deepEqual(
     [...articles.keys()],
-    [1, 26, 55, 85, 109, 143].map(n => `note:josephus/ant.18.${n}`),
+    ['', '.1', '.26', '.55', '.85', '.109', '.143'].map(
+      n => `note:josephus/ant.18${n}`,
+    ),
   );
   const chapter = articles.get('note:josephus/ant.18.109')!;
   assert.equal(chapter.h, 'Josephus, Antiquities 18, chapter 5 (18.109–120)');
-  assert.match(String(chapter.b), /Now some of the Jews.*\n\n§109 .*§120 /s);
+  assert.match(String(chapter.b), /^§109 .*§120 /s);
+  assert.doesNotMatch(String(chapter.b), /Now some of the Jews/);
   assert.ok(keys.includes('note:josephus/ant.18.116'));
   assert.ok(keys.includes('note:josephus/ant.18.ch5'));
+  const contents = String(articles.get('note:josephus/ant.18')!.b).split(
+    '\n\n',
+  );
+  assert.equal(contents.length, 6);
+  assert.match(contents[4], /^ant\.18\.ch5 \(18\.109–120\): \S/);
 });
 
 test('the check of articles notices a changed wording, key and passage', () => {

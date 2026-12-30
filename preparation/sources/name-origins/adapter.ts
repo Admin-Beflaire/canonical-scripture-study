@@ -106,6 +106,8 @@ interface Name extends Element {
 
 /** A word that is only a name. */
 const isName = (entry?: Derived) => /^n-pr\b/.test(entry?.pos ?? '');
+/** Names of a thing or place that the text explains, which the dictionary does not mark: Nehushtan and the well Esek. */
+const UNMARKED = new Set([5180, 6230]);
 /** The part of speech of a plain noun. */
 const NOUN = /^n(?:-[mf])?$/;
 
@@ -358,7 +360,8 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Name[] {
       ([number, {pos, marked}]) =>
         number < 9000 &&
         // Many words marked as names are none: those count that a verse explains.
-        (/\bn-pr\b/.test(pos) || (marked && places.has(number))),
+        (/\bn-pr\b/.test(pos) ||
+          ((marked || UNMARKED.has(number)) && places.has(number))),
     )
     .map(([number, {word, doubt}]) => ({
       object: `H${Math.floor(number / 1000)}`,

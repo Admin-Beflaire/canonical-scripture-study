@@ -378,6 +378,24 @@ test('a plain noun marked as a name counts only when a verse explains it', () =>
   assert.ok(ids('n-m', true).includes('strong:H7014'));
   assert.ok(!ids('n-m', false).includes('strong:H7014'));
   assert.ok(!ids('a', true).includes('strong:H7014'));
+  // By number, also without the mark.
+  const unmarked = nameOrigins.read(
+    nameInputs((_, x) =>
+      x
+        .replaceAll('H7014', 'H6230')
+        .replace(
+          /(id="H6230">\s*<w pos=")[^"]*("[^>]*) xml:lang="[^"]*"/,
+          '$1n-m$2 xml:lang="heb"',
+        ),
+    ),
+  );
+  assert.ok(
+    nameOrigins
+      .map(unmarked)
+      .some(({records}) =>
+        records.some(({record}) => record.id === 'strong:H6230'),
+      ),
+  );
 });
 
 test('names read back from storage agree with the source, and another layout is refused', () => {

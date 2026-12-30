@@ -129,25 +129,38 @@ test('the handbooks lose what is about the handbook or about other languages', a
   const body = await articlesOf(name, xml =>
     xml.replace(
       '</Thematic_Lexicon>',
-      ['0.1|Introduction', '8|Glossary', '4.1|Introduction to snakes']
+      [
+        '0|Contents',
+        '0.1|Introduction',
+        '4.1|Introduction to snakes',
+        '9|Selected Bibliography',
+        '9.1|Texts',
+      ]
         .map(entry => entry.split('|'))
         .map(
           ([key, title]) =>
             `<ThemLex_Entry Key="${key}"><Title>${title}</Title><Sections><Section><Paragraphs><Paragraph>Wording.</Paragraph></Paragraphs></Section></Sections></ThemLex_Entry>`,
         )
-        .join('') + '</Thematic_Lexicon>',
+        .join('') +
+        '<ThemLex_Entry Key="4.2"><Title>Skink</Title><Sections><Section Content="translation"><Heading>Translation:</Heading><Paragraphs><Paragraph>Use a local word.</Paragraph><Paragraph>In 00301103000002 it is a lizard.</Paragraph><Paragraph>The Hebrew word is rare.</Paragraph></Paragraphs></Section></Sections></ThemLex_Entry></Thematic_Lexicon>',
     ),
   );
   const ids = body.map(({id}) => String(id).split('/')[1]);
   assert.ok(ids.includes('fauna.4.1'), 'the introduction of a chapter stays');
-  assert.ok(!ids.includes('fauna.0.1') && !ids.includes('fauna.8'));
+  assert.ok(!ids.some(id => /^fauna\.[09](\.|$)/.test(id)), 'and under them');
   const text = (handbook: string) =>
     body
-      .filter(({id}) => String(id).includes(`/${handbook}.`))
+      .filter(({id}) => String(id).includes(`/${handbook}`))
       .map(({b}) => String(b))
       .join('\n');
   assert.match(text('fauna'), /# Description:/);
-  assert.doesNotMatch(text('fauna') + text('flora'), /# Translation/);
+  assert.equal(
+    text('fauna.4.2'),
+    '# Translation:\n\nIn Lev.11.30 (Hebrew numbering) it is a lizard.\n\nThe Hebrew word is rare.',
+    'what discusses a verse or a word stays, advice goes',
+  );
+  assert.doesNotMatch(text('fauna.2'), /# Translation/);
+  assert.doesNotMatch(text('flora'), /Prunus salicina/);
   assert.match(text('realia'), /# Translation:/);
 });
 

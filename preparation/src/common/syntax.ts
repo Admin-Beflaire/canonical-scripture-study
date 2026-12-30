@@ -13,10 +13,11 @@ import {
   groupObjects,
 } from '../checks/compare.ts';
 import {references} from '../readers/macula-references.ts';
-import type {Named, Resolve} from '../readers/macula-references.ts';
+import type {Resolve} from '../readers/macula-references.ts';
 import {readTrees} from '../readers/macula.ts';
 import type {Sentence, SyntaxWord, WordGroup} from '../readers/macula.ts';
 import {compact} from './text.ts';
+import {LETTERS, pointers} from './syntax-links.ts';
 
 type Child = WordGroup | SyntaxWord;
 const isWord = (child: Child): child is SyntaxWord => 'id' in child;
@@ -68,9 +69,12 @@ function phrase(group: WordGroup): string {
       if (isWord(child)) return surface(child);
       const inner = phrase(child);
       const mark = child.marks.includes('apposition') ? '= ' : '';
-      return lengthOf(child) > 1 && lengthOf(child) < lengthOf(group)
-        ? `[${mark}${inner}]`
-        : mark + inner;
+      if (lengthOf(child) < 2 || lengthOf(child) === lengthOf(group))
+        return mark + inner;
+      // A part of a word that goes on after the group joins the bracket to the rest.
+      return inner.endsWith('/')
+        ? `[${mark}${inner.slice(0, -1)}]/`
+        : `[${mark}${inner}]`;
     }),
   );
 }
@@ -134,36 +138,7 @@ function outlineOf(tree: WordGroup): string {
   ).join('\n');
 }
 
-/** Name a word by its text and place; the book only where it is another one. */
-function named(word: Named, book: string): string {
-  const [own, chapter, verse] = word.verse.split('.');
-  const place = `${chapter}:${verse}!${word.no}`;
-  return `${word.t} ${own === book ? place : `${own} ${place}`}`;
-}
-
-function links({words, resolve, first}: Placed) {
-  const book = first.split('.')[0];
-  const names = (ids: readonly string[]) =>
-    ids.map(id => {
-      const word = resolve(id);
-      return word ? named(word, book) : '?';
-    });
-  const list = (pick: (word: SyntaxWord) => string[]) =>
-    words.flatMap(word =>
-      pick(word).length ? [[named(word, book), ...names(pick(word))]] : [],
-    );
-  return {
-    ref: list(word => word.referents),
-    subj: list(word => word.subjects),
-    frame: words.flatMap(word => {
-      const participants: Record<string, string[]> = {};
-      for (const [label, ids] of word.frame)
-        (participants[label] ??= []).push(...names(ids));
-      return word.frame.length ? [[named(word, book), participants]] : [];
-    }),
-  };
-}
-
+const bookOf = ({first}: Placed) => first.split('.')[0];
 const passage = ({first, last}: Placed) => ({
   s: first === last ? first : `${first}-${last}`,
   n: first === last ? first : [first, last],
@@ -201,7 +176,11 @@ const fields = (sentence: Placed) =>
     p: [passage(sentence)],
     b: outlineOf(sentence.tree),
     by: 'MACULA',
-    ...links(sentence),
+    ...pointers(sentence.words, {
+      at: sentence.at,
+      book: bookOf(sentence),
+      resolve: sentence.resolve,
+    }),
   }) satisfies Rec;
 
 /** The words of an outline in their order, without its headings and brackets. */
@@ -221,13 +200,17 @@ function checkSentence(sentence: Placed, record: Rec, items: Item[]): void {
   const words = sentence.words.map(word => word.t).filter(Boolean);
   if (outlined(record.b) !== words.join(' ').replaceAll('/', ' '))
     items.push({at: sentence.at, detail: 'b: words differ from the source'});
-  for (const [field, count] of [
-    ['ref', sentence.words.filter(word => word.referents.length).length],
-    ['subj', sentence.words.filter(word => word.subjects.length).length],
-    ['frame', sentence.words.filter(word => word.frame.length).length],
-  ] as const)
-    if (((record[field] as unknown[] | undefined) ?? []).length !== count)
-      items.push({at: sentence.at, detail: `${field}: number of words`});
+  // Every verb with participants or a subject elsewhere is there, but for guesses in the letters.
+  const pointed = new Set(
+    [record.frame, record.subj].flatMap(list =>
+      ((list ?? []) as unknown[][]).map(([word]) => word),
+    ),
+  );
+  const verbs = sentence.words.filter(
+    word => word.frame.length || word.subjects.length,
+  );
+  if (!LETTERS.has(bookOf(sentence)) && pointed.size !== verbs.length)
+    items.push({at: sentence.at, detail: 'frame, subj: number of verbs'});
 }
 
 /** An adapter over the trees that `files` gives, by name. */

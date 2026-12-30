@@ -82,7 +82,7 @@ test('aids and relations are published to the entry and passage-reference indexe
       ['Gen.1.1~Jer.10.12', undefined],
       ['Gen.1.1~2Pet.3.5', undefined],
     ],
-    'in Bible order, without votes and without the rejected pair',
+    'in Bible order, without votes and without the pairs with zero or fewer',
   );
   const both = (ch: string) =>
     (t.saids.db.prepare(LOOKUPS.L6).all('["openbible-xrefs"]', ch) as unknown[])

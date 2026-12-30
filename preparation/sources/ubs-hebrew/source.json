@@ -1,0 +1,34 @@
+{
+  "id": "ubs-hebrew",
+  "kind": "aid",
+  "identity": {
+    "name": "UBS Dictionary of Biblical Hebrew",
+    "author": "United Bible Societies; Reinier de Blois (ed.), Enio R. Mueller and others",
+    "edition": "ubs-open-license dictionaries, UBSHebrewDic version 0.9.4, English",
+    "origin": "https://github.com/ubsicap/ubs-open-license",
+    "language": ["hbo", "arc", "en"]
+  },
+  "licences": [
+    {
+      "record": "ubs",
+      "input": "ubs-hebrew-dictionary"
+    }
+  ],
+  "notices": [
+    "Changes: each entry is reformatted into a Canonical Scripture Study article. The provider's notes and comments, map positions, contributors and web links are left out; word references are written as verses, and links inside definitions keep their words only. Definitions, translations, domains and the verses of each meaning are otherwise unchanged.",
+    "References carry the Hebrew numbering. The provider calls the dictionary unfinished: a few entries, mostly small words, are not in it."
+  ],
+  "cite": {
+    "c": "UBS Dictionary of Biblical Hebrew © United Bible Societies, 2023. Adapted from Semantic Dictionary of Biblical Hebrew © 2000-2023 United Bible Societies. https://github.com/ubsicap/ubs-open-license",
+    "by": {
+      "UBS": "United Bible Societies"
+    }
+  },
+  "refscheme": "heb-mt",
+  "inputs": [
+    {
+      "name": "ubs-hebrew.json",
+      "url": "https://raw.githubusercontent.com/ubsicap/ubs-open-license/ae778ce1aa50057a0c78294e508e2e0cdae96073/dictionaries/hebrew/JSON/UBSHebrewDic-v0.9.4-en.JSON"
+    }
+  ]
+}

@@ -78,6 +78,7 @@ export const GUIDANCE: Guidance = {
   layouts: texts(LAYOUTS, kind => `layouts/${kind}.md`),
   lessons: texts(LESSONS, step => `layouts/explanation/${step}.md`),
   sources: texts(SOURCE_RULES, id => `sources/${id}.md`),
+  dictionaries: read('types/dictionaries.md'),
 };
 
 /** What a step takes from the step before it: placeholder answers to its questions, and its mark. */
@@ -563,22 +564,6 @@ function supplements(t: Prepared) {
     insert(t.saids.db, 'entry', entry);
   };
   add('tipnr', [{id: 'strong:H7014B', h: 'Cain', b: 'A man', by: 'STEP'}]);
-  const word = (n: number, more: object) => ({
-    id: `strong:H890${n}`,
-    h: `word ${n}`,
-    b: `<def>sense ${n}</def>`,
-    ...more,
-    by: 'OSHB',
-  });
-  const rel = (n: number, ...to: number[]) => ({
-    ix: [{def: `sense ${n}`, rel: to.map(i => `strong:H890${i}`)}],
-  });
-  add('bdb', [
-    word(1, rel(1, 2)),
-    word(2, {type: 'root', ...rel(2, 1, 3)}),
-    word(3, rel(3)),
-    word(4, rel(4)),
-  ]);
   const {source_no} = t.text.db
     .prepare("SELECT source_no FROM source WHERE id = 'tahot'")
     .get() as {source_no: number};
@@ -608,6 +593,7 @@ const AIDS = [
   'tegmc',
   'tflsj',
   'bdb',
+  'ubs-hebrew',
   'tipnr',
   'uw-tw',
 ];

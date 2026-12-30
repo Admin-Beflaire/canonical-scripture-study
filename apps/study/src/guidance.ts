@@ -84,18 +84,29 @@ export const SOURCE_RULES = [
   'tehmc',
   'tflsj',
   'tipnr',
+  'ubs-hebrew',
   'ubs-realia',
 ] as const;
 export type RuledSource = (typeof SOURCE_RULES)[number];
+
+/** The sources that share the rules for dictionaries, which come before their own. */
+const DICTIONARIES: readonly RuledSource[] = [
+  'bdb',
+  'tbesg',
+  'tbesh',
+  'tflsj',
+  'ubs-hebrew',
+];
 
 /** What each source is for, as `sources` says it (Study Guidance §2.7). */
 export const SOURCE_USES: Readonly<Record<string, string>> = {
   tahot: 'Hebrew and Aramaic text of the Old Testament',
   tagnt: 'Greek text of the New Testament, with its witnesses',
   rahlfs: 'Greek Old Testament (Septuagint)',
-  tbesh: 'brief Hebrew lexicon: the words of a verse',
+  'ubs-hebrew': 'Hebrew dictionary: words by meaning, with their verses',
+  tbesh: 'one-word glosses of the Hebrew words',
   tbesg: 'brief Greek lexicon: the words of a verse',
-  bdb: 'full Hebrew lexicon: a word in depth',
+  bdb: 'Hebrew words that the dictionary does not cover, such as prepositions',
   tflsj: 'full Greek lexicon, mostly classical use: a word in depth',
   tehmc: 'Hebrew morphology codes',
   tegmc: 'Greek morphology codes',
@@ -153,6 +164,7 @@ export type Guidance = Readonly<Record<File, string>> & {
   /** The layout of each lesson of an explanation, under `guidance/layouts/explanation/`. */
   readonly lessons: Readonly<Record<Lesson, string>>;
   readonly sources: Readonly<Record<RuledSource, string>>;
+  readonly dictionaries: string;
 };
 
 export const INSTRUCTIONS =
@@ -670,9 +682,14 @@ export function guideTools(guidance: Guidance, version = ''): GuideTool[] {
       `sources: a list of distinct sources with rules from ${SOURCE_RULES.join(', ')}, or no argument`,
       async ({sources}) =>
         sources
-          ? SOURCE_RULES.filter(id => sources.includes(id)).map(
-              id => guidance.sources[id],
-            )
+          ? [
+              ...(DICTIONARIES.some(id => sources.includes(id))
+                ? [guidance.dictionaries]
+                : []),
+              ...SOURCE_RULES.filter(id => sources.includes(id)).map(
+                id => guidance.sources[id],
+              ),
+            ]
           : [
               `You use Study ${version}.`,
               guidance.core,

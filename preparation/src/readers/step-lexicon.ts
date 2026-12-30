@@ -25,6 +25,8 @@ export interface Entry extends Element {
 export interface Lexicon {
   /** The complete eight-column header row. */
   header: string;
+  /** Whether the one-word gloss is kept; the article then speaks for itself. */
+  gloss?: boolean;
   /** Text without content, removed from the eighth column; `null` omits the column. */
   inert?: string | null;
 }
@@ -57,7 +59,7 @@ function readLexicon(header: string, name: string, bytes: Uint8Array): Entry[] {
 }
 
 /** One article from an entry row. */
-function article(entry: Entry, inert?: string | null): Rec {
+function article(entry: Entry, {inert, gloss: kept}: Lexicon): Rec {
   const [eStrong, dField, uStrong, form, translit, morph, gloss, definition] =
     entry.cells;
   const [, dStrong, relation] = DSTRONG.exec(dField.trim())!;
@@ -79,16 +81,49 @@ function article(entry: Entry, inert?: string | null): Rec {
     u: STRONG.test(uStrong.trim()) ? undefined : uStrong,
     tr: translit,
     morph,
-    gloss,
+    gloss: kept === false ? undefined : gloss,
   });
 }
 
-export function lexiconAdapter(id: string, {header, inert}: Lexicon): Adapter {
+/** The fields a stored article must have, read from its row anew. */
+function expected(
+  row: Entry,
+  {inert, gloss: kept}: Lexicon,
+): [string, unknown][] {
+  const [eStrong, dField, uStrong, form, translit, morph, gloss, definition] =
+    row.cells;
+  const [, dStrong, relation] = DSTRONG.exec(dField.trim())!;
+  const keys = new Set(
+    [eStrong, uStrong.trim()]
+      .filter(key => STRONG.test(key) && key !== dStrong)
+      .map(key => `strong:${key}`),
+  );
+  if (form.trim()) keys.add(`lemma:${form.trim()}`);
+  const body = definition.trim();
+  return [
+    ['id', `strong:${dStrong}`],
+    ['k', [...keys]],
+    ['h', form],
+    [
+      'b',
+      inert === null ? undefined : inert ? body.split(inert).join('') : body,
+    ],
+    ['by', 'STEP'],
+    ['rel', relation],
+    ['u', STRONG.test(uStrong.trim()) ? undefined : uStrong],
+    ['tr', translit],
+    ['morph', morph],
+    ['gloss', kept === false ? undefined : gloss],
+  ];
+}
+
+export function lexiconAdapter(id: string, lexicon: Lexicon): Adapter {
+  const {header} = lexicon;
   const map = (elements: readonly Element[]): Mapped[] => {
     const parts = new Map<string, Mapped>();
     const seen = new Set<string>();
     for (const entry of elements as Entry[]) {
-      const record = article(entry, inert);
+      const record = article(entry, lexicon);
       if (seen.has(String(record.id)))
         throw new OpError('spec', 'Duplicate native entry', [
           {at: entry.at, detail: String(record.id)},
@@ -107,59 +142,22 @@ export function lexiconAdapter(id: string, {header, inert}: Lexicon): Adapter {
     read: inputs =>
       [...inputs].flatMap(([name, bytes]) => readLexicon(header, name, bytes)),
     map,
-    check(elements, stored, options) {
-      return compareObjects(
+    check: (elements, stored, options) =>
+      compareObjects(
         groupObjects(elements as Entry[], row => articleKey(id, row.object)),
         stored,
-        (row, record, items) => {
-          const [
-            eStrong,
-            dField,
-            uStrong,
-            form,
-            translit,
-            morph,
-            gloss,
-            definition,
-          ] = row.cells;
-          const [, dStrong, relation] = DSTRONG.exec(dField.trim())!;
-          const keys = new Set(
-            [eStrong, uStrong.trim()]
-              .filter(key => STRONG.test(key) && key !== dStrong)
-              .map(key => `strong:${key}`),
-          );
-          if (form.trim()) keys.add(`lemma:${form.trim()}`);
+        (row, record, items) =>
           compareFields(
             record,
             fieldsWithPreserved(
               record,
-              [
-                ['id', `strong:${dStrong}`],
-                ['k', [...keys]],
-                ['h', form],
-                [
-                  'b',
-                  inert === null
-                    ? undefined
-                    : inert
-                      ? definition.trim().split(inert).join('')
-                      : definition.trim(),
-                ],
-                ['by', 'STEP'],
-                ['rel', relation],
-                ['u', STRONG.test(uStrong.trim()) ? undefined : uStrong],
-                ['tr', translit],
-                ['morph', morph],
-                ['gloss', gloss],
-              ],
+              expected(row, lexicon),
               options?.preserved,
               'by',
             ),
             row.at,
             items,
-          );
-        },
-      );
-    },
+          ),
+      ),
   };
 }

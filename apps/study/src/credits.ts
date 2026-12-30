@@ -48,6 +48,8 @@ export const FULL_CREDITS: Readonly<Record<string, string>> = {
   'openbible-xrefs': `[OpenBible.info](https://www.openbible.info/labs/cross-references/), Bible Cross References, ${CC_BY}`,
   josephus:
     'Flavius Josephus, Greek ed. B. Niese, English tr. W. Whiston, [Perseus Digital Library](https://www.perseus.tufts.edu/) ([source files](https://github.com/PerseusDL/canonical-greekLit)), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
+  'ubs-hebrew':
+    'UBS Dictionary of Biblical Hebrew © [United Bible Societies](https://github.com/ubsicap/ubs-open-license), 2023, adapted from Semantic Dictionary of Biblical Hebrew © 2000-2023 United Bible Societies, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), without its notes, reformatted; what is shown of it falls under the same licence',
   'ubs-realia':
     'Animals, Plants and Trees, and Human-made Things in the Bible, © [United Bible Societies](https://github.com/ubsicap/ubs-open-license), 2025, adapted from the handbooks of Edward R. Hope (© 2005), Robert Koops (© 2012) and Ray Pritz (© 2009), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
   'character-study':
@@ -77,6 +79,7 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
   'bible-quotations': 'Bible Quotation Database (Luke Plant)',
   'openbible-xrefs': 'Bible Cross References (OpenBible.info)',
   josephus: 'Josephus, ed. Niese, tr. Whiston (Perseus Digital Library)',
+  'ubs-hebrew': 'UBS Dictionary of Biblical Hebrew (United Bible Societies)',
   'ubs-realia':
     'Animals, Plants and Things in the Bible (United Bible Societies)',
   'character-study': "God's Character, {version} (Mark Gatzen)",

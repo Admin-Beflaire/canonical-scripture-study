@@ -2,9 +2,7 @@
   "provider": "Test provider F",
   "scopes": [
     {
-      "inputs": [
-        "ubs-flora-fauna-realia"
-      ],
+      "inputs": ["ubs-flora-fauna-realia", "ubs-hebrew-dictionary"],
       "revision": "test-f",
       "licence": "CC BY-SA 4.0",
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",

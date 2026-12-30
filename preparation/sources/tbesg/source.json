@@ -6,10 +6,7 @@
     "author": "STEPBible.org / Tyndale House Cambridge",
     "edition": "TBESG, STEPBible-Data",
     "origin": "https://github.com/STEPBible/STEPBible-Data",
-    "language": [
-      "grc",
-      "en"
-    ]
+    "language": ["grc", "en"]
   },
   "licences": [
     {
@@ -18,7 +15,7 @@
     }
   ],
   "notices": [
-    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; supplied wording and values are unchanged.",
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the one-word glosses are left out; supplied wording and values are otherwise unchanged.",
     "Definitions marked (AS) are Abbott-Smith, from translatable-exegetical-tools/Abbott-Smith with corrections by Tyndale House scholars; those marked (ML) are Middle Liddell from Perseus, used where Abbott-Smith has no entry; unmarked definitions were added by STEPBible. Numbers G6100–G9979 are extra Greek from the Apostolic Bible Project."
   ],
   "cite": {

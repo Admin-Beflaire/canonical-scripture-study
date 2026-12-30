@@ -100,6 +100,7 @@ export const FIXTURES: Record<string, string> = {
   'en_tw.zip': 'en-tw-excerpt.zip',
   'TyndaleOpenBibleDictionary.zip': 'tyndale-dictionary-excerpt.zip',
   'tyndale_open-studynotes.zip': 'tyndale-notes-excerpt.zip',
+  'ubs-hebrew.json': 'ubs-hebrew-excerpt.json',
   'fauna.xml': 'ubs-fauna-excerpt.xml',
   'flora.xml': 'ubs-flora-excerpt.xml',
   'realia.xml': 'ubs-realia-excerpt.xml',

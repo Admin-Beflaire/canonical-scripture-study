@@ -1,0 +1,869 @@
+[
+  {
+    "MainId": "000120000000000",
+    "Lemma": "אֱדַיִן",
+    "Version": "3",
+    "HasAramaic": true,
+    "AlphaPos": "א",
+    "StrongCodes": ["A0116"],
+    "Authors": ["Reinier de Blois"],
+    "BaseForms": [
+      {
+        "BaseFormID": "000120001000000",
+        "PartsOfSpeech": ["adv"],
+        "LEXMeanings": []
+      }
+    ]
+  },
+  {
+    "MainId": "000349000000000",
+    "Lemma": "אַיִן",
+    "Version": "5",
+    "AlphaPos": "א",
+    "StrongCodes": ["H0369", "H0370"],
+    "Authors": ["Enio R. Mueller"],
+    "BaseForms": [
+      {
+        "BaseFormID": "000349001000000",
+        "PartsOfSpeech": ["noun m"],
+        "LEXMeanings": [
+          {
+            "LEXID": "000349001003000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001003017",
+                "Domain": "True"
+              }
+            ],
+            "LEXCollocations": ["כְּאַיִן"],
+            "LEXSynonyms": ["כִּמְעַט"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-11-29 11:50:26",
+                "DefinitionShort": "= a marker confirming that what follows would have happened but was finally avoided",
+                "Glosses": ["almost", "nearly"]
+              }
+            ],
+            "LEXReferences": ["01907300200018"]
+          }
+        ]
+      },
+      {
+        "BaseFormID": "000349002000000",
+        "PartsOfSpeech": ["inter"],
+        "LEXMeanings": [
+          {
+            "LEXID": "000349002001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "003002005",
+                "Domain": "Spatial Reference"
+              }
+            ],
+            "LEXCollocations": ["מֵאַיִן"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-11-29 11:50:26",
+                "DefinitionShort": "= a reference to an unknown location; ► normally used with the purpose of finding out from which location a person or object originates; ≈ sometimes used in rhetorical questions expressing one's conviction that that location does not exist",
+                "Glosses": ["from where?"]
+              }
+            ],
+            "LEXReferences": [
+              "00102900400014",
+              "00104200700038",
+              "00401101300004",
+              "00600200400044",
+              "00600900800030",
+              "00701700900012",
+              "00701901700050",
+              "01200502500030{N:004}",
+              "01200602700014",
+              "01202001400042",
+              "01800100700016",
+              "01802801200010",
+              "01802802000010",
+              "01912100100022",
+              "02303900300042",
+              "03200100800040",
+              "03400300700030"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "000384000000000",
+    "Lemma": "אֵל בְּרִית",
+    "Version": "5",
+    "AlphaPos": "א",
+    "StrongCodes": ["H0410+H1285"],
+    "Authors": ["Reinier de Blois"],
+    "BaseForms": [
+      {
+        "BaseFormID": "000384001000000",
+        "PartsOfSpeech": ["name"],
+        "LEXMeanings": [
+          {
+            "LEXID": "000384001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "003001004",
+                "Domain": "Names of Deities"
+              }
+            ],
+            "LEXSynonyms": ["בַּעַל בְּרִית"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-11-17 11:29:31",
+                "DefinitionShort": "= deity, also known as {L:Baal-Berith<SDBH:בַּעַל בְּרִית>}; ► worshiped by people of {L:Shechem<SDBH:שְׁכֶם>}",
+                "Glosses": ["El-Berith"]
+              }
+            ],
+            "LEXReferences": ["00700904600024"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "000387000000000",
+    "Lemma": "אַלְגּוּמִּים",
+    "Version": "5",
+    "AlphaPos": "א",
+    "StrongCodes": ["H0418"],
+    "Authors": ["Reinier de Blois"],
+    "AlternateLemmas": [""],
+    "BaseForms": [
+      {
+        "BaseFormID": "000387001000000",
+        "PartsOfSpeech": ["noun m"],
+        "RelatedLemmas": [
+          {
+            "Word": "אַלְמֻגִּים"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "000387001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "001002008002",
+                "Domain": "Trees"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-12-16 20:18:54",
+                "DefinitionShort": "= large evergreen tree, somewhat similar to {L:cedar<SDBH:אֶרֶז>}; ◄ |iJuniperus phoenicea excelsa|i*, found both in Lebanon and Ophir; ► provides excellent timber",
+                "Glosses": ["juniper tree"]
+              }
+            ],
+            "LEXReferences": [
+              "01400200700016",
+              "01400901000032",
+              "01400901100016"
+            ],
+            "LEXLinks": ["Flora:1.21"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "001155000000000",
+    "Lemma": "ברא",
+    "Version": "5",
+    "AlphaPos": "ב",
+    "StrongCodes": ["H1254"],
+    "Authors": ["Enio R. Mueller"],
+    "BaseForms": [
+      {
+        "BaseFormID": "001155001000000",
+        "PartsOfSpeech": ["verb"],
+        "RelatedLemmas": [
+          {
+            "Word": "בְּרִיאָה"
+          }
+        ],
+        "RelatedNames": [
+          {
+            "Word": "בְּרָאיָה"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "001155001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002002002005",
+                "Domain": "Exist"
+              }
+            ],
+            "LEXForms": ["verb qal", "verb nif (passive)"],
+            "LEXSynonyms": ["יצר", "עשׂה"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2016-03-06 09:15:55",
+                "DefinitionShort": "= causative action by which a deity brings to existence something that did not exist before",
+                "Glosses": ["to create"]
+              }
+            ],
+            "LEXReferences": [
+              "00100100100006",
+              "00100102100004",
+              "00100102700004",
+              "00100102700024",
+              "00100102700034",
+              "00100200300036",
+              "00100200400018",
+              "00100500100014",
+              "00100500200008",
+              "00100500200030",
+              "00100600700018",
+              "00500403200032",
+              "01905101200006",
+              "01908901300010",
+              "01908904800016",
+              "01910201900016",
+              "01910403000006",
+              "01914800500018",
+              "02101200100008",
+              "02300400500004",
+              "02304002600014",
+              "02304002800020",
+              "02304102000036",
+              "02304200500012",
+              "02304300100012",
+              "02304300700018",
+              "02304301500008",
+              "02304500700008",
+              "02304501200014",
+              "02304501800010",
+              "02304501800040",
+              "02305401600008",
+              "02305401600034",
+              "02306501700006",
+              "02306501800020",
+              "02306501800026",
+              "02602103500014",
+              "02602801300062",
+              "02602801500014",
+              "03000401300012",
+              "03900201000022"
+            ]
+          },
+          {
+            "LEXID": "001155001002000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002002003003",
+                "DomainSource": "Exist",
+                "DomainSourceCode": "002002002005",
+                "Domain": "Happen"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2016-03-06 09:15:55",
+                "DefinitionShort": "= causative action by which a deity causes something to happen that did not happen before",
+                "Glosses": ["to create (an event)", "to cause to happen"]
+              }
+            ],
+            "LEXReferences": [
+              "00203401000028",
+              "00401603000008",
+              "02304500700018",
+              "02304500800040",
+              "02304800700004",
+              "02305701900002",
+              "02403102200018"
+            ]
+          }
+        ]
+      },
+      {
+        "BaseFormID": "001155002000000",
+        "PartsOfSpeech": ["verb"],
+        "LEXMeanings": [
+          {
+            "LEXID": "001155002001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002003001005",
+                "Domain": "Detach"
+              }
+            ],
+            "LEXForms": ["verb pi"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2016-03-06 09:15:55",
+                "DefinitionShort": "= causative action by which humans cause something else to get its desired shape by cutting off certain parts of it",
+                "Glosses": ["to clear (by cutting)", "to carve"]
+              }
+            ],
+            "LEXReferences": [
+              "00601701500028",
+              "00601701800018",
+              "02602102400042",
+              "02602102400052"
+            ]
+          },
+          {
+            "LEXID": "001155002002000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001001018",
+                "DomainSource": "Detach",
+                "DomainSourceCode": "002003001005",
+                "Domain": "Dead"
+              }
+            ],
+            "LEXForms": ["verb pi"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "DefinitionShort": "literally: to cut; hence: = causative action by which humans kill other humans with the sword",
+                "Glosses": ["to cut down"]
+              }
+            ],
+            "LEXReferences": ["02602304700014"]
+          }
+        ]
+      },
+      {
+        "BaseFormID": "001155003000000",
+        "PartsOfSpeech": ["verb"],
+        "RelatedLemmas": [
+          {
+            "Word": "בָּרִיא"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "001155003001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001001029",
+                "Domain": "Fat"
+              }
+            ],
+            "LEXForms": ["verb hif"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2016-03-06 09:15:55",
+                "DefinitionShort": "= causative action by which humans cause themselves to become fat by eating too much",
+                "Glosses": ["to fatten oneself"]
+              }
+            ],
+            "LEXReferences": ["00900202900034"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "001177000000000",
+    "Lemma": "בָּרִיא",
+    "Version": "5",
+    "AlphaPos": "ב",
+    "StrongCodes": ["H1274", "H1277"],
+    "Authors": ["Enio R. Mueller"],
+    "BaseForms": [
+      {
+        "BaseFormID": "001177001000000",
+        "PartsOfSpeech": ["adj"],
+        "RelatedLemmas": [
+          {
+            "Word": "ברא"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "001177001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001001029",
+                "Domain": "Fat"
+              }
+            ],
+            "LEXSynonyms": ["רָזֶה"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-09-29 11:14:18",
+                "DefinitionShort": "= state in which a human or animal has a lot of excess fat; ≈ considered a sign of health and wealth",
+                "Glosses": ["fat"]
+              }
+            ],
+            "LEXReferences": [
+              "00104100200024",
+              "00104100400042",
+              "00104101800018",
+              "00104102000034",
+              "00700301700026",
+              "01100500300006",
+              "01907300400014",
+              "02603400300022",
+              "02603402000026{N:001}",
+              "02700101500020",
+              "03801101600058"
+            ]
+          },
+          {
+            "LEXID": "001177001002000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001001029",
+                "Domain": "Fat"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-09-29 11:14:18",
+                "DefinitionShort": "= state in which an object is large in size, as if it were containing excess fat; ≈ considered a sign of health and wealth",
+                "Glosses": ["plump", "thick", "fat"]
+              }
+            ],
+            "LEXReferences": ["00104100500028", "00104100700024"]
+          },
+          {
+            "LEXID": "001177001003000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001001032",
+                "DomainSource": "Fat",
+                "DomainSourceCode": "002001001029",
+                "Domain": "Good"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-09-29 11:14:18",
+                "DefinitionShort": "= state in which food contains much fat; ≈ considered high quality",
+                "Glosses": ["rich (food)"]
+              }
+            ],
+            "LEXReferences": ["03500101600034"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "001178000000000",
+    "Lemma": "בְּרִיאָה",
+    "Version": "5",
+    "AlphaPos": "ב",
+    "StrongCodes": ["H1278"],
+    "Authors": ["Enio R. Mueller"],
+    "BaseForms": [
+      {
+        "BaseFormID": "001178001000000",
+        "PartsOfSpeech": ["noun f"],
+        "RelatedLemmas": [
+          {
+            "Word": "ברא"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "001178001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002002003003",
+                "Domain": "Happen"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-08-10 09:10:56",
+                "DefinitionShort": "= an event that has never happened before, ► described as created by God",
+                "Glosses": ["something new", "something unheard of"]
+              }
+            ],
+            "LEXReferences": ["00401603000006"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "002047000000000",
+    "Lemma": "זְרֻבָּבֶל",
+    "Version": "5",
+    "HasAramaic": true,
+    "AlphaPos": "ז",
+    "StrongCodes": ["H2216", "A2217"],
+    "Authors": ["Reinier de Blois"],
+    "BaseForms": [
+      {
+        "BaseFormID": "002047001000000",
+        "PartsOfSpeech": ["name"],
+        "LEXMeanings": [
+          {
+            "LEXID": "002047001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "003001007",
+                "Domain": "Names of People"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-08-23 19:47:29",
+                "DefinitionShort": "= man; ► son of {L:Shealtiel<SDBH:שְׁאַלְתִּיאֵל>} or, according to {S:01300301900000000} of {L:Pedaiah<SDBH:פְּדָיָה>}; tribe of {L:Judah<SDBH:יְהוּדָה>}; ► governor of {L:Judea<SDBH:יְהוּדָה>} after the exile; according to {S:01300301900000000}, father of {L:Meshullam<SDBH:מְשֻׁלָּם>}, {L:Hananiah<SDBH:חֲנַנְיָה>}, and {L:Shelomith<SDBH:שְׁלֹמִית>}",
+                "Glosses": ["Zerubbabel"]
+              }
+            ],
+            "LEXReferences": [
+              "01300301900008",
+              "01300301900018",
+              "01500200200008",
+              "01500300200022",
+              "01500300800042",
+              "01500400200008",
+              "01500400300008",
+              "01500500200008",
+              "01600700700008",
+              "01601200100022",
+              "01601204700012",
+              "03700100100056",
+              "03700101200006",
+              "03700101400012",
+              "03700200200008",
+              "03700200400008",
+              "03700202100006",
+              "03700202300020",
+              "03800400600024",
+              "03800400700016",
+              "03800400900004",
+              "03800401000036"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "006459000000000",
+    "Lemma": "קַיִן",
+    "Version": "5",
+    "AlphaPos": "ק",
+    "StrongCodes": ["H7013", "H7014"],
+    "Authors": ["Graham S. Ogden"],
+    "BaseForms": [
+      {
+        "BaseFormID": "006459001000000",
+        "PartsOfSpeech": ["noun m"],
+        "LEXMeanings": [
+          {
+            "LEXID": "006459001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "001003001001019",
+                "Domain": "Weapons"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-12-22 12:59:22",
+                "DefinitionShort": "= a piece of metal, sharpened to a point, usually made out of iron or bronze, attached to the end of the spear",
+                "Glosses": ["point of spear", "spearhead"]
+              }
+            ],
+            "LEXReferences": ["01002101600028"],
+            "LEXLinks": ["Realia:2.5.1"]
+          }
+        ]
+      },
+      {
+        "BaseFormID": "006459002000000",
+        "PartsOfSpeech": ["name"],
+        "RelatedNames": [
+          {
+            "Word": "קֵינִי"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "006459002001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "003001007",
+                "Domain": "Names of People"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-12-22 12:59:22",
+                "DefinitionShort": "= man; ◄ first son of {L:Adam<SDBH:אָדָם>} and {L:Eve<SDBH:חַוָּה>}; ► possible ancestor of the {L:Kenites<SDBH:קֵינִי>}",
+                "Glosses": ["Cain"]
+              }
+            ],
+            "LEXReferences": [
+              "00100400100026",
+              "00100400200030",
+              "00100400300016",
+              "00100400500006",
+              "00100400500024",
+              "00100400600010",
+              "00100400800006",
+              "00100400800032",
+              "00100400900010",
+              "00100401300006",
+              "00100401500016",
+              "00100401500030",
+              "00100401600006",
+              "00100401700006",
+              "00100402400008",
+              "00100402500050"
+            ]
+          },
+          {
+            "LEXID": "006459002002000",
+            "LEXDomains": [
+              {
+                "DomainCode": "003001006",
+                "Domain": "Names of Groups"
+              }
+            ],
+            "LEXSynonyms": ["קֵינִי"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-12-22 12:59:22",
+                "DefinitionShort": "= ethnic group; ◄ possibly descendants of {L:Cain<SDBH:קַיִן>}; ► ally of {L:Israel<SDBH:יִשְׂרָאֵל>}; associated with {L:Moses<SDBH:מֹשֶׁה>}' father-in-law",
+                "Glosses": ["Kenite"]
+              }
+            ],
+            "LEXReferences": ["00402402200012", "00700401100014"]
+          },
+          {
+            "LEXID": "006459002003000",
+            "LEXDomains": [
+              {
+                "DomainCode": "003001010",
+                "Domain": "Names of Locations"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-12-22 12:59:22",
+                "DefinitionShort": "= town; ◄ located in the {L:hill country<SDBH:הַר>}; territory of {L:Judah<SDBH:יְהוּדָה>}",
+                "Glosses": ["Kain"]
+              }
+            ],
+            "LEXReferences": ["00601505700004"],
+            "LEXCoordinates": ["31.500000,35.166667"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "006658000000000",
+    "Lemma": "רֵאשִׁית",
+    "Version": "5",
+    "AlphaPos": "ר",
+    "StrongCodes": ["H7225"],
+    "Authors": ["Reinier de Blois"],
+    "BaseForms": [
+      {
+        "BaseFormID": "006658001000000",
+        "PartsOfSpeech": ["noun f"],
+        "RelatedLemmas": [
+          {
+            "Word": "רֹאשׁ"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "006658001006000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001001043",
+                "Domain": "Number"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-10-04 10:26:05",
+                "DefinitionShort": "= state in which a countable entity is the first or the previous in a range",
+                "Glosses": ["first"]
+              }
+            ],
+            "LEXReferences": [
+              "00104900300012",
+              "00202301900002",
+              "00203402600002",
+              "00300201200004",
+              "00302301000050",
+              "00401502000002",
+              "00401502100004",
+              "00401801200020",
+              "00501800400002",
+              "00501800400014",
+              "00502101700042",
+              "00502600200008",
+              "00502601000012",
+              "01403100500018",
+              "01601003800006",
+              "01601204400040",
+              "01907805100014",
+              "01910503600014",
+              "02000300900016",
+              "02400200300010",
+              "02604403000004",
+              "02604403000036",
+              "02800901000026"
+            ]
+          },
+          {
+            "LEXID": "006658001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002003003005",
+                "DomainSource": "Number",
+                "DomainSourceCode": "002001001043",
+                "Domain": "Begin"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-10-04 10:26:05",
+                "DefinitionShort": "= point in time at which an event starts happening",
+                "Glosses": ["beginning"]
+              }
+            ],
+            "LEXReferences": [
+              "00100100100004",
+              "00101001000006",
+              "00501101200026",
+              "01800800700006",
+              "01804201200016",
+              "01911101000002",
+              "02000100700006",
+              "02000400700002",
+              "02000802200006",
+              "02001701400006",
+              "02100700800010",
+              "02304601000006",
+              "02402600100004",
+              "02402700100004",
+              "02402800100018",
+              "02404903400024",
+              "03300101300018"
+            ]
+          },
+          {
+            "LEXID": "006658001002000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001001032",
+                "DomainSource": "Number",
+                "DomainSourceCode": "002001001043",
+                "Domain": "Good"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-10-04 10:26:05",
+                "DefinitionShort": "= state in which an object is of a relatively high quality",
+                "Glosses": ["best"]
+              }
+            ],
+            "LEXReferences": [
+              "00503302100006",
+              "00900202900038",
+              "00901502100022",
+              "01804001900004",
+              "02602004000060",
+              "02604801400024",
+              "03000600600014"
+            ]
+          },
+          {
+            "LEXID": "006658001003000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001002012",
+                "DomainSource": "Number",
+                "DomainSourceCode": "002001001043",
+                "Domain": "Great"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-10-04 10:26:05",
+                "DefinitionShort": "= state in which a group has a relatively high status",
+                "Glosses": ["chief", "greatest"]
+              }
+            ],
+            "LEXReferences": ["00402402000020", "03000600100026"]
+          },
+          {
+            "LEXID": "006658001004000",
+            "LEXDomains": [
+              {
+                "DomainCode": "001001003004",
+                "DomainSource": "Number",
+                "DomainSourceCode": "002001001043",
+                "Domain": "Groups"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-10-04 10:26:05",
+                "DefinitionShort": "= the largest among two or more parts of one group",
+                "Glosses": ["main part", "chief part"]
+              }
+            ],
+            "LEXReferences": ["02701104100038"]
+          },
+          {
+            "LEXID": "006658001005000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001003010",
+                "DomainSource": "Number",
+                "DomainSourceCode": "002001001043",
+                "Domain": "Intense"
+              }
+            ],
+            "LEXCollocations": ["רֵאשִׁית גְּבוּרָה"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-10-04 10:26:05",
+                "DefinitionShort": "literally: best of power; hence: = something that constitutes the chief support of a nation's military strength",
+                "Glosses": ["mainstay"]
+              }
+            ],
+            "LEXReferences": ["02404903500020"]
+          }
+        ]
+      }
+    ]
+  }
+]

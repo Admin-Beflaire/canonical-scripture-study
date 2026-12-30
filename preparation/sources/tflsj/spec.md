@@ -15,6 +15,8 @@ Parts follow the first digit of the eStrong number (`G0`–`G9`), entries in fil
 
 ## Omission
 
+The `Gloss` column: one or two English words that state a choice without its evidence, often a traditional one. The article gives the meanings.
+
 Header text, notices and blank or `===` lines. References to Scripture inside the body (`NT.Rom.5.8`, `LXX.Jer.2.2`) stay in `b` and are not projected into `refs`.
 
 ## Enrichment, references and witnesses

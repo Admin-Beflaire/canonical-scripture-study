@@ -17,6 +17,15 @@ const text = new TextDecoder();
 async function indexed(id: string, t = instance()) {
   await t.step('register', id, {admission: ADMISSION});
   await t.step('acquire', id);
+  const scheme = MODULES.get(id)!.source.refscheme;
+  if (scheme === 'heb-mt')
+    await t.step('scheme', undefined, {
+      scheme,
+      name: scheme,
+      basis: 'test',
+      tok: 'none',
+      set: [],
+    });
   for (const op of ['prepare', 'check', 'index'] as const) await t.step(op, id);
   assert.equal(t.present(id, t.saids.db), true);
   const articles = new Map(
@@ -112,6 +121,7 @@ test('TFLSJ joins its two files and removes only the inactive link target', asyn
     'strong:G6000',
   ]);
   const love = articles.get('strong:G0026')!;
+  assert.equal(love.gloss, undefined, 'a meaning without its evidence');
   assert.match(String(love.b), /\[<a title=" LXX\.Jer\.2\.2, /);
   assert.doesNotMatch(String(love.b), /javascript/);
   assert.ok(keysOf(t).includes(entryKey('lemma:ἀγάπη')));
@@ -121,23 +131,35 @@ test('TFLSJ joins its two files and removes only the inactive link target', asyn
   );
 });
 
-test('BDB entries carry their index data and are found by both Strong forms', async () => {
+test('BDB keeps the words the UBS dictionary does not cover with their index data, found by both Strong forms', async () => {
   const {articles, t} = await indexed('bdb');
   assert.deepEqual(
     [...articles.keys()],
-    ['bdb:b.cw.aa', 'bdb:b.cw.ab', 'bdb:b.cw.ac'],
+    [
+      'bdb:e.ax.aa',
+      'bdb:e.az.aa',
+      'bdb:a.dh.aa',
+      'bdb:a.cz.aa',
+      'bdb:xa.ac.ae',
+    ],
+    'no word that the UBS dictionary covers',
   );
   assert.deepEqual(
     keysOf(t).filter(key => key.startsWith('strong:')),
-    ['strong:H1254', 'strong:H1254A', 'strong:H1256', 'strong:H1278'],
+    [
+      'strong:H0116',
+      'strong:H0369',
+      'strong:H0408',
+      'strong:H1933',
+      'strong:H1933A',
+      'strong:H1933B',
+    ],
   );
-  const create = articles.get('bdb:b.cw.aa')!;
-  assert.equal(create.status, 'base');
-  assert.match(String(create.b), /<stem>Qal<\/stem> <asp>Pf<\/asp>/);
-  assert.doesNotMatch(String(create.b), /<status|\s\s/);
-  const [index] = create.ix as Rec[];
-  assert.equal(index.twot, '278');
-  assert.deepEqual(index.rel, ['bdb:b.cw.ab']);
+  const not = articles.get('bdb:a.dh.aa')!;
+  assert.equal(not.status, 'base');
+  assert.match(String(not.b), /<pos>adv. of negation<\/pos>/);
+  assert.doesNotMatch(String(not.b), /<status|\s\s/);
+  assert.equal((not.ix as Rec[])[0].twot, '90');
 });
 
 test('BDB refuses an unknown layout, a dangling index entry and a changed record', async () => {
@@ -154,21 +176,109 @@ test('BDB refuses an unknown layout, a dangling index entry and a changed record
     altered('bdb', 'lexical-index.xml', s => s.replace('b.cw.ac', 'b.cw.zz')),
     refused('spec', /unknown BDB entry/),
   );
-  const {t} = await indexed('bdb');
-  const key = 'art/bdb/b.ndjson';
-  const stored = text.decode(t.evidence.objects.get(key));
-  const {adapter, source} = MODULES.get('bdb')!;
-  const inputs = new Map(
-    source.inputs.map(({name}) => [name, fixture(FIXTURES[name])]),
+  assert.match(
+    await changed('bdb', 'a', rows => {
+      (rows[0].ix as Rec[])[0].twot = '1';
+    }),
+    /^ix: /,
   );
-  const records = readRecords(new TextEncoder().encode(stored)).map(
-    ({record}) => record,
+});
+
+/** What the check says of a stored object after a change to its records. */
+async function changed(
+  id: string,
+  part: string,
+  change: (rows: Rec[]) => void,
+) {
+  const {t} = await indexed(id);
+  const {adapter, source} = MODULES.get(id)!;
+  const elements = adapter.read(
+    new Map(source.inputs.map(({name}) => [name, fixture(FIXTURES[name])])),
   );
-  const elements = adapter.read(inputs);
-  assert.deepEqual(adapter.check(elements, new Map([[key, records]])), []);
-  (records[0].ix as Rec[])[0].twot = '1';
-  const [item] = adapter.check(elements, new Map([[key, records]]));
-  assert.match(item.detail!, /^ix: /);
+  const stored = new Map(
+    [...t.evidence.objects]
+      .filter(([key]) => key.startsWith(`art/${id}/`))
+      .map(([key, bytes]) => [key, readRecords(bytes).map(r => r.record)]),
+  );
+  assert.deepEqual(adapter.check(elements, stored), []);
+  change(stored.get(`art/${id}/${part}.ndjson`)!);
+  const [item] = adapter.check(elements, stored);
+  return item.detail!;
+}
+
+test('the UBS Hebrew dictionary gives each meaning with its verses, and no notes', async () => {
+  const {articles, t} = await indexed('ubs-hebrew');
+  assert.equal(articles.size, 10);
+  const create = articles.get('note:ubs-hebrew/001155')!;
+  assert.deepEqual(create.k, ['strong:H1254', 'lemma:ברא']);
+  const [first] = create.forms as Rec[];
+  assert.deepEqual(first.rel, ['בְּרִיאָה']);
+  const [exist, happen] = first.sn as Rec[];
+  assert.deepEqual(exist.g, ['to create']);
+  assert.match(String(exist.d), /^= causative action by which a deity/);
+  // Several words of one verse name it once; the numbering is the Hebrew one.
+  assert.equal((exist.r as string[])[0], 'Gen.1.1,21,27;2.3,4;5.1,2;6.7');
+  assert.equal(
+    (exist.r as string[])[2],
+    'Ps.51.12;89.13,48;102.19;104.30;148.5',
+  );
+  assert.deepEqual(happen.dom, ['Happen < Exist']);
+  // Hebrew and Aramaic numbers alike; a code of two numbers is no key.
+  assert.deepEqual(
+    (articles.get('note:ubs-hebrew/002047')!.k as string[]).slice(0, 2),
+    ['strong:H2216', 'strong:H2217'],
+  );
+  assert.ok(
+    (articles.get('note:ubs-hebrew/000384')!.k as string[]).every(k =>
+      k.startsWith('lemma:'),
+    ),
+  );
+  assert.ok(keysOf(t).includes(entryKey('lemma:רֵאשִׁית')));
+  // An entry without meanings stays, and italics keep their words.
+  assert.deepEqual(
+    (articles.get('note:ubs-hebrew/000120')!.forms as Rec[]).flatMap(
+      form => form.sn ?? [],
+    ),
+    [],
+  );
+  const [algum] = articles.get('note:ubs-hebrew/000387')!.forms as Rec[];
+  assert.match(
+    String((algum.sn as Rec[])[0].d),
+    /similar to cedar; ◄ Juniperus phoenicea excelsa, found/,
+  );
+  // Links and codes inside a definition become words and verses.
+  for (const article of articles.values())
+    assert.doesNotMatch(JSON.stringify(article), /\{[A-Z]:|<SDBH|\d{14}|\|/);
+});
+
+test('the UBS Hebrew dictionary refuses another layout and a changed verse', async () => {
+  const input = 'ubs-hebrew.json';
+  for (const [from, to, message] of [
+    ['00100100100006', '0010010010006', /Reference outside/],
+    ['"LanguageCode": "en"', '"LanguageCode": "fr"', /declared layout/],
+    ['= causative', '{X:1} causative', /Definition outside/],
+    ['= causative', '= |x causative', /Definition outside/],
+    ['[', '[[', /not the declared JSON/],
+  ] as const)
+    await assert.rejects(
+      altered('ubs-hebrew', input, s => s.replace(from, to)),
+      refused('spec', message),
+    );
+  assert.match(
+    await changed('ubs-hebrew', '01', rows => {
+      const [form] = rows.find(({h}) => h === 'ברא')!.forms as Rec[];
+      (form.sn as Rec[])[0].r = ['Gen.1.2'];
+    }),
+    /verses of meaning 1 differ/,
+  );
+  for (const wording of [{d: '= another'}, {g: ['to make']}])
+    assert.match(
+      await changed('ubs-hebrew', '01', rows => {
+        const [form] = rows.find(({h}) => h === 'ברא')!.forms as Rec[];
+        Object.assign((form.sn as Rec[])[0], wording);
+      }),
+      /wording of meaning 1 differs/,
+    );
 });
 
 const NAMES = new Map([

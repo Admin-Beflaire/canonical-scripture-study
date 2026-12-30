@@ -209,13 +209,81 @@ export function outline(body: string, verses: ReadonlySet<string>): string {
 
 export type Shape = (record: Fields, source: Source) => Fields;
 
-/** An article in short: its identifier, headword, gloss, status and body as reading text. */
+/** The Hebrew dictionary whose articles are lists of meanings with their verses. */
+export const MEANINGS = 'ubs-hebrew';
+/** Both dictionaries of Hebrew words: the second holds what the first does not cover. */
+export const HEBREW_WORDS = [MEANINGS, 'bdb'];
+
+interface Meaning extends Fields {
+  d?: string;
+  g?: string[];
+  r?: string[];
+}
+interface WordForm extends Fields {
+  sn?: Meaning[];
+}
+export const formsOf = (article: Fields) => (article.forms ?? []) as WordForm[];
+
+/** The verses that runs such as `Gen.1.1,3;2.4` stand for. */
+export function runVerses(runs: readonly string[]): string[] {
+  return runs.flatMap(run => {
+    const dot = run.indexOf('.');
+    let chapter = '';
+    return run
+      .slice(dot + 1)
+      .split(/[;,]/)
+      .map(place => {
+        const at = place.indexOf('.');
+        if (at >= 0) chapter = place.slice(0, at);
+        return `${run.slice(0, dot)}.${chapter}.${place.slice(at + 1)}`;
+      });
+  });
+}
+
+/**
+ * The forms of a word in outline: every meaning by its short translations and
+ * the number of its verses, those that name a verse of the passage with these
+ * and the description. An article that names none has every description.
+ */
+function outlineForms(article: Fields, native: ReadonlySet<string>): Fields[] {
+  const forms = formsOf(article).map(({pos, sn = []}) => ({
+    pos,
+    sn: sn.map(({g, d, f, r = []}) => {
+      const verses = runVerses(r);
+      return {
+        g,
+        d,
+        f,
+        n: verses.length,
+        here: verses.filter(verse => native.has(verse)),
+      };
+    }),
+  }));
+  const named = forms.some(({sn}) => sn.some(({here}) => here.length));
+  return forms.map(({pos, sn}) => ({
+    pos,
+    sn: sn.map(({g, d, f, n, here}) =>
+      here.length ? {g, d, f, n, here} : named && g ? {g, n} : {g, d, f, n},
+    ),
+  }));
+}
+
+/**
+ * An article in short: its identifier, headword, gloss, status and body as
+ * reading text, or its meanings. With `verses` of the passage, references are
+ * given only where they name one of them; `native` has their own numbering.
+ */
 export const inShort =
-  (verses?: ReadonlySet<string>): Shape =>
+  (verses?: ReadonlySet<string>, native?: ReadonlySet<string>): Shape =>
   (record, source) => ({
     id: record.id,
     h: record.h,
     ...(record.gloss === undefined ? {} : {gloss: record.gloss}),
+    ...(record.forms === undefined
+      ? {}
+      : {
+          forms: native ? outlineForms(record, native) : record.forms,
+        }),
     ...(record.status === undefined ? {} : {status: record.status}),
     ...(typeof record.b === 'string'
       ? {
@@ -244,7 +312,7 @@ export function merged(articles: readonly Fields[]): Fields[] {
           h: same.every(a => a.h === same[0].h)
             ? same[0].h
             : same.map(a => a.h),
-          gloss: same.map(a => a.gloss),
+          ...(same.some(a => a.gloss) ? {gloss: same.map(a => a.gloss)} : {}),
         },
   );
 }
@@ -271,6 +339,17 @@ export async function articleRows(
   const {rows, missing} = selectRows(keys, [first, ...further].flat(), first);
   return {rows, missing, given: keys.given};
 }
+
+/**
+ * The articles of words, Greek ones from `greek`. A Hebrew word has those of
+ * both dictionaries: the older one holds only what the first does not cover,
+ * where the first may have an article about another word.
+ */
+export const wordRows = (
+  call: Call,
+  words: readonly string[],
+  greek: readonly string[] = ['tbesg'],
+) => articleRows(call, words, word => (isGreek(word) ? greek : HEBREW_WORDS));
 
 interface ArticlesOptions {
   field: string;

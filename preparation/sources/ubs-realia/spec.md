@@ -4,7 +4,7 @@ The English XML of Fauna, Flora and Realia, version 1.1, from `ubs-open-license`
 
 ## Retention
 
-Each `ThemLex_Entry` with wording becomes one article.
+Each `ThemLex_Entry` with wording becomes one article, apart from those under Omission.
 
 - `id`: `note:ubs-realia/<fauna|flora|realia>.<Key>`.
 - `k`: the title, and its terms inside and outside parentheses, as `subj:` keys, and the lemmas as `lemma:` keys.
@@ -23,7 +23,9 @@ Parts are the three handbooks; a part over 1 MiB continues in `-2`.
 
 ## Omission
 
-Pictures (they have their own terms), inline styling, and the references of books without a label.
+- Entries about the handbooks themselves: those with a key `0` or `0.…`, and those whose title ends in `Glossary` or `Bibliography`. The introductions of chapters stay: they describe the land, its plants and its animals.
+- In Fauna and Flora every section with `Content` `translation`: advice on finding a word in the reader's language. In Realia such a section also says what a word means and which object a verse has in view, so it stays.
+- Pictures (they have their own terms), inline styling, and the references of books without a label.
 
 ## Enrichment, references and witnesses
 

@@ -20,6 +20,10 @@ import {elements, parseXml} from '../../src/readers/xml.ts';
 import type {XmlNode} from '../../src/readers/xml.ts';
 
 const FILES = ['fauna', 'flora', 'realia'] as const;
+/** The handbooks whose sections on translation hold advice for other languages, not facts. */
+const ADVISING: readonly string[] = ['fauna', 'flora'];
+/** Entries about the handbook itself: its introduction, word lists and book lists. */
+const APPARATUS = /\b(?:Glossary|Bibliography)$/;
 /** Books 67–86 of the references, after the sixty-six of the two Testaments. */
 const OTHER_BOOKS =
   'Tob Jdt EsthGr Wis Sir Bar EpJer PrAzar Sus Bel 1Macc 2Macc 3Macc 4Macc 1Esd 2Esd PrMan AddPs Odes PssSol'.split(
@@ -134,6 +138,17 @@ interface Entry {
   key: string;
   node: XmlNode;
 }
+
+/** The node without the sections on translation, at any depth. */
+const withoutAdvice = (node: XmlNode): XmlNode => ({
+  ...node,
+  children: node.children.flatMap((item): (XmlNode | string)[] => {
+    if (typeof item === 'string') return [item];
+    const advice =
+      item.tag === 'Section' && item.attrs.Content === 'translation';
+    return advice ? [] : [withoutAdvice(item)];
+  }),
+});
 
 /** A marker the provider left before a word it did not enclose. */
 const MARKER = /\\(?:grk|lat|ref)\b/g;
@@ -293,7 +308,13 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
       const key = node.attrs.Key;
       if (node.tag !== 'ThemLex_Entry' || !/^\d+(\.\d+)*$/.test(key ?? ''))
         throw spec('Entry outside the declared layout', name, node.tag);
-      entries.push({file, key, node});
+      const title = plain(child(node, 'Title') ?? '').trim();
+      if (/^0(\.|$)/.test(key) || APPARATUS.test(title)) continue;
+      entries.push({
+        file,
+        key,
+        node: ADVISING.includes(file) ? withoutAdvice(node) : node,
+      });
     }
   }
   if (!entries.length)

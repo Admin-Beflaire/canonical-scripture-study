@@ -156,8 +156,8 @@ test('the handbooks lose what is about the handbook or about other languages', a
   assert.match(text('fauna'), /# Description:/);
   assert.equal(
     text('fauna.4.2'),
-    '# Translation:\n\nIn Lev.11.30 (Hebrew numbering) it is a lizard.\n\nThe Hebrew word is rare.',
-    'what discusses a verse or a word stays, advice goes',
+    '# Translation:\n\nUse a local word.\n\nIn Lev.11.30 (Hebrew numbering) it is a lizard.\n\nThe Hebrew word is rare.',
+    'a section that discusses a verse or a word stays whole',
   );
   assert.doesNotMatch(text('fauna.2'), /# Translation/);
   assert.match(text('realia'), /# Translation:/);

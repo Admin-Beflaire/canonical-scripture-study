@@ -24,7 +24,7 @@ Parts are the three handbooks; a part over 1 MiB continues in `-2`.
 ## Omission
 
 - Entries about the handbooks themselves: those with a key `0` or `0.…`, those whose title ends in `Glossary` or `Bibliography`, and every entry whose key lies under one of these. The introductions of chapters stay: they describe the land, its plants and its animals.
-- In Fauna and Flora, of a section with `Content` `translation`, every paragraph without a reference code and without one of the words Hebrew, Aramaic, Greek, Septuagint or literally; a section left without paragraphs goes with its heading. These sections are mostly advice on finding a word in the reader's language; the paragraphs that stay discuss a verse or a word. Two references elsewhere to such a section may point to nothing. In Realia the sections stay whole, because they mostly explain the words and their verses.
+- In Fauna and Flora every section with `Content` `translation` that has no reference code and none of the words Hebrew, Aramaic, Greek, Septuagint or literally: advice on finding a word in the reader's language. A section with one of these stays whole, because its paragraphs build on each other. In Realia the sections stay whole, because they mostly explain the words and their verses.
 - Pictures (they have their own terms), inline styling, and the references of books without a label.
 
 ## Enrichment, references and witnesses

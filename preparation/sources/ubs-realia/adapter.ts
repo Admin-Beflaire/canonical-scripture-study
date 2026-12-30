@@ -22,7 +22,7 @@ import type {XmlNode} from '../../src/readers/xml.ts';
 const FILES = ['fauna', 'flora', 'realia'] as const;
 /** The handbooks whose sections on translation are mostly advice for other languages. */
 const ADVISING: readonly string[] = ['fauna', 'flora'];
-/** A paragraph that discusses a verse, by its code, or a word of the text. */
+/** What shows that a section discusses a verse, by its code, or a word of the text. */
 const EVIDENCE = /\d{14}|\b(?:Hebrew|Aramaic|Greek|Septuagint|literally)\b/;
 /** Entries about the handbook itself, with all entries under them: its introduction, word lists and book lists. */
 const APPARATUS = /\b(?:Glossary|Bibliography)$/;
@@ -142,25 +142,18 @@ interface Entry {
 }
 
 /**
- * The node with only the evidence of its sections on translation, at any depth:
- * the paragraphs that discuss a verse or a word of the text.
+ * The node without the sections on translation, at any depth, that hold no
+ * evidence. One with evidence stays whole: its paragraphs build on each other.
  */
-const withoutAdvice = (node: XmlNode, inside = false): XmlNode => ({
+const withoutAdvice = (node: XmlNode): XmlNode => ({
   ...node,
   children: node.children.flatMap((item): (XmlNode | string)[] => {
     if (typeof item === 'string') return [item];
-    if (inside && item.tag === 'Paragraph')
+    if (item.tag === 'Section' && item.attrs.Content === 'translation')
       return EVIDENCE.test(plain(item)) ? [item] : [];
-    const own = item.tag === 'Section' && item.attrs.Content === 'translation';
-    const kept = withoutAdvice(item, inside || own);
-    return own && !paragraphs(kept) ? [] : [kept];
+    return [withoutAdvice(item)];
   }),
 });
-const paragraphs = (node: XmlNode): number =>
-  elements(node).reduce(
-    (n, item) => n + (item.tag === 'Paragraph' ? 1 : paragraphs(item)),
-    0,
-  );
 
 /** A marker the provider left before a word it did not enclose. */
 const MARKER = /\\(?:grk|lat|ref)\b/g;

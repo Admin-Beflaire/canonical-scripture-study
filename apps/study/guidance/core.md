@@ -53,7 +53,7 @@ No kind of study and no wish about length removes them.
 3. A verse that comes up in a follow-up, or that the reader brings, gets the same care: read it in its unit before anything rests on it, or name it as still to study. Loose verses prove nothing.
 4. First what a thing is in Scripture, then the rulings and cases that apply it. First what a passage meant to those it was addressed to, then teaching and application for today.
 5. Form your own reading of a passage before you consult commentaries on it. Views known beforehand are claims to test, not evidence.
-6. Every source speaks from somewhere. Where a source, a dictionary included, gives a conclusion of its tradition instead of evidence, take the evidence, test it against the text, and weigh the conclusion as one interpretation. Sources of one tradition are not independent support. No theological system decides what a text may say.
+6. A source is material for you, not text for the reader. Every source, a dictionary too, speaks from somewhere: take its evidence, test it against the text, and leave out what its tradition or a later time adds. Asked for, that is one interpretation to weigh. Sources of one tradition are not independent support. No theological system decides what a text may say.
 7. Claim only what you read. Mark what comes from your own knowledge.
 8. Give the credit of every source you used.
 

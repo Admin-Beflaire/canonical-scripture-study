@@ -1,6 +1,6 @@
 /**
- * Brown-Driver-Briggs of the Open Scriptures Hebrew Lexicon: one article per
- * `<entry>`, found by the headwords and Strong's numbers of the Lexical Index.
+ * Brown-Driver-Briggs of the Open Scriptures Hebrew Lexicon, for the words the
+ * UBS dictionary does not have: one article per `<entry>`, found by the headwords and Strong's numbers of the Lexical Index.
  * See spec.md in this directory.
  */
 import {articleKey} from '@css/contracts/src/data/index.ts';
@@ -22,16 +22,24 @@ const FRAME =
 const INDEX =
   /^<w xlit="([^"]*)">([^<]*)<\/w>(?:\s*<pos>([^<]*)<\/pos>\s*<def>([^<]*)<\/def>)?\s*<xref([^>]*)\/>(?:\s*<etym([^>]*?)(?:\/>|>([^<]*)<\/etym>))?$/;
 
+/** The words `ubs-hebrew` has no article for, mostly prepositions and particles, by Strong's number. */
+const WORDS = new Set(
+  (
+    '408 409 413 999 1768 1933 1934 2005 2006 2009 2189 3295 3426 3541 3587 3588 ' +
+    '3605 3606 3860 3861 3863 3926 3966 4480 4481 4994 4995 5048 5049 5750 5751 ' +
+    '5920 5921 5922 5973 5974 5978 6434 6435 6903 7034 7297'
+  ).split(' '),
+);
+
 type Attributes = Record<string, string>;
 
-/** One entry of the Lexical Index, its related entries given by their index ids. */
+/** One entry of the Lexical Index. */
 interface Indexed {
   id: string;
   /** Headword, transliteration, part of speech and gloss, as supplied. */
   words: [string, string, string?, string?];
   xref: Attributes;
   etym: Attributes;
-  related: string[];
 }
 
 interface Entry extends Element {
@@ -41,8 +49,6 @@ interface Entry extends Element {
   page: string;
   status: string;
   index: Indexed[];
-  /** BDB entry of every index id, for the related entries. */
-  targets: ReadonlyMap<string, string>;
 }
 
 const spec = (message: string, at: string, detail: string) =>
@@ -77,13 +83,12 @@ function readIndex(name: string, bytes: Uint8Array): Indexed[] {
     const at = `${name}:${id}`;
     const match = INDEX.exec(body.trim());
     if (!id || !match) throw spec('Index entry outside the layout', at, 'form');
-    const [, xlit, w, pos, def, xref, etym = '', related = ''] = match;
+    const [, xlit, w, pos, def, xref, etym = ''] = match;
     return {
       id,
       words: [w, xlit, pos, def],
       xref: attributes(xref, ['bdb', 'strong', 'aug', 'twot'], at),
       etym: attributes(etym, ['root', 'type'], at),
-      related: related.split(',').flatMap(value => value.trim() || []),
     };
   });
 }
@@ -93,14 +98,10 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Entry[] {
     'lexical-index.xml',
     inputs.get('lexical-index.xml')!,
   );
-  const targets = new Map(index.map(({id, xref}) => [id, xref.bdb ?? '']));
   const byEntry = new Map<string, Indexed[]>();
-  for (const row of index) {
-    const lost = row.related.find(id => !targets.has(id));
-    if (lost) throw spec('Index names an unknown entry', row.id, lost);
+  for (const row of index)
     if (row.xref.bdb)
       byEntry.set(row.xref.bdb, [...(byEntry.get(row.xref.bdb) ?? []), row]);
-  }
   const seen = new Set<string>();
   const entries = entriesOf(
     'brown-driver-briggs.xml',
@@ -123,12 +124,14 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Entry[] {
       page: status[1],
       status: status[2],
       index: byEntry.get(own.id) ?? [],
-      targets,
     };
   });
   const lost = [...byEntry.keys()].find(id => !seen.has(id));
   if (lost) throw spec('Index names an unknown BDB entry', lost, 'bdb');
-  return entries;
+  return entries.flatMap(entry => {
+    const own = entry.index.filter(({xref}) => WORDS.has(xref.strong ?? ''));
+    return own.length ? [{...entry, index: own}] : [];
+  });
 }
 
 /** The Strong's identifiers of an index entry: the number, and with STEP's letter. */
@@ -158,7 +161,7 @@ function article(entry: Entry): Rec {
     form,
     page: entry.page,
     status: entry.status,
-    ix: entry.index.map(({words: [w, tr, pos, def], xref, etym, related}) =>
+    ix: entry.index.map(({words: [w, tr, pos, def], xref, etym}) =>
       compact({
         w,
         tr,
@@ -169,9 +172,6 @@ function article(entry: Entry): Rec {
         twot: xref.twot,
         root: etym.root,
         type: etym.type,
-        rel: related.flatMap(other =>
-          entry.targets.get(other) ? [`bdb:${entry.targets.get(other)}`] : [],
-        ),
       }),
     ),
   });
@@ -187,10 +187,6 @@ function suppliedIndex(entry: Entry): Rec[] {
     ['w', 'tr', 'pos', 'def'].forEach((f, i) => put(f, row.words[i]));
     for (const field of ['strong', 'aug', 'twot']) put(field, row.xref[field]);
     for (const field of ['root', 'type']) put(field, row.etym[field]);
-    const related = row.related
-      .map(id => entry.targets.get(id))
-      .filter(Boolean);
-    if (related.length) values.rel = related.map(id => `bdb:${id}`);
     return values;
   });
 }

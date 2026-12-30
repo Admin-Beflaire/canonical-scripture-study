@@ -47,6 +47,7 @@ import readingLesson from '../guidance/layouts/explanation/reading.md';
 import concludeLesson from '../guidance/layouts/explanation/conclude.md';
 import guidedLayout from '../guidance/layouts/guided.md';
 import viewsLayout from '../guidance/layouts/views.md';
+import dictionaries from '../guidance/types/dictionaries.md';
 import bdb from '../guidance/sources/bdb.md';
 import bibleQuotations from '../guidance/sources/bible-quotations.md';
 import catss from '../guidance/sources/catss.md';
@@ -66,6 +67,7 @@ import tegmc from '../guidance/sources/tegmc.md';
 import tehmc from '../guidance/sources/tehmc.md';
 import tflsj from '../guidance/sources/tflsj.md';
 import tipnr from '../guidance/sources/tipnr.md';
+import ubsHebrew from '../guidance/sources/ubs-hebrew.md';
 import ubsRealia from '../guidance/sources/ubs-realia.md';
 
 export const GUIDANCE: Guidance = {
@@ -142,6 +144,8 @@ export const GUIDANCE: Guidance = {
     tehmc,
     tflsj,
     tipnr,
+    'ubs-hebrew': ubsHebrew,
     'ubs-realia': ubsRealia,
   },
+  dictionaries,
 };

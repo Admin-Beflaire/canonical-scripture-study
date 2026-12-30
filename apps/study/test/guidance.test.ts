@@ -441,6 +441,11 @@ test('source rules come only when requested', async () => {
     await text('guidance', {sources: ['rahlfs']}),
     `${GUIDANCE.sources.rahlfs.trimEnd()}\n`,
   );
+  // The rules for dictionaries come once, before those of the dictionaries asked for.
+  assert.equal(
+    await text('guidance', {sources: ['ubs-hebrew', 'bdb']}),
+    `${[GUIDANCE.dictionaries, GUIDANCE.sources.bdb, GUIDANCE.sources['ubs-hebrew']].map(t => t.trimEnd()).join('\n\n')}\n`,
+  );
 });
 
 test('every result that involves a source with rules points to them; others do not', async () => {
@@ -616,6 +621,7 @@ const FILES: [string, string][] = [
   ...SOURCE_RULES.map(
     id => [`sources/${id}.md`, GUIDANCE.sources[id]] as [string, string],
   ),
+  ['types/dictionaries.md', GUIDANCE.dictionaries],
 ];
 
 test('the guidance files are exactly the parts, steps, layouts and source rules, short and without URLs', () => {

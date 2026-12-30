@@ -21,7 +21,7 @@ Answer each in few words, naming the verse, word or source it rests on. Where yo
 - First establish the evidence for each word and sentence the meaning turns on; then translate.
 - Keep images, idioms, wordplay, who acts, negation, qualification and every connecting word. Render a repeated word the same way where its meaning is the same.
 - Test each familiar phrase on the source words, and your wording on your own findings: where they point to another word, use that word.
-- Use a dictionary for where and how a word is used. Its theological conclusions are not evidence, and yours do not belong in the translation. The evidence decides the wording; never fit the evidence to the wording.
+- Use a dictionary for where and how a word is used. Leave out its theological conclusions, and yours: they do not belong in the translation. The evidence decides the wording; never fit the evidence to the wording.
 
 **Sources**
 - Base the translation on every available source that has the passage. Old Testament: the Masoretic Text and the Septuagint are the base together; all others support. New Testament: the Greek text with the variants it records.
@@ -38,7 +38,7 @@ Answer each in few words, naming the verse, word or source it rests on. Where yo
 **Reading the evidence**
 - Say each statement first in one plain sentence, with its subject by name and only what is said of it. Note whom it does not mention.
 - `clauses` gives what the grammar source records: `frame` the participants of each verb (`A0` who acts or is described, `A1` who or what undergoes it, `A2` a further participant), `subj` a subject that stands elsewhere, `ref` the word a pronoun refers to. That is the source's analysis: check it against the text, and name a second possibility where there is one.
-- `forms` explains the grammar codes; `words` gives the dictionary senses in short, `…` marking left-out references; a word or code in `missing` has no article there.
+- `forms` explains the grammar codes; `words` gives the dictionary senses in short: Hebrew ones with the number of their verses in `n`, and a description where the dictionary names a verse of this passage, in `here`, Greek ones with `…` for left-out references; a word or code in `missing` has no article there.
 - `repeated` lists the content words that return in the passage, with every place. One word may return in another form or sense: look at each.
 - `differences` lists, by verse as `[Hebrew, Greek]`, only what an alignment marks between the Hebrew and the Septuagint: `--+` more in the Greek, `---` nothing in the Greek, `=` another Hebrew wording the translator may have read, `=v` with other vowels. `=%`, `=@` and `=+` are no other wording but remarks on the way of translating or on numbers. The rules of `catss` explain the other marks. They are proposals and not complete: compare the wording of both texts yourself.
 - `quotes` gives recorded quotations, with in `also` the other lists that have them, and `quoted` the wording of the other passage. Where the quoted Hebrew has YHWH and this verse has kyrios, `kyrios` and `yhwh` name the verses: see whether that kyrios stands in the quoted words. `allusions` names possible quotations: read both passages before one counts for a variant.

@@ -2,9 +2,7 @@
   "provider": "United Bible Societies",
   "scopes": [
     {
-      "inputs": [
-        "ubs-flora-fauna-realia"
-      ],
+      "inputs": ["ubs-flora-fauna-realia"],
       "revision": "cead258c2b143966d9890bbe8e38d375b5fff6a7",
       "evidence": [
         "https://github.com/ubsicap/ubs-open-license/blob/cead258c2b143966d9890bbe8e38d375b5fff6a7/flora-fauna-realia/README.md"
@@ -17,6 +15,22 @@
         "Distribute adaptations under same licence."
       ],
       "scope_note": "Text only; the pictures have their own terms and are not used."
+    },
+    {
+      "inputs": ["ubs-hebrew-dictionary"],
+      "revision": "ae778ce1aa50057a0c78294e508e2e0cdae96073",
+      "evidence": [
+        "https://github.com/ubsicap/ubs-open-license/blob/ae778ce1aa50057a0c78294e508e2e0cdae96073/dictionaries/README.md",
+        "https://github.com/ubsicap/ubs-open-license/blob/ae778ce1aa50057a0c78294e508e2e0cdae96073/dictionaries/hebrew/LICENSE.md"
+      ],
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "UBS Dictionary of Biblical Hebrew © United Bible Societies, 2023. Adapted from Semantic Dictionary of Biblical Hebrew © 2000-2023 United Bible Societies.",
+      "conditions": [
+        "Include the CC BY-SA 4.0 licence link and preserve applicable copyright and licence notices. Identify modifications.",
+        "Distribute adaptations under same licence."
+      ],
+      "scope_note": "Text only; the provider's notes and comments are not used."
     }
   ]
 }

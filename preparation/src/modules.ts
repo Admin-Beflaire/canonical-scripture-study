@@ -52,6 +52,8 @@ import {adapter as tyndaleDictionary} from '../sources/tyndale-dictionary/adapte
 import tyndaleDictionarySource from '../sources/tyndale-dictionary/source.json' with {type: 'json'};
 import {adapter as tyndaleNotes} from '../sources/tyndale-notes/adapter.ts';
 import tyndaleNotesSource from '../sources/tyndale-notes/source.json' with {type: 'json'};
+import {adapter as ubsHebrew} from '../sources/ubs-hebrew/adapter.ts';
+import ubsHebrewSource from '../sources/ubs-hebrew/source.json' with {type: 'json'};
 import {adapter as ubsRealia} from '../sources/ubs-realia/adapter.ts';
 import ubsRealiaSource from '../sources/ubs-realia/source.json' with {type: 'json'};
 
@@ -82,6 +84,7 @@ const modules: [unknown, Adapter][] = [
   [josephusSource, josephus],
   [tyndaleDictionarySource, tyndaleDictionary],
   [tyndaleNotesSource, tyndaleNotes],
+  [ubsHebrewSource, ubsHebrew],
   [ubsRealiaSource, ubsRealia],
 ];
 

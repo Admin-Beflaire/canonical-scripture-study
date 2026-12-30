@@ -1,12 +1,12 @@
 # BDB — preparation specification
 
-Brown-Driver-Briggs from the Open Scriptures Hebrew Lexicon at the declared commit, with its Lexical Index. Kind `aid`, `refscheme` `nrsva` (no references are projected).
+Brown-Driver-Briggs from the Open Scriptures Hebrew Lexicon at the declared commit, with its Lexical Index. Kind `aid`, `refscheme` `nrsva` (no references are projected). It serves only the words that `ubs-hebrew` has no article for.
 
 ## Retention
 
-Each `<entry>` of `BrownDriverBriggs.xml` becomes one article. Common fields: `id` `bdb:<entry id>`; `k` described below; `h` the first Hebrew word of the entry; `b` the entry with its markup; `by` `OSHL`. Source-specific fields, in this order: the entry attributes `type`, `mod`, `cite` and `form`; `page` and `status` from the closing `<status>` element; `ix`, the entries of the Lexical Index that name this entry.
+Each `<entry>` of `BrownDriverBriggs.xml` that an index entry names under one of 42 Strong's numbers becomes one article, with those index entries. The numbers are the words of TAHOT without an article in `ubs-hebrew` at the pinned commits, without the suffixes and six names and titles; the adapter lists them. Common fields: `id` `bdb:<entry id>`; `k` described below; `h` the first Hebrew word of the entry; `b` the entry with its markup; `by` `OSHL`. Source-specific fields, in this order: the entry attributes `type`, `mod`, `cite` and `form`; `page` and `status` from the closing `<status>` element; `ix`, the entries of the Lexical Index that name this entry.
 
-Each `ix` item has `w`, `tr`, `pos`, `def`, `strong`, `aug`, `twot`, `root` and `type` as supplied (`xlit` is `tr`), and `rel`, the related entries of `<etym>` as `bdb:` identifiers. An article without `ix` has no index entry: mostly cross-references and roots.
+Each `ix` item has `w`, `tr`, `pos`, `def`, `strong`, `aug`, `twot`, `root` and `type` as supplied (`xlit` is `tr`).
 
 Parts follow the `<part>` elements: `a`–`w` Hebrew, `xa`–`xw` Aramaic, entries in file order.
 
@@ -20,10 +20,11 @@ The letters that the index gives in place of a number for prefixes have no key; 
 ## Transformation
 
 - White space in the body is reduced to single spaces: the line breaks and indentation of the file carry no meaning.
-- The ids of related index entries become the identifiers of their BDB entries. A related index entry without a BDB entry is left out.
 
 ## Omission
 
+- All other entries: most give no verses and incomplete text, and longer ones divide the biblical books by the source theories of their time.
+- The related entries of `<etym>`: `ubs-hebrew` relates the words.
 - The frame of the files: parts, sections, and page marks between entries.
 - The index entries without a BDB entry (46), which have no Strong's number either.
 - `HebrewStrong.xml` and `AugIndex.xml` are not inputs.

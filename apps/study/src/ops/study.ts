@@ -46,11 +46,14 @@ import {
   contentKeys,
   hitItems,
   hitsOf,
+  MEANINGS,
+  formsOf,
   inShort,
   isGreek,
   readings,
   repeated,
   usesFor,
+  wordRows,
   wordingOf,
   type Hit,
   type Shape,
@@ -707,17 +710,18 @@ function wordGroups(call: Call, ev: Evidence): Group[] {
       field: 'words',
       open: async (_, k) => {
         const {records} = await ev.verses();
-        const {rows, missing} = await articleRows(
-          call,
-          contentKeys(records),
-          key => [isGreek(key) ? 'tbesg' : 'bdb'],
+        const {rows, missing} = await wordRows(call, contentKeys(records));
+        const native = new Set(
+          records
+            .filter(({src}) => src === 'tahot')
+            .map(({record}) => String(record.r)),
         );
         return {
           start: draft =>
             lacks(draft, 'missing', withReason(missing, 'no article')),
           items: articleItems(call, rows, checkKey(k, [true]), {
             field: 'words',
-            shape: inShort(ev.passage.verses),
+            shape: inShort(ev.passage.verses, native),
           }),
         };
       },
@@ -794,7 +798,7 @@ function sectionGroup(call: Call, ev: Evidence): Group {
   };
 }
 
-const lexiconOf = (name: string) => (isGreek(name) ? 'tbesg' : 'bdb');
+const lexiconOf = (name: string) => (isGreek(name) ? 'tbesg' : MEANINGS);
 const ORIGINS = 'name-origins';
 
 /** For the names, by position, the row of its article in a source: with the first of the names that share it. */
@@ -866,7 +870,15 @@ async function nameWindow(
           const texts = await read(entry?.value);
           const parts = texts && (await read(origin?.value));
           if (!texts || !parts) return null;
-          const b = texts.flatMap(({b}) => b ?? []).join('\n\n');
+          const b = texts
+            .flatMap(
+              article =>
+                article.b ??
+                formsOf(article).flatMap(({sn = []}) =>
+                  sn.map(({g = [], d = ''}) => `${g.join(', ')}: ${d}`),
+                ),
+            )
+            .join('\n\n');
           return JSON.stringify({...value, ...(b && {b}), ...parts[0]});
         },
       };
@@ -914,41 +926,21 @@ function settingGroups(call: Call, ev: Evidence): Group[] {
   ];
 }
 
-/** The articles of the requested words, whole; `before` names the words whose whole article an earlier step gave. */
+/** The articles of the requested words, whole. */
 function entriesGroup(
   call: Call,
   words: readonly string[],
-  sources: (word: string) => string[],
-  before: () => Promise<readonly string[]> = async () => [],
+  greek: readonly string[],
 ): Group {
   return {
     field: 'entries',
     primary: true,
     open: async (_, k) => {
-      const {rows, missing} = await articleRows(call, words, sources);
-      const earlier = new Set(await before());
-      const given = words.filter(
-        word => earlier.has(word) && !missing.includes(word),
-      );
-      // A row stands under its word or, without the sense letter, for several.
-      const wanted = new Set(
-        words
-          .filter(word => !given.includes(word))
-          .flatMap(word => [word, plainKey(word)]),
-      );
-      const left = new Set(
-        given
-          .flatMap(word => [word, plainKey(word)])
-          .filter(key => !wanted.has(key)),
-      );
-      const rest = rows.filter(row => !left.has(String(row.k)));
+      const {rows, missing} = await wordRows(call, words, greek);
       return {
         start: draft =>
-          lacks(draft, 'missing', [
-            ...withReason(missing, 'no article'),
-            ...withReason(given, 'article given in the step text'),
-          ]),
-        items: articleItems(call, rest, checkKey(k, [true]), {
+          lacks(draft, 'missing', withReason(missing, 'no article')),
+        items: articleItems(call, rows, checkKey(k, [true]), {
           field: 'entries',
           shape: inShort(),
         }),
@@ -976,37 +968,49 @@ async function articles(
   return {rows, result};
 }
 
-interface Index {
-  def?: string;
-  rel?: string[];
-}
-const indexOf = (article: Fields) => (article.ix ?? []) as Index[];
-const relatives = (found: readonly Fields[]) =>
-  found.flatMap(article => indexOf(article).flatMap(({rel}) => rel ?? []));
+const relatives = (found: readonly Fields[]) => [
+  ...new Set(
+    found.flatMap(article =>
+      formsOf(article).flatMap(({rel}) => (rel ?? []) as string[]),
+    ),
+  ),
+];
 
-/** The Hebrew words the lexicon's index relates to the requested ones, directly or by their root. */
+/** The Hebrew words the dictionary relates to the requested ones, directly or by the word they come from. */
 function familyGroup(call: Call, words: readonly string[]): Group {
   return {
     field: 'family',
     open: async (_, k) => {
       const hebrew = words.filter(word => !isGreek(word));
       if (!hebrew.length) return nothing;
-      const own = await articles(call, hebrew, ['bdb']);
+      const own = await articles(call, hebrew, [MEANINGS]);
       if (!own.rows.length) return nothing;
       const ids = new Set(own.result.map(article => String(article.id)));
+      const heads = new Set(own.result.map(({h}) => h));
       const seen = new Map<string, Fields>();
-      const read = async (keys: string[]) => {
-        const fresh = [...new Set(keys)].filter(
-          key => !ids.has(key) && !seen.has(key),
+      const read = async (related: string[]) => {
+        const fresh = related.filter(
+          word =>
+            !heads.has(word) && ![...seen.values()].some(a => a.h === word),
         );
         if (!fresh.length) return [];
-        const {result} = await articles(call, fresh, ['bdb']);
-        for (const article of result) seen.set(String(article.id), article);
-        return result;
+        const {result} = await articles(
+          call,
+          fresh.map(word => `lemma:${word}`),
+          [MEANINGS],
+        );
+        // A key leaves out the vowels: only the word itself is meant.
+        const meant = result.filter(
+          ({id, h}) => fresh.includes(String(h)) && !ids.has(String(id)),
+        );
+        for (const article of meant) seen.set(String(article.id), article);
+        return meant;
       };
       const near = await read(relatives(own.result));
-      const roots = [...own.result, ...near].filter(a => a.type === 'root');
-      await read(relatives(roots));
+      const sources = near.filter(article =>
+        relatives([article]).some(word => heads.has(word)),
+      );
+      await read(relatives(sources));
       const [row] = own.rows;
       const source: Source = {
         no: 0,
@@ -1025,9 +1029,13 @@ function familyGroup(call: Call, words: readonly string[]): Group {
               id: article.id,
               k: article.k,
               h: article.h,
-              def: [
-                ...new Set(indexOf(article).flatMap(({def}) => def ?? [])),
-              ].join('; '),
+              g: [
+                ...new Set(
+                  formsOf(article).flatMap(({sn = []}) =>
+                    sn.flatMap(({g}) => g ?? []),
+                  ),
+                ),
+              ],
             },
             source,
             i === 0,
@@ -1143,14 +1151,7 @@ function meaningGroups(
   const books = args.books ?? [...new Set(near.map(bookOf))];
   const uses = usesGroups(call, args, books, near);
   if (kind === 'word') return uses;
-  const lexicons = (word: string) =>
-    isGreek(word) ? ['tbesg', 'tflsj'] : ['bdb'];
-  // The step `text` gives the Hebrew articles of the passage whole, the Greek ones in outline.
-  const before = async () =>
-    ev
-      ? contentKeys((await ev.verses()).records).filter(key => !isGreek(key))
-      : [];
-  return [entriesGroup(call, words, lexicons, before), ...uses];
+  return [entriesGroup(call, words, ['tbesg', 'tflsj']), ...uses];
 }
 
 /** Verses of the passage that are ranked together, and the echoes kept for them. */
@@ -1351,9 +1352,7 @@ const wordTextGroups = (
   words: readonly string[],
   ev: Evidence | undefined,
 ): Group[] => [
-  entriesGroup(call, words, word =>
-    isGreek(word) ? ['tbesg', 'tflsj'] : ['tbesh', 'bdb'],
-  ),
+  entriesGroup(call, words, ['tbesg', 'tflsj']),
   familyGroup(call, words),
   ...(ev ? [textGroups(call, ev)[0], sectionGroup(call, ev)] : []),
 ];

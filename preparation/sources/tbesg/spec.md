@@ -14,6 +14,8 @@ The dStrong cell is split into its identifier and relation note.
 
 ## Omission
 
+The `Gloss` column: one or two English words that state a choice without its evidence, often a traditional one. The article gives the meanings.
+
 Header text, notices and blank or `===` lines. References inside the body (`<ref='…'>`) stay in `b` and are not projected into `refs`.
 
 ## Enrichment, references and witnesses

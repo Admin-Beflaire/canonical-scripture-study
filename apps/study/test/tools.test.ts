@@ -545,11 +545,11 @@ test('an extended Strong number falls back to the plain one only in sources that
       body.missing ?? [],
     ];
   };
-  // BDB has H1254A itself; for H1278G it only knows the plain number.
-  assert.deepEqual(await found(['strong:H1254A', 'strong:H1278G']), [
+  // BDB has H1933A itself; for H0408G it only knows the plain number.
+  assert.deepEqual(await found(['strong:H1933A', 'strong:H0408G']), [
     [
-      ['strong:H1254A', 'bdb', ['bdb:b.cw.aa']],
-      ['strong:H1278', 'bdb', ['bdb:b.cw.ab']],
+      ['strong:H1933A', 'bdb', ['bdb:e.ax.aa']],
+      ['strong:H0408', 'bdb', ['bdb:a.dh.aa']],
     ],
     [],
   ]);

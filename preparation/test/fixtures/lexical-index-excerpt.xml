@@ -21,5 +21,20 @@
 			<w xlit="ʾšk">אשׁך</w>
 			<xref/>
 		</entry>
+		<entry id="aqu">
+			<w xlit="ʾal">אַל</w> <pos>D</pos> <def>not</def>
+			<xref bdb="a.dh.aa" strong="408" twot="90"/>
+			<etym type="main"/>
+		</entry>
+		<entry id="czm">
+			<w xlit="hāwāʾ">הָוָא</w> <pos>V</pos> <def>fall</def>
+			<xref bdb="e.ax.aa" strong="1933" aug="a" twot="481"/>
+			<etym root="הוא" type="main"/>
+		</entry>
+		<entry id="czx">
+			<w xlit="hāwâ">הָוָה</w> <pos>V</pos> <def>become</def>
+			<xref bdb="e.az.aa" strong="1933" aug="b" twot="484"/>
+			<etym root="הוה" type="main"/>
+		</entry>
 	</part>
 </index>

@@ -1,7 +1,8 @@
 # Rules for `tbesg`, the brief Greek lexicon
 
-`tbesg` gives a short gloss or article for each Greek word. Choose it for the words of a verse; for a word in depth, add `tflsj`.
+`tbesg` is Abbott-Smith's lexicon of the New Testament (1922). Choose it for the words of a verse; for a word in depth, add `tflsj`.
 
 - Ask it with `entries`, naming it in `sources`, with the words' identifiers (`l`) or `lemma:<word>`.
 - `morph` classifies the word itself, not one occurrence; `entries {"keys": ["subj:morphology"], "sources": ["tegmc"]}` explains its codes.
-- A gloss suggests a meaning; it does not fix the meaning in your passage.
+- It is strong on what the word renders in the Greek Old Testament, given in square brackets, and on its use before the New Testament.
+- It was written from within the church: for the great words of faith some meanings are headed by a doctrine instead of a use. The words in bold are its translations, often the traditional ones.

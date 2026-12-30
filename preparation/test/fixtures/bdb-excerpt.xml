@@ -23,6 +23,15 @@
 			<entry id="b.cw.ac" cite="full"><w>בְּרָאיָה</w> <pos>n.pr.m</pos>. (<w>י׳</w> <def>hath created</def>) a Benjamite <ref r="1Chr.8.21">1 Ch 8:21</ref>.
 				<status p="135">done</status>
 			</entry>
+			<entry id="e.ax.aa" type="root" cite="full" form="false">[<w>הָוָא</w>] <pos>vb</pos>. <def>fall</def>
+				<status p="216">base</status>
+			</entry>
+			<entry id="e.az.aa" type="root" cite="full" form="false">[<w>הָוָה</w>] <pos>vb</pos>. <def>become</def>
+				<status p="217">base</status>
+			</entry>
+			<entry id="a.dh.aa" type="root" mod="II"><w>אַל</w> <pos>adv. of negation</pos>, denying however, not objectively as a fact, but subjectively as a wish, expressing therefore a <em>deprecation</em> or <em>prohibition</em>
+				<status p="39">base</status>
+			</entry>
 		</section>
 	</part>
 </lexicon>

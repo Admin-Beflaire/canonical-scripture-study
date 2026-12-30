@@ -158,7 +158,9 @@ test('word: every lexicon, its passage and unit, and its use in both Testaments'
     refs: ['Gen.1.1'],
   });
   assert.deepEqual(text.contents, ['entries', 'family', 'text', 'sections']);
-  assert.ok(text.entries.some((e: Json) => e.src === 'bdb'));
+  const [create] = text.entries;
+  assert.equal(create.src, 'ubs-hebrew');
+  assert.deepEqual(create.a[0].forms[0].sn[1].r[0], 'Exod.34.10', 'whole');
   assert.deepEqual(records(text.text, 'tahot'), ['Gen.1.1']);
   assert.equal(text.sections.units['heb-mt-1:Gen.1.1'].name, 'Creation');
   const alone = await ask('word', 'text', {words: ['strong:H1254A']});
@@ -202,7 +204,7 @@ test('every content word and form of the verses is given or named as missing', a
     ],
     [
       'Gen.1.1',
-      ['H7225G', 'H1254A', 'H0430G', 'H8064', 'H0776G'],
+      ['H7225', 'H1254', 'H0430G', 'H8064', 'H0776G'],
       'HR HNcfsa HVqp3ms HNcmpa HTo HTd HC',
     ],
     ['lxx:Sir.1.1-4', ['G4678', 'G3056', 'G2936'], 'N-NSF N-NSM V-AAI3S'],
@@ -298,10 +300,6 @@ test('verses without a reader verse are read in every step', async () => {
 
 test('a name comes with what the lexicon says of it', async () => {
   const other = await collection();
-  const {db} = other.t.saids;
-  db.exec(
-    "INSERT INTO entry SELECT source_no, 'strong:H7014', pg, np, v FROM entry WHERE k = 'strong:H1254A' AND source_no = (SELECT source_no FROM source WHERE id = 'bdb')",
-  );
   const study = {kind: 'translation' as const, refs: ['Gen.4.8']};
   const responses = await other.follow('study', {
     ...study,
@@ -310,13 +308,13 @@ test('a name comes with what the lexicon says of it', async () => {
   });
   const [name] = responses.flatMap(r => r.names ?? []);
   assert.equal(name.k, 'strong:H7014B');
-  assert.match(name.b, /create/);
+  assert.match(name.b, /^Cain: = man; .*son of Adam and Eve/m);
   assert.deepEqual(
     [name.of, name.at],
     [[{k: 'strong:H7069', w: 'קָנָה', def: 'get'}], ['heb-mt:Gen.4.1']],
     'what it is built from, and where the text explains it',
   );
-  for (const id of ['bdb', 'name-origins'])
+  for (const id of ['ubs-hebrew', 'name-origins'])
     assert.ok(
       responses.some(r => r.src?.[id]?.credit),
       id,
@@ -333,30 +331,45 @@ test('a name comes with what the lexicon says of it', async () => {
   );
 });
 
-test('a Hebrew article that the step text gave is not given again', async () => {
+test('the step text counts the verses of a Hebrew meaning and names those of the passage; meaning gives them all', async () => {
   const refs = ['Gen.1.1'];
   const words = ['strong:H1254A'];
   const text = await ask('translation', 'text', {refs});
-  assert.ok(text.words.some((w: Json) => w.k === words[0]));
+  const [create] = text.words.filter((w: Json) => w.k === 'strong:H1254');
+  const [exist, happen] = create.a[0].forms[0].sn;
+  assert.deepEqual(
+    [exist.n, exist.here, exist.r],
+    [35, ['Gen.1.1'], undefined],
+  );
+  assert.deepEqual([happen.n, happen.here], [7, undefined]);
+  assert.ok(
+    exist.d && happen.g && !happen.d,
+    'described only where it bears on the passage',
+  );
   const body = await ask('translation', 'meaning', {refs, words});
-  assert.ok(!body.entries?.length);
-  assert.deepEqual(body.missing[0], [
-    words[0],
-    'article given in the step text',
-  ]);
+  assert.equal(body.entries[0].a[0].forms[0].sn[0].r[0].slice(0, 7), 'Gen.1.1');
   assert.ok(body.uses.length);
-  assert.doesNotMatch(body.then, /Nothing was found/);
   const [none] = text.missing.find(
     ([key, reason]: string[]) =>
       reason === 'no article' && key.startsWith('strong:H'),
   );
   const without = await ask('translation', 'meaning', {refs, words: [none]});
   assert.deepEqual(without.missing[0], [none, 'no article']);
-  const elsewhere = await ask('translation', 'meaning', {
-    refs: ['John.1.1'],
-    words,
+});
+
+test('a Hebrew word that the dictionary lacks has the older article, in the place of the word', async () => {
+  const body = await ask('word', 'text', {
+    words: ['strong:H0408', 'strong:H1254A', 'strong:H1933A', 'strong:H9999'],
   });
-  assert.equal(elsewhere.entries[0].k, words[0]);
+  assert.deepEqual(
+    body.entries.map((e: Json) => [e.k, e.src]),
+    [
+      ['strong:H0408', 'bdb'],
+      ['strong:H1254', 'ubs-hebrew'],
+      ['strong:H1933A', 'bdb'],
+    ],
+  );
+  assert.deepEqual(body.missing, [['strong:H9999', 'no article']]);
 });
 
 test('names and the relatives of a word, each once', async () => {
@@ -375,13 +388,13 @@ test('names and the relatives of a word, each once', async () => {
     ['קין', 'קין'],
     'with its wordings in the verse',
   );
-  // Its article names the root, and the root another word; an unrelated word stays out.
-  const family = await all('word', 'text', {words: ['strong:H8901']}, 'family');
+  // Its article names the verb, and the verb another word; a word of like letters stays out.
+  const family = await all('word', 'text', {words: ['strong:H1278']}, 'family');
   assert.deepEqual(
-    family.map((f: Json) => [f.id, f.def]),
+    family.map((f: Json) => [f.id, f.g[0]]),
     [
-      ['strong:H8902', 'sense 2'],
-      ['strong:H8903', 'sense 3'],
+      ['note:ubs-hebrew/001155', 'to create'],
+      ['note:ubs-hebrew/001177', 'fat'],
     ],
   );
 });

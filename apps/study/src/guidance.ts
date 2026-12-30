@@ -13,8 +13,9 @@ import {tailOf, type Tail} from './envelope.ts';
 
 /** The kinds of study, and the steps of each in order. */
 const BASIC = ['text', 'setting', 'meaning', 'conclude'] as const;
-/** The steps on top of a finished translation; an explanation gives them in lessons. */
-const LESSONS = ['whole', 'scripture', 'beside', 'line', 'conclude'] as const;
+/** The steps of an explanation, on top of a finished translation: each ends in a lesson for the reader. */
+export const LESSONS = ['world', 'reading', 'conclude'] as const;
+type Lesson = (typeof LESSONS)[number];
 const PASSAGE = ['whole', 'scripture', 'conclude'] as const;
 const EVERY = [
   'text',
@@ -22,8 +23,8 @@ const EVERY = [
   'meaning',
   'whole',
   'scripture',
-  'beside',
-  'line',
+  'world',
+  'reading',
   'conclude',
 ] as const;
 export const STEPS = {
@@ -50,7 +51,6 @@ export const OWN_STEPS = [
   'word/text',
   'word/meaning',
   'word/conclude',
-  'explanation/scripture',
   'guided/conclude',
 ] as const;
 type OwnStep = (typeof OWN_STEPS)[number];
@@ -150,6 +150,8 @@ export type Guidance = Readonly<Record<File, string>> & {
   readonly own: Readonly<Record<OwnStep, string>>;
   readonly wisdom: Readonly<Record<Round, string>>;
   readonly layouts: Readonly<Record<Layout, string>>;
+  /** The layout of each lesson of an explanation, under `guidance/layouts/explanation/`. */
+  readonly lessons: Readonly<Record<Lesson, string>>;
   readonly sources: Readonly<Record<RuledSource, string>>;
 };
 
@@ -216,27 +218,15 @@ export const questions = (guidance: Guidance, kind: Kind, step: Step) =>
 export const FINISHED =
   '1. The translation you gave the reader, whole and in plain characters, with what was corrected since.';
 
-/** What the step after `beside` begins with: the findings on every chapter, not only the last. */
-export const LAID =
-  '1. What stands in both the passage and each chapter you laid beside it, chapter by chapter, with what has come to light in the text since.';
-
 /** The step before a step, with what the step needs an answer to: for a kind that interprets, the finished translation. */
 export function stepBefore(
   guidance: Guidance,
   kind: Kind,
   step: Step,
-  part = 1,
-): {kind: Kind; step: Step; part?: number; asked: string[]} | undefined {
-  const asked = (of: Step) => questions(guidance, kind, of);
-  if (step === 'beside' && part > 1)
-    return {kind, step, part: part - 1, asked: asked(step)};
+): {kind: Kind; step: Step; asked: string[]} | undefined {
   const before = stepBeside(kind, step, -1);
   if (before)
-    return {
-      kind,
-      step: before,
-      asked: before === 'beside' ? [LAID] : asked(before),
-    };
+    return {kind, step: before, asked: questions(guidance, kind, before)};
   if (!INTERPRETS.includes(kind)) return undefined;
   const plan = kind === 'guided' ? questionsIn(guidance.plan) : [];
   return {
@@ -260,24 +250,18 @@ export interface Studied {
   kind: Kind;
   refs?: readonly string[];
   words?: readonly string[];
-  /** In the step `beside`, which of the chapters. */
-  part?: number;
 }
 
 /**
  * The mark of a step, given with its last response only. It is derived from
  * what was asked, so Study can check it without keeping anything: the step was
- * delivered to its end for this passage. A `part` names a chapter of the step
- * `beside` that others follow; after the last the mark is that of the step.
+ * delivered to its end for this passage.
  */
-export const markOf = (
-  {kind, refs = [], words = [], part}: Studied,
-  step: Step,
-) =>
+export const markOf = ({kind, refs = [], words = []}: Studied, step: Step) =>
   guidanceCode(
     'mark',
     kind,
-    part ? `${step} ${part}` : step,
+    step,
     ...(kind === 'word' ? words : refs).map(s => s.trim()).sort(),
   );
 
@@ -285,14 +269,12 @@ const MORE =
   'More evidence for this step follows. Call `study` with only `cursor` (the value of `next`) and `code`, and read all of it before you answer the questions.';
 const NOTHING =
   'Nothing was found for this request. Correct the reference or word and ask this step again, or tell the reader. Do not go on.';
-const AFTER: Record<Kind, string> = {
+const AFTER: Record<Exclude<Kind, 'explanation'>, string> = {
   translation:
     'Answer the questions of this step for yourself and correct your translation. Then call `guide_presentation` with `kind` "translation", unless its layout is still in this conversation, and write the answer.',
   comparison:
     'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "comparison" and write the answer.',
   word: 'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "word" and write the answer.',
-  explanation:
-    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "explanation", unless its layout is still in this conversation, and give the reader the last lesson, The line and the wisdom; or, when lessons were left out on the way, everything they do not have yet in one reply, and to a limited question only what bears on it. When you study this passage only to compare it with another, do not write yet: study the other first.',
   guided:
     'Answer the questions of this step for yourself. Then open the passage with the reader as this step says, after `guide_presentation` with `kind` "guided" if it is not in this conversation.',
 };
@@ -301,68 +283,47 @@ const AFTER: Record<Kind, string> = {
 const built = (mark: string) =>
   'If only a translation was asked, the study ends here. ' +
   'If an explanation was asked, or the passage belongs to a guided study, this translation is a reply of its own that ends with the closing line of its layout; then wait for the reader. Do not wait, and leave that line out, when the reader asked for everything at once or for you to go on by yourself. Neither show it nor wait when the reader already has this translation, asked a limited question, or when you study this passage only to compare it with another. ' +
-  `For the explanation call \`guide_gods_character\` if it is not in this conversation, then \`study\` with \`kind\` "explanation", in a guided study "guided", \`step\` "whole", the same \`refs\`, \`mark\` "${mark}" and in \`answers\` the finished translation, in a guided study followed by your answers to the questions of its plan.`;
+  `For the explanation call \`guide_gods_character\` if it is not in this conversation, then \`study\` with \`kind\` "explanation" and \`step\` "${STEPS.explanation[0]}", in a guided study "guided" and "${STEPS.guided[0]}", the same \`refs\`, \`mark\` "${mark}" and in \`answers\` the finished translation, in a guided study followed by your answers to the questions of its plan.`;
 
 /** The lesson of an explanation that a step completes. */
-const LESSON: Partial<Record<Step, string>> = {
-  whole: 'What they heard',
-  beside: 'Scripture beside Scripture',
+const LESSON: Record<Lesson, string> = {
+  world: 'Their world',
+  reading: 'The text itself',
+  conclude: 'What it says to us',
 };
 
 const RULES =
   'Read the source rules named in `rules` that are not in this conversation. ';
 
-/** How an explanation goes on after a step: with the next chapter, or first with a lesson for the reader. */
-async function nextLesson(
-  guidance: Guidance,
-  study: Studied,
-  step: Step,
-  chapters: number,
-) {
-  const {part = 1} = study;
+/** How an explanation goes on after a step: with its lesson for the reader, and then the next. */
+function nextLesson(guidance: Guidance, step: Lesson, mark: string) {
   const count = questions(guidance, 'explanation', step).length;
-  const call = (to: Step, mark: string, answers: string, at?: number) =>
-    `call \`study\` with \`kind\` "explanation", \`step\` "${to}"${at ? `, \`part\` ${at}` : ''}, the same \`refs\`, \`mark\` "${mark}" and ${answers} in \`answers\``;
-  const answer = `Answer the ${count} questions of this step from the evidence, each in few words with the verse, word or source it rests on; follow a lead with the other tools where an answer needs it. `;
-  if (step === 'beside' && part < chapters)
-    return (
-      answer +
-      `This was chapter ${part} of ${chapters}. Then ${call('beside', await markOf({...study, part}, step), `those ${count} answers`, part + 1)}.`
-    );
-  const mark = await markOf({...study, part: undefined}, step);
-  const following = stepBeside('explanation', step, 1)!;
-  const lesson = LESSON[step];
-  if (!lesson)
-    return `${RULES}${answer}Then ${call(following, mark, `those ${count} answers`)}.`;
-  const none = step === 'beside' && !chapters;
+  const following = LESSONS[LESSONS.indexOf(step) + 1] as Lesson | undefined;
+  const layout = (lesson: string) =>
+    `call \`guide_presentation\` with \`kind\` "explanation"${lesson}`;
   return (
-    (none
-      ? 'Study has no chapter to lay beside this passage. Take those you found yourself in the step before, open each with `passage`, and ask the questions of this step of it. '
-      : RULES + answer) +
-    `Then call \`guide_presentation\` with \`kind\` "explanation", unless its layout is still in this conversation, and give the reader the lesson "${lesson}" as a reply of its own that ends with its closing; then wait for the reader. ` +
-    'Go straight on, without writing it and without waiting, when the reader already has this lesson, asked a limited question, asked for everything at once or for you to go on by yourself, or when you study this passage only to compare it with another. ' +
-    `For the next lesson ${call(following, mark, step === 'beside' ? 'one answer, what stands in both the passage and each chapter you laid beside it, chapter by chapter,' : `your answers to the ${count} questions of this step`)}.`
+    RULES +
+    `Answer the ${count} questions of this step from the evidence, each in few words with the verse, word or source it rests on; follow a lead with the other tools where an answer needs it. ` +
+    `Then ${layout(` and \`lesson\` "${step}"`)}, also when you have the layout of another lesson, and give the reader ${following ? 'the' : 'the last'} lesson "${LESSON[step]}" as a reply of its own that ends with its closing; then wait for the reader. ` +
+    (following
+      ? 'Go straight on, without writing it and without waiting, when the reader already has this lesson, asked a limited question, asked for everything at once or for you to go on by yourself, or when you study this passage only to compare it with another. ' +
+        `For the next lesson call \`study\` with \`kind\` "explanation", \`step\` "${following}", the same \`refs\`, \`mark\` "${mark}" and your answers to the ${count} questions of this step in \`answers\`.`
+      : `When lessons were left out on the way, ${layout('')} alone, and give everything the reader does not have yet in one reply, or to a limited question only what bears on it. When you study this passage only to compare it with another, do not write yet: study the other first.`)
   );
 }
 
 /** What comes next after a response of a step whose evidence is complete. */
-async function next(
-  guidance: Guidance,
-  study: Studied,
-  step: Step,
-  chapters: number,
-) {
+async function next(guidance: Guidance, study: Studied, step: Step) {
   const {kind, refs} = study;
   const following = stepBeside(kind, step, 1);
   const mark = await markOf(study, step);
+  if (kind === 'explanation') return nextLesson(guidance, step as Lesson, mark);
   if (kind === 'translation' && !following)
     return `${AFTER[kind]} ${built(mark)}`;
   if (!following)
     return kind === 'guided'
       ? `${AFTER[kind]} This passage is now studied: keep ${JSON.stringify({refs, mark})} for \`guide_conclusion\` and the summary. When all deciding passages are studied, call \`guide_wisdom\` with the question. For the next passage name in \`known\` what you have: "${KNOWN_STEP}" and the sources.`
       : AFTER[kind];
-  if (kind === 'explanation')
-    return nextLesson(guidance, study, step, chapters);
   const count = questions(guidance, kind, step).length;
   return (
     RULES +
@@ -378,15 +339,14 @@ async function next(
   );
 }
 
-/** The `then` line of a step's responses; `found` says whether the request found anything, `chapters` how many the step `beside` has. */
+/** The `then` line of a step's responses; `found` says whether the request found anything. */
 export async function stepTail(
   guidance: Guidance,
   study: Studied,
   step: Step,
   found: () => boolean,
-  chapters = 0,
 ): Promise<Tail> {
-  const on = await next(guidance, study, step, chapters);
+  const on = await next(guidance, study, step);
   return tailOf('then', [MORE, NOTHING, on], more =>
     more ? MORE : found() ? on : NOTHING,
   );
@@ -403,7 +363,12 @@ export const guidanceSchema = z.strictObject({
   sources: distinct(SOURCE_RULES).optional(),
 });
 export const noArguments = z.strictObject({});
-export const presentationSchema = z.strictObject({kind: z.enum(LAYOUTS)});
+export const presentationSchema = z
+  .strictObject({kind: z.enum(LAYOUTS), lesson: z.enum(LESSONS).optional()})
+  .refine(
+    ({kind, lesson}) => !lesson || kind === 'explanation',
+    'lesson: only with the kind explanation',
+  );
 /** A passage of a guided study, with the mark of its last step when it was studied. */
 const planned = z.strictObject({
   refs: z.array(z.string().min(1).max(64)).min(1).max(4),
@@ -725,13 +690,16 @@ export function guideTools(guidance: Guidance, version = ''): GuideTool[] {
     conclusionTool(guidance),
     guideTool(
       'guide_presentation',
-      'The binding presentation rules and the answer layout. Call just before you write, and for a guided study before you plan.',
+      'The binding presentation rules and the answer layout. Call just before you write, and for a guided study before you plan. lesson: for one lesson of an explanation, the step it follows: its own layout, without the general rules; without lesson, the layouts of all.',
       presentationSchema,
-      `kind: one of ${LAYOUTS.join(', ')}`,
-      ({kind}) => [
-        guidance.presentation,
+      `kind: one of ${LAYOUTS.join(', ')}, and with explanation, for one lesson, lesson: one of ${LESSONS.join(', ')}`,
+      ({kind, lesson}) => [
+        ...(lesson ? [] : [guidance.presentation]),
         ...(TRANSLATES.includes(kind) ? [guidance.layouts.translation] : []),
         guidance.layouts[kind],
+        ...(kind === 'explanation'
+          ? (lesson ? [lesson] : LESSONS).map(name => guidance.lessons[name])
+          : []),
         creditsEnd(version),
       ],
     ),

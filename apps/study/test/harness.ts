@@ -32,6 +32,7 @@ import type {Deps} from '../src/context.ts';
 import {tool, type Name} from '../src/tools.ts';
 import {
   LAYOUTS,
+  LESSONS,
   ALL_STEPS,
   OWN_STEPS,
   ROUNDS,
@@ -75,19 +76,17 @@ export const GUIDANCE: Guidance = {
   own: texts(OWN_STEPS, name => `steps/${name}.md`),
   wisdom: texts(ROUNDS, round => `wisdom/${round}.md`),
   layouts: texts(LAYOUTS, kind => `layouts/${kind}.md`),
+  lessons: texts(LESSONS, step => `layouts/explanation/${step}.md`),
   sources: texts(SOURCE_RULES, id => `sources/${id}.md`),
 };
 
 /** What a step takes from the step before it: placeholder answers to its questions, and its mark. */
 export async function beforeFor(study: Studied, step: Step) {
-  const before = stepBefore(GUIDANCE, study.kind, step, study.part);
+  const before = stepBefore(GUIDANCE, study.kind, step);
   return before
     ? {
         answers: before.asked.map(() => 'found'),
-        mark: await markOf(
-          {...study, kind: before.kind, part: before.part},
-          before.step,
-        ),
+        mark: await markOf({...study, kind: before.kind}, before.step),
       }
     : {};
 }

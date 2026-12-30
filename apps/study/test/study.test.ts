@@ -520,8 +520,8 @@ test('many uses of a word stay cheap: a scheme map is prepared once', async () =
   assert.equal(reads.filter(key => key === 'schemes/lxx/Sir.ndjson').length, 1);
 });
 
-test('scripture gives parallels as references and echoes by chapter; conclude brings no evidence', async () => {
-  const body = await ask('explanation', 'scripture', {refs: ['Gen.1.1']});
+test('the step reading gives parallels as references and echoes by chapter; conclude brings no evidence', async () => {
+  const body = await ask('explanation', 'reading', {refs: ['Gen.1.1']});
   assert.deepEqual(body.parallels, [
     {src: ['step-ot-parallels'], by: ['STEP'], p: [['Gen.1.1', ['Gen.4.8']]]},
   ]);
@@ -531,7 +531,7 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
     {to: 'Gen.32', at: [['Gen.1.1', 'Gen.32.1', 'אֱלֹהִים הָלַךְ']]},
   ]);
   assert.ok(body.src.echoes.credit);
-  const both = await ask('explanation', 'scripture', {
+  const both = await ask('explanation', 'reading', {
     refs: ['Gen.1.1', 'Gen.4.8'],
   });
   assert.deepEqual(
@@ -539,7 +539,7 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
     ['Gen.31', 'Gen.32'],
     'an echo within the passage is no other place',
   );
-  const across = await ask('explanation', 'scripture', {
+  const across = await ask('explanation', 'reading', {
     refs: ['Gen.3.24', 'Gen.4.8'],
   });
   assert.deepEqual(across.echoes, [
@@ -548,7 +548,7 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
   const {quotes, allusions} = await ask('translation', 'text', {
     refs: ['John.1.1'],
   });
-  const later = await ask('explanation', 'scripture', {refs: ['John.1.1']});
+  const later = await ask('explanation', 'reading', {refs: ['John.1.1']});
   assert.deepEqual(later.echoes, [
     {to: 'Mark.12', at: [['John.1.1', 'Mark.12.14', 'λόγος θεός']]},
   ]);
@@ -564,12 +564,10 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
     Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
     ['then'],
   );
-  for (const step of ['conclude'] as const) {
-    const before = c.logs.length;
-    const last = await ask('explanation', step, {refs: ['John.1.1']});
-    assert.deepEqual(Object.keys(last), ['then']);
-    assert.equal(c.logs.at(before)!.d1, 0);
-  }
+  const before = c.logs.length;
+  const last = await ask('explanation', 'conclude', {refs: ['John.1.1']});
+  assert.deepEqual(Object.keys(last), ['then']);
+  assert.equal(c.logs.at(before)!.d1, 0);
 });
 
 test('in a guided study scripture brings the units of the strongest echoes, each once', async () => {
@@ -607,59 +605,26 @@ test('in a guided study scripture brings the units of the strongest echoes, each
   );
 });
 
-test('an explanation lays one chapter at a time beside the passage, each answered before the next', async () => {
-  const refs = ['Gen.1.1'];
-  const step = {kind: 'explanation', step: 'beside', refs} as const;
-  const read = async (args: Json) => {
-    const parts = await c.follow('study', args);
-    return {
-      echoes: parts.flatMap(part => part.echoes ?? []).map(({to}) => to),
-      verses: parts.flatMap(part =>
-        part.beside ? records(part.beside, 'tahot') : [],
-      ),
-      then: parts.at(-1)!.then as string,
-    };
-  };
-  const markIn = (then: string) => /`mark` "([0-9a-f]+)"/.exec(then)![1];
-  const first = await read({...step, ...(await beforeFor(step, 'beside'))});
-  assert.deepEqual(first.echoes, ['Gen.31']);
-  assert.deepEqual(first.verses, ['Gen.32.1', 'Gen.32.2']);
-  assert.match(first.then, /chapter 1 of 2\..*`step` "beside", `part` 2,/);
-  assert.doesNotMatch(first.then, /lesson/);
-  const mark = markIn(first.then);
-  const answers = ['a', 'b', 'c'];
-  // Without the answers or the mark of the first chapter there is no second, and no lesson after it.
+test('an explanation has its own steps; each gives its lesson and opens the next', async () => {
+  const refs = ['John.1.1'];
+  for (const step of ['whole', 'scripture'] as const)
+    assert.match(
+      await refused({kind: 'explanation', step, refs}),
+      /^step: explanation has the steps world, reading, conclude/,
+    );
+  const reading = {kind: 'explanation', step: 'reading', refs} as const;
+  const before = await beforeFor(reading, 'reading');
   assert.match(
-    await refused({...step, part: 2, mark}),
-    /one answer for each of the 3 questions of the step beside/,
+    await refused({...reading, answers: before.answers}),
+    /^mark: the step reading needs the mark .* of the step world for the same refs/,
   );
-  const wrong = await markOf({kind: 'explanation', refs}, 'scripture');
   assert.match(
-    await refused({...step, part: 2, mark: wrong, answers}),
-    /the step beside, part 1, for the same refs/,
+    await refused({...reading, mark: before.mark, answers: ['one']}),
+    /^answers: the step reading needs one answer for each of the 5 questions of the step world/,
   );
-  const line = {kind: 'explanation', step: 'line', refs, answers: ['all']};
-  assert.match(await refused({...line, mark}), /^mark: /);
-  const second = await read({...step, part: 2, mark, answers});
-  assert.deepEqual(second.echoes, ['Gen.4']);
-  assert.deepEqual(
-    second.verses,
-    ['Gen.4.8'],
-    'a unit that came with an earlier chapter does not come again',
-  );
-  assert.match(second.then, /the lesson "Scripture beside Scripture"/);
-  const on = await c.call('study', {...line, mark: markIn(second.then)});
-  assert.ok(!on.error, on.text);
-  assert.deepEqual(on.body.contents, ['text', 'quotes', 'allusions']);
-  assert.match(
-    await refused({...line, mark: markIn(second.then), part: 1}),
-    /^part: only in the step beside/,
-  );
-  // A passage without echoes goes on with what was found by hand.
-  const none = await ask('explanation', 'beside', {refs: ['Sir.1.1']});
-  assert.deepEqual(Object.keys(none), ['then']);
-  assert.match(none.then, /^Study has no chapter to lay beside/);
-  assert.match(none.then, /`step` "line"/);
+  const {body, error} = await c.call('study', {...reading, ...before});
+  assert.ok(!error, JSON.stringify(body));
+  assert.equal(body.beside, undefined, 'only leads: it opens what helps');
 });
 
 test('a written translation is checked against the wording of each base text and the words that return', async () => {
@@ -773,7 +738,7 @@ test('arguments a kind or step does not take are refused with what to do', async
     [{kind: 'word', step: 'text'}, /words: name the word/],
     [
       {kind: 'explanation', step: 'text', refs},
-      /has the steps whole.*after every step of kind translation/,
+      /has the steps world.*after every step of kind translation/,
     ],
     [
       {kind: 'translation', step: 'text', refs, words: ['strong:G0746']},
@@ -892,7 +857,7 @@ test('a step gives its mark with its last response only, and the next step needs
 
 test('an explanation goes on from the finished translation of the same passage', async () => {
   const refs = ['John.1.1'];
-  const step = {kind: 'explanation', step: 'whole', refs} as const;
+  const step = {kind: 'explanation', step: 'world', refs} as const;
   const translation = 'In the beginning was the Word';
   const mark = await markOf({kind: 'translation', refs}, 'conclude');
   for (const answers of [undefined, [], [' ']]) {
@@ -1010,8 +975,8 @@ test('small responses and reads give the same evidence once, in every step', asy
     ['translation', 'text', {refs}],
     ['translation', 'setting', {refs}],
     ['translation', 'meaning', {refs, words}],
-    ['explanation', 'whole', {refs}],
-    ['explanation', 'scripture', {refs}],
+    ['explanation', 'world', {refs}],
+    ['explanation', 'reading', {refs}],
     ['word', 'text', {words, refs}],
     ['word', 'meaning', {words, books: ['John', 'Gen']}],
   ];
@@ -1134,7 +1099,7 @@ test('every kind begins with text, or with the whole after a translation, and en
   for (const [kind, steps] of Object.entries(STEPS)) {
     assert.equal(
       steps[0],
-      ['explanation', 'guided'].includes(kind) ? 'whole' : 'text',
+      kind === 'explanation' ? 'world' : kind === 'guided' ? 'whole' : 'text',
     );
     assert.equal(steps.at(-1), 'conclude');
   }

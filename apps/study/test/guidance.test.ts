@@ -17,6 +17,7 @@ import {
   INSTRUCTIONS,
   KINDS,
   LAYOUTS,
+  LESSONS,
   ROUNDS,
   markOfRound,
   LEADS,
@@ -149,26 +150,37 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
   assert.equal(await text('guide_views'), joined(views, points));
   assert.equal(await text('guide_variants'), joined(variants));
   assert.equal(await text('guide_websites'), joined(websites));
-  const {presentation, layouts} = GUIDANCE;
+  const {presentation, layouts, lessons} = GUIDANCE;
+  const end = creditsEnd(pkg.version);
   for (const kind of LAYOUTS)
     assert.equal(
       await text('guide_presentation', {kind}),
-      kind === 'comparison'
-        ? joined(
-            presentation,
-            layouts.translation,
-            layouts[kind],
-            creditsEnd(pkg.version),
-          )
-        : joined(presentation, layouts[kind], creditsEnd(pkg.version)),
+      joined(
+        presentation,
+        ...(kind === 'comparison' ? [layouts.translation] : []),
+        layouts[kind],
+        ...(kind === 'explanation' ? LESSONS.map(step => lessons[step]) : []),
+        end,
+      ),
       kind,
     );
+  for (const lesson of LESSONS) {
+    assert.equal(
+      await text('guide_presentation', {kind: 'explanation', lesson}),
+      joined(layouts.explanation, lessons[lesson], end),
+      'a lesson has its own layout alone',
+    );
+    const step = questions(GUIDANCE, 'explanation', lesson);
+    assert.ok(step.length, `${lesson} is a step`);
+  }
   for (const [name, args] of [
     ['guidance', {sources: ['tahot']}],
     ['guidance', {kind: 'word'}],
     ['guide_plan', {core: true}],
     ['guide_presentation', {}],
     ['guide_presentation', {kind: 'theme'}],
+    ['guide_presentation', {kind: 'word', lesson: 'world'}],
+    ['guide_presentation', {kind: 'explanation', lesson: 'whole'}],
   ] as const) {
     const result = await tool(name, args);
     assert.equal(result.isError, true, `${name} ${JSON.stringify(args)}`);
@@ -339,25 +351,29 @@ async function expectedNext(study: Studied, step: Step) {
   const mark = await markOf(study, step);
   const next = stepBeside(kind, step, 1);
   const count = questions(GUIDANCE, kind, step).length;
+  if (kind === 'explanation')
+    return [
+      `\`lesson\` "${step}"`,
+      `lesson "${{world: 'Their world', reading: 'The text itself', conclude: 'What it says to us'}[step as string]}" as a reply of its own`,
+      'wait for the reader',
+      next
+        ? `\`step\` "${next}", the same \`refs\`, \`mark\` "${mark}" and your answers to the ${count} questions`
+        : '"explanation" alone, and give everything the reader does not have yet',
+    ];
   if (!next)
     return [
       `\`guide_presentation\` with \`kind\` "${kind}"`,
       ...(kind === 'guided' ? [JSON.stringify({refs, mark})] : []),
       // The explanation goes on from the finished translation.
       ...(kind === 'translation'
-        ? ['`step` "whole"', `\`mark\` "${mark}"`, '`guide_gods_character`']
+        ? [
+            '`step` "world"',
+            '"guided" and "whole"',
+            `\`mark\` "${mark}"`,
+            '`guide_gods_character`',
+          ]
         : []),
     ];
-  if (kind === 'explanation') {
-    const lesson = {
-      whole: 'What they heard',
-      beside: 'Scripture beside Scripture',
-    }[step as string];
-    return [
-      `\`step\` "${next}", the same \`refs\`, \`mark\` "${mark}" and `,
-      ...(lesson ? [`the lesson "${lesson}"`, 'wait for the reader'] : []),
-    ];
-  }
   return [
     `\`kind\` "${kind}", \`step\` "${next}", \`mark\` "${mark}" and those ${count} answers`,
     ...(kind === 'word' && step === 'text' ? ['answered now'] : []),
@@ -381,8 +397,7 @@ test('every kind and step has its text and questions, and a last line for what c
       assert.ok(asked.length >= 3, name);
       const study = {
         kind,
-        // One chapter lies beside it, so its steps follow one another directly.
-        refs: [kind === 'explanation' ? 'John.1.1' : 'Gen.1.1'],
+        refs: ['Gen.1.1'],
         ...(kind === 'word' && {words: ['strong:H1254A']}),
       };
       const {body, error, preface} = await c.call('study', {
@@ -497,8 +512,8 @@ test('every evidence call needs a current code, checked before any read', async 
   }
   for (const kind of ['explanation', 'guided'] as const) {
     const refs = ['John.1.1'];
-    const before = await beforeFor({kind, refs}, 'whole');
-    const args = {kind, step: 'whole', refs, ...before};
+    const step = STEPS[kind][0];
+    const args = {kind, step, refs, ...(await beforeFor({kind, refs}, step))};
     await refusal(
       'study',
       {...args, code: codes.evidence},
@@ -532,9 +547,9 @@ test('the host path: guidance gives a code, evidence runs with it, and a forced 
   const refs = ['John.1.1', 'Mark.12.14-15', 'Gen.1.1', 'Gen.4.8'];
   const study = await call('study', {
     kind: 'explanation',
-    step: 'whole',
+    step: 'world',
     refs,
-    ...(await beforeFor({kind: 'explanation', refs}, 'whole')),
+    ...(await beforeFor({kind: 'explanation', refs}, 'world')),
     code: codes.explaining,
   });
   const more = JSON.parse(study.content[1].text);
@@ -590,6 +605,13 @@ const FILES: [string, string][] = [
   ),
   ...LAYOUTS.map(
     kind => [`layouts/${kind}.md`, GUIDANCE.layouts[kind]] as [string, string],
+  ),
+  ...LESSONS.map(
+    step =>
+      [`layouts/explanation/${step}.md`, GUIDANCE.lessons[step]] as [
+        string,
+        string,
+      ],
   ),
   ...SOURCE_RULES.map(
     id => [`sources/${id}.md`, GUIDANCE.sources[id]] as [string, string],

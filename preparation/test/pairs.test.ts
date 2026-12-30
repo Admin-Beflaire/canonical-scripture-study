@@ -70,12 +70,13 @@ test('OT in NT marks Hebrew verse numbers and corrects a misprint with a note', 
 });
 
 test('OT Parallels reads whole chapters, inherited books and its misprint, without headings', () => {
-  const found = relations('step-ot-parallels', [
+  const all = relations('step-ot-parallels', [
     [WORDING, '1Sam.31', '1Chr.10'],
     [WORDING, '2Kgs.1:1; 3:4-5', '2Chr.20:1-3'],
     [WORDING, '1Kgs.12:25-31', '2Chr.11:5-13-17'],
     [WORDING, '2Kgs.25:27-30', 'Jer.52:31-34; 52:31-34'],
   ]);
+  const found = all.filter(({by}) => by === 'STEP');
   const chronicles = ['2Chr.20.1', '2Chr.20.3'];
   assert.deepEqual(found.map(ends), [
     [
@@ -94,6 +95,15 @@ test('OT Parallels reads whole chapters, inherited books and its misprint, witho
     ],
   ]);
   assert.ok(!JSON.stringify(found).includes(WORDING));
+});
+
+test('parallels added from the Hebrew text have their own label and stand once', () => {
+  const all = relations('step-ot-parallels', []);
+  const ids = all.map(({id}) => String(id));
+  assert.equal(new Set(ids).size, 52);
+  assert.ok(all.every(({by}) => by === 'CSS'));
+  assert.ok(ids.includes('Ps.40.13-Ps.40.17~Ps.70.1-Ps.70.5'));
+  assert.ok(ids.includes('Josh.15.13-Josh.15.19~Judg.1.10-Judg.1.15'));
 });
 
 const quotation = (a: string, b: string, source: string) => ({

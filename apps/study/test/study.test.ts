@@ -72,19 +72,29 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
   const [{rec}] = body.clauses.links;
   assert.deepEqual(Object.keys(rec), ['id', 'frame', 'subj', 'b', 'by']);
   assert.deepEqual(
-    body.quotes.map((q: Json) => [q.id, q.also]),
-    [['John.1.1~Gen.1.1~kalvesmaki', ['STEP']]],
-    'another list that has the quotation is named with it',
+    body.quotes.map(({id, ev, by, a, t}: Json) => [id, ev, by, a, t]),
+    [
+      [
+        'John.1.1~Gen.1.1~CSS',
+        [['John.1.1', 'Gen.1.1', 'ἐν ἀρχή']],
+        'CSS',
+        undefined,
+        undefined,
+      ],
+    ],
+    'a quotation with the words both share; its id names both passages',
   );
   assert.deepEqual(records(body.quoted, 'tahot'), ['Gen.1.1']);
   assert.equal(body.quoted.view, 'all', 'the quoted passage in wording');
   assert.deepEqual(body.allusions, [
     {
-      src: ['bible-quotations', 'step-ot-in-nt'],
-      by: ['bible-researcher', 'STEP'],
-      p: [['John.1.1', ['Gen.4.8']]],
+      src: ['quotations'],
+      by: ['CSS'],
+      p: [
+        ['John.1.1', 'Gen.4.8', 'λόγος'],
+        ['John.1.1', 'Gen.31.55'],
+      ],
     },
-    {src: ['step-ot-in-nt'], by: ['STEP'], p: [['John.1.1', ['Gen.31.55']]]},
   ]);
   assert.match(body.forms['morph-grk:N-DSF'], /Noun/i);
   const words = body.words.map((w: Json) => w.k);
@@ -249,15 +259,18 @@ test('a relation recorded in the numbering of the text is found from its reader 
   const body = await ask('translation', 'text', {refs: ['Gen.31.55']});
   assert.deepEqual(body.allusions, [
     {
-      src: ['step-ot-in-nt'],
-      by: ['STEP'],
-      p: [['Gen.31.55', ['John.1.1', 'Mark.12.14']]],
+      src: ['quotations'],
+      by: ['CSS'],
+      p: [
+        ['Gen.31.55', 'John.1.1'],
+        ['Gen.31.55', 'Mark.12.14'],
+      ],
     },
   ]);
   const other = await ask('translation', 'text', {refs: ['Mark.12.14']});
   assert.deepEqual(
     other.allusions.map((a: Json) => a.p),
-    [[['Mark.12.14', ['Gen.31.55']]]],
+    [[['Mark.12.14', 'Gen.31.55']]],
   );
 });
 

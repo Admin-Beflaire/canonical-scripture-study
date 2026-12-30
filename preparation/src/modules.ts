@@ -20,6 +20,8 @@ import {adapter as nameOrigins} from '../sources/name-origins/adapter.ts';
 import nameOriginsSource from '../sources/name-origins/source.json' with {type: 'json'};
 import {adapter as openbibleXrefs} from '../sources/openbible-xrefs/adapter.ts';
 import openbibleXrefsSource from '../sources/openbible-xrefs/source.json' with {type: 'json'};
+import {adapter as quotations} from '../sources/quotations/adapter.ts';
+import quotationsSource from '../sources/quotations/source.json' with {type: 'json'};
 import {adapter as rahlfs} from '../sources/rahlfs/adapter.ts';
 import rahlfsSource from '../sources/rahlfs/source.json' with {type: 'json'};
 import {adapter as stepOtInNt} from '../sources/step-ot-in-nt/adapter.ts';
@@ -68,6 +70,7 @@ const modules: [unknown, Adapter][] = [
   [maculaHebrewSource, maculaHebrew],
   [nameOriginsSource, nameOrigins],
   [openbibleXrefsSource, openbibleXrefs],
+  [quotationsSource, quotations],
   [rahlfsSource, rahlfs],
   [stepOtInNtSource, stepOtInNt],
   [stepOtParallelsSource, stepOtParallels],

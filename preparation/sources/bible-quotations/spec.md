@@ -1,5 +1,7 @@
 # Bible Quotation Database — preparation specification
 
+`quotations` reads this list and replaces it as a source of Study.
+
 Luke Plant's _Bible Quotation Database_, `quotations_range.json` at the declared commit: 1,046 pairs from two lists, 719 from bible-researcher.com and 327 from kalvesmaki.com. Kind `relation`, `refscheme` `nrsva`.
 
 ## Retention

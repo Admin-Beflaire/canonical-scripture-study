@@ -490,10 +490,32 @@ function referenceItems(
   });
 }
 
-/** Whether a quotation covers a relation of another list: a shared place in the passage, and its other side within the quotation's. */
-const covers = (quote: Relation, {here, there}: Relation) =>
-  here.some(verse => quote.here.includes(verse)) &&
-  there.every(verse => quote.there.includes(verse));
+/** The leads of the list as one item: this side, the other side, the less common words both have and, where a side is a range, the verses that have them. */
+function leadItems(found: Json, leads: readonly Relation[]): Item[] {
+  if (!leads.length) return [];
+  const p = leads.map(({near, other, rec}) => {
+    const [from, to, words] = (rec.ev as string[][] | undefined)?.[0] ?? [];
+    const places = String(rec.id).split('~');
+    const exact = places[0] === from && places[1] === to;
+    return [
+      near,
+      other.join(', '),
+      ...(words ? [words] : []),
+      ...(words && !exact ? [`${from}~${to}`] : []),
+    ];
+  });
+  const sources = [...new Set(leads.map(({src}) => src))];
+  const by = [...new Set(leads.map(({rec}) => rec.by))];
+  return [
+    valueItem(
+      0,
+      'allusions',
+      {src: sources, by, p},
+      sources.map(id => sourceIn(found, id)),
+      true,
+    ),
+  ];
+}
 
 /** Whether a word in wording is the divine name, with or without prefixes and points. */
 const isYhwh = (word: Json) =>
@@ -534,31 +556,28 @@ const verseWindow =
   (call: Call, args: PassageArgs) => (w: unknown, k: Key | undefined) =>
     passage(call, {...ALONE, expect: expected, ...args}, w, k);
 
-/** What is quoted, in wording, and what may be: a pair that several lists have comes once. */
+/** What is quoted, in wording, and what may be taken up. */
 function quotationGroups(call: Call, ev: Evidence): Group[] {
-  const relations = ev.relations(['bible-quotations', 'step-ot-in-nt']);
-  const isQuote = ({rec}: {rec: Fields}) => rec.by === 'kalvesmaki';
+  const relations = ev.relations(['quotations']);
+  const isQuote = ({rec}: Relation) => rec.t === 'quotation';
   return [
     {
       field: 'quotes',
       open: async (_, k) => {
         const {found, records, none} = await relations();
         const quotes = records.filter(isQuote);
-        const others = records.filter(record => !isQuote(record));
         const names = await ev.divineName(quotes);
         return ready(
           k,
           quotes.map((quote, i) => {
             const {src, rec} = quote;
-            const also = others.filter(other => covers(quote, other));
-            const lists = [...new Set(also.map(other => other.rec.by))];
+            // Its `id` names both passages.
+            const {id, ev: shared, by} = rec;
             return valueItem(
               i,
               'quotes',
-              {...rec, ...(lists.length && {also: lists}), ...names.get(quote)},
-              [src, ...also.map(other => other.src)].map(id =>
-                sourceIn(found, id),
-              ),
+              {id, ev: shared, by, ...names.get(quote)},
+              [sourceIn(found, src)],
               true,
             );
           }),
@@ -590,11 +609,8 @@ function quotationGroups(call: Call, ev: Evidence): Group[] {
       field: 'allusions',
       open: async (_, k) => {
         const {found, records} = await relations();
-        const quotes = records.filter(isQuote);
-        const others = records.filter(
-          record => !isQuote(record) && !quotes.some(q => covers(q, record)),
-        );
-        return ready(k, referenceItems('allusions', found, others));
+        const leads = records.filter(record => !isQuote(record));
+        return ready(k, leadItems(found, leads));
       },
     },
   ];

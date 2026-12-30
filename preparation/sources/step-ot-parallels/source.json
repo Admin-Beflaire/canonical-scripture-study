@@ -15,12 +15,13 @@
     }
   ],
   "notices": [
-    "Changes: each pair of passages is converted to a relation record. The headings of the table are not included. The range 2Chr.11:5-13-17 is read as 11:5-17."
+    "Changes: each pair of passages is converted to a relation record. The headings of the table are not included. The range 2Chr.11:5-13-17 is read as 11:5-17. Canonical Scripture Study has added 52 parallels, marked CSS."
   ],
   "cite": {
     "c": "STEPBible, Old Testament parallels",
     "by": {
-      "STEP": "STEPBible, Old Testament parallels: a and b are parallel passages, without direction"
+      "STEP": "STEPBible, Old Testament parallels: a and b are parallel passages, without direction",
+      "CSS": "Parallels that the table lacks, added by Canonical Scripture Study from a comparison of the Hebrew text"
     }
   },
   "refscheme": "nrsva",

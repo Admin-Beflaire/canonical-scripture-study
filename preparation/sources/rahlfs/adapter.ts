@@ -420,13 +420,20 @@ function checkVerse(
   }
 }
 
+/** The verses with their correspondences, without the added notes. */
+export function readSeptuagint(
+  inputs: ReadonlyMap<string, Uint8Array>,
+): Verse[] {
+  const list = numbered(verses(features(inputs)));
+  addCorrespondences(new Map(list.map(verse => [verse.r, verse])), inputs);
+  return list;
+}
+
 export const adapter: Adapter = {
   read: inputs => {
-    const list = numbered(verses(features(inputs)));
-    const byLabel = new Map(list.map(verse => [verse.r, verse]));
+    const list = readSeptuagint(inputs);
     addKaige(list, inputs);
-    addLagarde(byLabel, inputs);
-    addCorrespondences(byLabel, inputs);
+    addLagarde(new Map(list.map(verse => [verse.r, verse])), inputs);
     return list;
   },
   map,

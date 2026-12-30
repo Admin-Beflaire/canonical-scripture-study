@@ -318,7 +318,7 @@ test('a name comes with what both dictionaries say of it', async () => {
   );
   assert.deepEqual(
     [name.of, name.at],
-    [[{k: 'strong:H7069', w: 'קָנָה', def: 'get'}], ['heb-mt:Gen.4.1']],
+    [[{k: 'strong:H7069', w: 'קָנָה'}], ['heb-mt:Gen.4.1']],
     'what it is built from, and where the text explains it',
   );
   for (const id of ['bdb', 'ubs-hebrew', 'name-origins'])

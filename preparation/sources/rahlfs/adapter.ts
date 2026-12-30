@@ -17,6 +17,8 @@ import {
 import type {PreservedFields} from '../../src/checks/compare.ts';
 import type {Item} from '../../src/errors.ts';
 import {readFeature} from '../../src/readers/text-fabric.ts';
+import {CORRECTIONS, NOTES} from './corrections.ts';
+import type {Correction} from './corrections.ts';
 
 const ID = 'rahlfs';
 
@@ -94,6 +96,8 @@ interface Verse extends Element {
   words: Word[];
   kaige?: {status: string; basis: string};
   lagarde?: string;
+  /** An editorial note of our own. */
+  note?: string;
   lines: MapLine[];
 }
 
@@ -142,6 +146,26 @@ function word(f: Features, node: number): Word {
   return value;
 }
 
+const composed = (text: string) => text.normalize('NFC');
+const letters = (form: string) =>
+  form.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς$/, 'σ');
+const BY_LEMMA = new Map<string, Correction[]>();
+for (const correction of CORRECTIONS) {
+  const key = composed(correction.lemma);
+  BY_LEMMA.set(key, [...(BY_LEMMA.get(key) ?? []), correction]);
+}
+
+/** The word with the values that corrections.ts gives for it. */
+function corrected(value: Word, label: string): Word {
+  const found = BY_LEMMA.get(composed(value.lemma))?.find(
+    ({form, morphology, at}) =>
+      (!form || form.test(letters(value.form))) &&
+      (!morphology || morphology.test(value.morphology)) &&
+      (!at || at.test(label)),
+  );
+  return found ? {...value, ...found.to} : value;
+}
+
 /**
  * The verses in the supplied word order. A verse number that returns after
  * its verse ended starts the second text of a book that has one.
@@ -175,13 +199,14 @@ function verses(f: Features): Verse[] {
         at: `node ${node}`,
         r,
         text: TEXTS[book + suffix],
+        note: NOTES[r],
         words: [],
         lines: [],
       };
       result.set(r, current);
       previous = place;
     }
-    current.words.push(word(f, node));
+    current.words.push(corrected(word(f, node), current.r));
   }
   return [...result.values()];
 }
@@ -308,7 +333,7 @@ const record = (w: Word): Rec =>
 const USE_ALTERNATIVE =
   '. For the older Greek, use the alternative text where there is one.';
 
-function notes({kaige, lagarde}: Verse): Rec[] {
+function notes({kaige, lagarde, note}: Verse): Rec[] {
   return [
     ...(kaige
       ? [
@@ -320,6 +345,7 @@ function notes({kaige, lagarde}: Verse): Rec[] {
         ]
       : []),
     ...(lagarde ? [{t: 'ed', b: lagarde, by: 'CSS-Lagarde'}] : []),
+    ...(note ? [{t: 'ed', b: note, by: 'CSS'}] : []),
   ];
 }
 
@@ -373,6 +399,8 @@ function verseNotes(verse: Verse): Rec[] {
     });
   if (verse.lagarde !== undefined)
     result.push({t: 'ed', b: verse.lagarde, by: 'CSS-Lagarde'});
+  if (verse.note !== undefined)
+    result.push({t: 'ed', b: verse.note, by: 'CSS'});
   return result;
 }
 

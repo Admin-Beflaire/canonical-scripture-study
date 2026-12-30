@@ -25,7 +25,12 @@ type Row = [
   chapter: number,
   verse: number,
   word: string,
-  extra?: {strongs?: string; morphology?: string; subverse?: string},
+  extra?: {
+    strongs?: string;
+    morphology?: string;
+    subverse?: string;
+    lemma?: string;
+  },
 ];
 const ROWS: Row[] = [
   ['2Sam', 11, 1, 'αα', {strongs: 'G746', morphology: 'N.DSF'}],
@@ -63,7 +68,7 @@ function inputs(rows = ROWS, overrides: Record<string, string> = {}) {
     'chapter.tf': column(row => String(row[1])),
     'verse.tf': column(row => String(row[2])),
     'word.tf': column(row => row[3]),
-    'lex_utf8.tf': column(row => row[3]),
+    'lex_utf8.tf': column(row => row[4]?.lemma ?? row[3]),
     'subverse.tf': column(row => row[4]?.subverse ?? ''),
     'morphology.tf': column(row => row[4]?.morphology ?? 'C'),
     'strongs.tf': column(row => row[4]?.strongs ?? ''),
@@ -133,6 +138,52 @@ test('words keep their supplied values; second texts, order and added notes stay
   assert.equal(all.get('Jer.10.5')!.after, 'Jer.10.9');
   assert.equal(all.get('Jer.10.9')!.after, 'Jer.10.4');
   assert.equal(all.get('Jer.10.4')!.after, undefined);
+});
+
+test('a word taken for another one is corrected, and only that word', () => {
+  const word = (verse: [string, number, number], form: string, extra: Row[4]) =>
+    (
+      verses([[...verse, form, extra]], {
+        'kaige.ndjson': '',
+        'lagarde.ndjson': '',
+        'correspondences.ndjson': '',
+      })
+        .values()
+        .next().value!.w as Rec[]
+    )[0];
+  const bind = {lemma: 'δέω', strongs: 'G1210', morphology: 'V.API3S'};
+  assert.deepEqual(word(['1Kgs', 13, 6], 'ἐδεήθη', bind), {
+    t: 'ἐδεήθη',
+    lem: 'δέομαι',
+    l: ['strong:G1189'],
+    m: 'morph-grk:V-API3S',
+  });
+  assert.equal(word(['2Sam', 3, 34], 'ἐδέθη', bind).lem, 'δέω');
+  // A form that both words have is told by its verse.
+  const wheat = {lemma: 'πυρός', morphology: 'N.NSM'};
+  assert.equal(word(['Exod', 9, 32], 'πυρὸς', wheat).lem, 'πυρός');
+  assert.deepEqual(word(['Ps', 65, 12], 'πυρὸς', wheat), {
+    t: 'πυρὸς',
+    lem: 'πῦρ',
+    l: ['strong:G4442'],
+    m: 'morph-grk:N-GSN',
+  });
+  const buried = {lemma: 'θάπτω', strongs: 'G2290', morphology: 'V.API3S'};
+  assert.equal(word(['2Sam', 17, 23], 'πάρεξ', buried).t, 'ἐτάφη');
+  // A number is taken away where the word has none, and given to a name.
+  const city = {lemma: 'Πτολεμαΐς', strongs: 'G4424', morphology: 'N.NSM'};
+  assert.ok(!('l' in word(['1Mac', 1, 18], 'Πτολεμαῖος', city)));
+  const name = {lemma: 'Ηλιου', morphology: 'N.NSM'};
+  assert.deepEqual(word(['1Kgs', 17, 1], 'Ηλιου', name).l, ['strong:G2243']);
+  assert.ok(!('l' in word(['1Sam', 1, 1], 'Ηλιου', name)));
+});
+
+test('the words of Romans in Psalm 13:3 have a note', () => {
+  const all = verses([...ROWS, ['Ps', 13, 3, 'αα'], ['Ps', 13, 4, 'ββ']]);
+  const [note] = all.get('Ps.13.3')!.n as Rec[];
+  assert.equal(note.by, 'CSS');
+  assert.match(String(note.b), /Romans 3:13–18/);
+  assert.ok(!('n' in all.get('Ps.13.4')!));
 });
 
 test('a returning verse, an unknown code or a misplaced addition is refused', () => {

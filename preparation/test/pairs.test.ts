@@ -100,7 +100,7 @@ test('OT Parallels reads whole chapters, inherited books and its misprint, witho
 test('parallels added from the Hebrew text have their own label and stand once', () => {
   const all = relations('step-ot-parallels', []);
   const ids = all.map(({id}) => String(id));
-  assert.equal(new Set(ids).size, 51);
+  assert.equal(new Set(ids).size, 52);
   assert.ok(all.every(({by}) => by === 'CSS'));
   assert.ok(ids.includes('Ps.40.13-Ps.40.17~Ps.70.1-Ps.70.5'));
   assert.ok(ids.includes('Josh.15.13-Josh.15.19~Judg.1.10-Judg.1.15'));

@@ -2,8 +2,8 @@
 
 `quotations` links New Testament passages (`a`) with the Old Testament passages (`b`) they take up. The pairs come from three published lists; Study compared them in Greek. `t` says which kind a pair is:
 
-- `quotation`: the New Testament verse has the wording of the other, or clearly quotes it. `ev` gives per pair of verses the Greek words they share, in dictionary form and in their order here.
-- `lead`: someone heard the other passage here. `ev` gives at most one pair of verses with the less common words both have. Without `ev` they share no such word: what joins them is then a thing, an event or a thought, or only the opinion of a list.
+- `quotation`: the two share wording, or the one clearly quotes the other. `ev` gives per pair of verses the Greek words they share, in dictionary form and in their order here; none where they share only small words. It can be a quotation, but also a borrowed phrase or a fixed expression of two or three words: see from `ev` and both texts whether the writer really quotes.
+- `lead`: someone heard the other passage here. `ev` gives at most one pair of verses with the less common words both have. Without `ev` they share no such word, and what joins them is a thing, an event or a thought, or only the opinion of a list; or the Old Testament passage is longer than twelve verses and was not compared.
 
 The steps give the first as `quotes` and the second as `allusions`; ask `links` with `kinds: ["relation"]` and `sources: ["quotations"]` for the records, from either passage.
 

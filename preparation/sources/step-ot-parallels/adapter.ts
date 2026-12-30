@@ -13,6 +13,7 @@ const ADDED: readonly (readonly [string, string])[] = [
   ['Gen.36.10-Gen.36.14', '1Chr.1.35-1Chr.1.37'],
   ['Gen.36.20-Gen.36.28', '1Chr.1.38-1Chr.1.42'],
   ['Gen.46.9-Gen.46.11', 'Exod.6.14-Exod.6.16'],
+  ['Exod.20.1-Exod.20.3', 'Deut.5.6-Deut.5.7'],
   ['Exod.25.1-Exod.25.9', 'Exod.35.4-Exod.35.9'],
   ['Exod.26.1-Exod.26.37', 'Exod.36.8-Exod.36.38'],
   ['Exod.27.1-Exod.27.8', 'Exod.38.1-Exod.38.7'],

@@ -22,9 +22,10 @@ const CODES = Object.fromEntries(
   Object.entries(STEP_BOOKS).map(([code, book]) => [book, code]),
 );
 
+const GRAMMAR: Record<string, string> = {P: 'PREP', N: 'N-NSM-P'};
 type Words = Record<string, readonly (number | string)[]>;
 
-/** TAGNT rows; a word given as text brings its own type or number: `K:7`, `P:8`. */
+/** TAGNT rows; a word given as text brings its own kind: later `K:7`, a preposition `P:8`, a name `N:9`. */
 const greek = (all: Words) =>
   Object.entries(all).flatMap(([label, words]) => {
     const [book, ...rest] = label.split('.');
@@ -36,7 +37,7 @@ const greek = (all: Words) =>
         `${place}#${String(i + 1).padStart(2, '0')}=${kind === 'K' ? 'K' : 'NKO'}`,
         `${word(Number(n))} (x)`,
         '',
-        `G1000=${kind === 'P' ? 'PREP' : 'N-NSM'}`,
+        `G1000=${GRAMMAR[kind] ?? 'N-NSM'}`,
         `${word(Number(n))}${kind === 'P' ? '' : ' (2)'}=gloss`,
         'NA28',
       ]);
@@ -161,6 +162,43 @@ test('a wrong number is corrected from the verse beside it, in the numbering of 
       [['Rom.10.13', 'Joel.2.32', text(2, 3, 4)]],
     ],
   ]);
+});
+
+test('a pair that a list names verse for verse stays beside a better one; names alone are no wording', () => {
+  const records = found({
+    plant: [
+      // Verse 28 is nearer to 10:22, and 27 to Hosea.
+      ['Romans 9:27', 'Hosea 1:10'],
+      ['Romans 9:27', 'Isaiah 10:22'],
+      ['Romans 9:28', 'Isaiah 10:22'],
+      // The wording stands beside the listed verse, which may be right too.
+      ['Hebrews 12:26', 'Haggai 2:5'],
+      ['Acts 13:20', '1 Samuel 3:20'],
+    ],
+    a: {
+      'Matt.1.1': [1],
+      'Rom.9.27': [2, 3, 4, 5, 6, 7],
+      'Rom.9.28': [5, 6, 8, 9],
+      'Heb.12.26': [11, 12, 13],
+      'Acts.13.20': ['N:21', 'N:22', 'N:23'],
+    },
+    b: {
+      'Hos.1.10': [2, 3, 4, 5],
+      'Isa.10.22': [5, 6, 8, 9],
+      'Hag.2.6': [11, 12, 13],
+      '1Sam.3.20': [21, 22, 23],
+    },
+  });
+  assert.deepEqual(
+    brief(records).map(([t, id]) => [t, id]),
+    [
+      ['quotation', 'Rom.9.27~Hos.1.10'],
+      ['quotation', 'Rom.9.27-Rom.9.28~Isa.10.22'],
+      ['quotation', 'Heb.12.26~Hag.2.6'],
+      ['lead', 'Heb.12.26~Hag.2.5'],
+      ['lead', 'Acts.13.20~1Sam.3.20'],
+    ],
+  );
 });
 
 test('a pair without shared wording is a lead with its less common content words, or a known quotation', () => {

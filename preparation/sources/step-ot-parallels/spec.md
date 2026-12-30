@@ -22,7 +22,7 @@ The numbers are those of the ESV. Every label exists in the NRSVA list.
 
 ## Enrichment and witnesses
 
-`ADDED` in the adapter holds 51 parallels that the table lacks, such as Psalm 40:13–17 with Psalm 70, Joshua 15:13–19 with Judges 1:10–15 and the tabernacle as commanded and as made (Exodus 26 with 36); their relations have `by` `CSS`. They were found by comparing the words of TAHOT by Strong's number, verse with verse, and taking the passages that share long wording in the same order; each was then read. Repetitions within one chapter, formulas of kings, offerings and lists of tribes, and single phrases are left out: `echoes` finds what is shorter. The table itself is unchanged.
+`ADDED` in the adapter holds 52 parallels that the table lacks, such as Psalm 40:13–17 with Psalm 70, Joshua 15:13–19 with Judges 1:10–15 and the tabernacle as commanded and as made (Exodus 26 with 36); their relations have `by` `CSS`. They were found by comparing the words of TAHOT by Strong's number, verse with verse, and taking the passages that share long wording in the same order; each was then read. Repetitions within one chapter, formulas of kings, offerings and lists of tribes, and single phrases are left out: `echoes` finds what is shorter. One completes the Ten Commandments, which the table has without their opening. The table itself is unchanged.
 
 ## Check
 

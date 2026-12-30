@@ -490,12 +490,19 @@ function referenceItems(
   });
 }
 
-/** The leads of the list as one item: this side, the other side and the less common words both have. */
+/** The leads of the list as one item: this side, the other side, the less common words both have and, where a side is a range, the verses that have them. */
 function leadItems(found: Json, leads: readonly Relation[]): Item[] {
   if (!leads.length) return [];
   const p = leads.map(({near, other, rec}) => {
-    const words = (rec.ev as string[][] | undefined)?.[0][2];
-    return [near, other.join(', '), ...(words ? [words] : [])];
+    const [from, to, words] = (rec.ev as string[][] | undefined)?.[0] ?? [];
+    const places = String(rec.id).split('~');
+    const exact = places[0] === from && places[1] === to;
+    return [
+      near,
+      other.join(', '),
+      ...(words ? [words] : []),
+      ...(words && !exact ? [`${from}~${to}`] : []),
+    ];
   });
   const sources = [...new Set(leads.map(({src}) => src))];
   const by = [...new Set(leads.map(({rec}) => rec.by))];

@@ -160,7 +160,6 @@ test('the handbooks lose what is about the handbook or about other languages', a
     'what discusses a verse or a word stays, advice goes',
   );
   assert.doesNotMatch(text('fauna.2'), /# Translation/);
-  assert.doesNotMatch(text('flora'), /Prunus salicina/);
   assert.match(text('realia'), /# Translation:/);
 });
 

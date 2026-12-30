@@ -292,7 +292,7 @@ const AFTER: Record<Kind, string> = {
     'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "comparison" and write the answer.',
   word: 'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "word" and write the answer.',
   explanation:
-    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "explanation", unless its layout is still in this conversation, and give the reader the last lesson, The line and the wisdom; or, when lessons were left out on the way, everything they do not have yet in one reply, and to a limited question only what bears on it.',
+    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "explanation", unless its layout is still in this conversation, and give the reader the last lesson, The line and the wisdom; or, when lessons were left out on the way, everything they do not have yet in one reply, and to a limited question only what bears on it. When you study this passage only to compare it with another, do not write yet: study the other first.',
   guided:
     'Answer the questions of this step for yourself. Then open the passage with the reader as this step says, after `guide_presentation` with `kind` "guided" if it is not in this conversation.',
 };
@@ -300,7 +300,7 @@ const AFTER: Record<Kind, string> = {
 /** How a finished translation leads to an explanation, only where one was asked. */
 const built = (mark: string) =>
   'If only a translation was asked, the study ends here. ' +
-  'If an explanation was asked, or the passage belongs to a guided study, this translation is a reply of its own that ends with the closing line of its layout; then wait for the reader. Do not wait, and leave that line out, when the reader asked for everything at once or for you to go on by yourself, or already has this translation, which you then do not show again. ' +
+  'If an explanation was asked, or the passage belongs to a guided study, this translation is a reply of its own that ends with the closing line of its layout; then wait for the reader. Do not wait, and leave that line out, when the reader asked for everything at once or for you to go on by yourself. Neither show it nor wait when the reader already has this translation, asked a limited question, or when you study this passage only to compare it with another. ' +
   `For the explanation call \`guide_gods_character\` if it is not in this conversation, then \`study\` with \`kind\` "explanation", in a guided study "guided", \`step\` "whole", the same \`refs\`, \`mark\` "${mark}" and in \`answers\` the finished translation, in a guided study followed by your answers to the questions of its plan.`;
 
 /** The lesson of an explanation that a step completes. */

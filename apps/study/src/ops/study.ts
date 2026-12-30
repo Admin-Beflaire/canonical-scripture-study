@@ -46,6 +46,7 @@ import {
   contentKeys,
   hitItems,
   hitsOf,
+  HEBREW_WORDS,
   MEANINGS,
   formsOf,
   inShort,
@@ -798,7 +799,10 @@ function sectionGroup(call: Call, ev: Evidence): Group {
   };
 }
 
-const lexiconOf = (name: string) => (isGreek(name) ? 'tbesg' : MEANINGS);
+/** The older dictionary comes first: it has a name only where the other does not cover it. */
+const lexiconsOf = (name: string) =>
+  isGreek(name) ? ['tbesg'] : [...HEBREW_WORDS].reverse();
+const LEXICONS = ['tbesg', ...HEBREW_WORDS].reverse();
 const ORIGINS = 'name-origins';
 
 /** For the names, by position, the row of its article in a source: with the first of the names that share it. */
@@ -811,6 +815,14 @@ function shared(names: readonly Row[], rows: readonly Row[]) {
     return article;
   });
 }
+
+/** What an article says of a name: its body, or its meanings with their descriptions. */
+const saidOf = (article: Fields): string[] =>
+  typeof article.b === 'string'
+    ? [article.b]
+    : formsOf(article).flatMap(({sn = []}) =>
+        sn.map(({g = [], d = ''}) => `${g.join(', ')}: ${d}`),
+      );
 
 /**
  * The names of the passage, each with what the lexicon of its language says of
@@ -828,17 +840,16 @@ async function nameWindow(
   const {rows} = await articleRows(
     call,
     names.map(row => String(row.k)),
-    name => [lexiconOf(name), ORIGINS],
+    name => [...lexiconsOf(name), ORIGINS],
   );
   const from = (checkKey(k, [true])?.[0] as number) ?? 0;
-  const said = shared(
-    names,
-    rows.filter(({k: key, id}) => id === lexiconOf(String(key))),
-  );
-  const origins = shared(
-    names,
-    rows.filter(({id}) => id === ORIGINS),
-  );
+  const inSource = (source: string) =>
+    shared(
+      names,
+      rows.filter(({id}) => id === source),
+    );
+  const said = LEXICONS.map(inSource);
+  const origins = inSource(ORIGINS);
   const articles = (of: readonly (Row | undefined)[], shape: Shape) =>
     articleItems(
       call,
@@ -852,33 +863,35 @@ async function nameWindow(
     return text === null ? null : (JSON.parse(text) as Json).a;
   };
   async function* items(): AsyncGenerator<Item> {
-    const lexicon = articles(said, shape);
+    const lexicons = said.map(found => articles(found, shape));
     const built = articles(origins, ({of, doubt, at}) => ({of, doubt, at}));
     for (const [i, row] of names.entries()) {
       if (i < from) continue;
-      const entry = said[i] && (await lexicon.next());
+      const entries: Item[] = [];
+      for (const [n, found] of said.entries()) {
+        const entry = found[i] && (await lexicons[n].next());
+        if (entry?.done) return;
+        if (entry) entries.push(entry.value);
+      }
       const origin = origins[i] && (await built.next());
-      if (entry?.done || origin?.done) return;
+      if (origin?.done) return;
       const name = String(row.k);
-      const sources = [row, said[i], origins[i]].flatMap(found =>
-        found ? [sourceOf(found)] : [],
+      const sources = [row, ...said.map(found => found[i]), origins[i]].flatMap(
+        found => (found ? [sourceOf(found)] : []),
       );
       const value = {k: name, t: [...(wording.get(name) ?? [])]};
       yield {
         ...valueItem(i, 'names', value, sources, true),
         load: async () => {
-          const texts = await read(entry?.value);
-          const parts = texts && (await read(origin?.value));
-          if (!texts || !parts) return null;
-          const b = texts
-            .flatMap(
-              article =>
-                article.b ??
-                formsOf(article).flatMap(({sn = []}) =>
-                  sn.map(({g = [], d = ''}) => `${g.join(', ')}: ${d}`),
-                ),
-            )
-            .join('\n\n');
+          const texts: Fields[] = [];
+          for (const entry of entries) {
+            const found = await read(entry);
+            if (!found) return null;
+            texts.push(...found);
+          }
+          const parts = await read(origin?.value);
+          if (!parts) return null;
+          const b = texts.flatMap(saidOf).join('\n\n');
           return JSON.stringify({...value, ...(b && {b}), ...parts[0]});
         },
       };

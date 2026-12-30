@@ -103,7 +103,7 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   tahot: 'Hebrew and Aramaic text of the Old Testament',
   tagnt: 'Greek text of the New Testament, with its witnesses',
   rahlfs: 'Greek Old Testament (Septuagint)',
-  'ubs-hebrew': 'Hebrew dictionary: every word by meaning, with its verses',
+  'ubs-hebrew': 'Hebrew dictionary: words by meaning, with their verses',
   tbesh: 'one-word glosses of the Hebrew words',
   tbesg: 'brief Greek lexicon: the words of a verse',
   bdb: 'Hebrew words that the dictionary does not cover, such as prepositions',

@@ -298,8 +298,12 @@ test('verses without a reader verse are read in every step', async () => {
   ]);
 });
 
-test('a name comes with what the lexicon says of it', async () => {
+test('a name comes with what both dictionaries say of it', async () => {
   const other = await collection();
+  // As if the older dictionary had the name, because the other is about a namesake.
+  other.t.saids.db.exec(
+    "INSERT INTO entry SELECT source_no, 'strong:H7014', pg, np, v FROM entry WHERE k = 'strong:H0408' AND source_no = (SELECT source_no FROM source WHERE id = 'bdb')",
+  );
   const study = {kind: 'translation' as const, refs: ['Gen.4.8']};
   const responses = await other.follow('study', {
     ...study,
@@ -308,13 +312,16 @@ test('a name comes with what the lexicon says of it', async () => {
   });
   const [name] = responses.flatMap(r => r.names ?? []);
   assert.equal(name.k, 'strong:H7014B');
-  assert.match(name.b, /^Cain: = man; .*son of Adam and Eve/m);
+  assert.match(
+    name.b,
+    /adv\. of negation[^]*\n\n[^]*Cain: = man; .*son of Adam and Eve/m,
+  );
   assert.deepEqual(
     [name.of, name.at],
     [[{k: 'strong:H7069', w: 'קָנָה', def: 'get'}], ['heb-mt:Gen.4.1']],
     'what it is built from, and where the text explains it',
   );
-  for (const id of ['ubs-hebrew', 'name-origins'])
+  for (const id of ['bdb', 'ubs-hebrew', 'name-origins'])
     assert.ok(
       responses.some(r => r.src?.[id]?.credit),
       id,

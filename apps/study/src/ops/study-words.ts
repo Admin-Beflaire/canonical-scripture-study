@@ -211,7 +211,8 @@ export type Shape = (record: Fields, source: Source) => Fields;
 
 /** The Hebrew dictionary whose articles are lists of meanings with their verses. */
 export const MEANINGS = 'ubs-hebrew';
-const HEBREW_WORDS = [MEANINGS, 'bdb'];
+/** Both dictionaries of Hebrew words: the second holds what the first does not cover. */
+export const HEBREW_WORDS = [MEANINGS, 'bdb'];
 
 interface Meaning extends Fields {
   d?: string;

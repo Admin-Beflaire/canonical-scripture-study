@@ -224,6 +224,48 @@ const mentions = (row: Name): Rec[] =>
       };
     });
 
+/** The period that the provider's description of a person ends with. */
+const PERIOD =
+  /,? ?\b(?:living (?:at the time|before|in|during|after)|(?:at|of) the time)\b.*$/;
+const SUPERNATURAL = 'Supernatural';
+
+/**
+ * What the provider has wrong or decides without the text, by the number of the
+ * record: `fields` left out, and the numbers of names that are not of this one.
+ */
+const WRONG: Readonly<
+  Record<string, {fields?: readonly string[]; names?: readonly string[]}>
+> = {
+  /* Satan: the word for worthless people is no name of his. */
+  H7854: {names: ['H1100G']},
+  /* Jesus: Matthew applies Isaiah's Immanuel; Isaiah does not name Him. */
+  G2424G: {names: ['H6005'], fields: ['brief']},
+  /* Mary: the tribe of Levi here, of Judah in the summary. */
+  G3137G: {fields: ['area', 'brief']},
+  /* Senaah: the tribe of Benjamin here, of Levi in the summary. */
+  H5570G: {fields: ['area']},
+  /* The shining one of Isaiah 14 is the king of Babylon in his song. */
+  H1966: {fields: ['type']},
+  /* Azazel: a being, a place or the goat itself is disputed. */
+  H5799: {fields: ['type']},
+  /* Michael of Daniel, Jude and Revelation is no man. */
+  H4317Q: {fields: ['type']},
+  /* Gog of Ezekiel is a ruler, no place. */
+  H1463H: {fields: ['type', 'openbible', 'founder', 'map']},
+};
+
+/** Whether a form carries a number that is not of this individual. */
+const foreign = (row: Name, tagged: string) =>
+  WRONG[row.strong]?.names?.some(name => tagged.startsWith(name)) ?? false;
+
+/** The role in a description: not the period, nor what `type` already says. */
+function role(row: Name): string {
+  if (row.cells[7] === SUPERNATURAL) return '';
+  const value = row.cells[0].replace(PERIOD, '').replace(/ of$/, '').trim();
+  const guessed = row.cells[7] === 'Group' && value.includes('(?)');
+  return guessed || /^(?:Man|Woman)$/.test(value) ? '' : value;
+}
+
 const alternative = (name: string, unified: string) =>
   name === unified ? undefined : name.replace(`|${unified}`, '');
 
@@ -238,7 +280,7 @@ function sectionFields(row: Name): Rec {
   const [one, two, three, four, five, area] = row.cells;
   const own = row.person
     ? {
-        desc: one,
+        desc: role(row),
         parents: two,
         siblings: three,
         partners: four,
@@ -246,7 +288,7 @@ function sectionFields(row: Name): Rec {
       }
     : row.place
       ? {openbible: one, founder: two, people: three, map: coordinates(row)}
-      : {desc: one};
+      : {desc: role(row)};
   return {...own, area};
 }
 
@@ -287,7 +329,9 @@ const PLAIN = new Set([
 
 /** The `strong:` keys beside the identifier. */
 function numberKeys(row: Name): string[] {
-  const numbers = row.strongs.filter(value => !UNNUMBERED.test(value));
+  const numbers = row.strongs.filter(
+    value => !UNNUMBERED.test(value) && !foreign(row, value),
+  );
   const plain = [row.strong, ...numbers]
     .map(value => value.replace(/(?<=\d)[A-Za-z]$/, ''))
     .filter(value => PLAIN.has(value));
@@ -302,7 +346,7 @@ function article(row: Name): Rec {
   if (fields.parents === '+') delete fields.parents;
   if (fields.founder === '+') delete fields.founder;
   const names = [row.name.split('@')[0].replaceAll('_', ' '), ...row.names];
-  return compact({
+  const record = compact({
     id: identifier(row),
     k: [
       ...new Set([
@@ -312,22 +356,25 @@ function article(row: Name): Rec {
     ],
     p: mentions(row),
     h: row.name,
-    b: row.cells[6].slice(1).trim(),
     by: 'STEP',
     type: row.cells[7],
     ...fields,
-    forms: row.forms.map(({kind, name, tagged, translated, refs}) =>
-      compact({
-        kind,
-        name: alternative(name, row.name),
-        s: tagged,
-        t: translated,
-        refs: grouped(refs),
-      }),
-    ),
-    brief: row.brief,
+    forms: row.forms
+      .filter(({tagged}) => !foreign(row, tagged))
+      .map(({kind, name, tagged, translated, refs}) =>
+        compact({
+          kind,
+          name: alternative(name, row.name),
+          s: tagged,
+          t: translated,
+          refs: grouped(refs),
+        }),
+      ),
+    brief: row.cells[7] === SUPERNATURAL ? '' : row.brief,
     amb: row.ambiguity,
   });
+  for (const field of WRONG[row.strong]?.fields ?? []) delete record[field];
+  return record;
 }
 
 /** Forms with their references written out, to compare with the supplied lines. */
@@ -341,16 +388,27 @@ const written = (forms: unknown) =>
   ]);
 
 function supplied(row: Name, record: Rec): Fields {
+  const being = row.cells[7] === 'Supernatural';
   const [one, two, three, four, five, area] = row.cells.map(cell =>
     cell === '+' ? '' : cell,
   );
+  const [said] = one.split(/,? *(?:living |(?:at|of) the time )/);
+  const plain = said.replace(/ of$/, '');
+  const guess = row.cells[7] === 'Group' && /\(\?\)/.test(plain);
+  const what = being || guess || ['Man', 'Woman'].includes(plain) ? '' : plain;
+  const wrong = WRONG[row.strong] ?? {};
   const keys = numberKeys(row);
   for (const name of [
     row.name.slice(0, row.name.indexOf('@')).split('_').join(' '),
     ...row.names,
   ])
     keys.push('subj:' + name.toLowerCase());
-  const forms = row.forms.map(line => [
+  const own = row.forms.filter(
+    ({tagged}) =>
+      !wrong.names?.includes(tagged.split('«')[0].slice(0, 5)) &&
+      !wrong.names?.includes(tagged.split('«')[0]),
+  );
+  const forms = own.map(line => [
     line.kind,
     line.name === row.name ? null : line.name.split(`|${row.name}`).join(''),
     line.tagged,
@@ -360,7 +418,7 @@ function supplied(row: Name, record: Rec): Fields {
   const same = JSON.stringify(written(record.forms)) === JSON.stringify(forms);
   const relations: Fields = row.person
     ? [
-        ['desc', one],
+        ['desc', what],
         ['parents', two],
         ['siblings', three],
         ['partners', four],
@@ -373,21 +431,23 @@ function supplied(row: Name, record: Rec): Fields {
           ['people', three],
           ['map', four.split('@')[1].slice(0, -4).replace(/^0$/, '')],
         ]
-      : [['desc', one]];
-  return [
+      : [['desc', what]];
+  const all: Fields = [
     ['id', identifier(row)],
     ['k', keys.filter((key, i) => keys.indexOf(key) === i)],
     ['p', mentions(row)],
     ['h', row.name],
-    ['b', row.cells[6].replace(/^#\s*/, '')],
     ['by', 'STEP'],
     ['type', row.cells[7]],
     ...relations,
     ['area', area],
     ['forms', same ? record.forms : forms],
-    ['brief', row.brief],
+    ['brief', being ? '' : row.brief],
     ['amb', row.ambiguity],
   ];
+  return all.map(([name, value]) =>
+    wrong.fields?.includes(name) ? [name, undefined] : [name, value],
+  );
 }
 
 const key = (row: Element) => articleKey('tipnr', row.object);

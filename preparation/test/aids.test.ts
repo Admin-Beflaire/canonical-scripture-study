@@ -418,6 +418,34 @@ test('TIPNR gives each individual its numbers, names, relations and complete ref
   assert.ok(keysOf(t).includes('subj:father of lazarus'));
 });
 
+test('TIPNR gives a role without the period and no description of a being', async () => {
+  const abijah = async (desc: string, type = 'Male') => {
+    const {articles} = await altered('tipnr', 'tipnr.txt', s =>
+      s.replace(/^(Abijah@[^\t]*\t)[^\t]*(.*)Male/m, `$1${desc}$2${type}`),
+    );
+    return articles.get('strong:H0029L')!;
+  };
+  const at = 'living at the time of Divided Monarchy';
+  assert.equal((await abijah(`High Priest ${at}`)).desc, 'High Priest');
+  assert.equal((await abijah(`Man ${at}`)).desc, undefined);
+  const being = await abijah('An angel', 'Supernatural');
+  assert.deepEqual([being.desc, being.brief], [undefined, undefined]);
+});
+
+test('TIPNR loses what the records have wrong', async () => {
+  const change = async (from: string, to: string) =>
+    (await altered('tipnr', 'tipnr.txt', s => s.replaceAll(from, to))).articles;
+  const place = (await change('H1834', 'H1463H')).get('strong:H1463H')!;
+  assert.deepEqual([place.type, place.map], [undefined, undefined]);
+  assert.ok(place.forms);
+  const {articles} = await altered('tipnr', 'tipnr.txt', s =>
+    s.replaceAll('H0836', 'H7854').replaceAll('H0843', 'H1100G'),
+  );
+  const named = articles.get('strong:H7854')!;
+  assert.doesNotMatch(JSON.stringify(named), /H1100/);
+  assert.match(JSON.stringify(named.forms), /G0768/);
+});
+
 test('TIPNR keys a plain number only where the texts use it for the name', async () => {
   // Abijah keeps only the lettered H0029L above; a listed number gets both.
   const {articles} = await altered('tipnr', 'tipnr.txt', s =>
@@ -444,6 +472,11 @@ test('TIPNR links to a passage only the people without a word there, and omits t
     assert.ok(!stored.includes(prose.trim()), prose);
   assert.doesNotMatch(stored, /EXCLUDED|@Brief/);
   assert.equal(articles.get('strong:H0836')!.brief, 'Son of Israel');
+  /* A role stays; the period, the summary and what a being is do not. */
+  for (const record of articles.values()) {
+    assert.equal(record.b, undefined);
+    assert.doesNotMatch(String(record.desc), /living|the time of|^(Wom|M)an$/);
+  }
   await assert.rejects(
     altered('tipnr', 'tipnr.txt', s =>
       s.replace('of a feastival\t', 'of a feastival\tunexpected'),

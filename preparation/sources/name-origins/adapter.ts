@@ -23,13 +23,13 @@ import {
 } from '../../src/readers/step-tagged.ts';
 
 const DICTIONARY = 'hebrew-strong.xml';
-const INDEX = 'lexical-index.xml';
 const GREEK = 'tbesg.txt';
 
 const ENTRY = /<entry id="H(\d+)">(.*?)<\/entry>/gs;
-const WORD = /<w\b[^>]*\bpos="([^"]*)"[^>]*>([^<]+)<\/w>/;
+const WORD = /<w\b[^>]*\bpos="([^"]*)"([^>]*)>([^<]+)<\/w>/;
+/** How the dictionary marks the language of a name. */
+const PROPER = 'xml:lang="x-pn"';
 const SOURCE = /<source>(.*?)<\/source>/s;
-const MEANING = /<meaning>(.*?)<\/meaning>/s;
 const DOUBT =
   /\b(?:probably|perhaps|apparently|uncertain|unused|foreign|doubtful)\b/;
 
@@ -83,9 +83,9 @@ const MOST = 2;
 
 interface Derived {
   pos: string;
+  /** Called a plain noun, but marked as a name. */
+  marked: boolean;
   word: string;
-  /** What the dictionary says the word means, without its markup. */
-  meaning?: string;
   from: number[];
   doubt: boolean;
 }
@@ -93,8 +93,6 @@ interface Derived {
 interface Part {
   number: number;
   word: string;
-  def?: string;
-  meaning?: string;
 }
 
 interface Name extends Element {
@@ -108,6 +106,10 @@ interface Name extends Element {
 
 /** A word that is only a name. */
 const isName = (entry?: Derived) => /^n-pr\b/.test(entry?.pos ?? '');
+/** Names of a thing or place that the text explains, which the dictionary does not mark: Nehushtan and the well Esek. */
+const UNMARKED = new Set([5180, 6230]);
+/** The part of speech of a plain noun. */
+const NOUN = /^n(?:-[mf])?$/;
 
 const spec = (message: string, at: string, detail: string) =>
   new OpError('spec', message, [{at, detail}]);
@@ -126,12 +128,8 @@ function readDictionary(bytes: Uint8Array): Map<number, Derived> {
       throw spec('Entry outside the declared layout', DICTIONARY, `H${id}`);
     entries.set(Number(id), {
       pos: word[1],
-      word: word[2],
-      meaning:
-        MEANING.exec(body)?.[1]
-          .replace(/<[^>]+>/g, '')
-          .replace(/\s+/g, ' ')
-          .trim() || undefined,
+      marked: NOUN.test(word[1]) && word[2].includes(PROPER),
+      word: word[3],
       from: [
         ...new Set(
           [...source.matchAll(/\bsrc="H(\d+)"/g)].map(([, n]) => Number(n)),
@@ -143,33 +141,6 @@ function readDictionary(bytes: Uint8Array): Map<number, Derived> {
   if (!entries.size || entries.size !== xml.split('<entry ').length - 1)
     throw spec('Input is not the declared XML file', DICTIONARY, 'entries');
   return entries;
-}
-
-/** The brief definitions of the Lexical Index by Strong's number; that of a proper name only where there is no other. */
-function readDefinitions(bytes: Uint8Array): Map<number, string> {
-  const definitions = new Map<number, Set<string>>();
-  const names = new Map<number, string>();
-  for (const [, pos, def, tag] of text(bytes).matchAll(
-    /<pos>([^<]*)<\/pos>\s*<def>([^<]*)<\/def>\s*<xref([^>]*)\/>/g,
-  )) {
-    const number = Number(/\bstrong="(\d+)"/.exec(tag)?.[1]);
-    if (!number || !def.trim()) continue;
-    if (pos.startsWith('Np')) {
-      names.set(number, def.trim());
-      continue;
-    }
-    if (!definitions.has(number)) definitions.set(number, new Set());
-    definitions.get(number)!.add(def.trim());
-  }
-  if (!definitions.size)
-    throw spec('Index has no definitions', INDEX, 'pos, def and xref');
-  return new Map([
-    ...names,
-    ...[...definitions].map(([n, defs]): [number, string] => [
-      n,
-      [...defs].join('; '),
-    ]),
-  ]);
 }
 
 /** The Greek forms of Hebrew names: rows of the Greek lexicon that name a Hebrew number. */
@@ -376,7 +347,6 @@ function namingVerses(
 
 function read(inputs: ReadonlyMap<string, Uint8Array>): Name[] {
   const dictionary = readDictionary(inputs.get(DICTIONARY)!);
-  const definitions = readDefinitions(inputs.get(INDEX)!);
   const greek = readGreek(inputs.get(GREEK)!);
   const rows = [...inputs]
     .filter(([name]) => name.startsWith('tahot-'))
@@ -386,7 +356,13 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Name[] {
   if (places.size < 2 || !greek.size)
     throw spec('Inputs give no names', 'tahot, tbesg', 'verses or Greek forms');
   return [...dictionary]
-    .filter(([number, {pos}]) => /\bn-pr\b/.test(pos) && number < 9000)
+    .filter(
+      ([number, {pos, marked}]) =>
+        number < 9000 &&
+        // Many words marked as names are none: those count that a verse explains.
+        (/\bn-pr\b/.test(pos) ||
+          ((marked || UNMARKED.has(number)) && places.has(number))),
+    )
     .map(([number, {word, doubt}]) => ({
       object: `H${Math.floor(number / 1000)}`,
       at: `${DICTIONARY}:H${number}`,
@@ -394,17 +370,7 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): Name[] {
       word,
       parts: partsOf(dictionary, number).flatMap(n => {
         const part = dictionary.get(n);
-        return part
-          ? [
-              {
-                number: n,
-                word: part.word,
-                def: definitions.get(n),
-                // Of a name inside a name its explanation is left out too.
-                meaning: /\bn-pr\b/.test(part.pos) ? undefined : part.meaning,
-              },
-            ]
-          : [];
+        return part ? [{number: n, word: part.word}] : [];
       }),
       doubt,
       greek: greek.get(number) ?? [],
@@ -420,9 +386,10 @@ const article = (name: Name): Rec =>
     h: name.word,
     // The stored form puts the fields of one source after the common ones.
     by: 'CSS',
-    of: name.parts.map(({number, word, def, meaning}) =>
-      compact({k: strong('H', number), w: word, def, strong: meaning}),
-    ),
+    of: name.parts.map(({number, word}) => ({
+      k: strong('H', number),
+      w: word,
+    })),
     doubt: name.doubt ? 1 : undefined,
     at: name.verses.map(r => `heb-mt:${r}`),
   });
@@ -436,11 +403,9 @@ const fields = (name: Name) =>
     ['by', 'CSS'],
     [
       'of',
-      name.parts.map(({number, word, def, meaning}) => ({
+      name.parts.map(({number, word}) => ({
         k: `strong:H${String(10_000 + number).slice(1)}`,
         w: word,
-        ...(def ? {def} : {}),
-        ...(meaning ? {strong: meaning} : {}),
       })),
     ],
     ['doubt', name.doubt ? 1 : undefined],

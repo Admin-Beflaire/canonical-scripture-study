@@ -380,7 +380,7 @@ const STEP_SOURCES = [
         record: {
           id: 'strong:H7014',
           h: 'קַיִן',
-          of: [{k: 'strong:H7069', w: 'קָנָה', def: 'get'}],
+          of: [{k: 'strong:H7069', w: 'קָנָה'}],
           at: ['heb-mt:Gen.4.1'],
           by: 'SYN',
         },

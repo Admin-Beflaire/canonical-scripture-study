@@ -39,10 +39,10 @@
     }
   ],
   "notices": [
-    "Changes: combined and reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification. Of Strong's dictionary only the words a name is derived from and the meanings of those words are kept, not its explanation of the name; the verses are chosen by a fixed rule and not by the providers."
+    "Changes: combined and reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification. Of Strong's dictionary only the words a name is derived from are kept, not their meanings and not its explanation of the name, and nothing is taken from the Lexical Index; the verses are chosen by a fixed rule and not by the providers."
   ],
   "cite": {
-    "c": "Origins of the Hebrew names of the Bible, made by Canonical Scripture Study from Strong's Hebrew dictionary and the Lexical Index (Open Scriptures Hebrew Bible Project) and from TAHOT and TBESG (STEPBible.org, based on work at Tyndale House Cambridge)",
+    "c": "Origins of the Hebrew names of the Bible, made by Canonical Scripture Study from Strong's Hebrew dictionary (Open Scriptures Hebrew Bible Project) and from TAHOT and TBESG (STEPBible.org, based on work at Tyndale House Cambridge)",
     "by": {
       "CSS": "Canonical Scripture Study, by rule from the named sources"
     }

@@ -1,10 +1,10 @@
 # Name origins — preparation specification
 
-The Hebrew names of the Bible with the words they are built from and the verses where the text gives or explains them. Made by Canonical Scripture Study from Strong's Hebrew dictionary and the Lexical Index of the Open Scriptures Hebrew Lexicon, TAHOT and TBESG, at the declared commits. Kind `aid`, `refscheme` `nrsva` (no references are projected).
+The Hebrew names of the Bible with the words they are built from and the verses where the text gives or explains them. Made by Canonical Scripture Study from Strong's Hebrew dictionary of the Open Scriptures Hebrew Lexicon, TAHOT and TBESG, at the declared commits. Kind `aid`, `refscheme` `nrsva` (no references are projected).
 
 ## Retention
 
-Each entry of `HebrewStrong.xml` whose part of speech is a proper name (`n-pr…`) becomes one article when its derivation names another entry or a verse is found for it. Fields: `id` `strong:H####`; `k` the Greek forms of the name; `h` the name; `by` `CSS`; `of`, the entries its `<source>` names, in order (for an entry that is only a name and has a derivation, the words of that name, so that Abram has those of Abiram; not for the common names below, such as Yahweh, Jah and Baal), each with its identifier `k`, its word `w` and `def`, the distinct definitions of its number in the Lexical Index (that of a proper name only where there is no other), and `strong`, what `HebrewStrong.xml` says that word means, without its markup and not for a word that is itself a name; `doubt` 1 where the derivation is called probable, uncertain, foreign or the like; `at`, the verses, as `heb-mt:` labels.
+Each entry of `HebrewStrong.xml` whose part of speech is a proper name (`n-pr…`) becomes one article when its derivation names another entry or a verse is found for it. So does an entry that is called a plain noun but marked as a name (`xml:lang` `x-pn`), only when a verse is found for it: Ebenezer and Achor. Most others with that mark are no names of a person or place. Nehushtan (2 Kings 18:4) and the well Esek (Genesis 26:20) have no such mark and are admitted by number. Baali (Hosea 2:18) stays out: no verse is found for it, and it is a form of address. Fields: `id` `strong:H####`; `k` the Greek forms of the name; `h` the name; `by` `CSS`; `of`, the entries its `<source>` names, in order (for an entry that is only a name and has a derivation, the words of that name, so that Abram has those of Abiram; not for the common names below, such as Yahweh, Jah and Baal), each with its identifier `k` and its word `w`; `doubt` 1 where the derivation is called probable, uncertain, foreign or the like; `at`, the verses, as `heb-mt:` labels.
 
 Parts are the thousands of the Strong's number.
 
@@ -27,6 +27,7 @@ The rule finds most of the well-known places. It misses an explanation without a
 
 ## Omission
 
+- What a word of the origin means. The Lexical Index puts the definitions of different words with one number together ("be loathsome; shew favour"), and Strong's dictionary explains more than the word says; the dictionaries of Study have these words. `LexicalIndex.xml` stays an input, since the edition names it, but nothing is taken from it.
 - Strong's explanation of a name: it is a conclusion, and at times not that of the text (Israel, Genesis 32:28; Peleg, Genesis 10:25).
 - Names of the New Testament without a Hebrew name in TBESG.
 

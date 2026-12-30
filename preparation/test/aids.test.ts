@@ -339,15 +339,10 @@ test('a name comes with the words it is built from and the verse where the text 
       {
         k: 'strong:H8280',
         w: 'שָׂרָה',
-        def: 'persist',
-        strong: 'to prevail',
       },
       {
         k: 'strong:H0410',
         w: 'אֵל',
-        def: 'god',
-        strong:
-          'strength; as adjective, mighty; especially the Almighty (but used also of any deity)',
       },
     ],
     at: ['heb-mt:Gen.32.29'],
@@ -358,6 +353,49 @@ test('a name comes with the words it is built from and the verse where the text 
   assert.doesNotMatch(JSON.stringify([...names.values()]), /rule as God/);
   // The name of verse 27 is asked for there and not given.
   assert.ok(!JSON.stringify([...names.values()]).includes('Gen.32.28'));
+});
+
+test('a plain noun marked as a name counts only when a verse explains it', () => {
+  const ids = (pos: string, verse: boolean) =>
+    nameOrigins
+      .map(
+        nameOrigins.read(
+          nameInputs((name, x) => {
+            if (name === 'hebrew-strong.xml')
+              return x.replace(
+                /(<entry id="H7014">.*?pos=")[^"]*/s,
+                `$1${pos}`,
+              );
+            return name === 'tahot-gen-deu.txt' && !verse
+              ? x
+                  .replaceAll('Gen.4.1#', 'Gen.4.99#')
+                  .replaceAll('H7069', 'H0001')
+              : x;
+          }),
+        ),
+      )
+      .flatMap(({records}) => records.map(({record}) => record.id));
+  assert.ok(ids('n-m', true).includes('strong:H7014'));
+  assert.ok(!ids('n-m', false).includes('strong:H7014'));
+  assert.ok(!ids('a', true).includes('strong:H7014'));
+  // By number, also without the mark.
+  const unmarked = nameOrigins.read(
+    nameInputs((_, x) =>
+      x
+        .replaceAll('H7014', 'H6230')
+        .replace(
+          /(id="H6230">\s*<w pos=")[^"]*("[^>]*) xml:lang="[^"]*"/,
+          '$1n-m$2 xml:lang="heb"',
+        ),
+    ),
+  );
+  assert.ok(
+    nameOrigins
+      .map(unmarked)
+      .some(({records}) =>
+        records.some(({record}) => record.id === 'strong:H6230'),
+      ),
+  );
 });
 
 test('names read back from storage agree with the source, and another layout is refused', () => {

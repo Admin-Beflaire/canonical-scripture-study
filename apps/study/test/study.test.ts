@@ -554,11 +554,36 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
   ]);
   assert.ok(later.src['echoes-nt'].credit);
   assert.equal(later.parallels, undefined);
-  assert.deepEqual(later.contents, ['quotes', 'allusions', 'echoes', 'beside']);
+  assert.deepEqual(later.contents, ['text', 'quotes', 'allusions', 'echoes']);
+  assert.deepEqual(
+    [later.quotes, later.allusions],
+    [quotes, allusions],
+    'the leads the translation gave',
+  );
+  assert.deepEqual(
+    Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
+    ['then'],
+  );
+  for (const step of ['conclude'] as const) {
+    const before = c.logs.length;
+    const last = await ask('explanation', step, {refs: ['John.1.1']});
+    assert.deepEqual(Object.keys(last), ['then']);
+    assert.equal(c.logs.at(before)!.d1, 0);
+  }
+});
+
+test('in a guided study scripture brings the units of the strongest echoes, each once', async () => {
+  const guided = await ask('guided', 'scripture', {refs: ['John.1.1']});
+  assert.deepEqual(guided.contents, [
+    'quotes',
+    'allusions',
+    'echoes',
+    'beside',
+  ]);
   // The strongest passages come in wording, a literary unit once whatever number of its verses are echoes.
-  assert.deepEqual(records(later.beside, 'tagnt'), ['Mark.12.14']);
+  assert.deepEqual(records(guided.beside, 'tagnt'), ['Mark.12.14']);
   const beside = async (refs: string[]) => {
-    const input = {kind: 'explanation', refs} as const;
+    const input = {kind: 'guided', refs} as const;
     const before = await beforeFor(input, 'scripture');
     const parts = await c.follow('study', {
       ...input,
@@ -580,21 +605,61 @@ test('scripture gives parallels as references and echoes by chapter; conclude br
     ['Gen.4.8'],
     'the units of the passage itself came before',
   );
-  assert.deepEqual(
-    [later.quotes, later.allusions],
-    [quotes, allusions],
-    'the leads the translation gave',
+});
+
+test('an explanation lays one chapter at a time beside the passage, each answered before the next', async () => {
+  const refs = ['Gen.1.1'];
+  const step = {kind: 'explanation', step: 'beside', refs} as const;
+  const read = async (args: Json) => {
+    const parts = await c.follow('study', args);
+    return {
+      echoes: parts.flatMap(part => part.echoes ?? []).map(({to}) => to),
+      verses: parts.flatMap(part =>
+        part.beside ? records(part.beside, 'tahot') : [],
+      ),
+      then: parts.at(-1)!.then as string,
+    };
+  };
+  const markIn = (then: string) => /`mark` "([0-9a-f]+)"/.exec(then)![1];
+  const first = await read({...step, ...(await beforeFor(step, 'beside'))});
+  assert.deepEqual(first.echoes, ['Gen.31']);
+  assert.deepEqual(first.verses, ['Gen.32.1', 'Gen.32.2']);
+  assert.match(first.then, /chapter 1 of 2\..*`step` "beside", `part` 2,/);
+  assert.doesNotMatch(first.then, /lesson/);
+  const mark = markIn(first.then);
+  const answers = ['a', 'b', 'c'];
+  // Without the answers or the mark of the first chapter there is no second, and no lesson after it.
+  assert.match(
+    await refused({...step, part: 2, mark}),
+    /one answer for each of the 3 questions of the step beside/,
   );
-  assert.deepEqual(
-    Object.keys(await ask('guided', 'conclude', {refs: ['John.1.1']})),
-    ['then'],
+  const wrong = await markOf({kind: 'explanation', refs}, 'scripture');
+  assert.match(
+    await refused({...step, part: 2, mark: wrong, answers}),
+    /the step beside, part 1, for the same refs/,
   );
-  for (const step of ['conclude'] as const) {
-    const before = c.logs.length;
-    const last = await ask('explanation', step, {refs: ['John.1.1']});
-    assert.deepEqual(Object.keys(last), ['then']);
-    assert.equal(c.logs.at(before)!.d1, 0);
-  }
+  const line = {kind: 'explanation', step: 'line', refs, answers: ['all']};
+  assert.match(await refused({...line, mark}), /^mark: /);
+  const second = await read({...step, part: 2, mark, answers});
+  assert.deepEqual(second.echoes, ['Gen.4']);
+  assert.deepEqual(
+    second.verses,
+    ['Gen.4.8'],
+    'a unit that came with an earlier chapter does not come again',
+  );
+  assert.match(second.then, /the lesson "Scripture beside Scripture"/);
+  const on = await c.call('study', {...line, mark: markIn(second.then)});
+  assert.ok(!on.error, on.text);
+  assert.deepEqual(on.body.contents, ['text', 'quotes', 'allusions']);
+  assert.match(
+    await refused({...line, mark: markIn(second.then), part: 1}),
+    /^part: only in the step beside/,
+  );
+  // A passage without echoes goes on with what was found by hand.
+  const none = await ask('explanation', 'beside', {refs: ['Sir.1.1']});
+  assert.deepEqual(Object.keys(none), ['then']);
+  assert.match(none.then, /^Study has no chapter to lay beside/);
+  assert.match(none.then, /`step` "line"/);
 });
 
 test('a written translation is checked against the wording of each base text and the words that return', async () => {

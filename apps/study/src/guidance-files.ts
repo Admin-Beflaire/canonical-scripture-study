@@ -22,6 +22,8 @@ import textStep from '../guidance/steps/text.md';
 import settingStep from '../guidance/steps/setting.md';
 import meaningStep from '../guidance/steps/meaning.md';
 import scriptureStep from '../guidance/steps/scripture.md';
+import besideStep from '../guidance/steps/beside.md';
+import lineStep from '../guidance/steps/line.md';
 import wholeStep from '../guidance/steps/whole.md';
 import concludeStep from '../guidance/steps/conclude.md';
 import translationMeaning from '../guidance/steps/translation/meaning.md';
@@ -31,6 +33,7 @@ import comparisonConclude from '../guidance/steps/comparison/conclude.md';
 import wordText from '../guidance/steps/word/text.md';
 import wordMeaning from '../guidance/steps/word/meaning.md';
 import wordConclude from '../guidance/steps/word/conclude.md';
+import explanationScripture from '../guidance/steps/explanation/scripture.md';
 import guidedConclude from '../guidance/steps/guided/conclude.md';
 import wisdomPurpose from '../guidance/wisdom/purpose.md';
 import wisdomHeart from '../guidance/wisdom/heart.md';
@@ -84,6 +87,8 @@ export const GUIDANCE: Guidance = {
     meaning: meaningStep,
     whole: wholeStep,
     scripture: scriptureStep,
+    beside: besideStep,
+    line: lineStep,
     conclude: concludeStep,
   },
   own: {
@@ -94,6 +99,7 @@ export const GUIDANCE: Guidance = {
     'word/text': wordText,
     'word/meaning': wordMeaning,
     'word/conclude': wordConclude,
+    'explanation/scripture': explanationScripture,
     'guided/conclude': guidedConclude,
   },
   wisdom: {

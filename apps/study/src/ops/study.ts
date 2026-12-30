@@ -64,6 +64,7 @@ export interface StudyArgs {
   refs?: string[];
   words?: string[];
   books?: string[];
+  part?: number;
 }
 
 type Fields = Record<string, unknown>;
@@ -1204,70 +1205,35 @@ function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
 /** The source with the echoes of a passage: each Testament is compared with itself. */
 const echoSource = (ref: string) => (inNT(ref) ? 'echoes-nt' : 'echoes');
 
-/** The chapters whose passages come in wording beside the echoes, the strongest first. */
-const BESIDE = 4;
+/** The chapters that are laid beside the passage in wording, the strongest first. */
+export const BESIDE = 4;
 
-/**
- * The literary units where these echoes stand, in wording. Each comes once,
- * whatever number of its verses are echoes; those of the passage itself, which
- * the step before gave, stay out.
- */
-async function besideWindow(
-  call: Call,
-  ev: Evidence,
-  echoes: readonly {at: string[][]}[],
-  w: unknown,
-  k: Key | undefined,
-): Promise<Window> {
-  const verses = echoes.flatMap(({at}) =>
-    toRanges([...new Set(at.map(([, there]) => there))]),
-  );
-  if (!verses.length) return nothing;
-  const sources = [
-    ...new Set(verses.map(ref => (inNT(ref) ? 'tagnt' : 'tahot'))),
-  ];
-  const own = new Set<string>();
-  const {found, texts} = await ev.verses();
-  unitRefs(found, texts, own);
-  const there = await collect((at, key) =>
-    passage(
-      unbounded(call),
-      {...ALONE, refs: verses, sources, detail: 'text'},
-      at,
-      key,
-    ),
-  );
-  const refs = unitRefs(
-    there,
-    (there.passages as Json[]).flatMap(({texts: all = []}) => all),
-    own,
-  );
-  if (!refs.length) return nothing;
-  return passage(
-    call,
-    {
-      refs,
-      sources,
-      context: 'block',
-      detail: 'text',
-      expect: () => [],
-    },
-    w,
-    k,
-  );
+/** A chapter with its echoes, and one reference for each literary unit they stand in. */
+interface Chapter {
+  to: string;
+  at: string[][];
+  refs: string[];
 }
 
-/**
- * Passages where several of the less common words of this one return
- * together, and the literary units of the strongest in wording, to be read
- * beside it.
- */
-function echoGroups(call: Call, ev: Evidence): Group[] {
-  const {all, verses} = ev.passage;
-  const heard = once(async () => {
+/** The texts whose verses echo one another. */
+const echoTexts = (refs: readonly string[]) => [
+  ...new Set(refs.map(ref => (inNT(ref) ? 'tagnt' : 'tahot'))),
+];
+
+/** The echoes of a passage, read once for the groups that give them. */
+class Echoes {
+  private readonly call: Call;
+  private readonly ev: Evidence;
+  constructor(call: Call, ev: Evidence) {
+    this.call = call;
+    this.ev = ev;
+  }
+
+  readonly heard = once(async () => {
+    const {all, verses} = this.ev.passage;
     const sources = [...new Set(all.map(echoSource))];
     const found = await collect((w, at) =>
-      linksOf(unbounded(call), {refs: all, sources}, w, at),
+      linksOf(unbounded(this.call), {refs: all, sources}, w, at),
     );
     // A record that belongs to two chapters comes back as its id the second time.
     const records = (found.links as Json[]).flatMap(({rec}) =>
@@ -1275,14 +1241,46 @@ function echoGroups(call: Call, ev: Evidence): Group[] {
     );
     return {found, echoes: echoesOf(records, [...verses])};
   });
-  return [
-    {
+
+  /**
+   * The strongest chapters with their literary units. A unit comes once,
+   * whatever number of its verses are echoes; those of the passage itself,
+   * which the step before gave, stay out, and so does a chapter without others.
+   */
+  readonly chapters = once(async (): Promise<Chapter[]> => {
+    const echoes = (await this.heard()).echoes.slice(0, BESIDE);
+    if (!echoes.length) return [];
+    const own = new Set<string>();
+    const {found, texts} = await this.ev.verses();
+    unitRefs(found, texts, own);
+    const chapters: Chapter[] = [];
+    for (const {to, at} of echoes) {
+      const verses = toRanges([...new Set(at.map(([, there]) => there))]);
+      const there = await collect((w, key) =>
+        passage(
+          unbounded(this.call),
+          {...ALONE, refs: verses, sources: echoTexts(verses), detail: 'text'},
+          w,
+          key,
+        ),
+      );
+      const all = (there.passages as Json[]).flatMap(({texts = []}) => texts);
+      const refs = unitRefs(there, all, own);
+      if (refs.length) chapters.push({to, at, refs});
+    }
+    return chapters;
+  });
+
+  /** The echoes of these chapters, or of all. */
+  group(of?: readonly Chapter[]): Group {
+    return {
       field: 'echoes',
       open: async (_, k) => {
-        const {found, echoes} = await heard();
+        const {found, echoes} = await this.heard();
+        const given = of?.map(({to, at}) => ({to, at})) ?? echoes;
         return ready(
           k,
-          echoes.map((echo, i) =>
+          given.map((echo, i) =>
             valueItem(
               i,
               'echoes',
@@ -1297,25 +1295,48 @@ function echoGroups(call: Call, ev: Evidence): Group[] {
           },
         );
       },
-    },
-    {
+    };
+  }
+
+  /** The literary units of these chapters in wording, or of the strongest. */
+  beside(of?: readonly Chapter[]): Group {
+    return {
       field: 'beside',
       nested: true,
       open: async (w, k) => {
-        const {echoes} = await heard();
-        return besideWindow(call, ev, echoes.slice(0, BESIDE), w, k);
+        const refs = (of ?? (await this.chapters())).flatMap(c => c.refs);
+        if (!refs.length) return nothing;
+        return passage(
+          this.call,
+          {
+            refs,
+            sources: echoTexts(refs),
+            context: 'block',
+            detail: 'text',
+            expect: () => [],
+          },
+          w,
+          k,
+        );
       },
-    },
-  ];
+    };
+  }
 }
 
-function scriptureGroups(call: Call, ev: Evidence): Group[] {
-  // What is quoted in wording stands in the step `text`; here its places suffice.
-  const quotations = quotationGroups(call, ev).filter(
-    ({field}) => field !== 'quoted',
-  );
-  if (!ev.passage.hebrew.length)
-    return [...quotations, ...echoGroups(call, ev)];
+/** The places where the New Testament takes up the Old; the wording stands in the step `text`. */
+const takenUp = (call: Call, ev: Evidence) =>
+  quotationGroups(call, ev).filter(({field}) => field !== 'quoted');
+
+/** The leads to other passages. An explanation reads the strongest in the step after this. */
+function scriptureGroups(call: Call, ev: Evidence, kind: Kind): Group[] {
+  const lesson = kind === 'explanation';
+  const heard = new Echoes(call, ev);
+  const quotations = [
+    ...(lesson ? [wordingGroup(call, ev)] : []),
+    ...takenUp(call, ev),
+  ];
+  const echoes = [heard.group(), ...(lesson ? [] : [heard.beside()])];
+  if (!ev.passage.hebrew.length) return [...quotations, ...echoes];
   const parallels = ev.relations(['step-ot-parallels']);
   return [
     ...quotations,
@@ -1329,7 +1350,7 @@ function scriptureGroups(call: Call, ev: Evidence): Group[] {
         });
       },
     },
-    ...echoGroups(call, ev),
+    ...echoes,
   ];
 }
 
@@ -1347,23 +1368,27 @@ const wordTextGroups = (
 ];
 
 /** The groups of a step, in the order they are given; `check` ensures the arguments each needs. */
-async function groupsOf(call: Call, args: StudyArgs): Promise<Group[]> {
-  const {kind, step, refs, words} = args;
+function groupsOf(
+  call: Call,
+  args: StudyArgs,
+  ev: Evidence | undefined,
+): Group[] {
+  const {kind, step, words} = args;
   const checks = kind === 'translation' && step === 'conclude';
   if (step === 'conclude' && !checks) return [];
-  const ev = refs && new Evidence(call, await resolve(call, refs, kind));
   if (checks) return checkGroups(call, ev!);
   if (step === 'whole')
     return [wordingGroup(call, ev!), sectionGroup(call, ev!)];
   if (step === 'meaning') return meaningGroups(call, args, ev);
   if (kind === 'word') return wordTextGroups(call, words!, ev);
   if (step === 'setting') return settingGroups(call, ev!);
-  if (step === 'scripture') return scriptureGroups(call, ev!);
+  if (step === 'scripture') return scriptureGroups(call, ev!, kind);
+  if (step === 'line') return [wordingGroup(call, ev!), ...takenUp(call, ev!)];
   return [...textGroups(call, ev!), ...wordGroups(call, ev!)];
 }
 
 /** Refuse arguments a kind or step does not take. */
-function check({kind, step, refs, words, books}: StudyArgs) {
+function check({kind, step, refs, words, books, part}: StudyArgs) {
   if (!hasStep(kind, step))
     throw invalid(
       `step: ${kind} has the steps ${STEPS[kind].join(', ')}${INTERPRETS.includes(kind) ? ', after every step of kind translation for the same refs' : ''}`,
@@ -1374,6 +1399,7 @@ function check({kind, step, refs, words, books}: StudyArgs) {
   checkWords(kind, step, words);
   if (books && step !== 'meaning')
     throw invalid('books: only in the step meaning');
+  if (part && step !== 'beside') throw invalid('part: only in the step beside');
   for (const book of books ?? [])
     if (!isBook(book)) throw invalid(`books: unknown book ${book}`);
 }
@@ -1468,7 +1494,7 @@ export async function study(
   outer: Call,
   args: StudyArgs,
   k: Key | undefined,
-): Promise<{window: Window; found: () => boolean}> {
+): Promise<{window: Window; found: () => boolean; chapters?: number}> {
   check(args);
   const {MAX_STEP_READ_BYTES, MAX_STEP_READS} = outer.bounds;
   const call: Call = {
@@ -1479,7 +1505,20 @@ export async function study(
       MAX_R2_READS: MAX_STEP_READS,
     },
   };
-  const groups = await groupsOf(call, args);
+  const {kind, step, refs, part = 1} = args;
+  const plain = step === 'conclude' && kind !== 'translation';
+  const ev =
+    refs && !plain
+      ? new Evidence(call, await resolve(call, refs, kind))
+      : undefined;
+  const heard = step === 'beside' ? new Echoes(call, ev!) : undefined;
+  const chapters = await heard?.chapters();
+  const chapter = chapters?.slice(part - 1, part);
+  const groups = !chapter
+    ? groupsOf(call, args, ev)
+    : chapter.length
+      ? [heard!.group(chapter), heard!.beside(chapter)]
+      : [];
   let found = k !== undefined || !groups.some(group => group.primary);
   const from = k
     ? resumePoint(k, groups.length)
@@ -1496,5 +1535,6 @@ export async function study(
       }),
     },
     found: () => found || groups.some(group => group.elsewhere?.()),
+    chapters: chapters?.length,
   };
 }

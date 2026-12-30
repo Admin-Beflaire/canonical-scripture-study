@@ -68,6 +68,24 @@ test('study notes give each passage its note in the numbering of the verse list'
   assert.ok([...articles.values()].some(({b}) => String(b).includes('8 1/3')));
 });
 
+/** The articles of the handbooks after a change to one of their files. */
+async function articlesOf(name: string, change: (xml: string) => string) {
+  const {adapter, source} = MODULES.get('ubs-realia')!;
+  const inputs = new Map(
+    source.inputs.map(input => {
+      const bytes = fixture(FIXTURES[input.name]);
+      const xml = new TextDecoder().decode(bytes);
+      return [
+        input.name,
+        input.name === name ? new TextEncoder().encode(change(xml)) : bytes,
+      ] as const;
+    }),
+  );
+  return adapter
+    .map(adapter.read(inputs))
+    .flatMap(({records}) => records.map(({record}) => record));
+}
+
 test('realia entries are addressed by lemma, subject and verses of their own numbering', async () => {
   const {articles, keys} = await indexed('ubs-realia', {
     scheme: 'heb-mt',
@@ -104,6 +122,45 @@ test('realia entries are addressed by lemma, subject and verses of their own num
       'lemma:λαγχάνω',
     ),
   );
+});
+
+test('the handbooks lose what is about the handbook or about other languages', async () => {
+  const name = 'fauna.xml';
+  const body = await articlesOf(name, xml =>
+    xml.replace(
+      '</Thematic_Lexicon>',
+      [
+        '0|Contents',
+        '0.1|Introduction',
+        '4.1|Introduction to snakes',
+        '9|Selected Bibliography',
+        '9.1|Texts',
+      ]
+        .map(entry => entry.split('|'))
+        .map(
+          ([key, title]) =>
+            `<ThemLex_Entry Key="${key}"><Title>${title}</Title><Sections><Section><Paragraphs><Paragraph>Wording.</Paragraph></Paragraphs></Section></Sections></ThemLex_Entry>`,
+        )
+        .join('') +
+        '<ThemLex_Entry Key="4.2"><Title>Skink</Title><Sections><Section Content="translation"><Heading>Translation:</Heading><Paragraphs><Paragraph>Use a local word.</Paragraph><Paragraph>In 00301103000002 it is a lizard.</Paragraph><Paragraph>The Hebrew word is rare.</Paragraph></Paragraphs></Section></Sections></ThemLex_Entry></Thematic_Lexicon>',
+    ),
+  );
+  const ids = body.map(({id}) => String(id).split('/')[1]);
+  assert.ok(ids.includes('fauna.4.1'), 'the introduction of a chapter stays');
+  assert.ok(!ids.some(id => /^fauna\.[09](\.|$)/.test(id)), 'and under them');
+  const text = (handbook: string) =>
+    body
+      .filter(({id}) => String(id).includes(`/${handbook}`))
+      .map(({b}) => String(b))
+      .join('\n');
+  assert.match(text('fauna'), /# Description:/);
+  assert.equal(
+    text('fauna.4.2'),
+    '# Translation:\n\nUse a local word.\n\nIn Lev.11.30 (Hebrew numbering) it is a lizard.\n\nThe Hebrew word is rare.',
+    'a section that discusses a verse or a word stays whole',
+  );
+  assert.doesNotMatch(text('fauna.2'), /# Translation/);
+  assert.match(text('realia'), /# Translation:/);
 });
 
 test('Josephus gives each chapter its English and Greek, by section and chapter', async () => {

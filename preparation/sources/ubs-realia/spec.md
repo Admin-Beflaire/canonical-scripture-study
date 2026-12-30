@@ -4,7 +4,7 @@ The English XML of Fauna, Flora and Realia, version 1.1, from `ubs-open-license`
 
 ## Retention
 
-Each `ThemLex_Entry` with wording becomes one article.
+Each `ThemLex_Entry` with wording becomes one article, apart from those under Omission.
 
 - `id`: `note:ubs-realia/<fauna|flora|realia>.<Key>`.
 - `k`: the title, and its terms inside and outside parentheses, as `subj:` keys, and the lemmas as `lemma:` keys.
@@ -23,7 +23,9 @@ Parts are the three handbooks; a part over 1 MiB continues in `-2`.
 
 ## Omission
 
-Pictures (they have their own terms), inline styling, and the references of books without a label.
+- Entries about the handbooks themselves: those with a key `0` or `0.…`, those whose title ends in `Glossary` or `Bibliography`, and every entry whose key lies under one of these. The introductions of chapters stay: they describe the land, its plants and its animals.
+- In Fauna and Flora every section with `Content` `translation` that has no reference code and none of the words Hebrew, Aramaic, Greek, Septuagint or literally: advice on finding a word in the reader's language. A section with one of these stays whole, because its paragraphs build on each other. In Realia the sections stay whole, because they mostly explain the words and their verses.
+- Pictures (they have their own terms), inline styling, and the references of books without a label.
 
 ## Enrichment, references and witnesses
 
@@ -31,7 +33,7 @@ None. No verse reference is added or inferred.
 
 ## Check
 
-A reference code of another form or an entry of another layout fails as `spec`. Compare ordered article IDs, every field and the complete object set with the verified files; every word of the entry's text outside the title, pictures and codes must stand in the body, unjoined and in order.
+A reference code of another form or an entry of another layout fails as `spec`. Compare ordered article IDs, every field and the complete object set with the verified files; after the omissions above, every word of the entry's text outside the title, pictures and codes must stand in the body, unjoined and in order.
 
 ## Attribution
 

@@ -4,9 +4,9 @@
 
 ## Retention
 
-Each row `From Verse<TAB>To Verse<TAB>Votes` becomes one relation: `id` `<from>~<to>`; `a` and `b` `{"s": supplied, "n": label}` or, for a range `X-Y`, `{"s", "n": [X, Y]}`; `by` `OB`; source-specific `votes` (integer, possibly negative). The supplied direction is `a` (From) to `b` (To).
+Each row `From Verse<TAB>To Verse<TAB>Votes` with more than zero votes becomes one relation: `id` `<from>~<to>`; `a` and `b` `{"s": supplied, "n": label}` or, for a range `X-Y`, `{"s", "n": [X, Y]}`; `by` `OB`. The supplied direction is `a` (From) to `b` (To).
 
-Parts are the book of `a`, records ordered by `a`'s first label, then file order.
+Parts are the book of `a`, records ordered by `a`'s first label, then `b`'s, in Bible order, then file order.
 
 ## Transformation
 
@@ -14,7 +14,7 @@ None beyond splitting a range at `-`.
 
 ## Omission
 
-The header line. Rows with another column count, or a reference that is not an OSIS verse label or verse range, fail as `spec`.
+The header line. The votes, by which readers of a website supported or rejected a pair: they show how well known a verse is more than how good the link is. Rows with zero or negative votes. Rows with another column count, or a reference that is not an OSIS verse label or verse range, fail as `spec`.
 
 ## References
 
@@ -26,7 +26,7 @@ None.
 
 ## Check
 
-Compare ordered relation IDs, both endpoints, votes and attribution directly with the verified table rows. Check preserved records at their stored targets.
+Compare ordered relation IDs, both endpoints and attribution directly with the verified table rows. Check preserved records at their stored targets.
 
 ## Attribution
 

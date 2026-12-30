@@ -15,7 +15,7 @@
     }
   ],
   "notices": [
-    "Changes: each pair is converted to a relation record with its votes; references are unchanged."
+    "Changes: each pair is converted to a relation record without its votes, pairs with no or negative votes are left out, and the pairs stand in Bible order; references are unchanged."
   ],
   "cite": {
     "c": "OpenBible.info Bible Cross References",

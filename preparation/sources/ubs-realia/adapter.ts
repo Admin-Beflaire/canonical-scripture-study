@@ -20,6 +20,12 @@ import {elements, parseXml} from '../../src/readers/xml.ts';
 import type {XmlNode} from '../../src/readers/xml.ts';
 
 const FILES = ['fauna', 'flora', 'realia'] as const;
+/** The handbooks whose sections on translation are mostly advice for other languages. */
+const ADVISING: readonly string[] = ['fauna', 'flora'];
+/** What shows that a section discusses a verse, by its code, or a word of the text. */
+const EVIDENCE = /\d{14}|\b(?:Hebrew|Aramaic|Greek|Septuagint|literally)\b/;
+/** Entries about the handbook itself, with all entries under them: its introduction, word lists and book lists. */
+const APPARATUS = /\b(?:Glossary|Bibliography)$/;
 /** Books 67–86 of the references, after the sixty-six of the two Testaments. */
 const OTHER_BOOKS =
   'Tob Jdt EsthGr Wis Sir Bar EpJer PrAzar Sus Bel 1Macc 2Macc 3Macc 4Macc 1Esd 2Esd PrMan AddPs Odes PssSol'.split(
@@ -134,6 +140,20 @@ interface Entry {
   key: string;
   node: XmlNode;
 }
+
+/**
+ * The node without the sections on translation, at any depth, that hold no
+ * evidence. One with evidence stays whole: its paragraphs build on each other.
+ */
+const withoutAdvice = (node: XmlNode): XmlNode => ({
+  ...node,
+  children: node.children.flatMap((item): (XmlNode | string)[] => {
+    if (typeof item === 'string') return [item];
+    if (item.tag === 'Section' && item.attrs.Content === 'translation')
+      return EVIDENCE.test(plain(item)) ? [item] : [];
+    return [withoutAdvice(item)];
+  }),
+});
 
 /** A marker the provider left before a word it did not enclose. */
 const MARKER = /\\(?:grk|lat|ref)\b/g;
@@ -284,6 +304,7 @@ function article(entry: Entry, known: Known): ArticleElement {
 
 function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
   const entries: Entry[] = [];
+  const apparatus: string[] = [];
   for (const file of FILES) {
     const name = `${file}.xml`;
     const bytes = inputs.get(name);
@@ -293,7 +314,16 @@ function read(inputs: ReadonlyMap<string, Uint8Array>): ArticleElement[] {
       const key = node.attrs.Key;
       if (node.tag !== 'ThemLex_Entry' || !/^\d+(\.\d+)*$/.test(key ?? ''))
         throw spec('Entry outside the declared layout', name, node.tag);
-      entries.push({file, key, node});
+      const title = plain(child(node, 'Title') ?? '').trim();
+      const place = `${file}.${key}.`;
+      if (key === '0' || APPARATUS.test(title)) apparatus.push(place);
+      if (/^0\./.test(key) || apparatus.some(top => place.startsWith(top)))
+        continue;
+      entries.push({
+        file,
+        key,
+        node: ADVISING.includes(file) ? withoutAdvice(node) : node,
+      });
     }
   }
   if (!entries.length)

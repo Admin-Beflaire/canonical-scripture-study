@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {LOOKUPS} from '@css/contracts/src/data/index.ts';
+import {LOOKUPS, readRecords} from '@css/contracts/src/data/index.ts';
 import type {Step} from '@css/control/registry';
 import type {Rec, SourceModule} from '../src/context.ts';
 import {
@@ -72,6 +72,18 @@ test('aids and relations are published to the entry and passage-reference indexe
     ],
   });
   await steps(t, 'openbible-xrefs', ['prepare'], ['check'], ['index']);
+  const [first] = [...t.evidence.objects]
+    .filter(([key]) => key.startsWith('rel/openbible-xrefs/Gen'))
+    .map(([, bytes]) => readRecords(bytes).map(({record}) => record));
+  assert.deepEqual(
+    first.map(({id, votes}) => [id, votes]),
+    [
+      ['Gen.1.1~Prov.3.19', undefined],
+      ['Gen.1.1~Jer.10.12', undefined],
+      ['Gen.1.1~2Pet.3.5', undefined],
+    ],
+    'in Bible order, without votes and without the pairs with zero or fewer',
+  );
   const both = (ch: string) =>
     (t.saids.db.prepare(LOOKUPS.L6).all('["openbible-xrefs"]', ch) as unknown[])
       .length;

@@ -15,7 +15,7 @@
     }
   ],
   "notices": [
-    "Changes: the lines of each verse are one relation record; the transliteration is converted to Hebrew and Greek letters; verse numbers that are missing, wrong or cut off in the files are corrected."
+    "Changes: the lines of each verse are one relation record; the transliteration is converted to Hebrew and Greek letters; the mark of the asterisked passages in Job is written as a word; verse numbers that are missing, wrong or cut off in the files are corrected."
   ],
   "cite": {
     "c": "CATSS Parallel: The Parallel Aligned Text of the Greek and Hebrew Bible, ed. Emanuel Tov, CATSS/CCAT, University of Pennsylvania; Hebrew after the Michigan-Claremont BHS, Greek after Rahlfs 1935",

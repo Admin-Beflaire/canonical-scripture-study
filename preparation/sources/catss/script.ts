@@ -111,9 +111,16 @@ export function hebrewSupplied(column: string): string {
   });
 }
 
+/**
+ * Greek words of Job that the older translation lacked and that were added
+ * from another one. The files write `{---%}`, the documentation `{#}`; the
+ * dashes would read as a minus.
+ */
+const ADDED_LATER = ['{---%}', '{later}'] as const;
+
 /** The Greek column in script. */
 export function greek(column: string): string {
-  return column.replace(/\S+/g, token => {
+  return column.replaceAll(...ADDED_LATER).replace(/\S+/g, token => {
     const converted = token.replace(
       /<[^>\s]*>?|[A-Z][A-Z)(/\\=|+]*(?:'(?!'))?/g,
       word =>
@@ -131,7 +138,8 @@ export function greek(column: string): string {
 
 /** The Greek column as supplied, from its form in script. */
 export function greekSupplied(column: string): string {
-  return [...column.normalize('NFD')]
+  const [supplied, clear] = ADDED_LATER;
+  return [...column.replaceAll(clear, supplied).normalize('NFD')]
     .map(c => (c === 'ς' ? 'S' : (FROM_GREEK.get(c) ?? c)))
     .join('');
 }

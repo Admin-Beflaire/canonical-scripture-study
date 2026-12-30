@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {MODULES} from '../src/modules.ts';
 import {loadLicences} from '../src/common/licences.ts';
 import type {Rec} from '../src/context.ts';
-import {greek, hebrew} from '../sources/catss/script.ts';
+import {greek, greekSupplied, hebrew} from '../sources/catss/script.ts';
 import {ADMISSION, instance} from './harness.ts';
 
 const module = MODULES.get('catss')!;
@@ -61,6 +61,9 @@ test('the transliteration becomes letters, and a token that is not one stays as 
   assert.equal(hebrew('W/)M =;$MC .rd'), 'ו/אם =;שׁמץ .rd');
   assert.equal(greek("TOU=S {..^DI'} [35c]"), 'τοῦς {..^δι᾿} [35c]');
   assert.equal(hebrew('MEK'), 'MEK');
+  // The mark of words added later in Job, there and back.
+  assert.equal(greek('QEO\\S {---%}'), 'θεὸς {later}');
+  assert.equal(greekSupplied('θεὸς {later}'), 'QEO\\S {---%}');
 });
 
 test('each Hebrew verse is paired with the Greek verses its lines name', () => {

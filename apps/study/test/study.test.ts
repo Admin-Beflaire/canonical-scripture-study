@@ -109,9 +109,18 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
   const [{rec: marked}] = old.differences.links;
   assert.deepEqual(Object.keys(marked), ['id', 'ev', 'by']);
   assert.deepEqual(
-    marked.ev.map(([hebrew]: string[]) => hebrew),
-    ['--+', 'ו/שׁבתי =ו/שׁבת/י =v', 'ה/ארץ'],
-    'only what the alignment marks',
+    marked.ev,
+    [
+      ['--+', 'τὸ'],
+      ['ו/שׁבתי =ו/שׁבת/י =v', 'καὶ τὸ κατοικεῖν με'],
+      ['ה/ארץ', '---'],
+      ['רב =@ריב', 'διακρίνει'],
+      ['ו/מלך אב', '---'],
+      ['אם', '--- ?'],
+      ['שׁלשׁים =+', 'ἑκατὸν'],
+      ['טוב', 'καλός {later}'],
+    ],
+    'only what differs, and what one text lacks in one pair',
   );
   assert.deepEqual(records(old.quoted, 'tagnt'), ['John.1.1']);
 });

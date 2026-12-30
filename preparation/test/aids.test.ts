@@ -428,8 +428,23 @@ test('TIPNR gives a role without the period and no description of a being', asyn
   const at = 'living at the time of Divided Monarchy';
   assert.equal((await abijah(`High Priest ${at}`)).desc, 'High Priest');
   assert.equal((await abijah(`Man ${at}`)).desc, undefined);
+  assert.equal(
+    (await abijah('People living in Parthia')).desc,
+    'People living in Parthia',
+  );
   const being = await abijah('An angel', 'Supernatural');
   assert.deepEqual([being.desc, being.brief], [undefined, undefined]);
+});
+
+test('TIPNR sets a name apart whose bearer is a matter of interpretation', async () => {
+  const {articles} = await altered('tipnr', 'tipnr.txt', s =>
+    s.replaceAll('H0836', 'G2424G').replaceAll('H0843', 'H6005'),
+  );
+  const apart = articles.get('strong:H6005')!;
+  assert.deepEqual(apart.k, ['subj:immanuel']);
+  assert.match(JSON.stringify(apart.forms), /H6005/);
+  assert.equal(apart.parents, undefined);
+  assert.doesNotMatch(JSON.stringify(articles.get('strong:G2424G')), /H6005/);
 });
 
 test('TIPNR loses what the records have wrong', async () => {

@@ -202,7 +202,7 @@ const contents = (
   h: `Josephus, ${title} ${book}, contents`,
   blocks: chapters.map(
     ({place, heads}) =>
-      `${place}: ${heads.map(head => collapse(wording(head))).join(' ')}`,
+      `${place}: ${heads.map(head => collapse(wording(head))).join(' ') || '(no title in the source)'}`,
   ),
   supplied: chapters
     .flatMap(({heads}) => heads)

@@ -168,10 +168,12 @@ function read(name: string, bytes: Uint8Array): Name[] {
       lines.slice(start + 1, starts[i + 1] ?? end),
       at,
     );
-    const id = identifier(row);
-    if (seen.has(id)) throw spec('Duplicate name', at, id);
-    seen.add(id);
-    names.push(row);
+    for (const one of setApart(row)) {
+      const id = identifier(one);
+      if (seen.has(id)) throw spec('Duplicate name', at, id);
+      seen.add(id);
+      names.push(one);
+    }
   }
   return names;
 }
@@ -226,7 +228,7 @@ const mentions = (row: Name): Rec[] =>
 
 /** The period that the provider's description of a person ends with. */
 const PERIOD =
-  /,? ?\b(?:living (?:at the time|before|in|during|after)|(?:at|of) the time)\b.*$/;
+  /,? ?\b(?:living (?:at the time|before|during|after)|(?:at|of) the time)\b.*$/;
 const SUPERNATURAL = 'Supernatural';
 
 /**
@@ -238,12 +240,14 @@ const WRONG: Readonly<
 > = {
   /* Satan: the word for worthless people is no name of his. */
   H7854: {names: ['H1100G']},
-  /* Jesus: Matthew applies Isaiah's Immanuel; Isaiah does not name Him. */
-  G2424G: {names: ['H6005'], fields: ['brief']},
-  /* Mary: the tribe of Levi here, of Judah in the summary. */
+  /* Mary: the tribe of Levi here, of Judah in the summary; `brief` has a slip and repeats `desc`. */
   G3137G: {fields: ['area', 'brief']},
-  /* Senaah: the tribe of Benjamin here, of Levi in the summary. */
-  H5570G: {fields: ['area']},
+  /* John the Baptist: the tribe of Judah here, but his father is a priest (Luke 1:5). */
+  G2491G: {fields: ['area']},
+  /* Lappidoth: a woman here, but the husband of Deborah (Judges 4:4). */
+  H3941: {fields: ['type']},
+  /* Jesus: `brief` has Joseph's son without the reserve of Luke 3:23. */
+  G2424G: {fields: ['brief']},
   /* The shining one of Isaiah 14 is the king of Babylon in his song. */
   H1966: {fields: ['type']},
   /* Azazel: a being, a place or the goat itself is disputed. */
@@ -253,6 +257,43 @@ const WRONG: Readonly<
   /* Gog of Ezekiel is a ruler, no place. */
   H1463H: {fields: ['type', 'openbible', 'founder', 'map']},
 };
+
+/**
+ * A name that the provider puts in the article of an individual, though whether
+ * it is his there is a matter of interpretation: it gets an article of its own.
+ */
+const APART: Readonly<Record<string, {number: string; name: string}>> = {
+  G2424G: {number: 'H6005', name: 'Immanuel@Isa.7.14-Mat'},
+};
+
+/** The record, and where `APART` names it, the name set apart from it. */
+function setApart(row: Name): Name[] {
+  const apart = APART[row.strong];
+  if (!apart) return [row];
+  const {number, name} = apart;
+  const isApart = ({tagged}: Form) => tagged.startsWith(number);
+  if (!row.forms.some(isApart))
+    throw spec('Name to set apart is not in its record', row.at, number);
+  return [
+    {
+      ...row,
+      forms: row.forms.filter(form => !isApart(form)),
+      strongs: row.strongs.filter(value => value !== number),
+    },
+    {
+      ...row,
+      object: number.slice(0, 2),
+      name,
+      strong: number,
+      cells: ['', '', '', '', '', '', '#', ''],
+      forms: row.forms.filter(isApart).map(form => ({...form, name})),
+      names: [name.split('@')[0]],
+      strongs: [number],
+      brief: '',
+      ambiguity: '',
+    },
+  ];
+}
 
 /** Whether a form carries a number that is not of this individual. */
 const foreign = (row: Name, tagged: string) =>
@@ -392,7 +433,9 @@ function supplied(row: Name, record: Rec): Fields {
   const [one, two, three, four, five, area] = row.cells.map(cell =>
     cell === '+' ? '' : cell,
   );
-  const [said] = one.split(/,? *(?:living |(?:at|of) the time )/);
+  const [said] = one.split(
+    /,? *(?:living (?=at the time|before|during|after)|(?:at|of) the time )/,
+  );
   const plain = said.replace(/ of$/, '');
   const guess = row.cells[7] === 'Group' && /\(\?\)/.test(plain);
   const what = being || guess || ['Man', 'Woman'].includes(plain) ? '' : plain;

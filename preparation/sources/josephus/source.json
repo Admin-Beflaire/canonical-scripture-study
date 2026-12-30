@@ -6,7 +6,7 @@
     "author": "Flavius Josephus; Greek ed. Benedikt Niese; chapters and their titles William Whiston",
     "edition": "Perseus Digital Library TEI, perseus-grc2 (Niese) and perseus-eng2 (Whiston)",
     "origin": "https://github.com/PerseusDL/canonical-greekLit",
-    "language": ["grc", "la"]
+    "language": ["grc", "la", "en"]
   },
   "licences": [
     {

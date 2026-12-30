@@ -14,7 +14,7 @@ The section numbers of the English file are not the Greek ones in several stretc
 - `b`: each Greek section as `§<number> <text>`. Quotations are marked “…”, editorial deletions of the Greek […].
 - `by`: `Perseus`.
 
-For each book with chapter titles, all but those of the Life and Against Apion, one more article stands before its chapters: `id` `note:josephus/<work>.<book>`, and in `b` a paragraph for each chapter with its key, its sections and its titles as the file has them.
+For each book with chapter titles, all but those of the Life and Against Apion, one more article stands before its chapters: `id` `note:josephus/<work>.<book>`, and in `b` a paragraph for each chapter with its key, its sections and its titles as the file has them; two chapters, Antiquities 1.5 and 20.12, have none there, and the contents say so.
 
 Parts are work and book, in the order of the sections; a part over 1 MiB continues in `-2`.
 

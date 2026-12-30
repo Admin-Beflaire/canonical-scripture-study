@@ -6,6 +6,6 @@
 - Then ask for the chapter that the contents name, with `note:josephus/` before it: `note:josephus/ant.18.ch5`. A section is a key too: `note:josephus/ant.18.116` (book and Niese section). A citation such as Antiquities 18.5.2 is book, chapter and paragraph: ask `ant.18.ch5`. The Life (`note:josephus/life.11`, without books) and Against Apion (`note:josephus/apion.2.145`) have no contents. An article is a whole chapter, by section.
 - A place you know only from memory is a lead: read it and see that it says what you expected.
 - Cite a passage by the section number of its Greek. Against Apion 2.52–113 survives only in Latin. Translate it yourself, from what it says and not from a translation you remember, and call it your translation.
-- […] marks what the editor held not to be by Josephus. Say so when you use it. The chapter titles in the contents are an English translator's of 1737: use them to find a chapter, never as evidence.
+- […] in the Greek marks what its editor, Niese, held not to be by Josephus; other scholars may judge otherwise. Say so when you use it. The chapter titles in the contents are an English translator's of 1737: use them to find a chapter, never as evidence.
 - He wrote after AD 70, later than Jesus and Paul, for Roman readers and in defence of his people and of himself. His account is a witness to weigh, not the fact itself.
 - Where he retells the Scriptures he shows how a Jew of his time told them. That never decides what the passage itself says.

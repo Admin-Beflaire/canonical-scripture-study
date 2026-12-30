@@ -30,7 +30,7 @@ Parts follow the letter and the thousands of the unified number, records in file
 - The period at the end of a description (`living at the time of …`): it follows the book that names the person, not the person's time, so that most people of David's reign in 1 Chronicles have the divided kingdom. What then remains of `desc` is left out where it only says man or woman.
 - `desc` and `brief` of the type `Supernatural`: they decide what a god, an angel or another being is.
 - The description of a group that only guesses a place from its name, marked (?).
-- What reading the records showed to be wrong or decided without the text, listed by number with its reason in the adapter (`WRONG`): a name that is not the individual's, or a type, area, place or description. Other records were not read one by one.
+- What reading the records showed to be wrong or decided without the text, listed by number with its reason in the adapter (`WRONG`): a name that is not the individual's, or a type, area, place or description. Other records were not read one by one. Immanuel of Isaiah stands in the record of Jesus; whether Isaiah means Him is for the reader of the passage, so that name has an article of its own, `strong:H6005`, with its forms, and that of Matthew 1:23 stays with Jesus.
 - The abbreviated references, short names and count of the `Total` line, which repeat the forms, and the second map link, which repeats the coordinates.
 - The fillers `>`, `+` and `@`, coordinates without a value, and one festival name in a column that its section does not use; the name is also in the forms. Three column headings left at the end of one record.
 - Everything after `EXCLUDED to become Concepts:`, which the provider removed from this work, and the description of the columns.

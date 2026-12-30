@@ -6,8 +6,8 @@ You begin the lesson The text itself. First take up what the reader said since t
 
 1. How does the thought run from beginning to end? What does each verse do, and how do the grammar, the connecting words, the order, what is repeated and the style carry it? Where does the weight fall?
 2. Which words and pictures does the passage turn on? What does each mean here, so that someone who never heard it explained understands it?
-3. What kind of language is it at each of these places: plain statement, picture, comparison, overstatement, poetry? Of a picture: where did Scripture use it before, what did it say there, and how did what it announced come about? What does it say here?
-4. Where is this passage often misread, by people or by AI? Lay each well-known reading beside the words: who or what is the sentence about, what is said of it, and of what is it not said?
+3. What kind of language is it at each of these places: plain statement, picture, comparison, overstatement, poetry? Of a picture: did Scripture use it before, what did it say there and, if it announced something, what does Scripture say came of it? What does it say here?
+4. Where is this passage often misread, by people or by AI? Lay each well-known reading beside the words: who or what is the sentence about, what is said of it, and of what is it not said? If you know of none, say so.
 5. Which other passages help to understand what this writer says? Open them: what does each let you hear here?
 
 ## How to answer them

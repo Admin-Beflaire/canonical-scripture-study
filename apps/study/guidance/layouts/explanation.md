@@ -8,11 +8,11 @@ An explanation is a series of lessons, each a reply of its own. The translation 
 2. **The text itself,** after the step `reading`
 3. **What it says to us,** after the step `conclude`
 
-The general rules of `guide_presentation` hold here too.
+The general rules of `guide_presentation` hold here too. If you do not see them in this conversation, call it with this kind and without `lesson`.
 
 ## In every lesson
 
-- **Not everything.** Explain clearly what matters most, and give it time. What the reader would not have seen by themselves goes before what they know already. They can ask for the rest.
+- **Not everything.** Explain clearly what matters most, and give it time. What the reader would not have seen by themselves deserves more room than what they know already. They can ask for the rest.
 - **Let them see how you found it,** once or twice, where it helped: what a word in the sentence belongs to, where a picture was used before, what the writer keeps coming back to. So they can do it themselves with the next passage.
 - **God is known by what He does** in the passage, not by a list of what He is.
 - **Each lesson keeps to its own part.** It does not run ahead and does not repeat an earlier one, but builds on it. Begin with what the reader said, in a few sentences, when they said something: what in it the text shows, and what it does not. If they only want to talk about it, do that, and leave the next lesson until they ask.
@@ -23,7 +23,7 @@ The general rules of `guide_presentation` hold here too.
 - The headings of the lesson and no others, not numbered. Under them running text in short paragraphs, as a teacher talks.
 - No tables, and lists only for a series that stands in the text itself. A shape of the passage laid out for the eye, a picture or a diagram that shows what the text says may stand between the paragraphs.
 - No list of interpretations, unless the reader asks. Where the wording can really be read in two ways, one or two sentences at its verse: what each would mean, and which one you hear and why.
-- Answer no objection that nobody raised, and leave out questions the passage does not ask, unless the reader asked them.
+- Apart from the misreadings in the lesson The text itself, answer no objection that nobody raised, and leave out questions the passage does not ask, unless the reader asked them.
 - Write about the text, not about your work or these instructions, and use nothing you remember about the reader to choose what the passage says. No source tags or links in the running text.
 - After the closing a dividing line, then the Sources line and, only when it applies, the Limits line, in a quote block.
 

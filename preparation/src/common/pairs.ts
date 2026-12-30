@@ -17,6 +17,10 @@ export interface Pair extends Element {
   a: Reference;
   b: Reference;
   by: string;
+  /** What kind of relation it is, where the source tells kinds apart. */
+  t?: string;
+  /** What the pair rests on. */
+  ev?: string[][];
   /** Why an endpoint differs from the supplied reference. */
   note?: string;
 }
@@ -33,6 +37,15 @@ const verseLabels = new Map(
     ),
   ]),
 );
+
+/** The verses of a label or range in the NRSVA list, with up to `more` verses on both sides. */
+export function versesOf(n: Reference['n'], more = 0): string[] {
+  const [from, to] = typeof n === 'string' ? [n, n] : n;
+  const labels = verseLabels.get(from.split('.')[0]) ?? [];
+  const at = [labels.indexOf(from), labels.indexOf(to)];
+  if (at.includes(-1)) throw outside(from, 'verse outside the list');
+  return labels.slice(Math.max(0, at[0] - more), at[1] + 1 + more);
+}
 
 /** A verse or a range of verses that exists in the NRSVA list. */
 export function verseRange(
@@ -88,6 +101,8 @@ export const pairAdapter = (
           id: pair.id,
           a: pair.a,
           b: pair.b,
+          ...(pair.t && {t: pair.t}),
+          ...(pair.ev && {ev: pair.ev}),
           ...(n && {n}),
           by: pair.by,
         };
@@ -105,6 +120,8 @@ export const pairAdapter = (
             ['id', pair.id],
             ['a', pair.a],
             ['b', pair.b],
+            ['t', pair.t],
+            ['ev', pair.ev],
             ['n', noteOf(pair)],
             ['by', pair.by],
           ],

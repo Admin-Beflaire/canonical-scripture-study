@@ -428,22 +428,19 @@ const STEP_SOURCES = [
     records: [note('ubs-realia/sky', 'Gen.1.1', {h: 'Sky', b: 'Long text.'})],
   },
   {
-    id: 'bible-quotations',
+    id: 'quotations',
     records: [
-      relation('John.1.1', 'Gen.1.1', 'kalvesmaki'),
-      relation('John.1.1', 'Gen.4.8', 'bible-researcher'),
-    ],
-  },
-  {
-    id: 'step-ot-in-nt',
-    records: [
-      relation('John.1.1', 'Gen.31.55', 'STEP'),
-      // The same pair as in the quotations.
-      relation('John.1.1', 'Gen.1.1', 'STEP'),
-      // The same pair as in another list.
-      relation('John.1.1', 'Gen.4.8', 'STEP'),
+      relation('John.1.1', 'Gen.1.1', 'CSS', {
+        t: 'quotation',
+        ev: [['John.1.1', 'Gen.1.1', 'ἐν ἀρχή']],
+      }),
+      relation('John.1.1', 'Gen.4.8', 'CSS', {
+        t: 'lead',
+        ev: [['John.1.1', 'Gen.4.8', 'λόγος']],
+      }),
+      relation('John.1.1', 'Gen.31.55', 'CSS', {t: 'lead'}),
       // A side in the text's own numbering: reader verse Gen.31.55.
-      relation('Mark.12.14', 'heb-mt:Gen.32.1', 'STEP'),
+      relation('Mark.12.14', 'heb-mt:Gen.32.1', 'CSS', {t: 'lead'}),
     ],
   },
   {

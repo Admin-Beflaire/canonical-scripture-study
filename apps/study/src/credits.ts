@@ -31,8 +31,7 @@ export const FULL_CREDITS: Readonly<Record<string, string>> = {
   tflsj:
     'TFLSJ (Liddell, Scott and Jones, A Greek-English Lexicon, 9th edition), electronic edition of the [Perseus Project](https://www.perseus.tufts.edu/), Tufts University, [CC BY-SA 3.0 US](https://creativecommons.org/licenses/by-sa/3.0/us/), formatted by ' +
     STEP,
-  'step-ot-in-nt': `Old Testament used in the New Testament, ${STEP_LISTS}`,
-  'step-ot-parallels': `Old Testament parallels, ${STEP_LISTS}`,
+  'step-ot-parallels': `Old Testament parallels, ${STEP_LISTS}, with parallels added by Canonical Scripture Study`,
   echoes: `Echoes in the Hebrew Bible, made by Canonical Scripture Study from TAHOT, ${STEP}`,
   'echoes-nt': `Echoes in the New Testament, made by Canonical Scripture Study from TAGNT, ${STEP}`,
   bdb: `Brown, Driver and Briggs, A Hebrew and English Lexicon of the Old Testament, digital edition of the [Open Scriptures Hebrew Bible Project](https://github.com/openscriptures/HebrewLexicon), ${CC_BY}`,
@@ -43,8 +42,7 @@ export const FULL_CREDITS: Readonly<Record<string, string>> = {
   'name-origins': `Origins of the Hebrew names, made by Canonical Scripture Study from Strong's Hebrew dictionary of the [Open Scriptures Hebrew Bible Project](https://github.com/openscriptures/HebrewLexicon), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and from TAHOT and TBESG, ${STEP}`,
   'macula-hebrew': `[MACULA Hebrew Linguistic Datasets](https://github.com/Clear-Bible/macula-hebrew/), © 2022-2024 Biblica, Inc., with Westminster Hebrew Syntax without Morphology, © 1991-2018 The J. Alan Groves Center, ${CC_BY}`,
   'macula-greek': `[MACULA Greek Linguistic Datasets](https://github.com/Clear-Bible/macula-greek/), © 2022-2024 Biblica, Inc., with the SBL Greek New Testament, © 2010 Society of Biblical Literature and Logos Bible Software, ${CC_BY}`,
-  'bible-quotations':
-    'Luke Plant, [Bible Quotation Database](https://github.com/spookylukey/bible-quotation-database), [public domain](https://github.com/spookylukey/bible-quotation-database/blob/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/LICENSE.txt), from the lists of bible-researcher.com and kalvesmaki.com, reformatted',
+  quotations: `The Old Testament in the New, made by Canonical Scripture Study from the table of Old Testament use in the New, ${STEP_LISTS}, the lists of bible-researcher.com and kalvesmaki.com in Luke Plant's [Bible Quotation Database](https://github.com/spookylukey/bible-quotation-database), [public domain](https://github.com/spookylukey/bible-quotation-database/blob/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/LICENSE.txt), TAGNT, ${STEP}, and the Septuagint of Rahlfs of [CATSS/CCAT](https://ccat.sas.upenn.edu/) ([user declaration](https://ccat.sas.upenn.edu/gopher/text/religion/biblical/lxxmorph/0-user-declaration.txt)), Eliran Wong ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)) and [CenterBLC](https://github.com/CenterBLC/LXX) (Copyright 2021, MIT)`,
   'openbible-xrefs': `[OpenBible.info](https://www.openbible.info/labs/cross-references/), Bible Cross References, ${CC_BY}`,
   josephus:
     'Flavius Josephus, Greek ed. B. Niese, chapter titles W. Whiston, [Perseus Digital Library](https://www.perseus.tufts.edu/) ([source files](https://github.com/PerseusDL/canonical-greekLit)), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), reformatted',
@@ -66,7 +64,6 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
   tegmc: 'TEGMC (STEP Bible)',
   tipnr: 'TIPNR (STEP Bible)',
   tflsj: 'LSJ (Perseus Project, STEP Bible)',
-  'step-ot-in-nt': 'Old Testament in the New (STEP Bible)',
   'step-ot-parallels': 'Old Testament parallels (STEP Bible)',
   echoes: 'Echoes (from TAHOT, STEP Bible)',
   'echoes-nt': 'Echoes in the New Testament (from TAGNT, STEP Bible)',
@@ -76,7 +73,8 @@ export const SOURCE_CREDITS: Readonly<Record<string, string>> = {
   'name-origins': 'Name origins (Open Scriptures, STEP Bible)',
   'macula-hebrew': 'MACULA Hebrew (Biblica, Groves Center)',
   'macula-greek': 'MACULA Greek (Biblica)',
-  'bible-quotations': 'Bible Quotation Database (Luke Plant)',
+  quotations:
+    'The Old Testament in the New (STEP Bible, Luke Plant, CATSS/CCAT, Eliran Wong, CenterBLC)',
   'openbible-xrefs': 'Bible Cross References (OpenBible.info)',
   josephus: 'Josephus, ed. Niese (Perseus Digital Library)',
   'ubs-hebrew': 'UBS Dictionary of Biblical Hebrew (United Bible Societies)',

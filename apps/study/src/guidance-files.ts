@@ -49,7 +49,6 @@ import guidedLayout from '../guidance/layouts/guided.md';
 import viewsLayout from '../guidance/layouts/views.md';
 import dictionaries from '../guidance/types/dictionaries.md';
 import bdb from '../guidance/sources/bdb.md';
-import bibleQuotations from '../guidance/sources/bible-quotations.md';
 import catss from '../guidance/sources/catss.md';
 import echoes from '../guidance/sources/echoes.md';
 import echoesNt from '../guidance/sources/echoes-nt.md';
@@ -58,8 +57,8 @@ import maculaGreek from '../guidance/sources/macula-greek.md';
 import maculaHebrew from '../guidance/sources/macula-hebrew.md';
 import nameOrigins from '../guidance/sources/name-origins.md';
 import openbibleXrefs from '../guidance/sources/openbible-xrefs.md';
+import quotations from '../guidance/sources/quotations.md';
 import rahlfs from '../guidance/sources/rahlfs.md';
-import stepOtInNt from '../guidance/sources/step-ot-in-nt.md';
 import stepOtParallels from '../guidance/sources/step-ot-parallels.md';
 import tbesg from '../guidance/sources/tbesg.md';
 import tegmc from '../guidance/sources/tegmc.md';
@@ -125,7 +124,6 @@ export const GUIDANCE: Guidance = {
   },
   sources: {
     bdb,
-    'bible-quotations': bibleQuotations,
     catss,
     echoes,
     'echoes-nt': echoesNt,
@@ -134,8 +132,8 @@ export const GUIDANCE: Guidance = {
     'macula-hebrew': maculaHebrew,
     'name-origins': nameOrigins,
     'openbible-xrefs': openbibleXrefs,
+    quotations,
     rahlfs,
-    'step-ot-in-nt': stepOtInNt,
     'step-ot-parallels': stepOtParallels,
     tbesg,
     tegmc,

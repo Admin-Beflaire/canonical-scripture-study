@@ -1,0 +1,106 @@
+{
+  "id": "quotations",
+  "kind": "relation",
+  "identity": {
+    "name": "The Old Testament in the New",
+    "author": "Canonical Scripture Study, from STEPBible.org, Luke Plant's Bible Quotation Database and the Septuagint of Rahlfs",
+    "edition": "Pairs of STEPBible OT in NT and the Bible Quotation Database, compared in TAGNT and Rahlfs 1935 by a fixed rule",
+    "origin": "https://github.com/STEPBible/step",
+    "language": ["grc"]
+  },
+  "licences": [
+    {
+      "record": "stepbible",
+      "input": "step-ot-in-nt"
+    },
+    {
+      "record": "bible-quotation-database"
+    },
+    {
+      "record": "stepbible",
+      "input": "tagnt-mat-jhn"
+    },
+    {
+      "record": "stepbible",
+      "input": "tagnt-act-rev"
+    },
+    {
+      "record": "centerblc"
+    },
+    {
+      "record": "eliran-wong",
+      "input": "Rahlfs 1935 digital data underlying CenterBLC Text-Fabric"
+    },
+    {
+      "record": "ccat"
+    },
+    {
+      "record": "stepbible",
+      "input": "tvtms"
+    }
+  ],
+  "notices": [
+    "Changes: the pairs of three lists are joined, each once, and compared in the Greek texts as stated in the source's preparation specification. Wrong verse numbers and pairs that do not belong together are corrected or left out. The shared words are given in the dictionary form of TAGNT. Which pairs count as a quotation is decided by Canonical Scripture Study and not by the providers. The English wording of the STEPBible table is not included."
+  ],
+  "cite": {
+    "c": "The Old Testament in the New, made by Canonical Scripture Study from the lists of STEPBible.org, bible-researcher.com and kalvesmaki.com (the last two in Luke Plant's Bible Quotation Database), compared in TAGNT (STEPBible.org) and in the Septuagint of Rahlfs (CATSS/CCAT, Eliran Wong, CenterBLC)",
+    "by": {
+      "CSS": "Canonical Scripture Study, by rule from the named lists and texts"
+    }
+  },
+  "refscheme": "nrsva",
+  "inputs": [
+    {
+      "name": "ot_in_nt_refs.json",
+      "url": "https://raw.githubusercontent.com/STEPBible/step/1bf931faaf9284604bf575131267c6becc78ac10/step-web/src/main/webapp/html/json/ot_in_nt_refs.json"
+    },
+    {
+      "name": "quotations_range.json",
+      "url": "https://raw.githubusercontent.com/spookylukey/bible-quotation-database/4ef8a134be76284c7b17f1bfd4f79379c50b3d1a/quotations_range.json"
+    },
+    {
+      "name": "tagnt-mat-jhn.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Mat-Jhn%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt"
+    },
+    {
+      "name": "tagnt-act-rev.txt",
+      "url": "https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Translators%20Amalgamated%20OT%2BNT/TAGNT%20Act-Rev%20-%20Translators%20Amalgamated%20Greek%20NT%20-%20STEPBible.org%20CC-BY.txt"
+    },
+    {
+      "name": "book.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/book.tf"
+    },
+    {
+      "name": "chapter.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/chapter.tf"
+    },
+    {
+      "name": "verse.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/verse.tf"
+    },
+    {
+      "name": "subverse.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/subverse.tf"
+    },
+    {
+      "name": "word.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/word.tf"
+    },
+    {
+      "name": "lex_utf8.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/lex_utf8.tf"
+    },
+    {
+      "name": "morphology.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/morphology.tf"
+    },
+    {
+      "name": "strongs.tf",
+      "url": "https://raw.githubusercontent.com/CenterBLC/LXX/4829f3746c84d75576702498e75a68856358f289/tf/1935/strongs.tf"
+    },
+    {
+      "name": "correspondences.ndjson",
+      "url": "https://raw.githubusercontent.com/Admin-Beflaire/canonical-scripture-study/479ac86786802fc4a741747ec313f486e2e7aa56/preparation/sources/rahlfs/correspondences.ndjson"
+    }
+  ]
+}

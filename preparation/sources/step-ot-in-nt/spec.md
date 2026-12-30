@@ -1,5 +1,7 @@
 # STEPBible OT in NT — preparation specification
 
+`quotations` reads this list and replaces it as a source of Study.
+
 The table "Old Testament used in New Testament" of the STEPBible web application, `ot_in_nt_refs.json` at the declared commit: 471 rows, each with a New Testament passage, the Old Testament passages it uses and a quotation text. Kind `relation`, `refscheme` `nrsva`. It includes allusions as well as quotations and does not mark the difference.
 
 ## Retention

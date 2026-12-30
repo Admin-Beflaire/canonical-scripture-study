@@ -66,7 +66,6 @@ export type Round = (typeof ROUNDS)[number];
 /** The sources with their own rules, one file each under `guidance/sources/`. */
 export const SOURCE_RULES = [
   'bdb',
-  'bible-quotations',
   'catss',
   'echoes',
   'echoes-nt',
@@ -75,8 +74,8 @@ export const SOURCE_RULES = [
   'macula-hebrew',
   'name-origins',
   'openbible-xrefs',
+  'quotations',
   'rahlfs',
-  'step-ot-in-nt',
   'step-ot-parallels',
   'tbesg',
   'tegmc',
@@ -116,8 +115,8 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   catss: 'which Greek words render which Hebrew words',
   'macula-hebrew': 'grammar of a Hebrew verse: clauses, who is meant',
   'macula-greek': 'grammar of a Greek NT verse: clauses, who is meant',
-  'step-ot-in-nt': 'Old Testament quoted or alluded to in the New',
-  'bible-quotations': 'two more lists of Old Testament use in the New',
+  quotations:
+    'where the New Testament quotes the Old, and where it may take it up',
   'step-ot-parallels': 'parallel Old Testament passages',
   echoes:
     'Old Testament passages where the same less common words return together',

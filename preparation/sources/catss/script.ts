@@ -113,8 +113,7 @@ export function hebrewSupplied(column: string): string {
 
 /**
  * Greek words of Job that the older translation lacked and that were added
- * from another one. The files write `{---%}`, the documentation `{#}`; the
- * dashes would read as a minus.
+ * from another one. The dashes of the source would read as a minus.
  */
 const ADDED_LATER = ['{---%}', '{later}'] as const;
 

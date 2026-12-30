@@ -24,7 +24,7 @@ Parts are the book of `a`, records ordered by the label of `a`, then file order.
 
 ## Transformation
 
-The transliteration becomes Hebrew and Greek letters, with final forms. The notation of the source stays as it is, but for one mark: `{---%}`, on 1,346 lines and only in Job, becomes `{later}`. It marks the Greek words that the older translation of Job lacked and that were added from another one. The documentation of the source (`00.ReadReParallel.txt`) names the mark `{#}`, “Asterized passage (in Job)”; its dashes would read as a minus. It stands where the asterisked passages of Job are, as in 28:3–9, 14–19 and 31:1–4. A token that would not convert back exactly keeps its supplied form (33 tokens, misprints of the source). Lines broken in two are joined, also where the mark `#` is missing.
+The transliteration becomes Hebrew and Greek letters, with final forms. The notation of the source stays as it is, but for one mark: `{---%}`, on 1,347 lines and only in Job, becomes `{later}`. It marks the Greek words that the older translation of Job lacked and that were added from another one. The documentation of the source (`00.ReadReParallel.txt`) names the mark `{#}`, “Asterized passage (in Job)”. The files write that only once, in Job 30:12, where the other words of the verse have `{---%}`; it is read as the same mark. The dashes would read as a minus. Twice it stands beside `---`, where there is no Greek word. A token that would not convert back exactly keeps its supplied form (33 tokens, misprints of the source). Lines broken in two are joined, also where the mark `#` is missing.
 
 ## Omission
 

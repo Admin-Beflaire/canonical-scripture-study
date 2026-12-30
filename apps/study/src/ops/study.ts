@@ -540,8 +540,13 @@ const clause: LinkSet['show'] = record => {
 };
 /** An aligned verse: its `id` names both verses. */
 const pairs: LinkSet['show'] = record => without(record, ['a', 'b']);
-/** What the alignment marks: more or less in the Greek, another reading, a doubt, words added later. */
-const MARKED = /--\+|---|=|''|\*|\?|\{later\}/;
+/**
+ * What the alignment marks: more or less in the Greek, another reading, a
+ * doubt, words added later, a witness or passage (`<sp>`), exchanged
+ * consonants (`.rd`), a root whose `=` is missing (`@כון`).
+ */
+const MARKED =
+  /--\+|---|=|''|\*|\?|\{later\}|<[a-z\d]|(?:^|\s)(?:\.[^\s.]|@[א-ת])/;
 /** Remarks on the way of translating: `=%p+`, and `=@` that names no Hebrew word. */
 const REMARK = /=[a-z?]*%\S*(?: \?)?|=\??@(?!\S*[א-ת])\S*/g;
 /** A side with nothing to answer the other: `---`, `--+ ''`, with the marks that may follow. */

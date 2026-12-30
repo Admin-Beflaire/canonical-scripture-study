@@ -79,7 +79,6 @@ export const SOURCE_RULES = [
   'step-ot-in-nt',
   'step-ot-parallels',
   'tbesg',
-  'tbesh',
   'tegmc',
   'tehmc',
   'tflsj',
@@ -93,7 +92,6 @@ export type RuledSource = (typeof SOURCE_RULES)[number];
 const DICTIONARIES: readonly RuledSource[] = [
   'bdb',
   'tbesg',
-  'tbesh',
   'tflsj',
   'ubs-hebrew',
 ];
@@ -125,7 +123,7 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
     'Old Testament passages where the same less common words return together',
   'echoes-nt':
     'New Testament passages where the same less common words return together',
-  'openbible-xrefs': 'thematic cross references',
+  'openbible-xrefs': 'cross references across the whole Bible, as leads',
   'character-study': "God's character, read with `guide_gods_character`",
 };
 

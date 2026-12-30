@@ -62,7 +62,6 @@ import rahlfs from '../guidance/sources/rahlfs.md';
 import stepOtInNt from '../guidance/sources/step-ot-in-nt.md';
 import stepOtParallels from '../guidance/sources/step-ot-parallels.md';
 import tbesg from '../guidance/sources/tbesg.md';
-import tbesh from '../guidance/sources/tbesh.md';
 import tegmc from '../guidance/sources/tegmc.md';
 import tehmc from '../guidance/sources/tehmc.md';
 import tflsj from '../guidance/sources/tflsj.md';
@@ -139,7 +138,6 @@ export const GUIDANCE: Guidance = {
     'step-ot-in-nt': stepOtInNt,
     'step-ot-parallels': stepOtParallels,
     tbesg,
-    tbesh,
     tegmc,
     tehmc,
     tflsj,

@@ -217,13 +217,17 @@ async function checkBefore(
       before.step,
     ));
   if (all && marked) return;
+  const later =
+    step === 'beside' && !part
+      ? ' For a later chapter also name its `part`, as `then` said.'
+      : '';
   if (before.kind !== kind) throw invalid(first(kind, asked, all));
   if (all)
     throw invalid(
-      `mark: the step ${step} needs the mark in \`then\` of the last response of the step ${before.step}${before.part ? `, part ${before.part},` : ''} for the same ${kind === 'word' ? 'words' : 'refs'}, written the same way. If you have that mark, repeat the call with them as they were; otherwise ask for the step ${before.step} and read it to its last response; then answer its questions from it.`,
+      `mark: the step ${step} needs the mark in \`then\` of the last response of the step ${before.step}${before.part ? `, part ${before.part},` : ''} for the same ${kind === 'word' ? 'words' : 'refs'}, written the same way. If you have that mark, repeat the call with them as they were; otherwise ask for the step ${before.step} and read it to its last response; then answer its questions from it.${later}`,
     );
   throw invalid(
-    `answers: the step ${step} needs one answer for each of the ${asked.length} questions of the step ${before.step}. If the evidence of that step is not in this conversation, ask for it again; otherwise answer its questions:\n${asked.join('\n')}`,
+    `answers: the step ${step} needs one answer for each of the ${asked.length} questions of the step ${before.step}. If the evidence of that step is not in this conversation, ask for it again; otherwise answer its questions.${later}\n${asked.join('\n')}`,
   );
 }
 

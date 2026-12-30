@@ -292,7 +292,7 @@ const AFTER: Record<Kind, string> = {
     'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "comparison" and write the answer.',
   word: 'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "word" and write the answer.',
   explanation:
-    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "explanation", unless its layout is still in this conversation, and give the reader the last lesson, The line and the wisdom; or, when they asked for everything at once, all three lessons.',
+    'Answer the questions of this step for yourself. Then call `guide_presentation` with `kind` "explanation", unless its layout is still in this conversation, and give the reader the last lesson, The line and the wisdom; or, when lessons were left out on the way, everything they do not have yet in one reply, and to a limited question only what bears on it.',
   guided:
     'Answer the questions of this step for yourself. Then open the passage with the reader as this step says, after `guide_presentation` with `kind` "guided" if it is not in this conversation.',
 };
@@ -340,7 +340,7 @@ async function nextLesson(
       ? 'Study has no chapter to lay beside this passage. Take those you found yourself in the step before, open each with `passage`, and ask the questions of this step of it. '
       : RULES + answer) +
     `Then call \`guide_presentation\` with \`kind\` "explanation", unless its layout is still in this conversation, and give the reader the lesson "${lesson}" as a reply of its own that ends with its closing; then wait for the reader. ` +
-    'Do not write it yet and do not wait when the reader asked for everything at once or for you to go on by yourself. ' +
+    'Go straight on, without writing it and without waiting, when the reader already has this lesson, asked a limited question, asked for everything at once or for you to go on by yourself, or when you study this passage only to compare it with another. ' +
     `For the next lesson ${call(following, mark, step === 'beside' ? 'one answer, what stands in both the passage and each chapter you laid beside it, chapter by chapter,' : `your answers to the ${count} questions of this step`)}.`
   );
 }

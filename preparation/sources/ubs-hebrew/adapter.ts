@@ -17,7 +17,9 @@ const PER_PART = 400;
 /** Book, chapter, verse and word, then marks of the provider's notes. */
 const CODE = /^(\d{3})(\d{3})(\d{3})\d{5}(?:!?\{N:-?\d+\})*$/;
 const STRONG = /^[HA](\d{4})[a-f]?$/;
-const HANDBOOK = /^(Fauna|Flora|Realia):([\d.]+)$/;
+const HANDBOOK = /^(Fauna|Flora|Realia):([\d.]+)$/i;
+/** Marks of writing direction, which nobody sees. */
+const DIRECTION = /[\u200e\u200f]/g;
 
 interface Domain {
   Domain: string;
@@ -80,18 +82,19 @@ export function verseRuns(codes: readonly string[], at = 'verses'): string[] {
   return runs;
 }
 
-/** A definition as reading text: links keep their words, codes become verses, note marks go. */
+/** A definition as reading text: links and italics keep their words, codes become verses, note marks go. */
 function definition(value: string, at: string): string {
   const read = value
     .replace(/\{L:([^<{}]*)<[^<>]*>\}/g, '$1')
     .replace(/\{A:([^{}]*)\}/g, '$1')
     .replace(/\{N:[^{}]*\}/g, '')
+    .replace(/\|i([^|]*)\|i\*/g, '$1')
     .replace(/\{S:(\d{9})(\d{5})\d*\}/g, (_, place: string, word: string) =>
       verse(place + word, at).join('.'),
     );
-  if (/[{}<>]/.test(read.replace(/ > /g, ' ')))
+  if (/[{}<>|]/.test(read.replace(/ > /g, ' ')))
     throw spec('Definition outside the declared layout', at, read.slice(0, 80));
-  return collapse(read);
+  return collapse(read.replace(DIRECTION, ''));
 }
 
 function read(inputs: Iterable<readonly [string, Uint8Array]>): Entry[] {
@@ -124,7 +127,11 @@ function read(inputs: Iterable<readonly [string, Uint8Array]>): Entry[] {
 }
 
 const tidy = (values: readonly string[] | null | undefined) => [
-  ...new Set((values ?? []).map(collapse).filter(Boolean)),
+  ...new Set(
+    (values ?? [])
+      .map(value => collapse(value.replace(DIRECTION, '')))
+      .filter(Boolean),
+  ),
 ];
 
 function meaning(supplied: Meaning, at: string): Rec {
@@ -194,6 +201,26 @@ function suppliedVerses(codes: readonly string[]): string[] {
   return all.filter((v, i) => v !== all[i - 1]);
 }
 
+/** The words of a supplied definition, read mark by mark: a second reading beside `definition`. */
+function suppliedWords(value: string): string[] {
+  let read = '';
+  for (let rest = value; rest;) {
+    const open = rest.indexOf('{');
+    read += open < 0 ? rest : rest.slice(0, open);
+    if (open < 0) break;
+    const close = rest.indexOf('}', open);
+    const [kind, held] = [rest[open + 1], rest.slice(open + 3, close)];
+    if (kind === 'L') read += held.split('<')[0];
+    else if (kind === 'A') read += held;
+    else if (kind === 'S')
+      read += suppliedVerses([held])[0].replace(/[ :]/g, '.');
+    rest = rest.slice(close + 1);
+  }
+  return wordsOf(read.split('|i*').join('').split('|i').join(''));
+}
+const wordsOf = (value: string) =>
+  value.split(/[\s\u200e\u200f]+/).filter(Boolean);
+
 const key = (row: Element) => articleKey('ubs-hebrew', row.object);
 
 export const adapter: Adapter = {
@@ -222,6 +249,21 @@ export const adapter: Adapter = {
             items.push({
               at: row.at,
               detail: `forms: verses of meaning ${i + 1} differ from the source`,
+            });
+          const [{DefinitionShort: text, Glosses}] = sense.LEXSenses;
+          const same =
+            wordsOf(String(senses[i]?.d ?? '')).join(' ') ===
+              suppliedWords(text ?? '').join(' ') &&
+            Glosses.every(
+              gloss =>
+                ((senses[i]?.g ?? []) as string[]).some(
+                  own => own === wordsOf(gloss).join(' '),
+                ) || !gloss.trim(),
+            );
+          if (!same)
+            items.push({
+              at: row.at,
+              detail: `forms: wording of meaning ${i + 1} differs from the source`,
             });
         }
         compareFields(

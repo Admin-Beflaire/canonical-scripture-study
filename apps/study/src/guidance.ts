@@ -106,7 +106,7 @@ export const SOURCE_USES: Readonly<Record<string, string>> = {
   'ubs-hebrew': 'Hebrew dictionary: every word by meaning, with its verses',
   tbesh: 'one-word glosses of the Hebrew words',
   tbesg: 'brief Greek lexicon: the words of a verse',
-  bdb: 'small Hebrew words that the dictionary lacks, such as prepositions',
+  bdb: 'Hebrew words that the dictionary does not cover, such as prepositions',
   tflsj: 'full Greek lexicon, mostly classical use: a word in depth',
   tehmc: 'Hebrew morphology codes',
   tegmc: 'Greek morphology codes',

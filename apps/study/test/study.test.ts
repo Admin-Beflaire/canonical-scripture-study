@@ -357,9 +357,17 @@ test('the step text counts the verses of a Hebrew meaning and names those of the
   assert.deepEqual(without.missing[0], [none, 'no article']);
 });
 
-test('a Hebrew word that the dictionary lacks has the older article, in the place of the word', async () => {
+test('a Hebrew word that the dictionary does not cover has the older article, beside one about another word', async () => {
   const body = await ask('word', 'text', {
-    words: ['strong:H0408', 'strong:H1254A', 'strong:H1933A', 'strong:H9999'],
+    words: [
+      'strong:H0408',
+      'strong:H1254A',
+      'strong:H1933A',
+      'strong:H0369',
+      'strong:H0116',
+      'lemma:אין',
+      'strong:H9999',
+    ],
   });
   assert.deepEqual(
     body.entries.map((e: Json) => [e.k, e.src]),
@@ -367,8 +375,15 @@ test('a Hebrew word that the dictionary lacks has the older article, in the plac
       ['strong:H0408', 'bdb'],
       ['strong:H1254', 'ubs-hebrew'],
       ['strong:H1933A', 'bdb'],
+      ['strong:H0369', 'bdb'],
+      ['strong:H0369', 'ubs-hebrew'],
+      ['strong:H0116', 'bdb'],
+      ['strong:H0116', 'ubs-hebrew'],
+      ['lemma:אין', 'bdb'],
+      ['lemma:אין', 'ubs-hebrew'],
     ],
   );
+  assert.match(JSON.stringify(body.entries[3]), /particle of negation/);
   assert.deepEqual(body.missing, [['strong:H9999', 'no article']]);
 });
 

@@ -971,10 +971,15 @@ async function articles(
 const relatives = (found: readonly Fields[]) => [
   ...new Set(
     found.flatMap(article =>
-      formsOf(article).flatMap(({rel}) => (rel ?? []) as string[]),
+      formsOf(article).flatMap(({rel}) =>
+        ((rel ?? []) as string[]).map(word => `lemma:${word}`),
+      ),
     ),
   ),
 ];
+
+const lemmasOf = (article: Fields) =>
+  (article.k as string[]).filter(key => key.startsWith('lemma:'));
 
 /** The Hebrew words the dictionary relates to the requested ones, directly or by the word they come from. */
 function familyGroup(call: Call, words: readonly string[]): Group {
@@ -986,22 +991,21 @@ function familyGroup(call: Call, words: readonly string[]): Group {
       const own = await articles(call, hebrew, [MEANINGS]);
       if (!own.rows.length) return nothing;
       const ids = new Set(own.result.map(article => String(article.id)));
-      const heads = new Set(own.result.map(({h}) => h));
+      const heads = new Set(own.result.flatMap(lemmasOf));
       const seen = new Map<string, Fields>();
       const read = async (related: string[]) => {
         const fresh = related.filter(
           word =>
-            !heads.has(word) && ![...seen.values()].some(a => a.h === word),
+            !heads.has(word) &&
+            ![...seen.values()].some(a => lemmasOf(a).includes(word)),
         );
         if (!fresh.length) return [];
-        const {result} = await articles(
-          call,
-          fresh.map(word => `lemma:${word}`),
-          [MEANINGS],
-        );
+        const {result} = await articles(call, fresh, [MEANINGS]);
         // A key leaves out the vowels: only the word itself is meant.
         const meant = result.filter(
-          ({id, h}) => fresh.includes(String(h)) && !ids.has(String(id)),
+          article =>
+            lemmasOf(article).some(word => fresh.includes(word)) &&
+            !ids.has(String(article.id)),
         );
         for (const article of meant) seen.set(String(article.id), article);
         return meant;

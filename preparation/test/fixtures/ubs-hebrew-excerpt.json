@@ -1,5 +1,100 @@
 [
   {
+    "MainId": "000120000000000",
+    "Lemma": "אֱדַיִן",
+    "Version": "3",
+    "HasAramaic": true,
+    "AlphaPos": "א",
+    "StrongCodes": ["A0116"],
+    "Authors": ["Reinier de Blois"],
+    "BaseForms": [
+      {
+        "BaseFormID": "000120001000000",
+        "PartsOfSpeech": ["adv"],
+        "LEXMeanings": []
+      }
+    ]
+  },
+  {
+    "MainId": "000349000000000",
+    "Lemma": "אַיִן",
+    "Version": "5",
+    "AlphaPos": "א",
+    "StrongCodes": ["H0369", "H0370"],
+    "Authors": ["Enio R. Mueller"],
+    "BaseForms": [
+      {
+        "BaseFormID": "000349001000000",
+        "PartsOfSpeech": ["noun m"],
+        "LEXMeanings": [
+          {
+            "LEXID": "000349001003000",
+            "LEXDomains": [
+              {
+                "DomainCode": "002001003017",
+                "Domain": "True"
+              }
+            ],
+            "LEXCollocations": ["כְּאַיִן"],
+            "LEXSynonyms": ["כִּמְעַט"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-11-29 11:50:26",
+                "DefinitionShort": "= a marker confirming that what follows would have happened but was finally avoided",
+                "Glosses": ["almost", "nearly"]
+              }
+            ],
+            "LEXReferences": ["01907300200018"]
+          }
+        ]
+      },
+      {
+        "BaseFormID": "000349002000000",
+        "PartsOfSpeech": ["inter"],
+        "LEXMeanings": [
+          {
+            "LEXID": "000349002001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "003002005",
+                "Domain": "Spatial Reference"
+              }
+            ],
+            "LEXCollocations": ["מֵאַיִן"],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2017-11-29 11:50:26",
+                "DefinitionShort": "= a reference to an unknown location; ► normally used with the purpose of finding out from which location a person or object originates; ≈ sometimes used in rhetorical questions expressing one's conviction that that location does not exist",
+                "Glosses": ["from where?"]
+              }
+            ],
+            "LEXReferences": [
+              "00102900400014",
+              "00104200700038",
+              "00401101300004",
+              "00600200400044",
+              "00600900800030",
+              "00701700900012",
+              "00701901700050",
+              "01200502500030{N:004}",
+              "01200602700014",
+              "01202001400042",
+              "01800100700016",
+              "01802801200010",
+              "01802802000010",
+              "01912100100022",
+              "02303900300042",
+              "03200100800040",
+              "03400300700030"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "MainId": "000384000000000",
     "Lemma": "אֵל בְּרִית",
     "Version": "5",
@@ -29,6 +124,51 @@
               }
             ],
             "LEXReferences": ["00700904600024"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "MainId": "000387000000000",
+    "Lemma": "אַלְגּוּמִּים",
+    "Version": "5",
+    "AlphaPos": "א",
+    "StrongCodes": ["H0418"],
+    "Authors": ["Reinier de Blois"],
+    "AlternateLemmas": [""],
+    "BaseForms": [
+      {
+        "BaseFormID": "000387001000000",
+        "PartsOfSpeech": ["noun m"],
+        "RelatedLemmas": [
+          {
+            "Word": "אַלְמֻגִּים"
+          }
+        ],
+        "LEXMeanings": [
+          {
+            "LEXID": "000387001001000",
+            "LEXDomains": [
+              {
+                "DomainCode": "001002008002",
+                "Domain": "Trees"
+              }
+            ],
+            "LEXSenses": [
+              {
+                "LanguageCode": "en",
+                "LastEdited": "2015-12-16 20:18:54",
+                "DefinitionShort": "= large evergreen tree, somewhat similar to {L:cedar<SDBH:אֶרֶז>}; ◄ |iJuniperus phoenicea excelsa|i*, found both in Lebanon and Ophir; ► provides excellent timber",
+                "Glosses": ["juniper tree"]
+              }
+            ],
+            "LEXReferences": [
+              "01400200700016",
+              "01400901000032",
+              "01400901100016"
+            ],
+            "LEXLinks": ["Flora:1.21"]
           }
         ]
       }

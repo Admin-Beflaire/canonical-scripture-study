@@ -16,12 +16,12 @@ Parts are 400 entries each, `01` onward, in file order.
 ## Transformation
 
 - A reference code is book, chapter, verse and word. The verse is kept, in the Hebrew numbering of the file; the word is not, and a verse named for several of its words stands once.
-- In definitions a link keeps its words, a code becomes its verse and a mark of a note is removed.
+- In definitions a link keeps its words, a code becomes its verse, words in italics (`|i…|i*`) stay as plain words and a mark of a note is removed. Invisible marks of writing direction are removed everywhere.
 - The letter after a Strong's number divides homonyms in the provider's own way and is not kept. A code of several numbers, and two written without a language letter, give no key: those articles are found by their lemma.
 
 ## Omission
 
-The provider's `Notes` and `Comments`; map coordinates, valencies, indentation, contributors, dates and links to websites.
+The provider's `Notes` and `Comments`, its links from word to word (`CrossReferences`, `MainLinks`, `BaseFormLinks`); map coordinates, valencies, indentation, contributors, dates and links to websites.
 
 ## Enrichment, references and witnesses
 
@@ -29,7 +29,7 @@ None. No verse reference is added or inferred, and none is projected into `p`.
 
 ## Check
 
-An entry, reference or definition of another layout fails as `spec`. Compare ordered article IDs, every field and the complete object set with the verified file; the verses of every meaning are read back from `r` and compared one by one with the digits of the supplied codes.
+An entry, reference or definition of another layout fails as `spec`. Compare ordered article IDs, every field and the complete object set with the verified file; the verses of every meaning are read back from `r` and compared one by one with the digits of the supplied codes, and the words of every definition and short translation are read a second time in another way.
 
 ## Attribution
 

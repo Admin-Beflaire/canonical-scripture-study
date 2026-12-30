@@ -211,6 +211,7 @@ export type Shape = (record: Fields, source: Source) => Fields;
 
 /** The Hebrew dictionary whose articles are lists of meanings with their verses. */
 export const MEANINGS = 'ubs-hebrew';
+const HEBREW_WORDS = [MEANINGS, 'bdb'];
 
 interface Meaning extends Fields {
   d?: string;
@@ -338,38 +339,16 @@ export async function articleRows(
   return {rows, missing, given: keys.given};
 }
 
-/** The dictionaries of a Hebrew word: the second only where the first has no article. */
-const HEBREW_WORDS = [MEANINGS, 'bdb'] as const;
-
 /**
- * The articles of words, Greek ones from `greek`. A Hebrew word that the
- * dictionary of meanings lacks, mostly a preposition or particle, has the older one's.
+ * The articles of words, Greek ones from `greek`. A Hebrew word has those of
+ * both dictionaries: the older one holds only what the first does not cover,
+ * where the first may have an article about another word.
  */
-export async function wordRows(
+export const wordRows = (
   call: Call,
   words: readonly string[],
   greek: readonly string[] = ['tbesg'],
-) {
-  const main = await articleRows(call, words, word =>
-    isGreek(word) ? greek : [HEBREW_WORDS[0]],
-  );
-  const lacking = main.missing.filter(word => !isGreek(word));
-  if (!lacking.length) return main;
-  const rest = await articleRows(call, lacking, () => [HEBREW_WORDS[1]]);
-  const none = new Set(rest.missing);
-  const place = new Map(
-    [...words].reverse().flatMap((word, i, {length}) => {
-      const at: [string, number] = [word, length - i];
-      return [[word.replace(/[A-Za-z]$/, ''), at[1]] as const, at];
-    }),
-  );
-  const at = (row: Row) => place.get(String(row.k)) ?? 0;
-  return {
-    ...main,
-    rows: [...main.rows, ...rest.rows].sort((a, b) => at(a) - at(b)),
-    missing: main.missing.filter(word => isGreek(word) || none.has(word)),
-  };
-}
+) => articleRows(call, words, word => (isGreek(word) ? greek : HEBREW_WORDS));
 
 interface ArticlesOptions {
   field: string;

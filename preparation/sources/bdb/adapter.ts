@@ -1,6 +1,6 @@
 /**
  * Brown-Driver-Briggs of the Open Scriptures Hebrew Lexicon, for the words the
- * UBS dictionary does not have: one article per `<entry>`, found by the headwords and Strong's numbers of the Lexical Index.
+ * UBS dictionary does not cover: one article per `<entry>`, found by the headwords and Strong's numbers of the Lexical Index.
  * See spec.md in this directory.
  */
 import {articleKey} from '@css/contracts/src/data/index.ts';
@@ -22,12 +22,23 @@ const FRAME =
 const INDEX =
   /^<w xlit="([^"]*)">([^<]*)<\/w>(?:\s*<pos>([^<]*)<\/pos>\s*<def>([^<]*)<\/def>)?\s*<xref([^>]*)\/>(?:\s*<etym([^>]*?)(?:\/>|>([^<]*)<\/etym>))?$/;
 
-/** The words `ubs-hebrew` has no article for, mostly prepositions and particles, by Strong's number. */
+/**
+ * The words the UBS dictionary does not cover, by Strong's number: those it has
+ * no article for, mostly prepositions and particles, and those whose article
+ * names less than half or half of the verses the word stands in, because it
+ * is about another word of the number, or is empty.
+ */
 const WORDS = new Set(
   (
-    '408 409 413 999 1768 1933 1934 2005 2006 2009 2189 3295 3426 3541 3587 3588 ' +
-    '3605 3606 3860 3861 3863 3926 3966 4480 4481 4994 4995 5048 5049 5750 5751 ' +
-    '5920 5921 5922 5973 5974 5978 6434 6435 6903 7034 7297'
+    '59 116 165 182 206 369 408 409 413 431 438 582 718 999 1219 1286 1417 1654 ' +
+    '1723 1768 1888 1933 1934 2005 2006 2009 2107 2115 2125 2189 2269 2328 2776 ' +
+    '3188 3228 3295 3333 3334 3415 3426 3455 3466 3541 3587 3588 3592 3605 3606 ' +
+    '3705 3814 3826 3860 3861 3863 3884 3919 3926 3966 4035 4090 4147 4165 4168 ' +
+    '4337 4338 4480 4481 4482 4587 4596 4610 4629 4675 4713 4761 4846 4994 4995 ' +
+    '5048 5049 5118 5132 5225 5240 5259 5300 5304 5316 5436 5502 5750 5751 5893 ' +
+    '5906 5920 5921 5922 5961 5973 5974 5976 5978 6176 6177 6252 6331 6391 6434 ' +
+    '6435 6634 6689 6903 6990 7034 7066 7177 7260 7297 7417 7498 7571 7653 7654 ' +
+    '7846 7975 8076 8132 8140 8292 8321 8322 8356 8483 8523 8577'
   ).split(' '),
 );
 

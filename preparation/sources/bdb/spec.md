@@ -1,10 +1,10 @@
 # BDB — preparation specification
 
-Brown-Driver-Briggs from the Open Scriptures Hebrew Lexicon at the declared commit, with its Lexical Index. Kind `aid`, `refscheme` `nrsva` (no references are projected). It serves only the words that `ubs-hebrew` has no article for.
+Brown-Driver-Briggs from the Open Scriptures Hebrew Lexicon at the declared commit, with its Lexical Index. Kind `aid`, `refscheme` `nrsva` (no references are projected). It serves only the words that `ubs-hebrew` does not cover.
 
 ## Retention
 
-Each `<entry>` of `BrownDriverBriggs.xml` that an index entry names under one of 42 Strong's numbers becomes one article, with those index entries. The numbers are the words of TAHOT without an article in `ubs-hebrew` at the pinned commits, without the suffixes and six names and titles; the adapter lists them. Common fields: `id` `bdb:<entry id>`; `k` described below; `h` the first Hebrew word of the entry; `b` the entry with its markup; `by` `OSHL`. Source-specific fields, in this order: the entry attributes `type`, `mod`, `cite` and `form`; `page` and `status` from the closing `<status>` element; `ix`, the entries of the Lexical Index that name this entry.
+Each `<entry>` of `BrownDriverBriggs.xml` that an index entry names under one of 135 Strong's numbers becomes one article, with those index entries. At the pinned commits the numbers are, of the words of TAHOT: 42 without an article in `ubs-hebrew`, the suffixes and six names and titles left out; and 93 with one that names at most half of the verses the word stands in, in Hebrew numbering, because the article is about another word of that number, places the word elsewhere or has no meanings. The adapter lists them. Common fields: `id` `bdb:<entry id>`; `k` described below; `h` the first Hebrew word of the entry; `b` the entry with its markup; `by` `OSHL`. Source-specific fields, in this order: the entry attributes `type`, `mod`, `cite` and `form`; `page` and `status` from the closing `<status>` element; `ix`, the entries of the Lexical Index that name this entry.
 
 Each `ix` item has `w`, `tr`, `pos`, `def`, `strong`, `aug`, `twot`, `root` and `type` as supplied (`xlit` is `tr`).
 

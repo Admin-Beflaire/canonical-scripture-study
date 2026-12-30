@@ -36,5 +36,15 @@
 			<xref bdb="e.az.aa" strong="1933" aug="b" twot="484"/>
 			<etym root="הוה" type="main"/>
 		</entry>
+		<entry id="apf">
+			<w xlit="ʾayin">אַ֫יִן</w> <pos>D</pos> <def>nothing</def>
+			<xref bdb="a.cz.aa" strong="369" twot="81"/>
+			<etym root="אין" type="main"/>
+		</entry>
+		<entry id="nzb">
+			<w xlit="ʾĕdayin">אֱדַ֫יִן</w> <pos>D</pos> <def>then</def>
+			<xref bdb="xa.ac.ae" strong="116" twot="2558"/>
+			<etym type="single"/>
+		</entry>
 	</part>
 </index>

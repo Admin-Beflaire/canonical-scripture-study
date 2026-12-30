@@ -106,14 +106,37 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
   const old = await ask('translation', 'text', {refs: ['Gen.1.1']});
   assert.deepEqual(records(old.text, 'tahot'), ['Gen.1.1']);
   assert.deepEqual(old.text.passages[0].none, ['rahlfs']);
+  assert.deepEqual(records(old.quoted, 'tagnt'), ['John.1.1']);
+});
+
+test('text: only what differs from the Septuagint, a stretch that one text lacks in one pair', async () => {
+  const old = await ask('translation', 'text', {refs: ['Gen.1.1']});
   const [{rec: marked}] = old.differences.links;
   assert.deepEqual(Object.keys(marked), ['id', 'ev', 'by']);
   assert.deepEqual(
-    marked.ev.map(([hebrew]: string[]) => hebrew),
-    ['--+', 'ו/שׁבתי =ו/שׁבת/י =v', 'ה/ארץ'],
-    'only what the alignment marks',
+    marked.ev,
+    [
+      ['--+', 'τὸ'],
+      ['ו/שׁבתי =ו/שׁבת/י =v', 'καὶ τὸ κατοικεῖν με'],
+      ['ה/ארץ', '---'],
+      ['רב =@ריב', 'διακρίνει'],
+      ['ו/מלך אב', '---'],
+      ['אם', '--- ?'],
+      ['ה/ארץ', '---'],
+      ['אם', '---'],
+      ['--+', 'καὶ εἶπεν'],
+      ['מלכ/א ,,a ענה ,,a', "--- ''"],
+      ['אב =אם', '---'],
+      ['מלך', '---'],
+      ['שׁבר =%vap <q1a>', 'συνετρίβησαν'],
+      ['מ/אישׁ <sp>', 'ἐκ τοῦ ἀνδρὸς αὐτῆς'],
+      ['ישׁוב =%vap .m', 'ἀποδοθήσεται'],
+      ['תכן =%vpa @כון', 'ἑτοιμάζων'],
+      ['שׁלשׁים =+', 'ἑκατὸν'],
+      ['טוב', 'καλός {later}'],
+    ],
+    'only what differs, and what one text lacks in one pair',
   );
-  assert.deepEqual(records(old.quoted, 'tagnt'), ['John.1.1']);
 });
 
 test('setting: each literary unit once and in wording, names and things', async () => {

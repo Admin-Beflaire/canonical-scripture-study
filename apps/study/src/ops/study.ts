@@ -540,13 +540,50 @@ const clause: LinkSet['show'] = record => {
 };
 /** An aligned verse: its `id` names both verses. */
 const pairs: LinkSet['show'] = record => without(record, ['a', 'b']);
-/** Only the pairs that the alignment marks: more or less in the Greek, another reading, a doubt. */
-const MARKED = /--\+|---|=|''|\*|\?/;
+/**
+ * What the alignment marks: more or less in the Greek, another reading, a
+ * doubt, words added later, a witness or passage (`<sp>`), exchanged
+ * consonants (`.rd`), a root whose `=` is missing (`@כון`).
+ */
+const MARKED =
+  /--\+|---|=|''|\*|\?|\{later\}|<[a-z\d]|(?:^|\s)(?:\.[^\s.]|@[א-ת])/;
+/** Remarks on the way of translating: `=%p+`, and `=@` that names no Hebrew word. */
+const REMARK = /=[a-z?]*%\S*(?: \?)?|=\??@(?!\S*[א-ת])\S*/g;
+/** A side with nothing to answer the other: `---`, `--+ ''`, with the marks that may follow. */
+const NOTHING = /^(?:---|--\+)(?: ''| \{x\}| ,,a)*$/;
+/** Words without marks of their own, but for Aramaic. */
+const PLAIN = /^(?:[^\s=?*^~{}<>[\].,']+(?: ,,a)?(?: |$))+$/;
+
+/** Whether two neighbouring lines continue one stretch that only one text has. */
+const continues = (before: string[], next: string[]) =>
+  [0, 1].some(
+    side =>
+      NOTHING.test(next[side]) &&
+      before[side] === next[side] &&
+      PLAIN.test(before[1 - side]) &&
+      PLAIN.test(next[1 - side]),
+  );
+
+/** Only the pairs that differ; a stretch that one text lacks is one pair. */
+function differences(pairs: string[][]): string[][] {
+  const result: string[][] = [];
+  let last: string[] | undefined;
+  for (const pair of pairs) {
+    if (!pair.some(side => MARKED.test(side.replace(REMARK, '')))) {
+      last = undefined;
+    } else if (last && continues(last, pair)) {
+      const side = NOTHING.test(pair[0]) ? 1 : 0;
+      last[side] += ` ${pair[side]}`;
+    } else {
+      last = [...pair];
+      result.push(last);
+    }
+  }
+  return result;
+}
 const differing: LinkSet['show'] = record => ({
   id: record.id,
-  ev: ((record.ev ?? []) as string[][]).filter(pair =>
-    pair.some(side => MARKED.test(side)),
-  ),
+  ev: differences((record.ev ?? []) as string[][]),
   by: record.by,
 });
 const title: LinkSet['show'] = ({id, h}) => ({id, h});

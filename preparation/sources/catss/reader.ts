@@ -27,6 +27,8 @@ const HEADING = /^ ?([1-4]?[A-Z1-4/][A-Za-z0-9/]*) (?:(\d+):)?(\d+)$/;
 /** An escape sequence and a deleted character that editing left in two lines. */
 // eslint-disable-next-line no-control-regex
 const EDITING = /\u001b\[?|\u007f/g;
+/** The documented mark of an asterisked passage, used once; the files else write `{---%}`. */
+const ASTERISK = ['{#}', '{---%}'] as const;
 const layout = (text: string) => text.trim().replace(/\s+/g, ' ');
 
 /** The columns of a line, or `undefined` for the rest of a line that was broken in two. */
@@ -160,7 +162,7 @@ export function readParallel(file: ParallelFile, bytes: Uint8Array): Passage[] {
       passage.rows.map(row => ({
         line: row.line,
         hebrew: layout(row.hebrew),
-        greek: layout(row.greek),
+        greek: layout(row.greek).replace(...ASTERISK),
       })),
     );
   return passages;

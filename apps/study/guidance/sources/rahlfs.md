@@ -7,4 +7,5 @@
 - A `CSS-kaige` note marks a Jewish revision of the older Greek toward the Hebrew. In an operative range, use the alternative text, or an omission it attests at those words, for the older Greek where there is one: the `CSS-Lagarde` reading, the Old Greek beside Theodotion, or the A text of Judges beside the B text. Words that are the same in both then come from the alternative. Keep the kaige wording available with its label. In a boundary range it is possibly kaige; weigh it.
 - Without an alternative, give the kaige wording with its label and say so.
 - Kaige agreeing with the Masoretic Text is never independent support for it.
+- The printed text of Job holds many words, and whole verses, that the older Greek did not have and that were added later from another translation. `rahlfs` does not mark them; `catss` does, with `{later}`: look there before Job's Greek counts as the older Septuagint.
 - Lagarde's text is a reconstruction and counts as one edition. In an operative range of 2 Samuel or 1–2 Kings, a verse without its note has exactly Rahlfs's words in Lagarde.

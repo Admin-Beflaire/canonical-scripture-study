@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {MODULES} from '../src/modules.ts';
 import {loadLicences} from '../src/common/licences.ts';
 import type {Rec} from '../src/context.ts';
-import {greek, hebrew} from '../sources/catss/script.ts';
+import {greek, greekSupplied, hebrew} from '../sources/catss/script.ts';
 import {ADMISSION, instance} from './harness.ts';
 
 const module = MODULES.get('catss')!;
@@ -19,6 +19,10 @@ W/)B	KAI\\ QEO\\S [2]
 
 Gen 1:2
 )B {d}	QEO\\S {d} {...LO/GOS} [18]
+
+Gen 1:4
+MLK	QEO\\S {#}
+)B	LO/GOS {---%}
 
 Gen 1:3
 )B	--- ''
@@ -61,6 +65,9 @@ test('the transliteration becomes letters, and a token that is not one stays as 
   assert.equal(hebrew('W/)M =;$MC .rd'), 'ו/אם =;שׁמץ .rd');
   assert.equal(greek("TOU=S {..^DI'} [35c]"), 'τοῦς {..^δι᾿} [35c]');
   assert.equal(hebrew('MEK'), 'MEK');
+  // The mark of words added later in Job, there and back.
+  assert.equal(greek('QEO\\S {---%}'), 'θεὸς {later}');
+  assert.equal(greekSupplied('θεὸς {later}'), 'QEO\\S {---%}');
 });
 
 test('each Hebrew verse is paired with the Greek verses its lines name', () => {
@@ -88,6 +95,11 @@ test('each Hebrew verse is paired with the Greek verses its lines name', () => {
   // The number of a quoted doublet is not the verse of the line.
   assert.deepEqual(all.get('Gen.1.2~lxx:Gen.1.2')!.ev, [
     ['אב {d}', 'θεὸς {d} {...λόγος} [18]'],
+  ]);
+  // Both marks of words added later are one.
+  assert.deepEqual(all.get('Gen.1.4~lxx:Gen.1.4')!.ev, [
+    ['מלך', 'θεὸς {later}'],
+    ['אב', 'λόγος {later}'],
   ]);
   assert.ok(all.has('Judg.1.1~lxx:Judg.1B.1'));
   assert.ok(all.has('Neh.1.1~lxx:Ezra.11.1'));

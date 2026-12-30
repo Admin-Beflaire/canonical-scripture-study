@@ -168,36 +168,69 @@ test('letters leave open who "I", "we" and "you" are; elsewhere that is given', 
   ]);
 });
 
-test('a pronoun of another sentence gives way to its noun, a noun and a circle stay', () => {
-  const pron = (id: string) => `class="pron" referent="${id}"`;
+test('in a letter a word without a person is a guess when only a "we" has its people', () => {
   const [, , record] = articles(
     'macula-greek',
     new Map([
       [
         'x.xml',
         encode(
-          `<book>${verse('JHN 1:1', 1, ['class="noun"', `class="noun" referent="${at(1, 1)}"`])}${verse(
-            'JHN 1:2',
+          `<book>${verse('ROM 1:1', 1, ['class="noun"', 'class="noun"'])}${verse(
+            'ROM 1:2',
             2,
-            [pron(at(1, 1)), pron(at(1, 2)), pron(at(2, 4)), pron(at(2, 3))],
-          )}${verse('JHN 1:3', 3, [
-            pron(at(2, 1)),
-            pron(at(2, 2)),
-            pron(at(2, 3)),
+            [
+              `class="verb" person="first" subjref="${at(1, 1)}"`,
+              `class="verb" person="second" subjref="${at(1, 2)}"`,
+              `class="verb" person="third" subjref="${at(1, 2)}"`,
+              `class="verb" person="first" subjref="${at(3, 4)}"`,
+            ],
+          )}${verse('ROM 1:3', 3, [
+            // The people of "we"; those that a "they" has too; those of this sentence.
+            `class="pron" lemma="ἀλλήλων" morph="C-APM" referent="${at(1, 1)}"`,
+            `class="verb" subjref="${at(1, 2)}" frame="A0:${at(1, 2)};"`,
+            `class="verb" subjref="${at(3, 4)}" frame="A0:${at(3, 4)};"`,
+            'class="noun"',
             // A subject that is no participant stays.
-            `class="verb" subjref="${at(1, 1)}" frame="A1:${at(3, 1)};"`,
+            `class="verb" person="third" subjref="${at(1, 2)}" frame="A1:${at(3, 4)};"`,
           ])}</book>`,
         ),
       ],
     ]),
   );
-  assert.deepEqual(record.ref, [
-    ['α 1:3!1', 'α 1:1!1'],
-    ['β 1:3!2', 'β 1:1!2'],
-    ['γ 1:3!3', 'δ 1:2!4'],
+  assert.equal(record.ref, undefined);
+  assert.deepEqual(record.subj, [['ε 1:3!5', 'β 1:1!2']]);
+  assert.deepEqual(record.frame, [
+    ['β 1:3!2', {A0: ['β 1:1!2']}],
+    ['γ 1:3!3', {A0: ['δ 1:3!4']}],
+    ['ε 1:3!5', {A1: ['δ 1:3!4']}],
   ]);
-  assert.deepEqual(record.subj, [['δ 1:3!4', 'α 1:1!1']]);
-  assert.deepEqual(record.frame, [['δ 1:3!4', {A1: ['α 1:3!1']}]]);
+});
+
+test('the check finds a lost referent or verb', () => {
+  const {adapter} = MODULES.get('macula-greek')!;
+  const elements = adapter.read(FILES['macula-greek']);
+  const mapped = adapter.map(elements);
+  const check = (change: (record: Rec) => Rec) =>
+    adapter.check(
+      elements,
+      new Map(
+        mapped.map(({key, records}) => [
+          key,
+          records.map(({record}) => change(structuredClone(record))),
+        ]),
+      ),
+    );
+  assert.deepEqual(
+    check(record => record),
+    [],
+  );
+  for (const field of ['ref', 'frame'] as const) {
+    const items = check(record => ({
+      ...record,
+      [field]: (record[field] as unknown[] | undefined)?.slice(1),
+    }));
+    assert.ok(items.some(({detail}) => detail?.includes('words are missing')));
+  }
 });
 
 test('a bracket closes before the stroke that joins the rest of the word', () => {

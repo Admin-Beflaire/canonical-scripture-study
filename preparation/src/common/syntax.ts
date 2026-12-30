@@ -17,7 +17,8 @@ import type {Resolve} from '../readers/macula-references.ts';
 import {readTrees} from '../readers/macula.ts';
 import type {Sentence, SyntaxWord, WordGroup} from '../readers/macula.ts';
 import {compact} from './text.ts';
-import {LETTERS, pointers} from './syntax-links.ts';
+import {LETTERS, guessesIn, named, pointers} from './syntax-links.ts';
+import type {Guessed} from './syntax-links.ts';
 
 type Child = WordGroup | SyntaxWord;
 const isWord = (child: Child): child is SyntaxWord => 'id' in child;
@@ -28,6 +29,7 @@ interface Placed extends Sentence {
   first: string;
   last: string;
   resolve: Resolve;
+  guessed: Guessed;
 }
 
 /** Groups that hold one group only say nothing of their own unless they have a role. */
@@ -153,6 +155,14 @@ function place(sentences: readonly Sentence[]): Placed[] {
       known.add(id);
     }
   const resolve = references(sentences);
+  const books = new Map<string, SyntaxWord[][]>();
+  for (const {words} of sentences) {
+    const book = words[0].verse.split('.')[0];
+    books.set(book, [...(books.get(book) ?? []), words]);
+  }
+  const guesses = new Map(
+    [...books].map(([book, words]) => [book, guessesIn(book, words, resolve)]),
+  );
   const counts = new Map<string, number>();
   return sentences.map(sentence => {
     const verses = sentence.words.map(word => word.verse).sort(compareLabels);
@@ -166,6 +176,7 @@ function place(sentences: readonly Sentence[]): Placed[] {
       first,
       last: verses.at(-1)!,
       resolve,
+      guessed: guesses.get(first.split('.')[0])!,
     };
   });
 }
@@ -180,6 +191,7 @@ const fields = (sentence: Placed) =>
       at: sentence.at,
       book: bookOf(sentence),
       resolve: sentence.resolve,
+      guessed: sentence.guessed,
     }),
   }) satisfies Rec;
 
@@ -200,17 +212,31 @@ function checkSentence(sentence: Placed, record: Rec, items: Item[]): void {
   const words = sentence.words.map(word => word.t).filter(Boolean);
   if (outlined(record.b) !== words.join(' ').replaceAll('/', ' '))
     items.push({at: sentence.at, detail: 'b: words differ from the source'});
-  // Every verb with participants or a subject elsewhere is there, but for guesses in the letters.
-  const pointed = new Set(
-    [record.frame, record.subj].flatMap(list =>
-      ((list ?? []) as unknown[][]).map(([word]) => word),
-    ),
+  // Guesses are left out in the letters only, and never of a "he" or "they".
+  const expected = sentence.words.filter(
+    word => word.person === 'third' || !LETTERS.has(bookOf(sentence)),
   );
-  const verbs = sentence.words.filter(
-    word => word.frame.length || word.subjects.length,
-  );
-  if (!LETTERS.has(bookOf(sentence)) && pointed.size !== verbs.length)
-    items.push({at: sentence.at, detail: 'frame, subj: number of verbs'});
+  const listed = (...fields: ('ref' | 'subj' | 'frame')[]) =>
+    new Set(
+      fields.flatMap(field =>
+        ((record[field] ?? []) as unknown[][]).map(([word]) => word),
+      ),
+    );
+  const all = expected.length === sentence.words.length;
+  for (const [detail, found, words] of [
+    ['ref', listed('ref'), expected.filter(word => word.referents.length)],
+    [
+      'frame, subj',
+      listed('frame', 'subj'),
+      expected.filter(word => word.frame.length || word.subjects.length),
+    ],
+  ] as const)
+    if (
+      all
+        ? found.size !== words.length
+        : words.some(word => !found.has(named(word, bookOf(sentence))))
+    )
+      items.push({at: sentence.at, detail: `${detail}: words are missing`});
 }
 
 /** An adapter over the trees that `files` gives, by name. */

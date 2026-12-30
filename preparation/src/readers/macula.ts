@@ -20,7 +20,7 @@ export interface SyntaxWord {
   joined: boolean;
   role: string;
   kind: string;
-  /** `speaks`: I, we or you; `third`: he, she, it or they. Participles and nouns have none. */
+  /** `speaks`: I, we or you; `third`: he, she, it or they. Participles, nouns, relatives and "one another" have none. */
   person: 'speaks' | 'third' | '';
   marks: string[];
   /** Word identifiers of what a pronoun refers to, and of a verb's subject. */
@@ -99,9 +99,9 @@ function personOf(a: Attributes): SyntaxWord['person'] {
   if (/^(?:first|second)/.test(a.person ?? '')) return 'speaks';
   if (/^[PFS]-[12]/.test(a.morph ?? '') || SPEAKING.has(a.lemma ?? ''))
     return 'speaks';
-  return a.person === 'third' || (a.class === 'pron' && a.type !== 'relative')
-    ? 'third'
-    : '';
+  const own =
+    a.class === 'pron' && a.type !== 'relative' && a.lemma !== 'ἀλλήλων';
+  return a.person === 'third' || own ? 'third' : '';
 }
 
 function wordOf(a: Attributes, t: string, at: string): SyntaxWord {

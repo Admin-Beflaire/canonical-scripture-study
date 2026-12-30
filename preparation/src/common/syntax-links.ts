@@ -10,11 +10,12 @@ type Words = readonly SyntaxWord[];
 type Ids = readonly string[];
 type Frame = (readonly [string, Ids])[];
 
-/** What a sentence is read with: its book, and every word of the source by identifier. */
+/** What a sentence is read with: its book, every word of the source by identifier, and the guesses of a letter. */
 interface Around {
   at: string;
   book: string;
   resolve: Resolve;
+  guessed: Guessed;
 }
 
 /** Here the writer speaks to his readers, and whom "we" and "you" mean is the source's guess. */
@@ -25,7 +26,7 @@ export const LETTERS = new Set(
 );
 
 /** Name a word by its text and place; the book only where it is another one. */
-function named(word: SyntaxWord, book: string): string {
+export function named(word: SyntaxWord, book: string): string {
   const [own, chapter, verse] = word.verse.split('.');
   const place = `${chapter}:${verse}!${word.no}`;
   return `${word.t} ${own === book ? place : `${own} ${place}`}`;
@@ -51,29 +52,54 @@ function acting(frame: SyntaxWord['frame'], at: string): Frame {
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)));
 }
 
+/** Whether what a word points to is only the source's guess of who "I", "we" or "you" are. */
+export type Guessed = (
+  word: SyntaxWord,
+  ids: Ids,
+  own: ReadonlySet<string>,
+) => boolean;
+
+type People = Record<'speaks' | 'third', Set<string>>;
+const nobody = (): People => ({speaks: new Set(), third: new Set()});
+
 /**
- * Whether these words are only whom the source takes "I", "we" or "you" of a
- * letter to be. A participle without a person of its own follows the sentence.
+ * The guesses in one book. A participle, a relative or "one another" has no
+ * person of its own: it is a guess when a "we" has the same people and no "he"
+ * or "they" has them, in its sentence or in the letter; not when they stand in
+ * its own sentence.
  */
-function guessing(words: Words, {book, resolve}: Around) {
+export function guessesIn(
+  book: string,
+  sentences: readonly Words[],
+  resolve: Resolve,
+): Guessed {
   if (!LETTERS.has(book)) return () => false;
-  const own = new Set(words.map(word => word.id));
-  const pointed = (person: SyntaxWord['person']) =>
-    new Set(
-      words
-        .filter(word => word.person === person)
-        .flatMap(word => [word.referents, word.subjects])
-        // "We" beside its verb is the grammar of the sentence, not a guess.
-        .filter(ids =>
-          ids.some(id => !own.has(id) || resolve(id)?.person !== 'speaks'),
-        )
-        .map(keyOf),
+  // "We" beside its verb is the grammar of the sentence, not a guess.
+  const given = (ids: Ids, own: ReadonlySet<string>) =>
+    ids.every(id => own.has(id) && resolve(id)?.person === 'speaks');
+  const letter = nobody();
+  const bySentence = new Map<string, People>();
+  for (const words of sentences) {
+    const own = new Set(words.map(word => word.id));
+    const people = nobody();
+    for (const word of words) {
+      bySentence.set(word.id, people);
+      for (const ids of [word.referents, word.subjects])
+        if (word.person && ids.length && !given(ids, own))
+          for (const set of [people, letter]) set[word.person].add(keyOf(ids));
+    }
+  }
+  return (word, ids, own) => {
+    if (!ids.length || word.person === 'third') return false;
+    if (word.person === 'speaks') return !given(ids, own);
+    const key = keyOf(ids);
+    return (
+      !ids.every(id => own.has(id)) &&
+      [bySentence.get(word.id)!, letter].some(
+        ({speaks, third}) => speaks.has(key) && !third.has(key),
+      )
     );
-  const said = pointed('speaks');
-  const others = pointed('third');
-  return (word: SyntaxWord, ids: Ids) =>
-    said.has(keyOf(ids)) &&
-    (word.person === 'speaks' || !others.has(keyOf(ids)));
+  };
 }
 
 interface Links {
@@ -85,7 +111,9 @@ interface Links {
 
 /** What each word points to, without guesses and without a subject that its participants name. */
 function linked(words: Words, around: Around): Links[] {
-  const guessed = guessing(words, around);
+  const own = new Set(words.map(word => word.id));
+  const guessed = (word: SyntaxWord, ids: Ids) =>
+    around.guessed(word, ids, own);
   return words.map(word => {
     const subject = keyOf(word.subjects);
     const isSubject = ([, ids]: Frame[number]) => keyOf(ids) === subject;
@@ -100,32 +128,14 @@ function linked(words: Words, around: Around): Links[] {
   });
 }
 
-/** The words an identifier stands for: for a pronoun of another sentence, what it refers to. */
-function followed(
-  id: string,
-  own: ReadonlySet<string>,
-  around: Around,
-  passed: Ids = [],
-): (SyntaxWord | undefined)[] {
-  const word = around.resolve(id);
-  const speaker = word?.person === 'speaks' && LETTERS.has(around.book);
-  if (word?.kind !== 'pron' || own.has(word.id) || speaker) return [word];
-  const next = word.referents.filter(
-    one => one !== id && !passed.includes(one),
-  );
-  return next.length
-    ? next.flatMap(one => followed(one, own, around, [...passed, id]))
-    : [word];
-}
-
 /** The fields `ref`, `subj` and `frame` of a sentence. */
 export function pointers(words: Words, around: Around) {
-  const own = new Set(words.map(word => word.id));
   const names = (ids: Ids) => [
     ...new Set(
-      ids
-        .flatMap(id => followed(id, own, around))
-        .map(word => (word ? named(word, around.book) : '?')),
+      ids.map(id => {
+        const word = around.resolve(id);
+        return word ? named(word, around.book) : '?';
+      }),
     ),
   ];
   const links = linked(words, around);

@@ -106,6 +106,11 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
   const old = await ask('translation', 'text', {refs: ['Gen.1.1']});
   assert.deepEqual(records(old.text, 'tahot'), ['Gen.1.1']);
   assert.deepEqual(old.text.passages[0].none, ['rahlfs']);
+  assert.deepEqual(records(old.quoted, 'tagnt'), ['John.1.1']);
+});
+
+test('text: only what differs from the Septuagint, a stretch that one text lacks in one pair', async () => {
+  const old = await ask('translation', 'text', {refs: ['Gen.1.1']});
   const [{rec: marked}] = old.differences.links;
   assert.deepEqual(Object.keys(marked), ['id', 'ev', 'by']);
   assert.deepEqual(
@@ -132,7 +137,6 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
     ],
     'only what differs, and what one text lacks in one pair',
   );
-  assert.deepEqual(records(old.quoted, 'tagnt'), ['John.1.1']);
 });
 
 test('setting: each literary unit once and in wording, names and things', async () => {

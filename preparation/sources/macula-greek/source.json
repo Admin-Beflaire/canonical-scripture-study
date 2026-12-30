@@ -15,7 +15,7 @@
     }
   ],
   "notices": [
-    "Changes: each sentence tree is shown as an outline, and the word identifiers of referents, subjects and participants are replaced by the words. Morphology, glosses and semantic domains are not included."
+    "Changes: each sentence tree is shown as an outline, and the word identifiers of referents, subjects and participants are replaced by the words. A subject that is also a participant is given once. Whom \"I\", \"we\" and \"you\" mean in the letters is not included. Morphology, glosses and semantic domains are not included."
   ],
   "cite": {
     "c": "MACULA Greek Linguistic Datasets (Biblica, Inc.), available at https://github.com/Clear-Bible/macula-greek/; text of the SBL Greek New Testament",

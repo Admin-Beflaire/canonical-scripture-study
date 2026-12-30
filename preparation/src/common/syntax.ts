@@ -13,10 +13,12 @@ import {
   groupObjects,
 } from '../checks/compare.ts';
 import {references} from '../readers/macula-references.ts';
-import type {Named, Resolve} from '../readers/macula-references.ts';
+import type {Resolve} from '../readers/macula-references.ts';
 import {readTrees} from '../readers/macula.ts';
 import type {Sentence, SyntaxWord, WordGroup} from '../readers/macula.ts';
 import {compact} from './text.ts';
+import {LETTERS, guessesIn, named, pointers} from './syntax-links.ts';
+import type {Guessed} from './syntax-links.ts';
 
 type Child = WordGroup | SyntaxWord;
 const isWord = (child: Child): child is SyntaxWord => 'id' in child;
@@ -27,6 +29,7 @@ interface Placed extends Sentence {
   first: string;
   last: string;
   resolve: Resolve;
+  guessed: Guessed;
 }
 
 /** Groups that hold one group only say nothing of their own unless they have a role. */
@@ -68,9 +71,12 @@ function phrase(group: WordGroup): string {
       if (isWord(child)) return surface(child);
       const inner = phrase(child);
       const mark = child.marks.includes('apposition') ? '= ' : '';
-      return lengthOf(child) > 1 && lengthOf(child) < lengthOf(group)
-        ? `[${mark}${inner}]`
-        : mark + inner;
+      if (lengthOf(child) < 2 || lengthOf(child) === lengthOf(group))
+        return mark + inner;
+      // A part of a word that goes on after the group joins the bracket to the rest.
+      return inner.endsWith('/')
+        ? `[${mark}${inner.slice(0, -1)}]/`
+        : `[${mark}${inner}]`;
     }),
   );
 }
@@ -134,36 +140,7 @@ function outlineOf(tree: WordGroup): string {
   ).join('\n');
 }
 
-/** Name a word by its text and place; the book only where it is another one. */
-function named(word: Named, book: string): string {
-  const [own, chapter, verse] = word.verse.split('.');
-  const place = `${chapter}:${verse}!${word.no}`;
-  return `${word.t} ${own === book ? place : `${own} ${place}`}`;
-}
-
-function links({words, resolve, first}: Placed) {
-  const book = first.split('.')[0];
-  const names = (ids: readonly string[]) =>
-    ids.map(id => {
-      const word = resolve(id);
-      return word ? named(word, book) : '?';
-    });
-  const list = (pick: (word: SyntaxWord) => string[]) =>
-    words.flatMap(word =>
-      pick(word).length ? [[named(word, book), ...names(pick(word))]] : [],
-    );
-  return {
-    ref: list(word => word.referents),
-    subj: list(word => word.subjects),
-    frame: words.flatMap(word => {
-      const participants: Record<string, string[]> = {};
-      for (const [label, ids] of word.frame)
-        (participants[label] ??= []).push(...names(ids));
-      return word.frame.length ? [[named(word, book), participants]] : [];
-    }),
-  };
-}
-
+const bookOf = ({first}: Placed) => first.split('.')[0];
 const passage = ({first, last}: Placed) => ({
   s: first === last ? first : `${first}-${last}`,
   n: first === last ? first : [first, last],
@@ -178,6 +155,14 @@ function place(sentences: readonly Sentence[]): Placed[] {
       known.add(id);
     }
   const resolve = references(sentences);
+  const books = new Map<string, SyntaxWord[][]>();
+  for (const {words} of sentences) {
+    const book = words[0].verse.split('.')[0];
+    books.set(book, [...(books.get(book) ?? []), words]);
+  }
+  const guesses = new Map(
+    [...books].map(([book, words]) => [book, guessesIn(book, words, resolve)]),
+  );
   const counts = new Map<string, number>();
   return sentences.map(sentence => {
     const verses = sentence.words.map(word => word.verse).sort(compareLabels);
@@ -191,6 +176,7 @@ function place(sentences: readonly Sentence[]): Placed[] {
       first,
       last: verses.at(-1)!,
       resolve,
+      guessed: guesses.get(first.split('.')[0])!,
     };
   });
 }
@@ -201,7 +187,12 @@ const fields = (sentence: Placed) =>
     p: [passage(sentence)],
     b: outlineOf(sentence.tree),
     by: 'MACULA',
-    ...links(sentence),
+    ...pointers(sentence.words, {
+      at: sentence.at,
+      book: bookOf(sentence),
+      resolve: sentence.resolve,
+      guessed: sentence.guessed,
+    }),
   }) satisfies Rec;
 
 /** The words of an outline in their order, without its headings and brackets. */
@@ -221,13 +212,31 @@ function checkSentence(sentence: Placed, record: Rec, items: Item[]): void {
   const words = sentence.words.map(word => word.t).filter(Boolean);
   if (outlined(record.b) !== words.join(' ').replaceAll('/', ' '))
     items.push({at: sentence.at, detail: 'b: words differ from the source'});
-  for (const [field, count] of [
-    ['ref', sentence.words.filter(word => word.referents.length).length],
-    ['subj', sentence.words.filter(word => word.subjects.length).length],
-    ['frame', sentence.words.filter(word => word.frame.length).length],
+  // Guesses are left out in the letters only, and never of a "he" or "they".
+  const expected = sentence.words.filter(
+    word => word.person === 'third' || !LETTERS.has(bookOf(sentence)),
+  );
+  const listed = (...fields: ('ref' | 'subj' | 'frame')[]) =>
+    new Set(
+      fields.flatMap(field =>
+        ((record[field] ?? []) as unknown[][]).map(([word]) => word),
+      ),
+    );
+  const all = expected.length === sentence.words.length;
+  for (const [detail, found, words] of [
+    ['ref', listed('ref'), expected.filter(word => word.referents.length)],
+    [
+      'frame, subj',
+      listed('frame', 'subj'),
+      expected.filter(word => word.frame.length || word.subjects.length),
+    ],
   ] as const)
-    if (((record[field] as unknown[] | undefined) ?? []).length !== count)
-      items.push({at: sentence.at, detail: `${field}: number of words`});
+    if (
+      all
+        ? found.size !== words.length
+        : words.some(word => !found.has(named(word, bookOf(sentence))))
+    )
+      items.push({at: sentence.at, detail: `${detail}: words are missing`});
 }
 
 /** An adapter over the trees that `files` gives, by name. */

@@ -15,7 +15,7 @@
     }
   ],
   "notices": [
-    "Changes: each sentence tree is shown as an outline, and the word identifiers of referents, subjects and participants are replaced by the words. Morphology, glosses, sense numbers, Greek equivalents and semantic domains are not included."
+    "Changes: each sentence tree is shown as an outline, and the word identifiers of referents, subjects and participants are replaced by the words. A subject that is also a participant is given once. The one who causes an action has the label of the one who acts. Morphology, glosses, sense numbers, Greek equivalents and semantic domains are not included."
   ],
   "cite": {
     "c": "MACULA Hebrew Linguistic Datasets (Biblica, Inc.), available at https://github.com/Clear-Bible/macula-hebrew/; syntax trees of the Westminster Leningrad Codex after the J. Alan Groves Center",

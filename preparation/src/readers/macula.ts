@@ -20,6 +20,8 @@ export interface SyntaxWord {
   joined: boolean;
   role: string;
   kind: string;
+  /** `speaks`: I, we or you; `third`: he, she, it or they. Participles, nouns, relatives and "one another" have none. */
+  person: 'speaks' | 'third' | '';
   marks: string[];
   /** Word identifiers of what a pronoun refers to, and of a verb's subject. */
   referents: string[];
@@ -90,6 +92,18 @@ const marksOf = (a: Attributes) =>
     a.predication,
   ].filter(value => value !== undefined);
 
+const SPEAKING = new Set(['ἐγώ', 'σύ', 'ἡμέτερος', 'ὑμέτερος', 'σεαυτοῦ']);
+
+/** Greek pronouns name their person only in the code, such as `P-1GS`; a few codes lack it. */
+function personOf(a: Attributes): SyntaxWord['person'] {
+  if (/^(?:first|second)/.test(a.person ?? '')) return 'speaks';
+  if (/^[PFS]-[12]/.test(a.morph ?? '') || SPEAKING.has(a.lemma ?? ''))
+    return 'speaks';
+  const own =
+    a.class === 'pron' && a.type !== 'relative' && a.lemma !== 'ἀλλήλων';
+  return a.person === 'third' || own ? 'third' : '';
+}
+
 function wordOf(a: Attributes, t: string, at: string): SyntaxWord {
   const ref = REF.exec(a.ref ?? '');
   // STEP writes the same codes with small letters after the first.
@@ -105,6 +119,7 @@ function wordOf(a: Attributes, t: string, at: string): SyntaxWord {
     joined: false,
     role: roleOf(a.role, at),
     kind: a.class ?? '',
+    person: personOf(a),
     marks: marksOf(a),
     referents: identifiers(a.participantref ?? a.referent),
     subjects: identifiers(a.subjref),

@@ -7,8 +7,7 @@
  */
 import type {Sentence, SyntaxWord, WordGroup} from './macula.ts';
 
-export type Named = Pick<SyntaxWord, 't' | 'verse' | 'no'>;
-export type Resolve = (id: string) => Named | undefined;
+export type Resolve = (id: string) => SyntaxWord | undefined;
 
 const VERSE = 8;
 const WORD = 11;
@@ -36,9 +35,9 @@ const names = (group: WordGroup): SyntaxWord[][] =>
 /** The words of one verse by the identifiers that the annotations use. */
 function* counted(
   words: readonly SyntaxWord[],
-  compounds: ReadonlyMap<string, Named>,
+  compounds: ReadonlyMap<string, SyntaxWord>,
   followers: ReadonlySet<string>,
-): Generator<[string, SyntaxWord, Named]> {
+): Generator<[string, SyntaxWord, SyntaxWord]> {
   const byWord = grouped(
     [...words].sort((a, b) => (a.id < b.id ? -1 : 1)),
     word => word.id.slice(0, WORD),
@@ -63,7 +62,7 @@ function* counted(
 }
 
 function hebrew(sentences: readonly Sentence[]): Resolve {
-  const compounds = new Map<string, Named>();
+  const compounds = new Map<string, SyntaxWord>();
   const followers = new Set<string>();
   for (const [first, ...rest] of sentences.flatMap(({tree}) => names(tree))) {
     const t = [first, ...rest].map(word => word.t).join(' ');
@@ -72,7 +71,7 @@ function hebrew(sentences: readonly Sentence[]): Resolve {
     followers.delete(first.id.slice(0, WORD));
   }
   const words = sentences.flatMap(sentence => sentence.words);
-  const index = new Map<string, Named>();
+  const index = new Map<string, SyntaxWord>();
   const impossible = new Set<string>();
   for (const verse of grouped(words, word => word.id.slice(0, VERSE)).values())
     for (const [id, word, named] of counted(verse, compounds, followers)) {

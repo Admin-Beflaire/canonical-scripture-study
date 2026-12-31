@@ -1228,14 +1228,28 @@ function meaningGroups(
 const TOGETHER = 4;
 const [FEWEST, MOST, ALL] = [4, 8, 72];
 
-/** An echo: its other place, its score, and the verses here and there with the words they share and their part of the score. */
-type Echo = [string, number, [string, string, string, number][]];
+/** An echo: its other place, its score, and the verses here and there with the words they share and their part of the score, `parallel` where both places tell the same. */
+type Echo = [string, number, [string, string, string, number, 'parallel'?][]];
+
+/** The echoes with one chapter, and whether a passage there tells the same. */
+interface Heard {
+  to: string;
+  parallel?: true;
+  at: string[][];
+}
+
+/** How much the strongest pair of a chapter outweighs its number of pairs: 1 is their sum. */
+const PEAK = 1.5;
 
 /**
  * The strongest echoes of every part of the passage, by the chapter they lead
- * to, the chapter with the strongest echoes first.
+ * to, the chapter with the strongest echoes first. A passage that tells the
+ * same takes no place from the others.
  */
-function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
+export function echoesOf(
+  records: readonly {to: Echo[]}[],
+  verses: readonly string[],
+): Heard[] {
   const place = new Map(verses.map((verse, i) => [verse, i]));
   const found = records
     .flatMap(({to}) => to)
@@ -1245,6 +1259,7 @@ function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
       return {
         score: shared.reduce((sum, [, , , part]) => sum + part, 0),
         shared,
+        parallel: shared.some(([, , , , parallel]) => parallel),
       };
     })
     .filter(
@@ -1255,21 +1270,27 @@ function echoesOf(records: readonly {to: Echo[]}[], verses: string[]) {
   const parts = Math.ceil(verses.length / TOGETHER);
   const most = Math.min(MOST, Math.max(FEWEST, Math.floor(ALL / parts)));
   const counts = new Map<number, number>();
-  const chapters = new Map<string, {score: number; at: string[][]}>();
-  for (const {score, shared} of found) {
+  const chapters = new Map<
+    string,
+    {score: number; at: string[][]; parallel?: true}
+  >();
+  for (const {shared, parallel} of found) {
     const part = Math.floor(place.get(shared[0][0])! / TOGETHER);
     const count = counts.get(part) ?? 0;
-    if (count === most) continue;
-    counts.set(part, count + 1);
+    if (!parallel) {
+      if (count === most) continue;
+      counts.set(part, count + 1);
+    }
     const name = shared[0][1].split('.').slice(0, 2).join('.');
     const chapter = chapters.get(name) ?? {score: 0, at: []};
-    chapter.score += score;
+    chapter.score += shared.reduce((sum, [, , , x]) => sum + x ** PEAK, 0);
     chapter.at.push(...shared.map(pair => pair.slice(0, 3) as string[]));
+    if (parallel) chapter.parallel = true;
     chapters.set(name, chapter);
   }
   return [...chapters]
     .sort(([, a], [, b]) => b.score - a.score)
-    .map(([to, {at}]) => ({to, at}));
+    .map(([to, {at, parallel}]) => ({to, ...(parallel && {parallel}), at}));
 }
 
 /** The source with the echoes of a passage: each Testament is compared with itself. */
@@ -1277,6 +1298,22 @@ const echoSource = (ref: string) => (inNT(ref) ? 'echoes-nt' : 'echoes');
 
 /** The chapters whose passages come in wording beside the echoes, the strongest first. */
 const BESIDE = 4;
+/** The books whose strongest parallel comes in wording too. */
+const PARALLELS = 2;
+
+/** The echoes whose passages come in wording: the strongest, and of the books that tell the same the strongest chapter. */
+export function inWording(echoes: readonly Heard[]): Heard[] {
+  const parallels = echoes.filter(({parallel}) => parallel);
+  const first = parallels.filter(
+    ({to}, i) =>
+      parallels.findIndex(other => bookOf(other.to) === bookOf(to)) === i,
+  );
+  const chosen = new Set([
+    ...echoes.filter(({parallel}) => !parallel).slice(0, BESIDE),
+    ...first.slice(0, PARALLELS),
+  ]);
+  return echoes.filter(echo => chosen.has(echo));
+}
 
 /** The texts whose verses echo one another. */
 const echoTexts = (refs: readonly string[]) => [
@@ -1311,7 +1348,7 @@ class Echoes {
    * passage itself, which the step before gave, stay out.
    */
   private readonly units = once(async (): Promise<string[]> => {
-    const echoes = (await this.heard()).echoes.slice(0, BESIDE);
+    const echoes = inWording((await this.heard()).echoes);
     if (!echoes.length) return [];
     const own = new Set<string>();
     const {found, texts} = await this.ev.verses();

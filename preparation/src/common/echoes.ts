@@ -36,25 +36,32 @@ const AGAIN = 0.3;
 const KEPT = 10;
 /** The words of one verse that are compared, the rarest first: the bits of a number. */
 const BITS = 30;
+/** A name with at least this many bearers is the same word only for the same bearer. */
+const BEARERS = 5;
+/** Two verses tell the same when they share this many words, and this part of the shorter one. */
+const [ALIKE, SHARE] = [3, 0.5];
+
+/** A word: its number, a letter for a second word spelt alike, and `@` with the first verse of its bearer for a name. */
+type Word = string;
 
 interface Verse {
   book: string;
   /** Its first and last label in the NRSVA list. */
   first: string;
   last: string;
-  /** Its content words by number, each with its dictionary form. */
-  words: Map<number, string>;
+  /** Its content words, each with its dictionary form. */
+  words: Map<Word, string>;
 }
 
 /** Another verse that shares words with one of the piece. */
 interface Match {
   verse: number;
   score: number;
-  words: number[];
+  words: Word[];
 }
 
 /** Verse here, verse there, shared words, and their part of the score. */
-type Pair = [number, number, number[], number];
+type Pair = [number, number, Word[], number];
 
 /** A place that echoes a piece: for each verse of the piece its best match there. */
 interface Echo {
@@ -68,7 +75,7 @@ interface Text {
   id: string;
   /** The column heading of its files. */
   header: string;
-  words(rows: readonly WordRow[]): Map<number, string>;
+  words(rows: readonly WordRow[]): Map<Word, string>;
   /** A word in this many verses is too common to be heard again. */
   common: number;
   phrase: number;
@@ -76,24 +83,139 @@ interface Text {
   least: number;
 }
 
-const HEBREW_CONTENT = /^(?:N|V|A[a-z]|D$)/;
-const DIVINE = 3068;
+/**
+ * Letters under which a Hebrew number has another word, spelt alike: `spring`
+ * beside `eye`, `to borrow` beside `to join`. A `/` parts a third word.
+ */
+const APART: Readonly<Record<string, string>> = {
+  '0352': 'B/D',
+  '0441': 'A',
+  '0899': 'A',
+  '1197': 'B',
+  '1254': 'B',
+  '1481': 'B/C',
+  '1803': 'B',
+  '1984': 'A/C',
+  '2131': 'B',
+  '2254': 'B/C',
+  '2256': 'B/D',
+  '2470': 'B',
+  '2490': 'A/B',
+  '2492': 'A',
+  '2502': 'B',
+  '2505': 'B',
+  '2513': 'B',
+  '2563': 'BC',
+  '2691': 'B',
+  '2742': 'C/D',
+  '2764': 'B',
+  '2790': 'B',
+  '2836': 'B',
+  '3293': 'B',
+  '3384': 'A',
+  '3499': 'B',
+  '3563': 'B',
+  '3713': 'B',
+  '3733': 'B/C',
+  '3835': 'B',
+  '3867': 'B',
+  '3885': 'B',
+  '3898': 'B',
+  '3988': 'B',
+  '4541': 'B',
+  '4686': 'B',
+  '4723': 'B',
+  '5034': 'B',
+  '5035': 'B',
+  '5132': 'B',
+  '5234': 'B',
+  '5310': 'B',
+  '5327': 'B',
+  '5344': 'B',
+  '5387': 'B',
+  '5401': 'B',
+  '5425': 'B',
+  '5483': 'A',
+  '5518': 'B',
+  '5592': 'B',
+  '5674': 'BH',
+  '5749': 'A',
+  '5869': 'BGM',
+  '5953': 'B',
+  '6030': 'C',
+  '6031': 'A',
+  '6087': 'B',
+  '6131': 'B',
+  '6211': 'B',
+  '6452': 'B',
+  '6524': 'B/C',
+  '6601': 'B',
+  '6605': 'B',
+  '6643': 'B',
+  '6696': 'B/C',
+  '6735': 'C',
+  '6743': 'A',
+  '6862': 'C/D',
+  '6872': 'B',
+  '6887': 'DE',
+  '6960': 'B',
+  '7049': 'B',
+  '7050': 'B',
+  '7105': 'B',
+  '7114': 'B',
+  '7136': 'B',
+  '7280': 'B',
+  '7287': 'B',
+  '7411': 'B',
+  '7423': 'B',
+  '7442': 'B',
+  '7462': 'C/D',
+  '7489': 'B',
+  '7602': 'B',
+  '7623': 'B',
+  '7641': 'B',
+  '7737': 'B',
+  '8138': 'B',
+  '8173': 'B',
+  '8175': 'B',
+  '8336': 'A',
+  '8577': 'A',
+  '8615': 'B',
+};
 
-function hebrewWords(rows: readonly WordRow[]): Map<number, string> {
-  const words = new Map<number, string>();
+const HEBREW_CONTENT = /^(?:N|V|A[a-z]|D$)/;
+const DIVINE = '3068';
+
+/** The verse that first names the bearer of a name, from the marks of STEP: `Judah»Judah@Gen.29.35-Rev`. */
+const bearer = (mark: string) => {
+  const verse = /.*@(\w+\.\d+\.\d+)/.exec(mark)?.[1];
+  return verse ? `@${verse}` : '';
+};
+
+/** Which of the words spelt alike under one number a letter names; the first has none. */
+const apart = (number: string, letter: string) =>
+  (letter &&
+    APART[number]?.split('/').find(letters => letters.includes(letter))) ??
+  '';
+
+function hebrewWords(rows: readonly WordRow[]): Map<Word, string> {
+  const words = new Map<Word, string>();
   for (const {cells} of rows) {
     const grammar = cells[4].replace(/^[HA]/, '').split('/');
     const forms = new Map(
-      [...cells[10].matchAll(/H(\d{4})[A-Za-z]?=([^=}]+)/g)].map(
-        ([, n, form]) => [Number(n), form],
-      ),
+      [
+        ...cells[10].matchAll(
+          /H(\d{4})[A-Za-z]?(?:#\d+)?=([^=}]+)(.*?)(?=[{}]|[/\\]H\d|$)/g,
+        ),
+      ].map(([, number, form, mark]) => [number, {form, mark}]),
     );
     cells[3].split(/[/\\]/).forEach((tag, i) => {
-      const number = Number(/H(\d{4})/.exec(tag)?.[1]);
+      const [, number, letter] = /H(\d{4})([A-Za-z]?)/.exec(tag) ?? [];
       // From H9000 on come prefixes, suffixes and signs.
-      if (!number || number >= 9000 || number === DIVINE) return;
-      if (HEBREW_CONTENT.test(grammar[i] ?? ''))
-        words.set(number, forms.get(number) ?? '');
+      if (!number || number >= '9000' || number === DIVINE) return;
+      if (!HEBREW_CONTENT.test(grammar[i] ?? '')) return;
+      const {form = '', mark = ''} = forms.get(number) ?? {};
+      words.set(number + apart(number, letter) + bearer(mark), form);
     });
   }
   return words;
@@ -103,14 +225,14 @@ const BE = 'εἰμί'.normalize('NFC');
 const GREEK_CONTENT = /^(?:N|V|A|ADV)(?:-|$)/;
 
 /** The words of the critical text: those only in other editions have no `N` or `n` in their type. */
-function greekWords(rows: readonly WordRow[]): Map<number, string> {
-  const words = new Map<number, string>();
+function greekWords(rows: readonly WordRow[]): Map<Word, string> {
+  const words = new Map<Word, string>();
   for (const {type, cells} of rows) {
     const form = cells[3].split(/[=,]/)[0].trim();
     // `be` has a number for some of its forms.
     if (!/n/i.test(type) || form.normalize('NFC') === BE) continue;
     for (const [, n, grammar] of cells[2].matchAll(/G(\d{4})[A-Za-z]?=(\S+)/g))
-      if (GREEK_CONTENT.test(grammar)) words.set(Number(n), form);
+      if (GREEK_CONTENT.test(grammar)) words.set(n + bearer(cells[8]), form);
   }
   return words;
 }
@@ -140,11 +262,17 @@ function readVerses(
     readTagged(name, bytes, text.header),
   );
   const read: Verse[] = [];
+  const bearers = new Map<string, Set<Word>>();
   for (const [label, all] of verses(rows)) {
     // The heading of a psalm has verse 0: the same few words in all of them.
     const own = all.filter(({eng}) => !eng.endsWith('.0'));
     if (!own.length) continue;
     const words = text.words(own);
+    for (const word of words.keys())
+      if (word.includes('@')) {
+        const [name] = word.split('@');
+        bearers.set(name, (bearers.get(name) ?? new Set()).add(word));
+      }
     const [first, last] = [own[0].eng, own.at(-1)!.eng];
     const before = read.at(-1);
     if (before?.first === first) {
@@ -153,12 +281,20 @@ function readVerses(
       words.forEach((form, word) => before.words.set(word, form));
     } else read.push({book: label.split('.')[0], first, last, words});
   }
-  return read;
+  // With few bearers they mostly belong together, as a father and his people.
+  const known = (word: Word) => {
+    const [name] = word.split('@');
+    return (bearers.get(name)?.size ?? 0) < BEARERS ? name : word;
+  };
+  return read.map(verse => ({
+    ...verse,
+    words: new Map([...verse.words].map(([word, form]) => [known(word), form])),
+  }));
 }
 
 /** Where each word stands, and how rare it is. */
 class Words {
-  readonly #places = new Map<number, number[]>();
+  readonly #places = new Map<Word, number[]>();
   readonly #total: number;
   readonly text: Text;
 
@@ -173,7 +309,7 @@ class Words {
     });
   }
 
-  places(word: number): readonly number[] {
+  places(word: Word): readonly number[] {
     return this.#places.get(word)!;
   }
 
@@ -181,31 +317,29 @@ class Words {
     return Math.log(this.#total / Math.max(1, verses));
   }
 
-  weight(word: number): number {
+  weight(word: Word): number {
     return this.rarity(this.places(word).length);
   }
 }
 
-/** What a set of shared words is worth: how rare they are together, and how many. */
+/** What a set of shared words is worth: how rare they are together, and each of them. */
 function worth(
   set: number,
   sets: ReadonlyMap<number, number>,
-  words: readonly number[],
+  words: readonly Word[],
   index: Words,
 ) {
   const shared = words.filter((_, bit) => (set >>> bit) & 1);
   let together = 0;
   for (const [other, count] of sets)
     if ((other & set) === set) together += count;
+  const weights = shared.map(word => index.weight(word));
+  const sum = (all: readonly number[]) => all.reduce((x, y) => x + y, 0);
   const score =
     together > index.text.phrase && shared.length < MANY
       ? 0
-      : Math.min(
-          index.rarity(together - 1),
-          shared.reduce((sum, word) => sum + index.weight(word), 0),
-        ) **
-          2 *
-        shared.length;
+      : Math.min(index.rarity(together - 1), sum(weights)) *
+        sum(weights.map(weight => weight ** 2));
   return {shared, score};
 }
 
@@ -213,7 +347,10 @@ function worth(
 function matchesOf(at: number, all: readonly Verse[], index: Words): Match[] {
   const words = [...all[at].words.keys()]
     .filter(word => index.places(word).length < index.text.common)
-    .sort((a, b) => index.places(a).length - index.places(b).length || a - b)
+    .sort(
+      (a, b) =>
+        index.places(a).length - index.places(b).length || (a < b ? -1 : 1),
+    )
     .slice(0, BITS);
   const shares = new Map<number, number>();
   words.forEach((word, bit) => {
@@ -243,7 +380,7 @@ function matchesOf(at: number, all: readonly Verse[], index: Words): Match[] {
 
 /** The matches of one place together, a word that returns counting less. */
 function together(best: ReadonlyMap<number, Match>, index: Words): Echo {
-  const heard = new Set<number>();
+  const heard = new Set<Word>();
   let score = 0;
   const pairs = [...best]
     .sort(([a, x], [b, y]) => y.score - x.score || a - b)
@@ -363,18 +500,30 @@ function strongest(echoes: readonly Found[]): Found[] {
     .sort((x, y) => y.score - x.score || x.a[0] - y.a[0] || x.b[0] - y.b[0]);
 }
 
+/** The pairs in which two places tell the same: at least two, in the same order. */
+function parallels(pairs: readonly Pair[], all: readonly Verse[]): Set<Pair> {
+  const alike = pairs.filter(
+    ([x, y, words]) =>
+      words.length >= ALIKE &&
+      words.length >= SHARE * Math.min(all[x].words.size, all[y].words.size),
+  );
+  return new Set(
+    alike.filter(([x, y]) => alike.some(([u, v]) => (u - x) * (v - y) > 0)),
+  );
+}
+
 /** `Gen.2.2`, or `Gen.2.2-Gen.2.3`. */
 const labels = (all: readonly Verse[], [from, to]: readonly [number, number]) =>
   labelText(verseRange(all[from].first, all[to].last, all[from].first));
 
-type Shared = readonly [string, string, string, number];
+type Shared = readonly [string, string, string, number, 'parallel'?];
 
 /** The echoes of one verse: those whose place on this side begins there. */
 interface Heard extends Element {
   id: string;
   /** This side, to the end of the longest echo. */
   n: Reference['n'];
-  /** The other place, the score, and the verses here and there with their shared words and their part of the score. */
+  /** The other place, the score, and the verses here and there with their shared words and their part of the score, `parallel` where both places tell the same. */
   to: [string, number, Shared[]][];
 }
 
@@ -401,15 +550,18 @@ function read(text: Text, inputs: ReadonlyMap<string, Uint8Array>): Heard[] {
   ) => {
     const verse = byVerse.get(here[0]) ?? {end: here[1], to: []};
     verse.end = Math.max(verse.end, here[1]);
+    const same = parallels(pairs, all);
     verse.to.push([
       labels(all, there),
       Math.round(score),
-      pairs.map(([x, y, words, part]) => [
-        all[x].first,
-        all[y].first,
-        words.map(word => all[x].words.get(word)!).join(' '),
-        Math.round(part),
-      ]),
+      pairs.map((pair): Shared => {
+        const [x, y, words, part] = pair;
+        const shared = words.map(word => all[x].words.get(word)!).join(' ');
+        const told = [all[x].first, all[y].first, shared] as const;
+        return same.has(pair)
+          ? [...told, Math.round(part), 'parallel']
+          : [...told, Math.round(part)];
+      }),
     ]);
     byVerse.set(here[0], verse);
   };

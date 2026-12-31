@@ -21,6 +21,7 @@ import {
   type Hit,
 } from '../src/ops/study-words.ts';
 import {GUIDANCE, beforeFor, collection, type Json} from './harness.ts';
+import {echoesOf, inWording} from '../src/ops/study.ts';
 
 const c = await collection();
 const ask = async (
@@ -679,10 +680,72 @@ test('in a guided study scripture brings the units of the strongest echoes, each
   ]);
   assert.deepEqual(await beside(['Gen.4.8']), ['Gen.32.1', 'Gen.32.2']);
   assert.deepEqual(
+    await beside(['Gen.32.1']),
+    ['Gen.4.8'],
+    'a parallel comes in addition to the first four',
+  );
+  assert.deepEqual(
     await beside(['Gen.1.1', 'Gen.31.55']),
     ['Gen.4.8'],
     'the units of the passage itself came before',
   );
+});
+
+test('a passage that tells the same is named and takes no place from the others', () => {
+  type Echo = Parameters<typeof echoesOf>[0][number]['to'][number];
+  const echo = (parts: number[], to: string, parallel?: 'parallel'): Echo => [
+    `${to}.1`,
+    parts.reduce((x, y) => x + y),
+    [
+      ...parts.map((part, i): Echo[2][number] => [
+        'Mark.1.1',
+        `${to}.${i + 1}`,
+        'λόγος',
+        part,
+        ...((parallel ? [parallel] : []) as [parallel?: 'parallel']),
+      ]),
+      // What stands outside the passage does not mark it.
+      ['Mark.1.2', `${to}.20`, 'λόγος', 900, 'parallel'],
+    ],
+  ];
+  const echoes = echoesOf(
+    [
+      {
+        to: [
+          echo([500], 'Matt.5', 'parallel'),
+          echo([400], 'Matt.6', 'parallel'),
+          echo([90], 'John.1', 'parallel'),
+          echo([80], 'Luke.1', 'parallel'),
+          // One strong pair comes before two of half its strength.
+          echo([55, 55], 'Acts.2'),
+          echo([100], 'Acts.1'),
+          ...[3, 4, 5, 6, 7, 8, 9, 10].map(chapter =>
+            echo([60 - chapter], `Acts.${chapter}`),
+          ),
+        ],
+      },
+    ],
+    ['Mark.1.1'],
+  );
+  const names = (all: typeof echoes) => all.map(({to}) => to);
+  assert.deepEqual(names(echoes.filter(({parallel}) => parallel)), [
+    'Matt.5',
+    'Matt.6',
+    'John.1',
+    'Luke.1',
+  ]);
+  assert.deepEqual(
+    names(echoes.filter(({parallel}) => !parallel)),
+    [1, 2, 3, 4, 5, 6, 7, 8].map(chapter => `Acts.${chapter}`),
+  );
+  assert.deepEqual(names(inWording(echoes)), [
+    'Matt.5',
+    'Acts.1',
+    'John.1',
+    'Acts.2',
+    'Acts.3',
+    'Acts.4',
+  ]);
 });
 
 test('an explanation has its own steps; each gives its lesson and opens the next', async () => {

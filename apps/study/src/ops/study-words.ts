@@ -294,6 +294,7 @@ export const inShort =
           ),
         }
       : {}),
+    ...(record.n === undefined ? {} : {n: record.n}),
   });
 
 /** Articles with the same body once, with all their identifiers and glosses, and their headwords where these differ. */

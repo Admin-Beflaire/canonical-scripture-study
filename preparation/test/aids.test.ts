@@ -9,6 +9,7 @@ import {
 import type {Rec} from '../src/context.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
+import {repairReferences} from '../sources/tflsj/references.ts';
 import {ADMISSION, FIXTURES, fixture, instance} from './harness.ts';
 
 const text = new TextDecoder();
@@ -129,6 +130,233 @@ test('TFLSJ joins its two files and removes only the inactive link target', asyn
     altered('tflsj', 'tflsj-0-5624.txt', s => s.replace('LSJ Meaning', 'X')),
     refused('spec', /no declared eight-column header/),
   );
+});
+
+/** A reference as STEP has it, and repaired: every rule once. */
+const REPAIRED = [
+  ['“Rh.” 1.256 5th c.BC: Sophocles Tragicus; so', '“Rh.” 1.256 S.; so'],
+  ['14.23 4th c.BC: Demosthenes Orator', '14.23 D.'],
+  ['p.122 5th c.BC: Bacchylides Lyricus (_plural_)', 'p.122 B. (_plural_)'],
+  ['p.15 4th-5th c.BC: Aeschylus Tragicus.', 'p.15 A.'],
+  ['30 1st c.AD: Josephus Historicus, etc.', '30 J., etc.'],
+  ['(200 2nd c.AD: Apollonius Dyscolus Grammaticus)', '(200 A.D.)'],
+  [
+    '(13 4th-5th c.BC: Aeschylus Tragicus 4th c.BC: Demosthenes Orator)',
+    '(13 A.D.)',
+  ],
+  ['I.- 5th c.BC: Euripides Tragicus', 'I.-E.'],
+  ['2nd c.AD: Athenaeus Epigrammaticus Mech. 3', 'Athenaeus Mechanicus 3'],
+  [
+    '1st c.BC: Ptolemaeus Epigrammaticus Euerg. 1',
+    '2nd c.BC: Ptolemaeus Euergetes II 1',
+  ],
+  ['1st c.BC(?): Satyrus Epigrammaticus 20', '3rd c.BC: Satyrus Historicus 20'],
+  [
+    '1st c.AD(?): Heraclitus cited in 5th c.BC: Plato',
+    '6th-5th c.BC: Heraclitus Philosophus cited in 5th c.BC: Plato',
+  ],
+  ['5-6th c.BC: Xenophon Historicus 1', '5th-4th c.BC: Xenophon Historicus 1'],
+  ['4-5th c.BC: Aeschylus Tragicus 1', '6th-5th c.BC: Aeschylus Tragicus 1'],
+  [
+    '3rd c.AD: Democritus Epigrammaticus Alch. p.4',
+    'Democritus Alchemista p.4',
+  ],
+  ['1st c.AD(?): Heraclitus 5', '6th-5th c.BC: Heraclitus Philosophus 5'],
+  ['1st c.AD: Heraclitus 5', '6th-5th c.BC: Heraclitus Philosophus 5'],
+  [
+    '2nd c.AD: Alexander Rhetor Aphr. “in SE” 1',
+    '3rd c.AD: Alexander Aphrodisiensis Philosophus “in SE” 1',
+  ],
+  [
+    '2nd c.AD: Alexander Rhetor Trall. 1.15',
+    '6th c.AD: Alexander Trallianus Medicus 1.15',
+  ],
+  [
+    '4th c.AD: Metrodorus Epigrammaticus “Herc.” 831',
+    '4th-3rd c.BC: Metrodorus Philosophus “Herc.” 831',
+  ],
+  [
+    '1st c.BC: Ptolemaeus Epigrammaticus “Alm.” 1',
+    '2nd c.AD: Ptolemaeus Mathematicus “Alm.” 1',
+  ],
+  [
+    '7th c.AD: Hephaestio Grammaticus Astr. 2',
+    '4th c.AD: Hephaestio Astrologus 2',
+  ],
+  ['7th c.AD: Hephaestio Grammaticus 5', '2nd c.AD: Hephaestio Grammaticus 5'],
+  [
+    '1st c.BC: Zosimus Epigrammaticus Alch. p.1',
+    '3rd-4th c.AD: Zosimus Alchemista p.1',
+  ],
+  ['1st c.BC: Zosimus Epigrammaticus 2.7', '5th c.AD: Zosimus Historicus 2.7'],
+  [
+    '4th c.BC: Demosthenes Orator Chr.7.1',
+    '1st-2nd c.AD: Dio Chrysostomus Sophista 7.1',
+  ],
+  [
+    '5th c.BC: Magnes Comicus Mae., 2nd c.BC',
+    'Magnesia on the Maeander, 2nd c.BC',
+  ],
+  ['5th c.BC: Magnes Comicus Thess.', 'Magnesia in Thessaly'],
+  [
+    '2nd c.AD: Apollonius Biographus Perg. “Con.” 1',
+    '3rd-2nd c.BC: Apollonius Pergaeus Geometra “Con.” 1',
+  ],
+  [
+    '2nd c.AD: Apollonius Biographus Cit. 1',
+    '1st c.BC: Apollonius Citiensis Medicus 1',
+  ],
+  [
+    '1st c.BC(?): Satyrus Epigrammaticus “Vit.Eur.” 1',
+    '3rd c.BC: Satyrus Historicus “Vit.Eur.” 1',
+  ],
+  [
+    '1st c.BC(?): Maximus Astrologus Tyr. 1.2',
+    '2nd c.AD: Maximus Tyrius Sophista 1.2',
+  ],
+  [
+    '7th-6th c.BC: Alcaeus Lyricus Comedy texts 19',
+    '5th-4th c.BC: Alcaeus Comicus 19',
+  ],
+  [
+    '2nd c.AD: Phrynichus Atticista Comedy texts 3',
+    '5th c.BC: Phrynichus Comicus 3',
+  ],
+  [
+    '6th c.AD: Thomas Epigrammaticus Mag. p.1R.',
+    '13th-14th c.AD: Thomas Magister p.1R.',
+  ],
+  [
+    '2nd c.AD: Athenaeus Epigrammaticus 1.2d',
+    '2nd-3rd c.AD: Athenaeus Grammaticus 1.2d',
+  ],
+  [
+    '2nd c.AD(?): Pollianus Epigrammaticus 3.86',
+    '2nd c.AD: Pollux Grammaticus 3.86',
+  ],
+  ['4th c.AD: Heniochus Comicus 5', '4th c.BC: Heniochus Comicus 5'],
+  ['4th c.AD: Dieuches Medicus', '4th c.BC: Dieuches Medicus'],
+  ['5th c.AD: Cypria “fragment” 1', 'Cypria “fragment” 1'],
+  [
+    '5th c.AD(?): Hesychius Legal icographus',
+    '5th c.AD(?): Hesychius Lexicographus',
+  ],
+];
+
+test('the dates and persons of the references in LSJ are repaired, and the marks with them', () => {
+  const mark = (title: string, label: string) =>
+    `[<a title=" ${title} ">${label}</a>]`;
+  const repaired = (title: string, label: string) =>
+    /title=" (.*) ">(.*)<\/a>/
+      .exec(repairReferences(mark(title, label)))!
+      .slice(1);
+  assert.deepEqual(
+    repaired('5th-6th c.BC: Plato Philosophus “Sophista” 2', 'Refs 5th c.BC+'),
+    ['5th-4th c.BC: Plato Philosophus “Sophista” 2', 'Refs 5th c.BC+'],
+  );
+  assert.deepEqual(
+    repaired('4th-5th c.BC: Aeschylus Tragicus 1', 'LXX+4th c.BC+'),
+    ['6th-5th c.BC: Aeschylus Tragicus 1', 'LXX+6th c.BC+'],
+  );
+  assert.deepEqual(
+    repaired(
+      '3rd c.AD: Democritus Epigrammaticus 271, 4th c.BC: Aristoteles 1',
+      'NT+4th c.BC+',
+    ),
+    [
+      '5th c.BC: Democritus Philosophus 271, 4th c.BC: Aristoteles 1',
+      'NT+5th c.BC+',
+    ],
+  );
+  assert.deepEqual(
+    repaired('2nd c.AD: Alexander Rhetor 125.7', 'Refs 2nd c.AD+'),
+    ['4th c.BC: Alexis Comicus 125.7', 'Refs 4th c.BC+'],
+  );
+  assert.deepEqual(repaired('5th c.AD: Cypria', 'Refs 5th c.AD+'), [
+    'Cyprian dialect',
+    'Refs',
+  ]);
+  for (const [wrong, right] of REPAIRED)
+    assert.equal(repairReferences(wrong), right);
+  // A namesake who is meant, a span after Christ and a right date stay.
+  for (const right of [
+    mark('2nd c.AD: Alexander Rhetor “De Figuris” 1.11', 'Refs 2nd c.AD+'),
+    mark('5.3 5th c.BC: Sophocles Tragicus “Ajax” 1', 'Refs 5th c.BC+'),
+    mark('5.3 5th c.BC: Sophocles Tragicus 471', 'Refs 5th c.BC+'),
+    mark('5.3, 5th c.BC: Sophocles Tragicus', 'Refs 5th c.BC+'),
+    mark('2nd c.AD: Athenaeus Epigrammaticus)', 'Refs 2nd c.AD+'),
+    mark('5th-6th c.AD: Damascius Philosophus 3', 'Refs 5th c.AD+'),
+    mark('5th c.BC: Herodotus Historicus 1.96', 'Refs 5th c.BC+'),
+  ])
+    assert.equal(repairReferences(right), right);
+  assert.equal(
+    repairReferences('ἀριθμοῦ 5th-6th c.BC: Plato Philosophus'),
+    'ἀριθμοῦ 5th-4th c.BC: Plato Philosophus',
+    'also outside a mark',
+  );
+});
+
+test('an article with the text of another word has a note in its place', () => {
+  const {adapter} = MODULES.get('tbesg')!;
+  const row = (id: string, word: string, body: string) =>
+    [id, `${id} =`, id, word, 'x', 'G:N-M', 'gloss', body].join('\t');
+  const elements = adapter.read(
+    new Map([
+      [
+        'tbesg.txt',
+        new TextEncoder().encode(
+          [
+            'eStrong\tdStrong\tuStrong\tGreek\tTransliteration\tMorph\tGloss\tAbbott-Smith lexicon (AS), with gaps occationally filled from edited versions of  Middle LSJ',
+            row(
+              'G3425',
+              'μόγις',
+              'α<BR />__(b) β<BR />__(with) γ (with) δ (AS)',
+            ),
+            row('G2449', 'Ἰουδαία', '<b>Judea,</b> the southern part'),
+            row('G4571', 'σέ', '<b>αὐτός</b>, he (AS)'),
+            row(
+              'G1633',
+              'ἐκχωρέω',
+              '<b>εκ-χύννω </b><BR /> ἐκχέω: Rom.5:5.†<BR /> ἐκ-χωρέω, -ῶ (AS)',
+            ),
+            row('G3426', 'μόδιος', '<b>μοιχαλίς</b>, an adulteress (AS)'),
+          ].join('\n'),
+        ),
+      ],
+    ]),
+  );
+  const mapped = adapter.map(elements);
+  const records = new Map(
+    mapped.flatMap(({records}) =>
+      records.map(({record}) => [String(record.id), record as Rec] as const),
+    ),
+  );
+  const [scarcely, judea, you, depart, bushel] = [
+    'G3425',
+    'G2449',
+    'G4571',
+    'G1633',
+    'G3426',
+  ].map(id => records.get(`strong:${id}`)!);
+  assert.equal(
+    scarcely.b,
+    'α<BR />__(b) β<BR />__(c) γ (with) δ (AS)',
+    'only a list mark is repaired',
+  );
+  assert.equal(
+    judea.b,
+    '<BR> § Judea, Judean, "land of the Judahites"',
+    'what STEP itself says stays',
+  );
+  assert.match(String((judea.n as Rec[])[0].b), /another dictionary/);
+  assert.match(String((you.n as Rec[])[0].b), /See `strong:G4771`/);
+  assert.equal(depart.b, 'ἐκ-χωρέω, -ῶ (AS)');
+  assert.equal(depart.n, undefined);
+  assert.equal(bushel.b, undefined);
+  assert.equal(bushel.h, 'μόδιος');
+  const [note] = bushel.n as Rec[];
+  assert.equal(note.by, 'CSS');
+  assert.match(String(note.b), /another word, μοιχαλίς; .* `tflsj`/);
 });
 
 test('BDB keeps the words the UBS dictionary does not cover with their index data, found by both Strong forms', async () => {

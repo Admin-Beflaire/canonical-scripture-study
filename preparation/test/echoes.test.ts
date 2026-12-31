@@ -22,44 +22,54 @@ const line = (cells: string[]) =>
   [...cells, ...Array<string>(COLUMNS - cells.length).fill('')].join('\t');
 const place = (label: string, no: number, type: string) =>
   `${label}#${String(no).padStart(2, '0')}=${type}`;
-const digits = (number: number) => String(number).padStart(4, '0');
+/** A word by its number; with a letter, and for a name its bearer: `5869B`, `3063G»Judah@Gen.29.35-Rev`. */
+type Tag = number | string;
+const digits = (tag: Tag) => String(tag).split('»')[0].padStart(4, '0');
+const bearer = (tag: Tag) => /».*/.exec(String(tag))?.[0] ?? '';
 
-const hebrew = (label: string, no: number, number: number) => {
+const hebrew = (label: string, no: number, number: Tag) => {
   const tag = `H${digits(number)}`;
-  const grammar = number === YAHWEH ? 'HNpt' : 'HNcmsa';
+  const grammar =
+    number === YAHWEH ? 'HR/Npt' : bearer(number) ? 'HR/Npm' : 'HR/Ncmsa';
   return line([
     place(label, no, 'L'),
     FORM,
     '',
     '',
-    `{${tag}}`,
+    `H9005/{${tag}}`,
     grammar,
     ...Array<string>(5).fill(''),
-    `{${tag}=${FORM}${number}=gloss}`,
+    `H9005=ל=to/{${tag}=${FORM}${parseInt(digits(number))}=gloss${bearer(number)}}`,
   ]);
 };
 
 const [BE, GREEK] = ['εἰμί', 'λόγος'];
 /** From these numbers on a word stands in few critical editions, and only in later ones. */
 const [FEW, LATER] = [8900, 9000];
-const typeOf = (number: number) =>
-  number < FEW ? 'NKO' : number < LATER ? 'no' : 'K';
-const greek = (label: string, no: number, number: number) =>
+const typeOf = (tag: Tag) => {
+  const number = parseInt(digits(tag));
+  return number < FEW ? 'NKO' : number < LATER ? 'no' : 'K';
+};
+const greek = (label: string, no: number, number: Tag) =>
   line([
     place(label, no, typeOf(number)),
     `${GREEK} (logos)`,
     '',
     `G${digits(number)}=N-NSM`,
-    `${number === 1511 ? BE : `${GREEK}${number}`}=gloss`,
+    `${number === 1511 ? BE : `${GREEK}${parseInt(digits(number))}`}=gloss`,
     'NA28',
+    ...Array<string>(3).fill(''),
+    bearer(number),
   ]);
+
+type Words = Readonly<Record<string, Tag[]>>;
 
 /** Every verse of two books has a word of its own and a common one; `more` adds words. */
 function file(
   books: readonly (readonly [string, string])[],
   header: string,
-  row: (label: string, no: number, number: number) => string,
-  more: Readonly<Record<string, number[]>>,
+  row: (label: string, no: number, number: Tag) => string,
+  more: Words,
 ) {
   let own = 5000;
   const lines = books.flatMap(([osis, step]) =>
@@ -81,7 +91,6 @@ function file(
   return new TextEncoder().encode([header, ...lines, ''].join('\n'));
 }
 
-type Words = Readonly<Record<string, number[]>>;
 const oldInput = (words: Words) =>
   new Map([
     [
@@ -113,7 +122,7 @@ const laterInput = (words: Words) =>
     ],
   ]);
 
-type Echo = [string, number, [string, string, string, number][]];
+type Echo = [string, number, [string, string, string, number, 'parallel'?][]];
 
 const byVerse = (adapter: Adapter, inputs: ReadonlyMap<string, Uint8Array>) =>
   new Map(
@@ -126,7 +135,7 @@ const byVerse = (adapter: Adapter, inputs: ReadonlyMap<string, Uint8Array>) =>
 const OLD: Words = {
   'Gen.2.2': [WORK, BLESS],
   'Gen.2.3': [WORK, 7673],
-  // Too near to be another place and too weak alone; one word alone.
+  // Too near to be another place; one word alone.
   'Gen.2.9': [WORK, BLESS],
   'Gen.40.1': [BLESS],
   'Exod.39.42': [WORK, 7673],
@@ -151,7 +160,15 @@ const inputs = oldInput(OLD);
 
 test('words that return together lead from each place to the other', () => {
   const echoes = byVerse(old, inputs);
-  assert.deepEqual([...echoes.keys()], ['Gen.2.2', 'Exod.39.42']);
+  assert.deepEqual(
+    [...echoes].map(([verse, {to}]) => [verse, (to as Echo[]).map(([x]) => x)]),
+    [
+      ['Gen.2.2', ['Exod.39.42-Exod.39.43']],
+      ['Gen.2.9', ['Exod.39.43']],
+      ['Exod.39.42', ['Gen.2.2-Gen.2.3']],
+      ['Exod.39.43', ['Gen.2.9']],
+    ],
+  );
   const there = echoes.get('Gen.2.2')!;
   assert.deepEqual(there.p, [
     {s: 'Gen.2.2-Gen.2.3', n: ['Gen.2.2', 'Gen.2.3']},
@@ -217,6 +234,100 @@ test('a weaker echo between the same places leaves what only it has', () => {
   assert.ok(pairs.includes('John.3.16 Acts.10.5'));
   assert.ok(pairs.includes('John.3.15 Acts.10.13'));
   assert.equal(new Set(pairs).size, pairs.length);
+});
+
+/** The places that the echoes of a verse lead to. */
+const places = (echoes: ReadonlyMap<string, Rec>, verse: string) =>
+  ((echoes.get(verse)?.to ?? []) as Echo[]).map(([to]) => to);
+
+test('words and names that only look the same are no echo', () => {
+  const judah = (first: string) => `3063G»Judah@${first}-Rev`;
+  const others = ['Ezr.2.40', 'Ezr.9.9', 'Ezr.10.23', 'Neh.12.8'];
+  const esau = (first: string) => `6215G»Esau@${first}`;
+  const words: Words = {
+    // The eye and the spring; the letter G stands for a spring too.
+    'Gen.2.2': [2001, '5869A'],
+    'Gen.40.1': [2001, '5869'],
+    'Exod.10.1': [2001, '5869B'],
+    'Exod.30.1': [2001, '5869G'],
+    // A name with five bearers, and one with two.
+    'Gen.10.1': [2002, judah('Gen.29.35')],
+    'Exod.20.1': [2002, judah('Gen.29.35')],
+    'Exod.3.1': [2002, judah(others[0])],
+    ...Object.fromEntries(
+      others.map((first, i) => [`Gen.${20 + i}.1`, [judah(first)]]),
+    ),
+    'Gen.15.1': [2003, esau('Gen.25.25-Heb')],
+    'Exod.15.1': [2003, esau('Gen.36.40-Mal')],
+  };
+  const echoes = byVerse(old, oldInput(words));
+  assert.deepEqual(places(echoes, 'Gen.2.2'), ['Gen.40.1']);
+  assert.deepEqual(places(echoes, 'Exod.10.1'), ['Exod.30.1']);
+  assert.deepEqual(places(echoes, 'Gen.10.1'), ['Exod.20.1']);
+  assert.deepEqual(places(echoes, 'Exod.3.1'), []);
+  assert.deepEqual(places(echoes, 'Gen.15.1'), ['Exod.15.1']);
+  const john = (first: string) => `2491G»John@${first}`;
+  const greekEchoes = byVerse(
+    later,
+    laterInput({
+      'John.3.5': [5204, john('Mat.3.1')],
+      'Acts.10.47': [5204, john('Mat.3.1')],
+      'Acts.20.1': [5204, john('Mat.4.21')],
+      'John.12.1': [john('Act.4.6')],
+      'John.13.1': [john('Act.12.12')],
+      'John.14.1': [john('Mat.16.17')],
+    }),
+  );
+  assert.deepEqual(places(greekEchoes, 'John.3.5'), ['Acts.10.47']);
+});
+
+test('two rare words weigh more than three that stand in many verses', () => {
+  const usual = [2001, 2002, 2003];
+  const words: Record<string, Tag[]> = {
+    'Gen.2.2': [2004, 2005],
+    'Exod.10.1': [2004, 2005],
+    'Gen.10.1': usual,
+    'Exod.20.1': usual,
+  };
+  // Each of the three also stands alone in sixty verses.
+  usual.forEach((word, i) => {
+    for (let verse = 1; verse <= 20; verse++)
+      for (const chapter of [24, 41, 47])
+        (words[`Gen.${chapter}.${verse}`] ??= []).push(
+          ...(verse % 3 === i ? [word] : []),
+        );
+  });
+  const echoes = byVerse(old, oldInput(words));
+  const score = (verse: string) => (echoes.get(verse)!.to as Echo[])[0][1];
+  assert.ok(score('Gen.2.2') > score('Gen.10.1'));
+});
+
+test('a passage that tells the same in the same order is marked', () => {
+  const [one, two] = [
+    [2001, 2002, 2003],
+    [2004, 2005, 2006],
+  ];
+  const mark = (words: Words) =>
+    (byVerse(old, oldInput(words)).get('Gen.2.2')!.to as Echo[])[0][2].map(
+      ([, , , , parallel]) => parallel,
+    );
+  const none = [undefined, undefined];
+  const here = {'Gen.2.2': one, 'Gen.2.3': two};
+  assert.deepEqual(mark({...here, 'Exod.5.1': one, 'Exod.5.4': two}), [
+    'parallel',
+    'parallel',
+  ]);
+  assert.deepEqual(mark({...here, 'Exod.5.1': two, 'Exod.5.4': one}), none);
+  assert.deepEqual(mark({...here, 'Exod.5.1': one}), [undefined]);
+  // The same words in verses with much else.
+  const more = Array.from({length: 6}, (_, i) => 3001 + i);
+  const long = {
+    'Gen.2.2': [...one, ...more],
+    'Gen.2.3': [...two, ...more.map(word => word + 10)],
+    'Exod.5.1': [...one, ...more.map(word => word + 20)],
+    'Exod.5.4': [...two, ...more.map(word => word + 30)],
+  };
+  assert.deepEqual(mark(long), none);
 });
 
 test('echoes read back from storage agree with the text, and a change is found', () => {

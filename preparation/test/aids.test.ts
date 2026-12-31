@@ -7,6 +7,7 @@ import {
   serializeObject,
 } from '@css/contracts/src/data/index.ts';
 import type {Rec} from '../src/context.ts';
+import {fieldsWithPreserved} from '../src/checks/compare.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
 import {repairReferences} from '../sources/tflsj/references.ts';
@@ -357,6 +358,75 @@ test('an article with the text of another word has a note in its place', () => {
   const [note] = bushel.n as Rec[];
   assert.equal(note.by, 'CSS');
   assert.match(String(note.b), /another word, μοιχαλίς; .* `tflsj`/);
+});
+
+test('a correction recorded on an article that is left out stands after its note', async () => {
+  const t = instance();
+  const [input] = MODULES.get('tbesg')!.source.inputs;
+  const bushel = [
+    'G3426',
+    'G3426 =',
+    'G3426',
+    'μόδιος',
+    'modios',
+    'G:N-M',
+    'bucket',
+    '<b>μοιχαλίς</b>, an adulteress (AS)',
+  ].join('\t');
+  const file = text.decode(fixture(FIXTURES['tbesg.txt'])).trimEnd();
+  t.web.routes.set(input.url!, () => new Response(`${file}\n${bushel}\n`));
+  await t.step('register', 'tbesg', {admission: ADMISSION});
+  await t.step('acquire', 'tbesg');
+  await t.step('record', 'tbesg', {
+    file: 'corrections',
+    lines: [
+      {
+        at: 'strong:G3426',
+        field: 'h',
+        reads: 'μόδιος',
+        note: 'The article is of another word.',
+        by: 'CSS-AI',
+      },
+    ],
+  });
+  for (const op of ['prepare', 'check', 'index'] as const)
+    await t.step(op, 'tbesg');
+  const record = [...t.evidence.objects]
+    .filter(([key]) => key.startsWith('art/tbesg/'))
+    .flatMap(([, bytes]) => readRecords(bytes))
+    .find(({record}) => record.id === 'strong:G3426')!.record;
+  assert.deepEqual(
+    (record.n as Rec[]).map(note => [note.t, note.by]),
+    [
+      ['ed', 'CSS'],
+      ['cor', 'CSS-AI'],
+    ],
+  );
+});
+
+test('a preserved note takes the place of the notes a record may have', () => {
+  const record: Rec = {};
+  const note = {t: 'cor', by: 'CSS-AI'};
+  const keys = (n: unknown[] | undefined, before?: string) =>
+    fieldsWithPreserved(
+      record,
+      [
+        ['id', 1],
+        ['n', n],
+        ['by', 'CSS'],
+        ['text', 'B'],
+      ],
+      new Map([[record, [['n', [note]]]]]),
+      before,
+    );
+  for (const before of [undefined, 'by'])
+    for (const n of [undefined, []])
+      assert.deepEqual(keys(n, before), [
+        ['id', 1],
+        ['n', [note]],
+        ['by', 'CSS'],
+        ['text', 'B'],
+      ]);
 });
 
 test('BDB keeps the words the UBS dictionary does not cover with their index data, found by both Strong forms', async () => {

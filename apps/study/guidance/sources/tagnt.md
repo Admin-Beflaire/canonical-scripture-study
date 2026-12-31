@@ -1,6 +1,6 @@
 # Rules for `tagnt`, the Greek New Testament
 
-`tagnt` joins the words of eight printed editions in one text, with an analysis of every word by its makers at STEPBible. The Greek wording, and which witness has it, can be relied on: it needs no caution and no Limits line. The meaning given with it is the makers' own: weigh it against the text.
+`tagnt` joins the words of eight printed editions in one text, with an analysis of every word by its makers at STEPBible. The Greek wording, and which edition has it, can be relied on and needs no Limits line. The meaning given with it is the makers' own: weigh it against the text.
 
 - `w` names the editions that have a word. Editions are choices of modern editors from the manuscripts: a list of them is no count of manuscripts and does not show which reading is older. Manuscripts themselves are rarely named here. For what the manuscripts have, see `guide_variants`.
 - `type` is the makers' short label: `N` Nestle-Aland, `K` the Greek behind the King James Version, `O` other editions; a small letter marks a difference that hardly touches the meaning, brackets a different form there. Where it and `w` do not agree, as in Mark 16:9–20 and John 7:53–8:11, `w` tells which editions print the word. A word whose `w` has neither NA28 nor NA27 is not in the text most translations follow: do not read it into one sentence with the others.

@@ -134,6 +134,27 @@ test('TFLSJ joins its two files and removes only the inactive link target', asyn
 
 /** A reference as STEP has it, and repaired: every rule once. */
 const REPAIRED = [
+  ['“Rh.” 1.256 5th c.BC: Sophocles Tragicus; so', '“Rh.” 1.256 S.; so'],
+  ['14.23 4th c.BC: Demosthenes Orator', '14.23 D.'],
+  ['p.122 5th c.BC: Bacchylides Lyricus (_plural_)', 'p.122 B. (_plural_)'],
+  ['p.15 4th-5th c.BC: Aeschylus Tragicus.', 'p.15 A.'],
+  ['30 1st c.AD: Josephus Historicus, etc.', '30 J., etc.'],
+  ['(200 2nd c.AD: Apollonius Dyscolus Grammaticus)', '(200 A.D.)'],
+  [
+    '(13 4th-5th c.BC: Aeschylus Tragicus 4th c.BC: Demosthenes Orator)',
+    '(13 A.D.)',
+  ],
+  ['I.- 5th c.BC: Euripides Tragicus', 'I.-E.'],
+  ['2nd c.AD: Athenaeus Epigrammaticus Mech. 3', 'Athenaeus Mechanicus 3'],
+  [
+    '1st c.BC: Ptolemaeus Epigrammaticus Euerg. 1',
+    '2nd c.BC: Ptolemaeus Euergetes II 1',
+  ],
+  ['1st c.BC(?): Satyrus Epigrammaticus 20', '3rd c.BC: Satyrus Historicus 20'],
+  [
+    '1st c.AD(?): Heraclitus cited in 5th c.BC: Plato',
+    '6th-5th c.BC: Heraclitus Philosophus cited in 5th c.BC: Plato',
+  ],
   ['5-6th c.BC: Xenophon Historicus 1', '5th-4th c.BC: Xenophon Historicus 1'],
   ['4-5th c.BC: Aeschylus Tragicus 1', '6th-5th c.BC: Aeschylus Tragicus 1'],
   [
@@ -260,6 +281,9 @@ test('the dates and persons of the references in LSJ are repaired, and the marks
   // A namesake who is meant, a span after Christ and a right date stay.
   for (const right of [
     mark('2nd c.AD: Alexander Rhetor “De Figuris” 1.11', 'Refs 2nd c.AD+'),
+    mark('5.3 5th c.BC: Sophocles Tragicus “Ajax” 1', 'Refs 5th c.BC+'),
+    mark('5.3 5th c.BC: Sophocles Tragicus 471', 'Refs 5th c.BC+'),
+    mark('5.3, 5th c.BC: Sophocles Tragicus', 'Refs 5th c.BC+'),
     mark('2nd c.AD: Athenaeus Epigrammaticus)', 'Refs 2nd c.AD+'),
     mark('5th-6th c.AD: Damascius Philosophus 3', 'Refs 5th c.AD+'),
     mark('5th c.BC: Herodotus Historicus 1.96', 'Refs 5th c.BC+'),

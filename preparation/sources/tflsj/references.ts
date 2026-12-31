@@ -11,17 +11,45 @@ const SPANS: [RegExp, string][] = [
 ];
 
 /**
+ * After a number LSJ names the editor by an initial, `“Rh.” 1.256 S.`, or adds
+ * `A.D.` to a year. These were read as the authors with that abbreviation. An
+ * author who is meant there has a number or a title behind the name.
+ */
+const INITIALS: Readonly<Record<string, string>> = {
+  'Aeschylus Tragicus': 'A.',
+  'Apollonius Dyscolus Grammaticus': 'A.D.',
+  'Bacchylides Lyricus': 'B.',
+  'Demosthenes Orator': 'D.',
+  'Josephus Historicus': 'J.',
+  'Sophocles Tragicus': 'S.',
+};
+const INITIAL = new RegExp(
+  String.raw`(\d[a-z]? )[\dstndrh-]+ c\.(?:BC|AD): (${Object.keys(INITIALS).join('|')})(?!\s*(?:\d|“|p\.|\[(?:same|prev)|Chr))\.?`,
+  'gu',
+);
+
+/**
  * An abbreviation of LSJ that was read as another author; what follows the
  * name tells which. A bare name between brackets is the poet of an epigram.
  */
 const PERSONS: [RegExp, string][] = [
+  [
+    /[\dsth-]+ c\.BC: Aeschylus Tragicus 4th c\.BC: Demosthenes Orator\.?/g,
+    'A.D.',
+  ],
+  [/I\.- ?5th c\.BC: Euripides Tragicus\.?/g, 'I.-E.'],
+  [/2nd c\.AD: Athenaeus Epigrammaticus “?Mech\.”?/g, 'Athenaeus Mechanicus'],
+  [
+    /1st c\.BC: Ptolemaeus Epigrammaticus “?Euerg\.”?/g,
+    '2nd c.BC: Ptolemaeus Euergetes II',
+  ],
   [/3rd c\.AD: Democritus Epigrammaticus Alch\./g, 'Democritus Alchemista'],
   [
-    /3rd c\.AD: Democritus Epigrammaticus(?!\))/g,
+    /3rd c\.AD: Democritus Epigrammaticus(?!\)| cited in Zos)/g,
     '5th c.BC: Democritus Philosophus',
   ],
   [
-    /1st c\.AD(?:\(\?\))?: Heraclitus(?= (?:\(\?\) )?\d)/g,
+    /1st c\.AD(?:\(\?\))?: Heraclitus(?= (?:\(\?\) )?\d|\] \d| \[same place\]| cited in)/g,
     '6th-5th c.BC: Heraclitus Philosophus',
   ],
   [/2nd c\.AD: Alexander Rhetor(?= \d)/g, '4th c.BC: Alexis Comicus'],
@@ -66,7 +94,7 @@ const PERSONS: [RegExp, string][] = [
     '1st c.BC: Apollonius Citiensis Medicus',
   ],
   [
-    /1st c\.BC\(\?\): Satyrus Epigrammaticus(?= “Vit\.Eur)/g,
+    /1st c\.BC\(\?\): Satyrus Epigrammaticus(?= (?:“Vit\.Eur|\d))/g,
     '3rd c.BC: Satyrus Historicus',
   ],
   [
@@ -86,7 +114,7 @@ const PERSONS: [RegExp, string][] = [
     '13th-14th c.AD: Thomas Magister',
   ],
   [
-    /2nd c\.AD: Athenaeus Epigrammaticus(?= \d)/g,
+    /2nd c\.AD: Athenaeus Epigrammaticus(?!\))/g,
     '2nd-3rd c.AD: Athenaeus Grammaticus',
   ],
   [
@@ -122,7 +150,10 @@ function earliest(reference: string): string | undefined {
 const repaired = (reference: string) =>
   [...PERSONS, ...SPANS].reduce(
     (text, [wrong, right]) => text.replace(wrong, right),
-    reference,
+    reference.replace(
+      INITIAL,
+      (_, number: string, author: string) => number + INITIALS[author],
+    ),
   );
 
 /** An article with the dates and persons of its references repaired; its marks follow. */

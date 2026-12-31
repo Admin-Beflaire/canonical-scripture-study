@@ -15,15 +15,16 @@ Parts follow the first digit of the eStrong number (`G0`–`G9`), entries in fil
 
 ## Repair
 
-STEP added a date and a full name to the references of LSJ. `references.ts` repairs what is wrong in them, in 35,663 marks and some running text:
+STEP added a date and a full name to the references of LSJ. `references.ts` repairs what is wrong in them, in 36,477 marks and some running text:
 
-- **Centuries the wrong way round:** `5th-6th c.BC`, given for Plato, Xenophon, Aristophanes and others, is `5th-4th c.BC`; `4th-5th c.BC`, given for Aeschylus, Simonides, Pythagoras and others, is `6th-5th c.BC`.
+- **Centuries the wrong way round:** `5th-6th c.BC` (or `5-6th`), given for Plato, Xenophon, Aristophanes and others, is `5th-4th c.BC`; `4th-5th c.BC` (or `4-5th`), given for Aeschylus, Simonides, Pythagoras and others, is `6th-5th c.BC`.
 - **Another author:** an abbreviation that several authors share in LSJ, such as *Democr.*, *Alex.* or *Ath.*, was read as the wrong one of them, mostly a poet of an epigram: Democritus Epigrammaticus for the philosopher, Alexander the rhetor for Alexis, Demosthenes for Dio Chrysostomus (*D.Chr.*), and some twenty more, all in the table of the module. What follows the name, a fragment number, a title or the rest of the abbreviation, tells which author is meant; without that, and where only the name stands between brackets, it stays.
+- **An initial read as an author:** after a number LSJ names the editor by a letter, as in `“Rh.” 1.256 S.`; the file has Sophocles there. The letters *A.*, *B.*, *D.*, *J.* and *S.* are put back where no number or title follows the name, and so are `A.D.` after a year and `I.-E.` (Indo-European), read as Apollonius Dyscolus and Euripides.
 - **Others:** *Magn.Mae.* is the city Magnesia, *Cypr.* the Cyprian dialect, or before “fragment” the poem Cypria: they have no date. Heniochus and Dieuches are of the 4th century before Christ, not after. `Legal icographus` is `Lexicographus`.
 
-Names and dates follow the list of authors in LSJ's own front matter (Perseus edition). It has no date for Satyrus the historian, Heniochus and Dieuches; theirs is commonly known. All dated authors were compared with that list.
+Names and dates follow the list of authors in LSJ's own front matter (Perseus edition). It has no date for Hephaestio the grammarian, Satyrus the historian, Ptolemaeus Euergetes, Heniochus and Dieuches; theirs is commonly known. All dated authors were compared with that list.
 
-The text of a mark, such as `Refs 5th c.BC+`, gives the first century of the earliest date in it. It is made anew where a reference is repaired: 6,573 times.
+The text of a mark, such as `Refs 5th c.BC+`, gives the first century of the earliest date in it. It is made anew where a reference is repaired: 7,110 times.
 
 ## Omission
 

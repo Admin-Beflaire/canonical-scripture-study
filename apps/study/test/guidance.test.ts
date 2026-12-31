@@ -150,7 +150,7 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
   assert.equal(await text('guide_views'), joined(views, points));
   assert.equal(await text('guide_variants'), joined(variants));
   assert.equal(await text('guide_websites'), joined(websites));
-  const {presentation, layouts, lessons} = GUIDANCE;
+  const {presentation, layouts, lessons, lessonCheck} = GUIDANCE;
   const end = creditsEnd(pkg.version);
   for (const kind of LAYOUTS)
     assert.equal(
@@ -159,7 +159,9 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
         presentation,
         ...(kind === 'comparison' ? [layouts.translation] : []),
         layouts[kind],
-        ...(kind === 'explanation' ? LESSONS.map(step => lessons[step]) : []),
+        ...(kind === 'explanation'
+          ? [...LESSONS.map(step => lessons[step]), lessonCheck]
+          : []),
         end,
       ),
       kind,
@@ -167,8 +169,8 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
   for (const lesson of LESSONS) {
     assert.equal(
       await text('guide_presentation', {kind: 'explanation', lesson}),
-      joined(layouts.explanation, lessons[lesson], end),
-      'a lesson has its own layout alone',
+      joined(layouts.explanation, lessons[lesson], lessonCheck, end),
+      'a lesson has its own layout alone, and the check last',
     );
     const step = questions(GUIDANCE, 'explanation', lesson);
     assert.ok(step.length, `${lesson} is a step`);
@@ -623,6 +625,7 @@ const FILES: [string, string][] = [
         string,
       ],
   ),
+  ['layouts/explanation/check.md', GUIDANCE.lessonCheck],
   ...SOURCE_RULES.map(
     id => [`sources/${id}.md`, GUIDANCE.sources[id]] as [string, string],
   ),

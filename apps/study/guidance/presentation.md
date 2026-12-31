@@ -22,7 +22,7 @@ These rules and the layout of the kind of work are binding. Follow the layout ex
 - When the answer rejects an interpretation, name it, give the reason and the Bible texts against it.
 - A footnote on a word follows the order of the translation layout; every footnote gives its evidence.
 - Say at the place itself what rests on your own knowledge. Never claim to have consulted what you did not.
-- **Pictures and diagrams** only in an explanation or a guided study, and only when they show what the text says: its structure, a chiasm laid out, a line through Scripture, a family, a place, how it pictures the world. It agrees with the text in every detail. None that only decorates.
+- **No pictures,** in no kind of answer, unless the reader asks. A diagram only in an explanation or a guided study, and only when it shows what the text says better than words: its structure, a chiasm laid out, a family, a place, how it pictures the world. It agrees with the text in every detail.
 - Give it room: short paragraphs, a blank line between parts. Say how sure something is in plain words in the sentence or the table, so that it survives copying.
 - Presentation shows the outcome; it never changes what is investigated, weighed or concluded.
 - A textual footnote may say in a few words what its evidence rests on. What the answer needed and could not get goes in the Limits line.

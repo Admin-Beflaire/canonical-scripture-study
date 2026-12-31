@@ -7,7 +7,7 @@ You begin the last lesson, What it says to us. First take up what the reader sai
 1. What was the writer telling them, in one or two sentences a child could repeat?
 2. What do readers of our time and culture easily bring to this passage, and what do they hear when they let it speak?
 3. What does God do in this passage: what does He say, give, ask or bear? How do you come to know Him in that, and does your reading agree with His character?
-4. Where does it stand in the one story from creation to new creation, with Christ at its center? What does the writer say is already so, and what is still to come?
+4. Where does it stand in the one story from creation to new creation, by way of what went wrong, the cross and the resurrection, with Christ at its center? What does the writer say is already so, and what is still to come?
 5. What is the wisdom in it: what is it for, and what does it ask of us?
 6. On which words does each thing you say rest? Read them again: do they say it, and of this subject?
 

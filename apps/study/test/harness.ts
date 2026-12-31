@@ -390,6 +390,21 @@ const STEP_SOURCES = [
   {
     id: 'echoes',
     records: [
+      note('echoes/Gen.32.1', 'Gen.32.1', {
+        to: [
+          // Four stronger ones without wording here.
+          ...[33, 34, 35, 36].map(chapter => [
+            `Gen.${chapter}.1`,
+            90,
+            [['Gen.32.1', `Gen.${chapter}.1`, 'אֱלֹהִים הָלַךְ', 90]],
+          ]),
+          [
+            'Gen.4.8',
+            60,
+            [['Gen.32.1', 'Gen.4.8', 'אֱלֹהִים הָלַךְ', 60, 'parallel']],
+          ],
+        ],
+      }),
       // One record on two chapters.
       note('echoes/Gen.3.24', ['Gen.3.24', 'Gen.4.8'], {
         to: [['Gen.31.55', 80, [['Gen.4.8', 'Gen.31.55', 'שָׂדֶה קוּם', 80]]]],

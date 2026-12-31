@@ -266,6 +266,17 @@ test('words and names that only look the same are no echo', () => {
   assert.deepEqual(places(echoes, 'Gen.10.1'), ['Exod.20.1']);
   assert.deepEqual(places(echoes, 'Exod.3.1'), []);
   assert.deepEqual(places(echoes, 'Gen.15.1'), ['Exod.15.1']);
+  // Two further words under one number, each with letters of its own.
+  const three = byVerse(
+    old,
+    oldInput({
+      'Gen.2.2': [2001, '1481A'],
+      'Gen.40.1': [2001, '1481B'],
+      'Exod.10.1': [2001, '1481C'],
+      'Exod.30.1': [2001, '1481C'],
+    }),
+  );
+  assert.deepEqual([...three.keys()], ['Exod.10.1', 'Exod.30.1']);
   const john = (first: string) => `2491G»John@${first}`;
   const greekEchoes = byVerse(
     later,
@@ -300,6 +311,25 @@ test('two rare words weigh more than three that stand in many verses', () => {
   const echoes = byVerse(old, oldInput(words));
   const score = (verse: string) => (echoes.get(verse)!.to as Echo[])[0][1];
   assert.ok(score('Gen.2.2') > score('Gen.10.1'));
+});
+
+test('words that always stand together weigh less than words that seldom do', () => {
+  const words: Record<string, Tag[]> = {
+    'Gen.2.2': [2001, 2002],
+    'Exod.10.1': [2001, 2002],
+    'Gen.10.1': [2003, 2004],
+    'Exod.20.1': [2003, 2004],
+  };
+  // Each of the four stands in as many verses.
+  for (let verse = 1; verse <= 20; verse++) {
+    words[`Gen.24.${verse}`] = [2001, 2002];
+    words[`Gen.41.${verse}`] = [2003];
+    words[`Gen.47.${verse}`] = [2004];
+  }
+  const echoes = byVerse(old, oldInput(words));
+  const score = (verse: string, to: string) =>
+    (echoes.get(verse)!.to as Echo[]).find(([place]) => place === to)![1];
+  assert.ok(score('Gen.10.1', 'Exod.20.1') > score('Gen.2.2', 'Exod.10.1'));
 });
 
 test('a passage that tells the same in the same order is marked', () => {

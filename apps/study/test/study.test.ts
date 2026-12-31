@@ -680,6 +680,11 @@ test('in a guided study scripture brings the units of the strongest echoes, each
   ]);
   assert.deepEqual(await beside(['Gen.4.8']), ['Gen.32.1', 'Gen.32.2']);
   assert.deepEqual(
+    await beside(['Gen.32.1']),
+    ['Gen.4.8'],
+    'a parallel comes in addition to the first four',
+  );
+  assert.deepEqual(
     await beside(['Gen.1.1', 'Gen.31.55']),
     ['Gen.4.8'],
     'the units of the passage itself came before',

@@ -187,9 +187,10 @@ const OTHER_WORDS: Correction[] = [
   },
 ];
 
-/** The right word with the number of another one. */
+/** The right word with the number of another one, or without its own. */
 const NUMBERS: Correction[] = Object.entries({
   παρεμβάλλω: 'G6070',
+  κατοικίζω: 'G6052',
   καταγράφω: 'G6047',
   ἀμφιβάλλω: 'G6006',
   προπάτωρ: 'G6074',
@@ -227,8 +228,60 @@ const NAMES: Correction[] = [
   {lemma: 'Ιωνα', to: {strongs: 'G2495'}},
 ];
 
-/** Single words, most of them verbs taken for a noun of the same letters. */
+/** Single words, most of them a verb taken for a noun of the same letters or the reverse. */
 const SINGLE: Correction[] = [
+  {
+    lemma: 'εἴκω',
+    form: /^εικων$/,
+    to: {lemma: 'εἰκών', strongs: 'G1504', morphology: 'N.NSF'},
+  },
+  {
+    lemma: 'πάροικος',
+    form: /^παροικων$/,
+    at: /^Judg\.19\.1$/,
+    to: {lemma: 'παροικέω', strongs: 'G3939', morphology: 'V.PAPNSM'},
+  },
+  {
+    lemma: 'ὕπαρχος',
+    form: /^υπαρχουσιν$/,
+    to: {lemma: 'ὑπάρχω', strongs: 'G5225', morphology: 'V.PAPDPN'},
+  },
+  {
+    lemma: 'ἀγαλλιάω',
+    form: /^αγαλλιασει$/,
+    at: /^Ps\.125\.6$/,
+    to: {lemma: 'ἀγαλλίασις', strongs: 'G20', morphology: 'N.DSF'},
+  },
+  {
+    lemma: 'ψεύδομαι',
+    form: /^ψευδει$/,
+    at: /^Ps\.61\.5$/,
+    to: {lemma: 'ψεῦδος', strongs: 'G5579', morphology: 'N.DSN'},
+  },
+  {
+    lemma: 'ψεύδω',
+    form: /^ψευδει$/,
+    at: /^Sir\.20\.25$/,
+    to: {lemma: 'ψεῦδος', strongs: 'G5579', morphology: 'N.DSN'},
+  },
+  {
+    lemma: 'ἀπειλέω',
+    form: /^απειλη$/,
+    at: /^Isa\.54\.9$/,
+    to: {lemma: 'ἀπειλή', strongs: 'G547', morphology: 'N.DSF'},
+  },
+  {
+    lemma: 'τρίβω',
+    form: /^τριβοι$/,
+    at: /^Tob\.4BA\.19$/,
+    to: {lemma: 'τρίβος', strongs: 'G5147', morphology: 'N.NPF'},
+  },
+  {
+    lemma: 'παραδοξάζω',
+    form: /^παραδοξον$/,
+    to: {lemma: 'παράδοξος', strongs: 'G3861', morphology: 'A.NSN'},
+  },
+  {lemma: 'πορεία', form: /^πορευσεωσ$/, to: {lemma: 'πόρευσις', strongs: ''}},
   {
     lemma: 'βοάω',
     form: /^βοηθησει$/,
@@ -488,7 +541,7 @@ const SINGLE: Correction[] = [
     lemma: 'ἐφίστημι',
     form: /^επιστη$/,
     at: /^Tob\.5\.5$/,
-    to: {lemma: 'ἐπίσταμαι', strongs: 'G1987'},
+    to: {lemma: 'ἐπίσταμαι', strongs: 'G1987', morphology: 'V.PMI2S'},
   },
   {
     lemma: 'ἔχω',
@@ -545,7 +598,7 @@ const SPELLING: Correction[] = [
   {lemma: 'τοῦτο', to: {lemma: 'οὗτος', strongs: 'G3778'}},
   {lemma: 'χιόνα', to: {lemma: 'χιών', strongs: 'G5510', morphology: 'N.ASF'}},
   {lemma: 'χρίνω', to: {lemma: 'χρίω', strongs: 'G5548'}},
-  {lemma: 'χῶσαι', to: {lemma: 'χόω', strongs: ''}},
+  {lemma: 'χῶσαι', to: {lemma: 'χόω', strongs: '', morphology: 'V.AAN'}},
   {lemma: 'ψόαν', to: {lemma: 'ψόα', strongs: ''}},
 ];
 

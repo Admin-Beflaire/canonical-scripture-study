@@ -162,6 +162,8 @@ export type Guidance = Readonly<Record<File, string>> & {
   readonly layouts: Readonly<Record<Layout, string>>;
   /** The layout of each lesson of an explanation, under `guidance/layouts/explanation/`. */
   readonly lessons: Readonly<Record<Lesson, string>>;
+  /** What every lesson is checked on; it comes last, just before the lesson is written. */
+  readonly lessonCheck: string;
   readonly sources: Readonly<Record<RuledSource, string>>;
   readonly dictionaries: string;
 };
@@ -714,7 +716,12 @@ export function guideTools(guidance: Guidance, version = ''): GuideTool[] {
         ...(TRANSLATES.includes(kind) ? [guidance.layouts.translation] : []),
         guidance.layouts[kind],
         ...(kind === 'explanation'
-          ? (lesson ? [lesson] : LESSONS).map(name => guidance.lessons[name])
+          ? [
+              ...(lesson ? [lesson] : LESSONS).map(
+                name => guidance.lessons[name],
+              ),
+              guidance.lessonCheck,
+            ]
           : []),
         creditsEnd(version),
       ],

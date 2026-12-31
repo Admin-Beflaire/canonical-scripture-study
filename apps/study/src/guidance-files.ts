@@ -45,6 +45,7 @@ import explanationLayout from '../guidance/layouts/explanation.md';
 import worldLesson from '../guidance/layouts/explanation/world.md';
 import readingLesson from '../guidance/layouts/explanation/reading.md';
 import concludeLesson from '../guidance/layouts/explanation/conclude.md';
+import lessonCheck from '../guidance/layouts/explanation/check.md';
 import guidedLayout from '../guidance/layouts/guided.md';
 import viewsLayout from '../guidance/layouts/views.md';
 import dictionaries from '../guidance/types/dictionaries.md';
@@ -124,6 +125,7 @@ export const GUIDANCE: Guidance = {
     reading: readingLesson,
     conclude: concludeLesson,
   },
+  lessonCheck,
   sources: {
     bdb,
     catss,

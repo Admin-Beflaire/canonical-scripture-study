@@ -7,6 +7,7 @@ import {
   serializeObject,
 } from '@css/contracts/src/data/index.ts';
 import type {Rec} from '../src/context.ts';
+import {fieldsWithPreserved} from '../src/checks/compare.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
 import {repairReferences} from '../sources/tflsj/references.ts';
@@ -401,6 +402,31 @@ test('a correction recorded on an article that is left out stands after its note
       ['cor', 'CSS-AI'],
     ],
   );
+});
+
+test('a preserved note takes the place of the notes a record may have', () => {
+  const record: Rec = {};
+  const note = {t: 'cor', by: 'CSS-AI'};
+  const keys = (n: unknown[] | undefined, before?: string) =>
+    fieldsWithPreserved(
+      record,
+      [
+        ['id', 1],
+        ['n', n],
+        ['by', 'CSS'],
+        ['text', 'B'],
+      ],
+      new Map([[record, [['n', [note]]]]]),
+      before,
+    );
+  for (const before of [undefined, 'by'])
+    for (const n of [undefined, []])
+      assert.deepEqual(keys(n, before), [
+        ['id', 1],
+        ['n', [note]],
+        ['by', 'CSS'],
+        ['text', 'B'],
+      ]);
 });
 
 test('BDB keeps the words the UBS dictionary does not cover with their index data, found by both Strong forms', async () => {

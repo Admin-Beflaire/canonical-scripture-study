@@ -22,7 +22,7 @@ STEP added a date and a full name to the references of LSJ. `references.ts` repa
 - **An initial read as an author:** after a number LSJ names the editor by a letter, as in `“Rh.” 1.256 S.`; the file has Sophocles there. The letters *A.*, *B.*, *D.*, *J.* and *S.* are put back where no number or title follows the name, and so are `A.D.` after a year and `I.-E.` (Indo-European), read as Apollonius Dyscolus and Euripides.
 - **Others:** *Magn.Mae.* is the city Magnesia, *Cypr.* the Cyprian dialect, or before “fragment” the poem Cypria: they have no date. Heniochus and Dieuches are of the 4th century before Christ, not after. `Legal icographus` is `Lexicographus`.
 
-Names and dates follow the list of authors in LSJ's own front matter (Perseus edition). It has no date for Hephaestio the grammarian, Satyrus the historian, Ptolemaeus Euergetes, Heniochus and Dieuches; theirs is commonly known. All dated authors were compared with that list.
+Names and dates follow the list of authors in LSJ's own front matter (Perseus edition). It has no date for Hephaestio the grammarian, Satyrus the historian, Ptolemaeus Euergetes, Heniochus and Dieuches; theirs is commonly known. All dated authors were compared with that list. Some 80 marks in small groups remain wrong, among them manuscripts of the Septuagint read as authors (`codex` followed by Aeschylus is codex A).
 
 The text of a mark, such as `Refs 5th c.BC+`, gives the first century of the earliest date in it. It is made anew where a reference is repaired: 7,110 times.
 

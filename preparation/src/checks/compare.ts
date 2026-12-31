@@ -51,8 +51,11 @@ export function fieldsWithPreserved(
 ): Fields {
   const extra = preserved?.get(record);
   if (!extra) return fields;
-  if (before === undefined) {
-    const notes = fields.findIndex(([key]) => key === 'n');
+  if (before === undefined || before === 'by') {
+    // The source's own notes come first, a preserved one after them.
+    const notes = fields.findIndex(
+      ([key, value]) => key === 'n' && !omitted(value),
+    );
     if (notes !== -1) {
       const appended = extra.find(([key]) => key === 'n')?.[1] as
         unknown[] | undefined;

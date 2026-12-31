@@ -359,6 +359,50 @@ test('an article with the text of another word has a note in its place', () => {
   assert.match(String(note.b), /another word, μοιχαλίς; .* `tflsj`/);
 });
 
+test('a correction recorded on an article that is left out stands after its note', async () => {
+  const t = instance();
+  const [input] = MODULES.get('tbesg')!.source.inputs;
+  const bushel = [
+    'G3426',
+    'G3426 =',
+    'G3426',
+    'μόδιος',
+    'modios',
+    'G:N-M',
+    'bucket',
+    '<b>μοιχαλίς</b>, an adulteress (AS)',
+  ].join('\t');
+  const file = text.decode(fixture(FIXTURES['tbesg.txt'])).trimEnd();
+  t.web.routes.set(input.url!, () => new Response(`${file}\n${bushel}\n`));
+  await t.step('register', 'tbesg', {admission: ADMISSION});
+  await t.step('acquire', 'tbesg');
+  await t.step('record', 'tbesg', {
+    file: 'corrections',
+    lines: [
+      {
+        at: 'strong:G3426',
+        field: 'h',
+        reads: 'μόδιος',
+        note: 'The article is of another word.',
+        by: 'CSS-AI',
+      },
+    ],
+  });
+  for (const op of ['prepare', 'check', 'index'] as const)
+    await t.step(op, 'tbesg');
+  const record = [...t.evidence.objects]
+    .filter(([key]) => key.startsWith('art/tbesg/'))
+    .flatMap(([, bytes]) => readRecords(bytes))
+    .find(({record}) => record.id === 'strong:G3426')!.record;
+  assert.deepEqual(
+    (record.n as Rec[]).map(note => [note.t, note.by]),
+    [
+      ['ed', 'CSS'],
+      ['cor', 'CSS-AI'],
+    ],
+  );
+});
+
 test('BDB keeps the words the UBS dictionary does not cover with their index data, found by both Strong forms', async () => {
   const {articles, t} = await indexed('bdb');
   assert.deepEqual(

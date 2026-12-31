@@ -14,6 +14,8 @@ Parts follow the first letter of the code, records in file order; the table is t
 
 Leading and trailing spaces of a line are removed; in the table only trailing ones. Quotation marks and the `_` marks around the word in question stay as supplied.
 
+Three records contradict their own code and are repaired in `h` and `el`: `V-PEP-ASM` is middle or passive and accusative, not active and dative; its explanation and example describe a dative and are left out. `V-RMM-2P` and `V-RMM-2S` are imperative, not indicative. A supplied record that no longer has the wrong value fails as `spec`.
+
 ## Omission
 
 - `V-PMO-3P`, the one expansion left in the provider's working layout. No word of TAGNT has this code.

@@ -1,0 +1,11 @@
+# Rules for `tahot`, the Hebrew and Aramaic text
+
+`tahot` gives the text of the Leningrad Codex, with an analysis of every word by its makers at STEPBible.
+
+- The capital letter after a number, as in `H5315G`, marks the meaning, person or place the makers chose for this verse. It is their choice, not a fact of the text, and it can be wrong: it never decides what a word means here or who is meant. To find a word in all its meanings, search `lemma:<word>`, not one number with its letter.
+- A form that can be read in two ways, such as a jussive or an imperfect, has one code here. Where the meaning turns on it, look yourself at what the form and the sentence allow.
+- The vowels are part of the reading: other vowels under the same consonants can be another word.
+- `type` names where a word comes from: `L` Leningrad, `Q` the wording to be read (Qere) with the written one (Ketiv) in `mv`, `R` restored from a parallel passage, `X` rebuilt in Hebrew from the Greek. Letters in brackets name witnesses that differ, a small letter without another meaning.
+- A word of type `X` (`rc`) stands in no Hebrew manuscript named here: say that it was rebuilt from the Septuagint, and never count it as Hebrew support for the Greek.
+- `mv` gives readings that can change the meaning, `sv` only other spellings. The makers have not entered every variant: nothing here does not mean that the manuscripts agree.
+- A `cor` note beside a word says where a label does not fit, or that the matter is open.

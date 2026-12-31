@@ -22,8 +22,67 @@ const WORKING = '\fV-PMO-3P';
 
 interface Code extends Element {
   code: string;
-  /** Elements, summary, explanation and example, as supplied. */
+  /** Elements, name, explanation and example; empty where left out. */
   lines: [string, string, string, string];
+}
+
+/**
+ * Names that contradict their own code, as [supplied, right] per element. The
+ * accusative also carries the explanation and example of a dative: left out.
+ */
+const REPAIRS: Readonly<
+  Record<string, {el: [string, string][]; h: string; alone?: true}>
+> = {
+  'V-PEP-ASM': {
+    el: [
+      ['Voice=Active', 'Voice=Middle or Passive'],
+      ['Case=Dative', 'Case=Accusative'],
+    ],
+    h: 'Verb Present Middle or Passive Participle Accusative Singular Masculine',
+    alone: true,
+  },
+  'V-RMM-2P': {
+    el: [['Mood=Indicative', 'Mood=Imperative']],
+    h: 'Verb Perfect Middle Imperative 2nd Plural',
+  },
+  'V-RMM-2S': {
+    el: [['Mood=Indicative', 'Mood=Imperative']],
+    h: 'Verb Perfect Middle Imperative 2nd Singular',
+  },
+};
+
+/**
+ * The name of a form without what the provider derives from it: what a stem
+ * does, and the time and plain indicative of a Hebrew form. A mood that the
+ * code itself tells apart, such as the jussive, stays.
+ */
+const plainName = (name: string) =>
+  name
+    .replace(/^"(.*)"$/, '$1')
+    .replace(
+      / \((?:Simple|Causative\/declarative|Intensive\/resultive\/transtive)(?:, (?:Active|Passive|Reflexive\/iterative))?\)/,
+      '',
+    )
+    .replace(/ \((?:Past|Future)\/present Indicative\)/, '')
+    .replace(/\((?:Past|Future)\/present /, '(');
+
+/** The four lines with the name made plain and an element that contradicts the code repaired. */
+function repaired(
+  code: string,
+  lines: Code['lines'],
+  at: string,
+): Code['lines'] {
+  const [el, h, b, ex] = lines;
+  const repair = Object.hasOwn(REPAIRS, code) ? REPAIRS[code] : undefined;
+  if (!repair) return [el, plainName(h), b, ex];
+  const right = repair.el.reduce((text, [wrong, good]) => {
+    if (!text.includes(wrong))
+      throw new OpError('spec', 'Repaired morphology record has changed', [
+        {at, detail: `${code}: ${wrong}`},
+      ]);
+    return text.replace(wrong, good);
+  }, el);
+  return repair.alone ? [right, repair.h, '', ''] : [right, repair.h, b, ex];
 }
 
 /** An explanatory section, whole and as supplied. */
@@ -78,7 +137,7 @@ function record(lines: readonly string[], at: string): Code {
     object: code[0],
     at,
     code,
-    lines: cells.map(row => row[1].trim()) as Code['lines'],
+    lines: repaired(code, cells.map(row => row[1].trim()) as Code['lines'], at),
   };
 }
 
@@ -155,10 +214,10 @@ const supplied = (
     : [
         ['id', `${namespace}:${row.code}`],
         ['h', row.lines[1]],
-        ['b', row.lines[2]],
+        ['b', row.lines[2] || undefined],
         ['by', 'STEP'],
         ['el', row.lines[0]],
-        ['ex', row.lines[3]],
+        ['ex', row.lines[3] || undefined],
       ];
 
 export function morphologyAdapter(
@@ -194,10 +253,10 @@ export function morphologyAdapter(
               record: compact({
                 id: `${namespace}:${code}`,
                 h,
-                b,
+                b: b || undefined,
                 by: 'STEP',
                 el,
-                ex,
+                ex: ex || undefined,
               }),
             };
           }),

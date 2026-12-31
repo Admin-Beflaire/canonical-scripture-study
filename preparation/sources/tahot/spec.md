@@ -9,7 +9,7 @@ Each word row (`<Eng ref>[(<Heb ref>)]#<word no>=<text type>` and 16 tab-separat
 | Field | From |
 | --- | --- |
 | `t` | Hebrew cell, exactly as supplied, including STEP's `/` (morpheme) and `\` (punctuation) separators, pointing, accents and the Masoretic break letters (`פ`, `ס`) where the file places them |
-| `lem` | The lexical form of the root tag (`{…}`) of the Expanded Strong tags cell |
+| `lem` | The lexical form of the root tag (`{…}`) of the Expanded Strong tags cell, repaired as below |
 | `l` | The dStrongs cell's tags in cell order, as `strong:<tag>`, without root braces and the `+` continuation mark |
 | `m` | Grammar cell, as `morph-heb:<cell>` |
 | `rc` | `1` when the text type outside brackets contains `X` (LXX-based words reconstructed in BHS or BHK) |
@@ -21,6 +21,17 @@ Source-specific fields, in this order: `ref` (the complete supplied reference ce
 The reference cell is split into native label, NRSV label, word number and text type; the labels use OSIS book identifiers. The NRSV label is kept through the scheme map, the raw cell in `ref`. Nonempty Significant variant cells become `src` verse notes attributed to `STEP`, in supplied order. The preceding verse heading is the anchor even before the first column heading. A nonempty summary without a unique native verse fails as `spec`.
 
 Expanded Strong tags retain the original identifiers, instances, forms, root braces, continuation, delimiters and whitespace, punctuation labels, grammatical markers such as `[Obj.]`, `¿` and `emph.`, and full literal identities. An unclassified segment fails as `spec` at its line.
+
+STEP adds the dictionary form to the text. For 566 words it is the form of another word, while the tag, the parsing and the surface are right. The adapter repairs it in `lem` and `tags`, only for these tags and only where exactly the wrong form is supplied:
+
+| Tag | Supplied | Right | Words |
+| --- | --- | --- | --- |
+| `H1419A`, `H1419K` "great" | גַּל | גָּדוֹל | 512 |
+| `H5145G`, `H5145H`, `H5145I` "consecration, crown" | נָסָה | נֵ֫זֶר | 24 |
+| `H1247G`, `H1247H`, `H1247I`, `H1247J` Aramaic "son" | בֵּן | בַּר | 17 |
+| `H8042G`, `H8042H` "left" | יְמָנִי | שְׂמָאלִי | 9 |
+| `H5400` "to kindle" | שָׂלַק | נָשַׂק | 3 |
+| `H5526F` "to weave" | שָׂכַךְ | סָכַךְ | 1 |
 
 ## Omission
 

@@ -7,7 +7,7 @@ import {CURSOR_VERSION} from '../src/config.ts';
 import type {Key} from '../src/envelope.ts';
 
 const SMALL = {
-  MAX_RESULT_BYTES: 3000,
+  MAX_RESULT_BYTES: 3300,
   MIN_SLICE_BYTES: 400,
   MAX_READ_BYTES: 2500,
   MAX_R2_READS: 3,
@@ -194,7 +194,7 @@ test('what an item introduces is bounded with it: citations, unit entries and po
   const args = {refs: ['Mark.12.15'], context: 'none'};
   const cited = await c.follow('passage', args, LARGE);
   const small = await c.follow('passage', args, {
-    MAX_RESULT_BYTES: 900,
+    MAX_RESULT_BYTES: 1160,
     MIN_SLICE_BYTES: 200,
   });
   assert.ok(small.some(b => b.src?.tagnt?.slice));
@@ -214,7 +214,7 @@ test('what an item introduces is bounded with it: citations, unit entries and po
       ),
     );
   const full = positions(await c.follow('occurrences', key, LARGE));
-  for (const MAX_RESULT_BYTES of [1500, 700]) {
+  for (const MAX_RESULT_BYTES of [1760, 960]) {
     const run = await c.follow('occurrences', key, {
       MAX_RESULT_BYTES,
       MIN_SLICE_BYTES: 150,
@@ -229,7 +229,7 @@ test('cursors are checked for form, tool, size and version', async () => {
   const {body} = await c.call(
     'entries',
     {keys: ['subj:dense']},
-    {MAX_RESULT_BYTES: 2000},
+    {MAX_RESULT_BYTES: 2260},
   );
   const cursor = decode(body.next);
   const code = async (name: 'entries' | 'passage', args: object) =>
@@ -427,7 +427,7 @@ async function until(
 }
 
 test('another text sharing a unit, withdrawn or made available, never shifts a slice of the surviving text', async () => {
-  const bounds = {MAX_RESULT_BYTES: 3000, MIN_SLICE_BYTES: 400};
+  const bounds = {MAX_RESULT_BYTES: 3300, MIN_SLICE_BYTES: 400};
   const args = {refs: ['Gen.4.8'], detail: 'full'};
   for (const change of ['withdraw', 'restore'] as const) {
     const coll = await collection();
@@ -478,7 +478,7 @@ test('a passage window keeps its references when a source added before the curso
   };
   // Explicit TAGNT witness memberships increase record size. Keep a whole
   // Mark record in a nonterminal window so the replay assertion stays meaningful.
-  const bounds = {MAX_RESULT_BYTES: 2900, MAX_VERSES: 4};
+  const bounds = {MAX_RESULT_BYTES: 3020, MAX_VERSES: 4};
   const before = await coll.follow('passage', args, bounds);
   assert.equal(before.length > 1 && decode(before[0].next).w.length, 2);
   // Stop after a whole record of the third reference, so a replay would repeat it.
@@ -557,7 +557,7 @@ test('sources made available at or after the cursor are delivered once, within t
     coll,
     'passage',
     args,
-    {...verses, MAX_RESULT_BYTES: 2600},
+    {...verses, MAX_RESULT_BYTES: 2860},
     (k, _, sliced) => k[0] === 0 && !sliced && (k[3] as number) > 0,
   );
   restore(db, rows);

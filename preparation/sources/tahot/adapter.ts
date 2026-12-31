@@ -27,6 +27,32 @@ export const strongs = (cell: string) =>
     .filter(tag => STRONG.test(tag))
     .map(tag => `strong:${tag}`);
 
+/**
+ * Dictionary forms STEP gives to the wrong word, as [tag, supplied, right]:
+ * "great" under "heap", "consecration" under "to test", "left" under "right",
+ * Aramaic "son" under the Hebrew word, "to kindle" under "to go up" and "to
+ * weave" under "to cover". The tags themselves are right. The marks stand in
+ * the order of the file, dagesh and shin dot before the vowel.
+ */
+const FORMS: readonly (readonly [RegExp, string, string])[] = [
+  [/^H1419[AK]$/, 'גַּל', 'גָּדוֹל'],
+  [/^H5145[GHI]$/, 'נָסָה', 'נֵ֫זֶר'],
+  [/^H8042[GH]$/, 'יְמָנִי', 'שְׂמָאלִי'],
+  [/^H1247[GHIJ]$/, 'בֵּן', 'בַּר'],
+  [/^H5400$/, 'שָׂלַק', 'נָשַׂק'],
+  [/^H5526F$/, 'שָׂכַךְ', 'סָכַךְ'],
+];
+
+/** The expanded tags with the wrong dictionary forms repaired. */
+const repaired = (cell: string) =>
+  cell.replace(
+    /\{([HG]\d{4}[A-Za-z]?)=([^=}]+)=/g,
+    (whole, tag: string, form: string) => {
+      const right = FORMS.find(([of, wrong]) => of.test(tag) && form === wrong);
+      return right ? `{${tag}=${right[2]}=` : whole;
+    },
+  );
+
 /** The root lemma of the expanded tags: the form of the first `{tag=form=…}`. */
 const rootLemma = (cell: string) =>
   /\{[HG]\d{4}[A-Za-z]?=([^=}]+)=/.exec(cell)?.[1];
@@ -94,7 +120,7 @@ function word(row: WordRow): Rec {
   ] = row.cells;
   return compact({
     t: hebrew,
-    lem: rootLemma(expanded),
+    lem: rootLemma(repaired(expanded)),
     l: strongs(dstrongs),
     m: grammar && `morph-heb:${grammar}`,
     rc: outer(row.type).includes('X') ? 1 : undefined,
@@ -106,7 +132,7 @@ function word(row: WordRow): Rec {
     root,
     alt,
     conj: conjoin,
-    tags: retainedTags(expanded, row.at),
+    tags: retainedTags(repaired(expanded), row.at),
   });
 }
 
@@ -116,7 +142,7 @@ const fields = (row: WordRow) => {
   const [t, tr, , tags, m, mv, sv, root, alt, conj, expanded] = row.cells;
   return [
     ['t', t],
-    ['lem', rootLemma(expanded)],
+    ['lem', rootLemma(repaired(expanded))],
     ['l', strongs(tags)],
     ['m', m && `morph-heb:${m}`],
     ['rc', outer(row.type).includes('X') ? 1 : undefined],
@@ -128,7 +154,7 @@ const fields = (row: WordRow) => {
     ['root', root],
     ['alt', alt],
     ['conj', conj],
-    ['tags', retainedTags(expanded, row.at)],
+    ['tags', retainedTags(repaired(expanded), row.at)],
   ] as const;
 };
 

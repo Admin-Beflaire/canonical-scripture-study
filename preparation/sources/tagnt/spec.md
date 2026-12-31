@@ -14,7 +14,7 @@ Each word row becomes one word of the verse record of its native verse, in file 
 | `m` | The grammar codes of that cell, joined by `+`, as `morph-grk:<codes>` |
 | `w` | The editions cell's witness names, without displacement notes, including the common eight-edition set NA28, NA27, Tyn, SBL, WH, Treg, TR and Byz |
 
-Source-specific fields, in this order: `ref` (the complete supplied reference cell, including the original word-number padding or insertion numbering), `type` (word type, e.g. `NKO`, `K(o)`), `tr` (transliteration), `ed` (editions cell as supplied, only when it carries displacement notes `«`/`»`), `mv` (meaning variants), `sv` (spelling variants), `conj` (conjoin word), `ss` (sStrong+Instance), `alt` (Alt Strongs), `nt` (`^`/`v` variant notes). Empty cells are omitted.
+Source-specific fields, in this order: `ref` (the complete supplied reference cell, including the original word-number padding or insertion numbering), `type` (word type, e.g. `NKO`, `K(o)`), `tr` (transliteration), `ed` (editions cell as supplied, only when it carries displacement notes `«`/`»`), `mv` (meaning variants), `sv` (spelling variants), `conj` (conjoin word), `ss` (sStrong+Instance), `alt` (Alt Strongs). Empty cells are omitted.
 
 ## Transformation
 
@@ -23,6 +23,7 @@ The Greek cell is split at its last ` (…)` into wording and transliteration, a
 ## Omission
 
 - The English and Spanish translation cells, dictionary gloss after `=` and Sub-meaning cell.
+- The Note cell with the `^`/`v` variant notes, which speak of "older" and "traditional" manuscripts. The readings themselves stand in `mv` and the editions in `w`.
 - Redundant summaries (`# <verse>`, `#_Translation`, `#_Word=Grammar`) and blank Significant variant cells.
 - File headings and field descriptions before the first column heading (`Word & Type`), blank lines and repeated column headings. After the first column heading, any other line that is not a word row of the declared layout fails as `spec` with its line. The three trailing columns are empty; a value there fails as `spec`.
 

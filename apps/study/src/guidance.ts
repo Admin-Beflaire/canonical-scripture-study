@@ -77,6 +77,8 @@ export const SOURCE_RULES = [
   'quotations',
   'rahlfs',
   'step-ot-parallels',
+  'tagnt',
+  'tahot',
   'tbesg',
   'tegmc',
   'tehmc',

@@ -87,8 +87,89 @@ test('morphology codes become one article each with all four supplied lines', as
   );
   const verb: Rec = articles.get('morph-heb:HVqp3ms')!;
   assert.deepEqual(Object.keys(verb), ['id', 'h', 'b', 'by', 'el', 'ex']);
-  assert.match(String(verb.h), /Qal .*Perfect/);
+  assert.equal(verb.h, 'Verb : Qal Perfect Third Singular Masculine');
   assert.match(String(verb.el), /^Function=Verb/);
+});
+
+test('names of forms lose the derived interpretation, and three Greek names follow their code', () => {
+  const read = (
+    id: string,
+    prefix: string,
+    codes: readonly (readonly [string, string, string])[],
+  ) => {
+    const lines = codes.flatMap(([code, el, h]) => [
+      '$',
+      `${code}\t${el}`,
+      `\t${h}`,
+      '\texplanation',
+      '\texample',
+    ]);
+    const file = [
+      prefix,
+      'BRIEF LEXICAL MORPHOLOGY CODES:',
+      '===',
+      'Code\tExample in English\tMeaning',
+      'FULL MORPHOLOGY CODES:',
+      '===',
+      'THE ELEMENTS OF MORPHOLOGY:',
+      ...lines,
+      '',
+    ].join('\n');
+    const {adapter} = MODULES.get(id)!;
+    const elements = adapter.read(
+      new Map([[`${id}.txt`, new TextEncoder().encode(file)]]),
+    );
+    return adapter
+      .map(elements)
+      .flatMap(o => o.records.map(r => r.record))
+      .filter(r => String(r.id).startsWith('morph-'));
+  };
+  const names = [
+    [
+      '"Verb : Piel (Intensive/resultive/transtive, Active) Perfect (Past/present Indicative) Third Singular Masculine"',
+      'Verb : Piel Perfect Third Singular Masculine',
+    ],
+    [
+      '"Verb : Qal (Simple, Active) Imperfect (Future/present Jussive) Third Singular Masculine"',
+      'Verb : Qal Imperfect (Jussive) Third Singular Masculine',
+    ],
+    [
+      '"Verb : Niphal (Simple, Passive) Imperfect (Future/present Indicative/jussive) Third Singular Masculine"',
+      'Verb : Niphal Imperfect (Indicative/jussive) Third Singular Masculine',
+    ],
+    [
+      '"Noun Common (Singular Masculine, Absolute)"',
+      'Noun Common (Singular Masculine, Absolute)',
+    ],
+  ];
+  assert.deepEqual(
+    read(
+      'tehmc',
+      'TEHMC - ',
+      names.map(([name], i) => [`HV${i}`, 'Function=Verb', name] as const),
+    ).map(r => r.h),
+    names.map(([, plain]) => plain),
+  );
+  const wrong =
+    'Tense=Present; Voice=Active; Form=Participle; Case=Dative; Number=Singular';
+  const [accusative, imperative] = read('tegmc', 'TEGMC - ', [
+    ['V-PEP-ASM', wrong, 'Verb Present Active Participle Dative'],
+    ['V-RMM-2S', 'Mood=Indicative', 'Verb Perfect Middle Indicative'],
+  ]);
+  assert.deepEqual(accusative, {
+    id: 'morph-grk:V-PEP-ASM',
+    h: 'Verb Present Middle or Passive Participle Accusative Singular Masculine',
+    by: 'STEP',
+    el: 'Tense=Present; Voice=Middle or Passive; Form=Participle; Case=Accusative; Number=Singular',
+  });
+  assert.equal(imperative.h, 'Verb Perfect Middle Imperative 2nd Singular');
+  assert.equal(imperative.el, 'Mood=Imperative');
+  assert.equal(imperative.b, 'explanation');
+  assert.throws(
+    () =>
+      read('tegmc', 'TEGMC - ', [['V-RMM-2S', 'Mood=Imperative', 'Changed']]),
+    refused('spec', /has changed/),
+  );
 });
 
 test('TEGMC omits only the working-layout table and refuses any other irregular record', async () => {

@@ -376,7 +376,7 @@ test('a name comes with what both dictionaries say of it', async () => {
   const parts = await other.follow(
     'study',
     {...study, step: 'setting', ...(await beforeFor(study, 'setting'))},
-    {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
+    {MAX_RESULT_BYTES: 7300, MIN_SLICE_BYTES: 400},
   );
   assert.deepEqual(
     parts.flatMap(r => r.names ?? []),
@@ -961,7 +961,7 @@ test('each step needs an answer to every question of the step before; answers go
 
 test('a step gives its mark with its last response only, and the next step needs it for the same passage', async () => {
   const refs = ['John.1.1', 'Gen.1.1'];
-  const small = {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400};
+  const small = {MAX_RESULT_BYTES: 7300, MIN_SLICE_BYTES: 400};
   const responses = await c.follow(
     'study',
     {kind: 'translation', step: 'text', refs},
@@ -1133,7 +1133,7 @@ test('small responses and reads give the same evidence once, in every step', asy
     const whole = evidenceOf(await c.follow('study', args));
     assert.ok(whole.length, `${kind} ${step}`);
     for (const bounds of [
-      {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
+      {MAX_RESULT_BYTES: 7300, MIN_SLICE_BYTES: 400},
       {MAX_STEP_READ_BYTES: 3000, RANGE_GAP: 100},
       {MAX_STEP_READS: 2},
       {MAX_STEP_LOOKUPS: 2},
@@ -1158,7 +1158,7 @@ test('a cursor outside the step, or of another tool, is refused', async () => {
     'translation',
     'text',
     {refs: ['John.1.1', 'Gen.1.1']},
-    {MAX_RESULT_BYTES: 7000, MIN_SLICE_BYTES: 400},
+    {MAX_RESULT_BYTES: 7300, MIN_SLICE_BYTES: 400},
   );
   const cursor = JSON.parse(Buffer.from(next, 'base64url').toString());
   assert.equal(cursor.a.answers, undefined);

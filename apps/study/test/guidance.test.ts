@@ -174,7 +174,7 @@ test('each guide tool returns its files; wrong arguments are refused', async () 
     assert.ok(step.length, `${lesson} is a step`);
   }
   for (const [name, args] of [
-    ['guidance', {sources: ['tahot']}],
+    ['guidance', {sources: ['tbesh']}],
     ['guidance', {kind: 'word'}],
     ['guide_plan', {core: true}],
     ['guide_presentation', {}],
@@ -467,8 +467,13 @@ test('every result that involves a source with rules points to them; others do n
     pointer,
   );
   assert.deepEqual(await rules('passage', {refs, sources}), pointer);
-  assert.equal(await rules('passage', {refs}), undefined);
-  assert.equal(await rules('occurrences', {key: 'lemma:λόγος'}), undefined);
+  const text = {tagnt: rulesPointer('tagnt')};
+  assert.deepEqual(await rules('passage', {refs: ['John.1.1']}), text);
+  assert.deepEqual(await rules('occurrences', {key: 'lemma:λόγος'}), text);
+  assert.equal(
+    await rules('links', {ref: 'John.3.20', sources: ['syn-rel']}),
+    undefined,
+  );
   assert.equal(await rules('sources', {}), undefined);
 });
 

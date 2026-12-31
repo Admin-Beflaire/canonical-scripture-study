@@ -15,19 +15,21 @@ Parts follow the first digit of the eStrong number (`G0`–`G9`), entries in fil
 
 ## Repair
 
-STEP added a date and a full name to the references of LSJ. `references.ts` repairs what is wrong in them, in 34,190 marks and some running text:
+STEP added a date and a full name to the references of LSJ. `references.ts` repairs what is wrong in them, in 35,663 marks and some running text:
 
 - **Centuries the wrong way round:** `5th-6th c.BC`, given for Plato, Xenophon, Aristophanes and others, is `5th-4th c.BC`; `4th-5th c.BC`, given for Aeschylus, Simonides, Pythagoras and others, is `6th-5th c.BC`.
-- **Another person:** where LSJ in the Perseus edition has *Democr.*, *Heraclit.*, *Alex.*, *Metrod.* and *Ptol.*, some references have a later namesake: they get Democritus, Heraclitus and Metrodorus the philosophers, Alexis the comic poet, and Ptolemaeus the mathematician. *Alex.Aphr.* and *Alex.Trall.* are Alexander of Aphrodisias and of Tralles. What follows the name, a fragment number or a title, tells which; without that it stays.
-- **Others:** Hephaestio the grammarian is of the 2nd century AD; *Cypr.* is the Cyprian dialect, or the poem Cypria before “fragment”, both without the date that belongs to neither; `Legal icographus` is `Lexicographus`.
+- **Another author:** an abbreviation that several authors share in LSJ, such as *Democr.*, *Alex.* or *Ath.*, was read as the wrong one of them, mostly a poet of an epigram: Democritus Epigrammaticus for the philosopher, Alexander the rhetor for Alexis, Demosthenes for Dio Chrysostomus (*D.Chr.*), and some twenty more, all in the table of the module. What follows the name, a fragment number, a title or the rest of the abbreviation, tells which author is meant; without that, and where only the name stands between brackets, it stays.
+- **Others:** *Magn.Mae.* is the city Magnesia, *Cypr.* the Cyprian dialect, or before “fragment” the poem Cypria: they have no date. Heniochus and Dieuches are of the 4th century before Christ, not after. `Legal icographus` is `Lexicographus`.
 
-The text of a mark, such as `Refs 5th c.BC+`, gives the first century of the earliest date in it. It is made anew where a reference is repaired: 6,176 times. The dates of the other authors were read in a list of the most cited and not checked one by one.
+Names and dates follow the list of authors in LSJ's own front matter (Perseus edition). It has no date for Satyrus the historian, Heniochus and Dieuches; theirs is commonly known. All dated authors were compared with that list.
+
+The text of a mark, such as `Refs 5th c.BC+`, gives the first century of the earliest date in it. It is made anew where a reference is repaired: 6,573 times.
 
 ## Omission
 
 The `Gloss` column: one or two English words that state a choice without its evidence, often a traditional one. The article gives the meanings.
 
-The text of twelve articles that belongs to another word, listed in `adapter.ts`: διαγινώσκω, ἐκδοχή, μακαρισμός, μεταβαίνω, Σαούλ (two), τομώτερος, ὕστερον, ἀλάλαγμα, ἐπιτοαυτό, Ἰουδαϊστί and γένημα (G20194). They were found as in TBESG. An `ed` note by `CSS` stands in its place and says where the word is treated.
+The text of fourteen articles that belongs to another word, listed in `adapter.ts`: ἆ, εἴκω, διαγινώσκω, ἐκδοχή, μακαρισμός, μεταβαίνω, Σαούλ (two), τομώτερος, ὕστερον, ἀλάλαγμα, ἐπιτοαυτό, Ἰουδαϊστί and γένημα (G20194). They were found as in TBESG. An `ed` note by `CSS` stands in its place and says where the word is treated.
 
 Header text, notices and blank or `===` lines. References to Scripture inside the body (`NT.Rom.5.8`, `LXX.Jer.2.2`) stay in `b` and are not projected into `refs`.
 

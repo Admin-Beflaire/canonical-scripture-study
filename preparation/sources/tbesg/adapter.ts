@@ -14,12 +14,17 @@ export const adapter = lexiconAdapter('tbesg', {
   header:
     'eStrong\tdStrong\tuStrong\tGreek\tTransliteration\tMorph\tGloss\tAbbott-Smith lexicon (AS), with gaps occationally filled from edited versions of  Middle LSJ',
   gloss: false,
-  // The list mark (c) was taken for the abbreviation of `with`.
-  repair: body => body.replaceAll('__(with)', '__(c)'),
+  repair: body =>
+    body
+      // The list mark (c) was taken for the abbreviation of `with`.
+      .replaceAll('__(with)', '__(c)')
+      // The article of ἐκχωρέω has that of ἐκχύννω before it.
+      .replace(/^<b>εκ-χ.ννω .*?†<BR \/> (?=ἐκ-χωρ)/su, ''),
   leftOut: {
     G0062: otherWord('ἀγραυλέω', FULL),
     G2600: otherWord('καταβαρύνω', FULL),
     G3426: otherWord('μοιχαλίς', FULL),
+    G4844: otherWord('συμπόσιον', FULL),
     G4776: otherWord('περικαθίζω', FULL),
     G4821: otherWord('συμβουλεύω', FULL),
     G4571: YOU,
@@ -37,6 +42,7 @@ export const adapter = lexiconAdapter('tbesg', {
       'See `tflsj`.',
       '<BR> § Judea, Judean, "land of the Judahites"',
     ),
+    G3185: unnamed('See `strong:G3187`.'),
     G3397: unnamed('See `strong:G3398`.'),
     G4056: unnamed('See `strong:G4057`.'),
     G4208: unnamed('See `strong:G4206`.'),

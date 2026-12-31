@@ -6,27 +6,31 @@
 
 /** Two orders of centuries before Christ that are written the wrong way round. */
 const SPANS: [RegExp, string][] = [
-  [/\b5th-6th c\.BC/g, '5th-4th c.BC'],
-  [/\b4th-5th c\.BC/g, '6th-5th c.BC'],
+  [/\b5(?:th)?-6th c\.BC/g, '5th-4th c.BC'],
+  [/\b4(?:th)?-5th c\.BC/g, '6th-5th c.BC'],
 ];
 
-/** An abbreviation of LSJ that was read as another person; what follows tells which. */
+/**
+ * An abbreviation of LSJ that was read as another author; what follows the
+ * name tells which. A bare name between brackets is the poet of an epigram.
+ */
 const PERSONS: [RegExp, string][] = [
+  [/3rd c\.AD: Democritus Epigrammaticus Alch\./g, 'Democritus Alchemista'],
   [
-    /3rd c\.AD: Democritus Epigrammaticus(?!\)| Alch)/g,
+    /3rd c\.AD: Democritus Epigrammaticus(?!\))/g,
     '5th c.BC: Democritus Philosophus',
   ],
   [
-    /1st c\.AD\(\?\): Heraclitus(?= (?:\(\?\) )?\d)/g,
+    /1st c\.AD(?:\(\?\))?: Heraclitus(?= (?:\(\?\) )?\d)/g,
     '6th-5th c.BC: Heraclitus Philosophus',
   ],
   [/2nd c\.AD: Alexander Rhetor(?= \d)/g, '4th c.BC: Alexis Comicus'],
   [
-    /2nd c\.AD: Alexander Rhetor(?= Aphr)\s+Aphr\./g,
+    /2nd c\.AD: Alexander Rhetor Aphr\./g,
     '3rd c.AD: Alexander Aphrodisiensis Philosophus',
   ],
   [
-    /2nd c\.AD: Alexander Rhetor(?= Trall)\s+Trall\./g,
+    /2nd c\.AD: Alexander Rhetor Trall\./g,
     '6th c.AD: Alexander Trallianus Medicus',
   ],
   [
@@ -34,13 +38,63 @@ const PERSONS: [RegExp, string][] = [
     '4th-3rd c.BC: Metrodorus Philosophus',
   ],
   [
-    /1st c\.BC: Ptolemaeus Epigrammaticus(?= “(?:Alm|Centil|Phas|Hyp)\.)/g,
+    /1st c\.BC: Ptolemaeus Epigrammaticus(?= “(?:Alm|Centil|Geog|Hyp|Phas|Tetr)\.)/g,
     '2nd c.AD: Ptolemaeus Mathematicus',
   ],
   [
-    /7th c\.AD: Hephaestio Grammaticus(?! “?Astr)/g,
-    '2nd c.AD: Hephaestio Grammaticus',
+    /7th c\.AD: Hephaestio Grammaticus “?Astr\.”?/g,
+    '4th c.AD: Hephaestio Astrologus',
   ],
+  [/7th c\.AD: Hephaestio Grammaticus/g, '2nd c.AD: Hephaestio Grammaticus'],
+  [
+    /1st c\.BC: Zosimus Epigrammaticus Alch\./g,
+    '3rd-4th c.AD: Zosimus Alchemista',
+  ],
+  [/1st c\.BC: Zosimus Epigrammaticus(?= \d)/g, '5th c.AD: Zosimus Historicus'],
+  [
+    /4th c\.BC: Demosthenes Orator Chr\. ?/g,
+    '1st-2nd c.AD: Dio Chrysostomus Sophista ',
+  ],
+  [/5th c\.BC: Magnes Comicus Mae\./g, 'Magnesia on the Maeander'],
+  [/5th c\.BC: Magnes Comicus Thess\./g, 'Magnesia in Thessaly'],
+  [
+    /2nd c\.AD: Apollonius Biographus Perg\./g,
+    '3rd-2nd c.BC: Apollonius Pergaeus Geometra',
+  ],
+  [
+    /2nd c\.AD: Apollonius Biographus Cit\./g,
+    '1st c.BC: Apollonius Citiensis Medicus',
+  ],
+  [
+    /1st c\.BC\(\?\): Satyrus Epigrammaticus(?= “Vit\.Eur)/g,
+    '3rd c.BC: Satyrus Historicus',
+  ],
+  [
+    /1st c\.BC\(\?\): Maximus Astrologus Tyr\./g,
+    '2nd c.AD: Maximus Tyrius Sophista',
+  ],
+  [
+    /7th-6th c\.BC: Alcaeus Lyricus Comedy texts/g,
+    '5th-4th c.BC: Alcaeus Comicus',
+  ],
+  [
+    /2nd c\.AD: Phrynichus Atticista Comedy texts/g,
+    '5th c.BC: Phrynichus Comicus',
+  ],
+  [
+    /6th c\.AD: Thomas Epigrammaticus Mag\./g,
+    '13th-14th c.AD: Thomas Magister',
+  ],
+  [
+    /2nd c\.AD: Athenaeus Epigrammaticus(?= \d)/g,
+    '2nd-3rd c.AD: Athenaeus Grammaticus',
+  ],
+  [
+    /2nd c\.AD(?:\(\?\))?: Pollianus Epigrammaticus(?!\))/g,
+    '2nd c.AD: Pollux Grammaticus',
+  ],
+  [/4th c\.AD: Heniochus Comicus/g, '4th c.BC: Heniochus Comicus'],
+  [/4th c\.AD: Dieuches Medicus/g, '4th c.BC: Dieuches Medicus'],
   [/5th c\.AD: Cypria(?= “fragment)/g, 'Cypria'],
   [/5th c\.AD: Cypria\b/g, 'Cyprian dialect'],
   [/\bLegal icographus/g, 'Lexicographus'],

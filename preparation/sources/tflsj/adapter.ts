@@ -11,7 +11,9 @@ export const adapter = lexiconAdapter('tflsj', {
   inert: ' href="javascript:void(0)"',
   repair: repairReferences,
   leftOut: {
+    G0001H: otherWord('ἔα, a form of several verbs', BRIEF),
     G1231: otherWord('διαγίγνομαι', BRIEF),
+    G1502: otherWord('εἰκτός', BRIEF),
     G1561: otherWord('δόξα', BRIEF),
     G3108: otherWord('μακαριστέον', BRIEF),
     G3327: otherWord('μεταβάλλω', BRIEF),

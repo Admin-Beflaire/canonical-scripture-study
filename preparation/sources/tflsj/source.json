@@ -27,12 +27,13 @@
     }
   ],
   "notices": [
-    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the one-word glosses are left out and the inactive link target of the reference marks is removed; supplied wording and values are otherwise unchanged.",
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the one-word glosses, the text of articles that belongs to another word and the inactive link target of the reference marks are left out; wrong dates and persons in the references are repaired; supplied wording and values are otherwise unchanged.",
     "The entries are the full Liddell-Scott-Jones lexicon in the Perseus electronic edition, formatted by Tyndale House scholars for the words of STEP's Extended Strong's list, with abbreviations expanded and dates of the references added."
   ],
   "cite": {
     "c": "Translators Formatted full LSJ Bible lexicon (TFLSJ), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data; from Liddell, Scott and Jones, A Greek-English Lexicon, 9th edition, electronic edition of the Perseus Project, Tufts University",
     "by": {
+      "CSS": "Canonical Scripture Study",
       "STEP": "STEPBible.org, based on work at Tyndale House Cambridge"
     }
   },

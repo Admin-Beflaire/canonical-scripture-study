@@ -29,7 +29,21 @@ export interface Lexicon {
   gloss?: boolean;
   /** Text without content, removed from the eighth column; `null` omits the column. */
   inert?: string | null;
+  /** Repairs the text of the eighth column. */
+  repair?: (body: string) => string;
+  /** Articles left out, by identifier: why, where to look, and the part that stays. */
+  leftOut?: Readonly<Record<string, LeftOut>>;
 }
+
+export interface LeftOut {
+  why: string;
+  keep?: string;
+}
+
+/** Why the text of another word is left out, and where the right one stands. */
+export const otherWord = (word: string, see: string): LeftOut => ({
+  why: `The file gives here the article of another word, ${word}; it is left out. ${see}`,
+});
 
 function readLexicon(header: string, name: string, bytes: Uint8Array): Entry[] {
   const lines = text(bytes)
@@ -58,11 +72,15 @@ function readLexicon(header: string, name: string, bytes: Uint8Array): Entry[] {
   return entries;
 }
 
+const same = (body: string) => body;
+
 /** One article from an entry row. */
-function article(entry: Entry, {inert, gloss: kept}: Lexicon): Rec {
+function article(entry: Entry, lexicon: Lexicon): Rec {
+  const {inert, gloss: kept, repair = same, leftOut = {}} = lexicon;
   const [eStrong, dField, uStrong, form, translit, morph, gloss, definition] =
     entry.cells;
   const [, dStrong, relation] = DSTRONG.exec(dField.trim())!;
+  const left = leftOut[dStrong];
   const keys = [eStrong, uStrong.trim()]
     .filter(key => STRONG.test(key) && key !== dStrong)
     .map(key => `strong:${key}`);
@@ -72,10 +90,14 @@ function article(entry: Entry, {inert, gloss: kept}: Lexicon): Rec {
       ...new Set([...keys, ...(form.trim() ? [`lemma:${form.trim()}`] : [])]),
     ],
     h: form,
-    b:
-      inert === null
+    b: left
+      ? left.keep
+      : inert === null
         ? undefined
-        : (inert ? definition.replaceAll(inert, '') : definition).trim(),
+        : repair(
+            (inert ? definition.replaceAll(inert, '') : definition).trim(),
+          ),
+    n: left && [{t: 'ed', b: left.why, by: 'CSS'}],
     by: 'STEP',
     rel: relation,
     u: STRONG.test(uStrong.trim()) ? undefined : uStrong,
@@ -88,7 +110,7 @@ function article(entry: Entry, {inert, gloss: kept}: Lexicon): Rec {
 /** The fields a stored article must have, read from its row anew. */
 function expected(
   row: Entry,
-  {inert, gloss: kept}: Lexicon,
+  {inert, gloss: kept, repair = same, leftOut = {}}: Lexicon,
 ): [string, unknown][] {
   const [eStrong, dField, uStrong, form, translit, morph, gloss, definition] =
     row.cells;
@@ -99,15 +121,15 @@ function expected(
       .map(key => `strong:${key}`),
   );
   if (form.trim()) keys.add(`lemma:${form.trim()}`);
-  const body = definition.trim();
+  const supplied = definition.trim();
+  const body = repair(inert ? supplied.split(inert).join('') : supplied);
+  const left = leftOut[dStrong];
   return [
     ['id', `strong:${dStrong}`],
     ['k', [...keys]],
     ['h', form],
-    [
-      'b',
-      inert === null ? undefined : inert ? body.split(inert).join('') : body,
-    ],
+    ['b', left ? left.keep : inert === null ? undefined : body],
+    ['n', left ? [{t: 'ed', b: left.why, by: 'CSS'}] : undefined],
     ['by', 'STEP'],
     ['rel', relation],
     ['u', STRONG.test(uStrong.trim()) ? undefined : uStrong],

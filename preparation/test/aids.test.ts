@@ -9,6 +9,7 @@ import {
 import type {Rec} from '../src/context.ts';
 import {OpError} from '../src/errors.ts';
 import {MODULES} from '../src/modules.ts';
+import {repairReferences} from '../sources/tflsj/references.ts';
 import {ADMISSION, FIXTURES, fixture, instance} from './harness.ts';
 
 const text = new TextDecoder();
@@ -129,6 +130,91 @@ test('TFLSJ joins its two files and removes only the inactive link target', asyn
     altered('tflsj', 'tflsj-0-5624.txt', s => s.replace('LSJ Meaning', 'X')),
     refused('spec', /no declared eight-column header/),
   );
+});
+
+test('the dates and persons of the references in LSJ are repaired, and the marks with them', () => {
+  const mark = (title: string, label: string) =>
+    `[<a title=" ${title} ">${label}</a>]`;
+  const repaired = (title: string, label: string) =>
+    /title=" (.*) ">(.*)<\/a>/
+      .exec(repairReferences(mark(title, label)))!
+      .slice(1);
+  assert.deepEqual(
+    repaired('5th-6th c.BC: Plato Philosophus “Sophista” 2', 'Refs 5th c.BC+'),
+    ['5th-4th c.BC: Plato Philosophus “Sophista” 2', 'Refs 5th c.BC+'],
+  );
+  assert.deepEqual(
+    repaired('4th-5th c.BC: Aeschylus Tragicus 1', 'LXX+4th c.BC+'),
+    ['6th-5th c.BC: Aeschylus Tragicus 1', 'LXX+6th c.BC+'],
+  );
+  assert.deepEqual(
+    repaired(
+      '3rd c.AD: Democritus Epigrammaticus 271, 4th c.BC: Aristoteles 1',
+      'NT+4th c.BC+',
+    ),
+    [
+      '5th c.BC: Democritus Philosophus 271, 4th c.BC: Aristoteles 1',
+      'NT+5th c.BC+',
+    ],
+  );
+  assert.deepEqual(
+    repaired('2nd c.AD: Alexander Rhetor 125.7', 'Refs 2nd c.AD+'),
+    ['4th c.BC: Alexis Comicus 125.7', 'Refs 4th c.BC+'],
+  );
+  assert.deepEqual(repaired('5th c.AD: Cypria', 'Refs 5th c.AD+'), [
+    'Cyprian dialect',
+    'Refs',
+  ]);
+  // A namesake who is meant, a span after Christ and a right date stay.
+  for (const right of [
+    mark('2nd c.AD: Alexander Rhetor “De Figuris” 1.11', 'Refs 2nd c.AD+'),
+    mark('5th-6th c.AD: Damascius Philosophus 3', 'Refs 5th c.AD+'),
+    mark('5th c.BC: Herodotus Historicus 1.96', 'Refs 5th c.BC+'),
+  ])
+    assert.equal(repairReferences(right), right);
+  assert.equal(
+    repairReferences('ἀριθμοῦ 5th-6th c.BC: Plato Philosophus'),
+    'ἀριθμοῦ 5th-4th c.BC: Plato Philosophus',
+    'also outside a mark',
+  );
+});
+
+test('an article with the text of another word has a note in its place', () => {
+  const {adapter} = MODULES.get('tbesg')!;
+  const row = (id: string, word: string, body: string) =>
+    [id, `${id} =`, id, word, 'x', 'G:N-M', 'gloss', body].join('\t');
+  const elements = adapter.read(
+    new Map([
+      [
+        'tbesg.txt',
+        new TextEncoder().encode(
+          [
+            'eStrong\tdStrong\tuStrong\tGreek\tTransliteration\tMorph\tGloss\tAbbott-Smith lexicon (AS), with gaps occationally filled from edited versions of  Middle LSJ',
+            row(
+              'G3425',
+              'μόγις',
+              'α<BR />__(b) β<BR />__(with) γ (with) δ (AS)',
+            ),
+            row('G3426', 'μόδιος', '<b>μοιχαλίς</b>, an adulteress (AS)'),
+          ].join('\n'),
+        ),
+      ],
+    ]),
+  );
+  const mapped = adapter.map(elements);
+  const [scarcely, bushel] = mapped.flatMap(({records}) =>
+    records.map(({record}) => record as Rec),
+  );
+  assert.equal(
+    scarcely.b,
+    'α<BR />__(b) β<BR />__(c) γ (with) δ (AS)',
+    'only a list mark is repaired',
+  );
+  assert.equal(bushel.b, undefined);
+  assert.equal(bushel.h, 'μόδιος');
+  const [note] = bushel.n as Rec[];
+  assert.equal(note.by, 'CSS');
+  assert.match(String(note.b), /another word, μοιχαλίς; .* `tflsj`/);
 });
 
 test('BDB keeps the words the UBS dictionary does not cover with their index data, found by both Strong forms', async () => {

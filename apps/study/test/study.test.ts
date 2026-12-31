@@ -12,6 +12,7 @@ import {
 } from '../src/guidance.ts';
 import {
   isContent,
+  inShort,
   merged,
   outline,
   readingText,
@@ -48,6 +49,14 @@ const records = (group: Json, src: string) =>
       .filter((t: Json) => t.src === src)
       .flatMap((t: Json) => (t.records ?? []).map((r: Json) => r.r)),
   );
+
+test('an article in short keeps its note, also without a text', () => {
+  const n = [{t: 'ed', b: 'It is left out.', by: 'CSS'}];
+  assert.deepEqual(
+    inShort()({id: 'strong:G3426', h: 'μόδιος', n}, {id: 'tbesg'} as never),
+    {id: 'strong:G3426', h: 'μόδιος', n},
+  );
+});
 
 test('text: the verses with their analysis, grammar, quotations with their wording, forms and words', async () => {
   const body = await ask('translation', 'text', {refs: ['John.1.1']});

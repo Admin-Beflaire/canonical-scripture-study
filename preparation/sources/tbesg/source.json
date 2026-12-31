@@ -15,12 +15,13 @@
     }
   ],
   "notices": [
-    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the one-word glosses are left out; supplied wording and values are otherwise unchanged.",
+    "Changes: reformatted into Canonical Scripture Study evidence records as stated in the source's preparation specification; the one-word glosses are left out, and so is the text of articles that belongs to another word or to a dictionary not named there; a wrong list mark is repaired; supplied wording and values are otherwise unchanged.",
     "Definitions marked (AS) are Abbott-Smith, from translatable-exegetical-tools/Abbott-Smith with corrections by Tyndale House scholars; those marked (ML) are Middle Liddell from Perseus, used where Abbott-Smith has no entry; unmarked definitions were added by STEPBible. Numbers G6100–G9979 are extra Greek from the Apostolic Bible Project."
   ],
   "cite": {
     "c": "Translators Brief lexicon of Extended Strongs for Greek (TBESG), STEPBible.org based on work at Tyndale House Cambridge, STEPBible-Data",
     "by": {
+      "CSS": "Canonical Scripture Study",
       "STEP": "STEPBible.org, based on work at Tyndale House Cambridge"
     }
   },

@@ -22,9 +22,24 @@ const WORKING = '\fV-PMO-3P';
 
 interface Code extends Element {
   code: string;
-  /** Elements, summary, explanation and example, as supplied. */
+  /** Elements, plain name, explanation and example. */
   lines: [string, string, string, string];
 }
+
+/**
+ * The name of a form without what the provider derives from it: what a stem
+ * does, and the time and plain indicative of a Hebrew form. A mood that the
+ * code itself tells apart, such as the jussive, stays.
+ */
+const plainName = (name: string) =>
+  name
+    .replace(/^"(.*)"$/, '$1')
+    .replace(
+      / \((?:Simple|Causative\/declarative|Intensive\/resultive\/transtive)(?:, (?:Active|Passive|Reflexive\/iterative))?\)/,
+      '',
+    )
+    .replace(/ \((?:Past|Future)\/present Indicative\)/, '')
+    .replace(/\((?:Past|Future)\/present /, '(');
 
 /** An explanatory section, whole and as supplied. */
 interface Section extends Element {
@@ -78,7 +93,9 @@ function record(lines: readonly string[], at: string): Code {
     object: code[0],
     at,
     code,
-    lines: cells.map(row => row[1].trim()) as Code['lines'],
+    lines: cells.map(({1: line}, i) =>
+      i === 1 ? plainName(line.trim()) : line.trim(),
+    ) as Code['lines'],
   };
 }
 

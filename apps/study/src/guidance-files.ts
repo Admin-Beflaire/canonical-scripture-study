@@ -60,6 +60,8 @@ import openbibleXrefs from '../guidance/sources/openbible-xrefs.md';
 import quotations from '../guidance/sources/quotations.md';
 import rahlfs from '../guidance/sources/rahlfs.md';
 import stepOtParallels from '../guidance/sources/step-ot-parallels.md';
+import tagnt from '../guidance/sources/tagnt.md';
+import tahot from '../guidance/sources/tahot.md';
 import tbesg from '../guidance/sources/tbesg.md';
 import tegmc from '../guidance/sources/tegmc.md';
 import tehmc from '../guidance/sources/tehmc.md';
@@ -135,6 +137,8 @@ export const GUIDANCE: Guidance = {
     quotations,
     rahlfs,
     'step-ot-parallels': stepOtParallels,
+    tagnt,
+    tahot,
     tbesg,
     tegmc,
     tehmc,

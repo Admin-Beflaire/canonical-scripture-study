@@ -4,7 +4,7 @@ Translators Expansion of Hebrew Morphology Codes, STEPBible-Data at the declared
 
 ## Retention
 
-Each record of the section `FULL MORPHOLOGY CODES`, four lines after a `$` line, becomes one article. Common fields: `id` `morph-heb:<code>`; `h` the second line, the parsing in words; `b` the third line, the explanation; `by` `STEP`. Source-specific fields, in this order: `el`, the elements of the code from the first line, and `ex`, the example of the fourth line.
+Each record of the section `FULL MORPHOLOGY CODES`, four lines after a `$` line, becomes one article. Common fields: `id` `morph-heb:<code>`; `h` the second line, the parsing in words, made plain as below; `b` the third line, the explanation; `by` `STEP`. Source-specific fields, in this order: `el`, the elements of the code from the first line, and `ex`, the example of the fourth line.
 
 The section `BRIEF LEXICAL MORPHOLOGY CODES` explains the `morph` values of the lexicons, such as `H:N-M`, which are not morphology identifiers of a text. It becomes one article, whole and as supplied: `id` `note:tehmc/brief`, `k` `subj:morphology` and `subj:brief lexical morphology codes`, `h` the heading, `b` the introduction and the table.
 
@@ -14,7 +14,7 @@ Parts follow the first letter of the code, records in file order; the explanator
 
 ## Transformation
 
-Leading and trailing spaces of a line are removed; in the explanatory articles only trailing ones. Quotation marks and the `_` marks around the word in question stay as supplied.
+Leading and trailing spaces of a line are removed; in the explanatory articles only trailing ones. The name `h` loses its enclosing quotation marks and what the provider derives from the stem or form: the action and voice of a stem (`(Intensive/resultive/transtive, Active)`), the time of a form and a plain indicative (`(Past/present Indicative)`). A mood the code itself distinguishes stays: `(Jussive)`, `(Cohortative)`, `(Indicative/jussive)`. The derived values stay in `el`. Elsewhere quotation marks and the `_` marks around the word in question stay as supplied.
 
 ## Omission
 

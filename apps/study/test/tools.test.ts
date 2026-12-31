@@ -180,7 +180,7 @@ test('short of full, a verse loses only the listed word fields', async () => {
           `${at} ${record.r} ${detail}`,
         );
         for (const word of words)
-          for (const name of ['mv', 'sv', 'ed', 'nt', 'rc', 'v', 'e'])
+          for (const name of ['mv', 'sv', 'ed', 'rc', 'v', 'e'])
             if (word[name] !== undefined) seen.add(name);
         if (usual?.ref) seen.add('numbering');
         if (words.some((x: Json) => /[»«]/.test(x.conj ?? '')))
@@ -188,7 +188,7 @@ test('short of full, a verse loses only the listed word fields', async () => {
       }
   }
   // The fixtures hold the cases the rule could lose.
-  for (const name of ['numbering', 'link', 'mv', 'ed', 'nt'])
+  for (const name of ['numbering', 'link', 'mv', 'ed'])
     assert.ok(seen.has(name), `no ${name} in the fixtures: ${[...seen]}`);
 });
 

@@ -631,6 +631,21 @@ const AIDS = [
   'uw-tw',
 ];
 
+/** A correction of the name of one form. */
+const CORRECTED = {
+  file: 'corrections',
+  lines: [
+    {
+      at: 'morph-grk:PREP',
+      field: 'h',
+      reads: 'Preposition',
+      proposes: 'Synthetic name',
+      note: 'A synthetic correction.',
+      by: 'CSS-AI',
+    },
+  ],
+} as const;
+
 /** Prepare, check and index every pilot source as Maintenance does. */
 async function prepareAll(t: Prepared) {
   const steps = async (id: string, ...ops: string[]) => {
@@ -682,8 +697,11 @@ async function prepareAll(t: Prepared) {
     from: 'tagnt',
   });
   await steps('tagnt', 'prepare', 'check', 'index');
-  for (const id of AIDS)
-    await steps(id, 'register', 'acquire', 'prepare', 'check', 'index');
+  for (const id of AIDS) {
+    await steps(id, 'register', 'acquire');
+    if (id === 'tegmc') await t.step('record', id, CORRECTED);
+    await steps(id, 'prepare', 'check', 'index');
+  }
   await steps('uw-tn', 'register');
   await t.step('acquire', 'uw-tn', notesInputs);
   await t.step('scheme', undefined, notesScheme);

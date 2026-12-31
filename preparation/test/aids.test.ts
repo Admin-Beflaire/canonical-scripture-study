@@ -87,8 +87,63 @@ test('morphology codes become one article each with all four supplied lines', as
   );
   const verb: Rec = articles.get('morph-heb:HVqp3ms')!;
   assert.deepEqual(Object.keys(verb), ['id', 'h', 'b', 'by', 'el', 'ex']);
-  assert.match(String(verb.h), /Qal .*Perfect/);
+  assert.equal(verb.h, 'Verb : Qal Perfect Third Singular Masculine');
   assert.match(String(verb.el), /^Function=Verb/);
+});
+
+test('names of forms lose the interpretation derived from them, and keep the mood of the code', () => {
+  const read = (codes: readonly (readonly [string, string, string])[]) => {
+    const lines = codes.flatMap(([code, el, h]) => [
+      '$',
+      `${code}\t${el}`,
+      `\t${h}`,
+      '\texplanation',
+      '\texample',
+    ]);
+    const file = [
+      'TEHMC - ',
+      'BRIEF LEXICAL MORPHOLOGY CODES:',
+      '===',
+      'Code\tExample in English\tMeaning',
+      'FULL MORPHOLOGY CODES:',
+      '===',
+      'THE ELEMENTS OF MORPHOLOGY:',
+      ...lines,
+      '',
+    ].join('\n');
+    const {adapter} = MODULES.get('tehmc')!;
+    const elements = adapter.read(
+      new Map([['tehmc.txt', new TextEncoder().encode(file)]]),
+    );
+    return adapter
+      .map(elements)
+      .flatMap(o => o.records.map(r => r.record))
+      .filter(r => String(r.id).startsWith('morph-'));
+  };
+  const names = [
+    [
+      '"Verb : Piel (Intensive/resultive/transtive, Active) Perfect (Past/present Indicative) Third Singular Masculine"',
+      'Verb : Piel Perfect Third Singular Masculine',
+    ],
+    [
+      '"Verb : Qal (Simple, Active) Imperfect (Future/present Jussive) Third Singular Masculine"',
+      'Verb : Qal Imperfect (Jussive) Third Singular Masculine',
+    ],
+    [
+      '"Verb : Niphal (Simple, Passive) Imperfect (Future/present Indicative/jussive) Third Singular Masculine"',
+      'Verb : Niphal Imperfect (Indicative/jussive) Third Singular Masculine',
+    ],
+    [
+      '"Noun Common (Singular Masculine, Absolute)"',
+      'Noun Common (Singular Masculine, Absolute)',
+    ],
+  ];
+  assert.deepEqual(
+    read(
+      names.map(([name], i) => [`HV${i}`, 'Function=Verb', name] as const),
+    ).map(r => r.h),
+    names.map(([, plain]) => plain),
+  );
 });
 
 test('TEGMC omits only the working-layout table and refuses any other irregular record', async () => {

@@ -127,7 +127,6 @@ function word(row: GreekRow): Rec {
     conjoin,
     simple,
     alt,
-    notes,
   ] = row.cells;
   const [t, tr] = greek(row);
   const eq = dictionary.indexOf('=');
@@ -145,7 +144,6 @@ function word(row: GreekRow): Rec {
     conj: conjoin,
     ss: simple,
     alt,
-    nt: notes.trim() ? notes : undefined,
   });
 }
 
@@ -171,7 +169,6 @@ function fields(row: GreekRow) {
     ['conj', row.cells[9]],
     ['ss', row.cells[10]],
     ['alt', row.cells[11]],
-    ['nt', row.cells[12].trim() ? row.cells[12] : undefined],
   ] as const;
 }
 

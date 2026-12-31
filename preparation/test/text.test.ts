@@ -88,6 +88,11 @@ test('TAHOT and TAGNT map real rows without changing supplied values', () => {
     'TR',
     'Byz',
   ]);
+  assert.ok(
+    greek.some(row => (row as unknown as {cells: string[]}).cells[12].trim()),
+    'a supplied note',
+  );
+  assert.ok(words.every(({w}) => w.every(word => !('nt' in word))));
   // NA's Mark 12:14 ends inside NRSV 12:15: two fragments with their word spans.
   assert.deepEqual(
     tagnt.correspondences!(greek)

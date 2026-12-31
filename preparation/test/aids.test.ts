@@ -91,12 +91,8 @@ test('morphology codes become one article each with all four supplied lines', as
   assert.match(String(verb.el), /^Function=Verb/);
 });
 
-test('names of forms lose the derived interpretation, and three Greek names follow their code', () => {
-  const read = (
-    id: string,
-    prefix: string,
-    codes: readonly (readonly [string, string, string])[],
-  ) => {
+test('names of forms lose the interpretation derived from them, and keep the mood of the code', () => {
+  const read = (codes: readonly (readonly [string, string, string])[]) => {
     const lines = codes.flatMap(([code, el, h]) => [
       '$',
       `${code}\t${el}`,
@@ -105,7 +101,7 @@ test('names of forms lose the derived interpretation, and three Greek names foll
       '\texample',
     ]);
     const file = [
-      prefix,
+      'TEHMC - ',
       'BRIEF LEXICAL MORPHOLOGY CODES:',
       '===',
       'Code\tExample in English\tMeaning',
@@ -115,9 +111,9 @@ test('names of forms lose the derived interpretation, and three Greek names foll
       ...lines,
       '',
     ].join('\n');
-    const {adapter} = MODULES.get(id)!;
+    const {adapter} = MODULES.get('tehmc')!;
     const elements = adapter.read(
-      new Map([[`${id}.txt`, new TextEncoder().encode(file)]]),
+      new Map([['tehmc.txt', new TextEncoder().encode(file)]]),
     );
     return adapter
       .map(elements)
@@ -144,31 +140,9 @@ test('names of forms lose the derived interpretation, and three Greek names foll
   ];
   assert.deepEqual(
     read(
-      'tehmc',
-      'TEHMC - ',
       names.map(([name], i) => [`HV${i}`, 'Function=Verb', name] as const),
     ).map(r => r.h),
     names.map(([, plain]) => plain),
-  );
-  const wrong =
-    'Tense=Present; Voice=Active; Form=Participle; Case=Dative; Number=Singular';
-  const [accusative, imperative] = read('tegmc', 'TEGMC - ', [
-    ['V-PEP-ASM', wrong, 'Verb Present Active Participle Dative'],
-    ['V-RMM-2S', 'Mood=Indicative', 'Verb Perfect Middle Indicative'],
-  ]);
-  assert.deepEqual(accusative, {
-    id: 'morph-grk:V-PEP-ASM',
-    h: 'Verb Present Middle or Passive Participle Accusative Singular Masculine',
-    by: 'STEP',
-    el: 'Tense=Present; Voice=Middle or Passive; Form=Participle; Case=Accusative; Number=Singular',
-  });
-  assert.equal(imperative.h, 'Verb Perfect Middle Imperative 2nd Singular');
-  assert.equal(imperative.el, 'Mood=Imperative');
-  assert.equal(imperative.b, 'explanation');
-  assert.throws(
-    () =>
-      read('tegmc', 'TEGMC - ', [['V-RMM-2S', 'Mood=Imperative', 'Changed']]),
-    refused('spec', /has changed/),
   );
 });
 

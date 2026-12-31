@@ -731,7 +731,7 @@ const checkGroups = (call: Call, ev: Evidence): Group[] => [
   repeatedGroup(ev),
 ];
 
-/** The names of the morphology codes, then the articles of the content words and those that return. */
+/** The names of the morphology codes with their notes, then the articles of the content words and those that return. */
 function wordGroups(call: Call, ev: Evidence): Group[] {
   return [
     {
@@ -748,7 +748,7 @@ function wordGroups(call: Call, ev: Evidence): Group[] {
         ]);
         const named = articleItems(call, rows, checkKey(k, [true]), {
           field: 'forms',
-          shape: ({h}) => ({h}),
+          shape: ({h, n}) => ({h, ...(n ? {n} : {})}),
         });
         return {
           start: draft =>
@@ -794,7 +794,9 @@ async function* formItems(
       key: item.key,
       load: async () => {
         const text = await item.load();
-        return text && JSON.stringify(JSON.parse(text).a[0].h);
+        if (!text) return text;
+        const {h, n} = JSON.parse(text).a[0];
+        return JSON.stringify(n ? {h, n} : h);
       },
       place: (draft, node, intro) => {
         item.place(draft, SKIP, intro);

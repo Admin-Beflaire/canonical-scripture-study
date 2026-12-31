@@ -107,6 +107,12 @@ test('text: the verses with their analysis, grammar, quotations with their wordi
     },
   ]);
   assert.match(body.forms['morph-grk:N-DSF'], /Noun/i);
+  const {h, n} = body.forms['morph-grk:PREP'];
+  assert.deepEqual(
+    [h, n.map((note: Json) => [note.t, note.f, note.x])],
+    ['Preposition', [['cor', 'h', 'Synthetic name']]],
+    'a corrected name keeps its note',
+  );
   const words = body.words.map((w: Json) => w.k);
   assert.ok(words.includes('strong:G0746'));
   assert.ok(!words.includes('strong:G3588'), 'no article for the article');

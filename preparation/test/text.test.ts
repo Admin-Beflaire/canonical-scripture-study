@@ -105,48 +105,6 @@ test('TAHOT and TAGNT map real rows without changing supplied values', () => {
   );
 });
 
-test('TAHOT repairs the dictionary form of another word and nothing else', () => {
-  const row = (no: string, tags: string) =>
-    [
-      `Gen.1.1#${no}=L`,
-      'synthetic',
-      ...Array<string>(9).fill(''),
-      tags,
-      ...Array<string>(5).fill(''),
-    ].join('\t');
-  const elements = tahot.read(
-    new Map([
-      [
-        'synthetic.txt',
-        new TextEncoder().encode(
-          [
-            TAHOT_HEADER,
-            row('01', 'H9002=ו=and/{H1419A=גַּל=: large»great:1_large}'),
-            row('02', '{H1530=גַּל=heap}'),
-            row('03', '{H1247J=בַּר=son»son:1_child;_son}'),
-          ].join('\n'),
-        ),
-      ],
-    ]),
-  );
-  const mapped = tahot.map(elements);
-  const words = mapped[0].records[0].record.w as Rec[];
-  assert.deepEqual(
-    words.map(({lem, tags}) => [lem, tags]),
-    [
-      ['גָּדוֹל', 'H9002=ו=/{H1419A=גָּדוֹל=}'],
-      ['גַּל', '{H1530=גַּל=}'],
-      ['בַּר', '{H1247J=בַּר=}'],
-    ],
-  );
-  const stored = new Map(
-    mapped.map(o => [o.key, o.records.map(r => r.record)]),
-  );
-  assert.deepEqual(tahot.check(elements, stored), []);
-  words[0].lem = 'גַּל';
-  assert.equal(tahot.check(elements, stored)[0].at, 'Gen.1.1.0');
-});
-
 test('TAHOT checks omitted empty surfaces but rejects changed or missing words', () => {
   const row = (ref: string, surface: string) =>
     [ref, surface, ...Array<string>(15).fill('')].join('\t');

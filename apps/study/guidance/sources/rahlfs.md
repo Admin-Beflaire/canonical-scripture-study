@@ -1,6 +1,6 @@
 # Rules for `rahlfs`, the Septuagint
 
-`rahlfs` is an edited text, not a manuscript: one scholar's choice from the manuscripts, made in 1935. Neither other readings nor his brackets are recorded here; the brackets marked words that many manuscripts have but that he did not hold to be original. Where much turns on one Greek word, say that this is Rahlfs's text. A `CSS` note tells where such words are known here.
+`rahlfs` is an edited text, not a manuscript: one scholar's choice from the manuscripts, made in 1935. Neither other readings nor his brackets are recorded here; the brackets marked words that many manuscripts have but that he did not hold to be original. Where much turns on one Greek word, say that this is Rahlfs's text. Of such words only the block in `Ps.13.3` has a note here.
 
 - Where it prints two texts, a reference returns both, named in `text`. Say which you use.
 - A verse in `gaps` or `none` may be absent or printed elsewhere, even chapters away (1 Kings 4:20 is in 2:46). Search its key words with `occurrences` before calling it an omission.

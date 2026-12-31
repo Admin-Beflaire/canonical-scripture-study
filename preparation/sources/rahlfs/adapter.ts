@@ -86,6 +86,8 @@ interface Word {
   morphology: string;
   strongs: string;
   subverse: string;
+  /** What corrections.ts proposes for it. */
+  proposed?: Correction['to'];
 }
 
 interface Verse extends Element {
@@ -155,7 +157,7 @@ for (const correction of CORRECTIONS) {
   BY_LEMMA.set(key, [...(BY_LEMMA.get(key) ?? []), correction]);
 }
 
-/** The word with the values that corrections.ts gives for it. */
+/** The word with the values that corrections.ts proposes for it. */
 function corrected(value: Word, label: string): Word {
   const found = BY_LEMMA.get(composed(value.lemma))?.find(
     ({form, morphology, at}) =>
@@ -163,7 +165,7 @@ function corrected(value: Word, label: string): Word {
       (!morphology || morphology.test(value.morphology)) &&
       (!at || at.test(label)),
   );
-  return found ? {...value, ...found.to} : value;
+  return found ? {...value, proposed: found.to} : value;
 }
 
 /**
@@ -333,7 +335,32 @@ const record = (w: Word): Rec =>
 const USE_ALTERNATIVE =
   '. For the older Greek, use the alternative text where there is one.';
 
-function notes({kaige, lagarde, note}: Verse): Rec[] {
+/** The `cor` notes of a word: one for each value that is proposed and differs. */
+function corrections(w: Word, at: number): Rec[] {
+  if (!w.proposed) return [];
+  const {form = w.form, lemma = w.lemma, strongs = w.strongs} = w.proposed;
+  const {morphology: parsing = w.morphology} = w.proposed;
+  const note = (f: string, b: string, x: unknown): Rec => ({
+    t: 'cor',
+    b,
+    at,
+    f,
+    x,
+    by: 'CSS',
+  });
+  return [
+    ...(form === w.form ? [] : [note('t', 'Damaged word.', form)]),
+    ...(lemma === w.lemma ? [] : [note('lem', 'Dictionary form.', lemma)]),
+    ...(strongs === w.strongs
+      ? []
+      : [note('l', 'Number.', strongs ? [strong(strongs)] : [])]),
+    ...(parsing === w.morphology
+      ? []
+      : [note('m', 'Parsing.', morphology(parsing))]),
+  ];
+}
+
+function notes({kaige, lagarde, note, words}: Verse): Rec[] {
   return [
     ...(kaige
       ? [
@@ -346,6 +373,7 @@ function notes({kaige, lagarde, note}: Verse): Rec[] {
       : []),
     ...(lagarde ? [{t: 'ed', b: lagarde, by: 'CSS-Lagarde'}] : []),
     ...(note ? [{t: 'ed', b: note, by: 'CSS'}] : []),
+    ...words.flatMap(corrections),
   ];
 }
 
@@ -401,6 +429,20 @@ function verseNotes(verse: Verse): Rec[] {
     result.push({t: 'ed', b: verse.lagarde, by: 'CSS-Lagarde'});
   if (verse.note !== undefined)
     result.push({t: 'ed', b: verse.note, by: 'CSS'});
+  for (const [at, w] of verse.words.entries()) {
+    const supplied = new Map<string, unknown>(wordFields(w));
+    const proposed = new Map<string, unknown>(
+      wordFields({...w, ...w.proposed}),
+    );
+    for (const [f, b] of [
+      ['t', 'Damaged word.'],
+      ['lem', 'Dictionary form.'],
+      ['l', 'Number.'],
+      ['m', 'Parsing.'],
+    ])
+      if (JSON.stringify(proposed.get(f)) !== JSON.stringify(supplied.get(f)))
+        result.push({t: 'cor', b, at, f, x: proposed.get(f) || [], by: 'CSS'});
+  }
   return result;
 }
 

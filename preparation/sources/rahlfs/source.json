@@ -32,7 +32,7 @@
     }
   ],
   "notices": [
-    "Changes: reformatted into Canonical Scripture Study evidence records. The kaige notes, the Lagarde notes and the verse correspondences are additions of Canonical Scripture Study and carry their own attribution. Two damaged words and the dictionary form, number or parsing of words that were taken for another word are corrected, as the preparation specification lists."
+    "Changes: reformatted into Canonical Scripture Study evidence records. The kaige notes, the Lagarde notes and the verse correspondences are additions of Canonical Scripture Study and carry their own attribution. So do the notes that propose another word, dictionary form, number or parsing where the digital text is in error."
   ],
   "cite": {
     "c": "Septuaginta, ed. Alfred Rahlfs (1935); CATSS/CCAT text and morphology, Eliran Wong and CenterBLC (Text-Fabric tf/1935). An edition, not a manuscript. Where Rahlfs prints two texts, `text` names the text and one of them has letters after the chapter number: Judg.1B (B text), Josh.15A (A text), Tob.1BA (Vaticanus and Alexandrinus), Dan.1Th, Sus.1Th and Bel.1Th (Theodotion). `after` names the verse printed before this one where Rahlfs's order differs from the verse numbers.",

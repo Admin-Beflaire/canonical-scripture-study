@@ -140,42 +140,91 @@ test('words keep their supplied values; second texts, order and added notes stay
   assert.equal(all.get('Jer.10.4')!.after, undefined);
 });
 
-test('a word taken for another one is corrected, and only that word', () => {
-  const word = (verse: [string, number, number], form: string, extra: Row[4]) =>
-    (
-      verses([[...verse, form, extra]], {
+test('a word taken for another one keeps its values and gets the right ones as notes', () => {
+  const read = (
+    verse: [string, number, number],
+    form: string,
+    extra: Row[4],
+  ) => {
+    const [record] = verses(
+      [
+        [...verse, 'αα'],
+        [...verse, form, extra],
+      ],
+      {
         'kaige.ndjson': '',
         'lagarde.ndjson': '',
         'correspondences.ndjson': '',
-      })
-        .values()
-        .next().value!.w as Rec[]
-    )[0];
+      },
+    ).values();
+    return {
+      word: (record.w as Rec[])[1],
+      proposed: Object.fromEntries(
+        ((record.n ?? []) as Rec[]).map(({t, at, f, x, by}) => {
+          assert.deepEqual([t, at, by], ['cor', 1, 'CSS']);
+          return [f, x];
+        }),
+      ),
+    };
+  };
+  const proposed = (...given: Parameters<typeof read>) =>
+    read(...given).proposed;
   const bind = {lemma: 'δέω', strongs: 'G1210', morphology: 'V.API3S'};
-  assert.deepEqual(word(['1Kgs', 13, 6], 'ἐδεήθη', bind), {
-    t: 'ἐδεήθη',
-    lem: 'δέομαι',
-    l: ['strong:G1189'],
-    m: 'morph-grk:V-API3S',
+  assert.deepEqual(read(['1Kgs', 13, 6], 'ἐδεήθη', bind), {
+    word: {
+      t: 'ἐδεήθη',
+      lem: 'δέω',
+      l: ['strong:G1210'],
+      m: 'morph-grk:V-API3S',
+    },
+    proposed: {lem: 'δέομαι', l: ['strong:G1189']},
   });
-  assert.equal(word(['2Sam', 3, 34], 'ἐδέθη', bind).lem, 'δέω');
-  // A form that both words have is told by its verse.
+  assert.deepEqual(proposed(['2Sam', 3, 34], 'ἐδέθη', bind), {});
+  // A form that both words have is told by its verse, and its parsing with it.
   const wheat = {lemma: 'πυρός', morphology: 'N.NSM'};
-  assert.equal(word(['Exod', 9, 32], 'πυρὸς', wheat).lem, 'πυρός');
-  assert.deepEqual(word(['Ps', 65, 12], 'πυρὸς', wheat), {
-    t: 'πυρὸς',
+  assert.deepEqual(proposed(['Exod', 9, 32], 'πυρὸς', wheat), {});
+  assert.deepEqual(proposed(['Ps', 65, 12], 'πυρὸς', wheat), {
     lem: 'πῦρ',
     l: ['strong:G4442'],
     m: 'morph-grk:N-GSN',
   });
   const buried = {lemma: 'θάπτω', strongs: 'G2290', morphology: 'V.API3S'};
-  assert.equal(word(['2Sam', 17, 23], 'πάρεξ', buried).t, 'ἐτάφη');
-  // A number is taken away where the word has none, and given to a name.
-  const city = {lemma: 'Πτολεμαΐς', strongs: 'G4424', morphology: 'N.NSM'};
-  assert.ok(!('l' in word(['1Mac', 1, 18], 'Πτολεμαῖος', city)));
-  const name = {lemma: 'Ηλιου', morphology: 'N.NSM'};
-  assert.deepEqual(word(['1Kgs', 17, 1], 'Ηλιου', name).l, ['strong:G2243']);
-  assert.ok(!('l' in word(['1Sam', 1, 1], 'Ηλιου', name)));
+  assert.deepEqual(proposed(['2Sam', 17, 23], 'πάρεξ', buried), {t: 'ἐτάφη'});
+  assert.deepEqual(proposed(['2Sam', 3, 32], 'ἔθαψαν', buried), {});
+  // Only the number, and no number.
+  assert.deepEqual(
+    proposed(['Exod', 17, 14], 'κατάγραψον', {
+      lemma: 'καταγράφω',
+      strongs: 'G2608',
+    }),
+    {l: ['strong:G6047']},
+  );
+  assert.deepEqual(
+    proposed(['1Mac', 1, 18], 'Πτολεμαῖος', {
+      lemma: 'Πτολεμαΐς',
+      strongs: 'G4424',
+    }),
+    {lem: 'Πτολεμαῖος', l: []},
+  );
+});
+
+test('a name gets the number of its bearer and not of a namesake', () => {
+  const number = (book: string, chapter: number, verse: number, name: string) =>
+    [
+      ...verses([[book, chapter, verse, name, {lemma: name}]], {
+        'kaige.ndjson': '',
+        'lagarde.ndjson': '',
+        'correspondences.ndjson': '',
+      }).values(),
+    ].flatMap(({n}) => ((n ?? []) as Rec[]).flatMap(({x}) => x));
+  assert.deepEqual(number('Gen', 11, 29, 'Σαρα'), ['strong:G4564']);
+  assert.deepEqual(number('Gen', 46, 17, 'Σαρα'), []);
+  assert.deepEqual(number('Jer', 1, 2, 'Ιωσια'), ['strong:G2502']);
+  assert.deepEqual(number('1Chr', 4, 34, 'Ιωσια'), []);
+  assert.deepEqual(number('1Kgs', 17, 1, 'Ηλιου'), ['strong:G2243']);
+  assert.deepEqual(number('1Sam', 1, 1, 'Ηλιου'), []);
+  assert.deepEqual(number('1Kgs', 1, 10, 'Σαλωμών'), ['strong:G4672']);
+  assert.deepEqual(number('1Chr', 2, 51, 'Σαλωμών'), []);
 });
 
 test('the words of Romans in Psalm 13:3 have a note', () => {

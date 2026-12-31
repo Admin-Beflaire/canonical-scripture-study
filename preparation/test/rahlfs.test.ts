@@ -25,7 +25,12 @@ type Row = [
   chapter: number,
   verse: number,
   word: string,
-  extra?: {strongs?: string; morphology?: string; subverse?: string},
+  extra?: {
+    strongs?: string;
+    morphology?: string;
+    subverse?: string;
+    lemma?: string;
+  },
 ];
 const ROWS: Row[] = [
   ['2Sam', 11, 1, 'αα', {strongs: 'G746', morphology: 'N.DSF'}],
@@ -63,7 +68,7 @@ function inputs(rows = ROWS, overrides: Record<string, string> = {}) {
     'chapter.tf': column(row => String(row[1])),
     'verse.tf': column(row => String(row[2])),
     'word.tf': column(row => row[3]),
-    'lex_utf8.tf': column(row => row[3]),
+    'lex_utf8.tf': column(row => row[4]?.lemma ?? row[3]),
     'subverse.tf': column(row => row[4]?.subverse ?? ''),
     'morphology.tf': column(row => row[4]?.morphology ?? 'C'),
     'strongs.tf': column(row => row[4]?.strongs ?? ''),
@@ -133,6 +138,101 @@ test('words keep their supplied values; second texts, order and added notes stay
   assert.equal(all.get('Jer.10.5')!.after, 'Jer.10.9');
   assert.equal(all.get('Jer.10.9')!.after, 'Jer.10.4');
   assert.equal(all.get('Jer.10.4')!.after, undefined);
+});
+
+test('a word taken for another one keeps its values and gets the right ones as notes', () => {
+  const read = (
+    verse: [string, number, number],
+    form: string,
+    extra: Row[4],
+  ) => {
+    const [record] = verses(
+      [
+        [...verse, 'αα'],
+        [...verse, form, extra],
+      ],
+      {
+        'kaige.ndjson': '',
+        'lagarde.ndjson': '',
+        'correspondences.ndjson': '',
+      },
+    ).values();
+    return {
+      word: (record.w as Rec[])[1],
+      proposed: Object.fromEntries(
+        ((record.n ?? []) as Rec[]).map(({t, at, f, x, by}) => {
+          assert.deepEqual([t, at, by], ['cor', 1, 'CSS']);
+          return [f, x];
+        }),
+      ),
+    };
+  };
+  const proposed = (...given: Parameters<typeof read>) =>
+    read(...given).proposed;
+  const bind = {lemma: 'δέω', strongs: 'G1210', morphology: 'V.API3S'};
+  assert.deepEqual(read(['1Kgs', 13, 6], 'ἐδεήθη', bind), {
+    word: {
+      t: 'ἐδεήθη',
+      lem: 'δέω',
+      l: ['strong:G1210'],
+      m: 'morph-grk:V-API3S',
+    },
+    proposed: {lem: 'δέομαι', l: ['strong:G1189']},
+  });
+  assert.deepEqual(proposed(['2Sam', 3, 34], 'ἐδέθη', bind), {});
+  // A form that both words have is told by its verse, and its parsing with it.
+  const wheat = {lemma: 'πυρός', morphology: 'N.NSM'};
+  assert.deepEqual(proposed(['Exod', 9, 32], 'πυρὸς', wheat), {});
+  assert.deepEqual(proposed(['Ps', 65, 12], 'πυρὸς', wheat), {
+    lem: 'πῦρ',
+    l: ['strong:G4442'],
+    m: 'morph-grk:N-GSN',
+  });
+  const buried = {lemma: 'θάπτω', strongs: 'G2290', morphology: 'V.API3S'};
+  assert.deepEqual(proposed(['2Sam', 17, 23], 'πάρεξ', buried), {t: 'ἐτάφη'});
+  assert.deepEqual(proposed(['2Sam', 3, 32], 'ἔθαψαν', buried), {});
+  // Only the number, and no number.
+  assert.deepEqual(
+    proposed(['Exod', 17, 14], 'κατάγραψον', {
+      lemma: 'καταγράφω',
+      strongs: 'G2608',
+    }),
+    {l: ['strong:G6047']},
+  );
+  assert.deepEqual(
+    proposed(['1Mac', 1, 18], 'Πτολεμαῖος', {
+      lemma: 'Πτολεμαΐς',
+      strongs: 'G4424',
+    }),
+    {lem: 'Πτολεμαῖος', l: []},
+  );
+});
+
+test('a name gets the number of its bearer and not of a namesake', () => {
+  const number = (book: string, chapter: number, verse: number, name: string) =>
+    [
+      ...verses([[book, chapter, verse, name, {lemma: name}]], {
+        'kaige.ndjson': '',
+        'lagarde.ndjson': '',
+        'correspondences.ndjson': '',
+      }).values(),
+    ].flatMap(({n}) => ((n ?? []) as Rec[]).flatMap(({x}) => x));
+  assert.deepEqual(number('Gen', 11, 29, 'Σαρα'), ['strong:G4564']);
+  assert.deepEqual(number('Gen', 46, 17, 'Σαρα'), []);
+  assert.deepEqual(number('Jer', 1, 2, 'Ιωσια'), ['strong:G2502']);
+  assert.deepEqual(number('1Chr', 4, 34, 'Ιωσια'), []);
+  assert.deepEqual(number('1Kgs', 17, 1, 'Ηλιου'), ['strong:G2243']);
+  assert.deepEqual(number('1Sam', 1, 1, 'Ηλιου'), []);
+  assert.deepEqual(number('1Kgs', 1, 10, 'Σαλωμών'), ['strong:G4672']);
+  assert.deepEqual(number('1Chr', 2, 51, 'Σαλωμών'), []);
+});
+
+test('the words of Romans in Psalm 13:3 have a note', () => {
+  const all = verses([...ROWS, ['Ps', 13, 3, 'αα'], ['Ps', 13, 4, 'ββ']]);
+  const [note] = all.get('Ps.13.3')!.n as Rec[];
+  assert.equal(note.by, 'CSS');
+  assert.match(String(note.b), /Romans 3:13–18/);
+  assert.ok(!('n' in all.get('Ps.13.4')!));
 });
 
 test('a returning verse, an unknown code or a misplaced addition is refused', () => {

@@ -289,7 +289,7 @@ function septuagint(inputs: Inputs) {
   const all = readSeptuagint(inputs).map(({r, lines, words}) => ({
     r,
     lines,
-    words: words.map(({lemma}) => letters(lemma)),
+    words: words.map(({lemma, proposed}) => letters(proposed?.lemma ?? lemma)),
   }));
   for (const {r, lines, words} of all)
     if (!lines.length) add(r, words);

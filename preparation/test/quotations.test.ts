@@ -117,6 +117,25 @@ test('the best alignment counts rare words, keeps their order and lets a few oth
   assert.ok(rare('b') > rare('a'));
 });
 
+test('a word is compared by the dictionary form proposed for it', () => {
+  const files = inputs({
+    step: [['Heb.10:17', 'Jer.31:34', WORDING]],
+    a: {'Matt.1.1': [1], 'Heb.10.17': [2, 3, 4]},
+    b: {'Jer.31.34': [2, 3, 4]},
+  });
+  const change = (name: string, from: string, to: string) => {
+    const before = new TextDecoder().decode(files.get(name));
+    assert.ok(before.includes(from));
+    files.set(name, encode(before.replaceAll(from, to)));
+  };
+  change('tagnt-act-rev.txt', word(3), 'μιμνήσκω');
+  change('lex_utf8.tf', word(3), 'μνάομαι');
+  const [{records}] = adapter.map(adapter.read(files));
+  assert.deepEqual((records[0].record as Rec).ev, [
+    ['Heb.10.17', 'Jer.31.34', `${word(2)} μιμνήσκω ${word(4)}`],
+  ]);
+});
+
 test('verses that follow each other are one quotation, whichever list has which part', () => {
   const records = found({
     step: [['Heb.10:37-38', 'Hab.2:3-4', WORDING]],

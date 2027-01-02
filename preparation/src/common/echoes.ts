@@ -185,11 +185,14 @@ const APART: Readonly<Record<string, string>> = {
 
 /**
  * Numbers whose dictionary form in TAHOT is that of another word, with the right
- * one: `great` stands there as `heap`, `crown` as `to test`, `left` as `right`.
+ * one: `great` stands there as `heap`, `crown` as `to test`, `left` as `right`,
+ * the Aramaic `son` mostly in its Hebrew form, and `to kindle` as `to go up`.
  */
 const FORMS: Readonly<Record<string, string>> = {
+  '1247': 'בַּר',
   '1419': 'גָּדוֹל',
   '5145': 'נֵ֫זֶר',
+  '5400': 'נָשַׂק',
   '8042': 'שְׂמָאלִי',
 };
 

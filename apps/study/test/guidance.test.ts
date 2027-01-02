@@ -420,6 +420,12 @@ test('every kind and step has its text and questions, and a last line for what c
       for (const part of await expectedNext(study, step))
         assert.ok(last.then.includes(part), `${name}: ${last.then}`);
       assert.equal(Object.keys(last).at(-1), 'then', name);
+      if (kind === 'explanation')
+        assert.equal(
+          last.then.includes('that ends with its closing'),
+          step !== 'conclude',
+          'the last lesson has no closing',
+        );
     }
 });
 

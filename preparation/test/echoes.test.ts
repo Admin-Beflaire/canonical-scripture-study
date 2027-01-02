@@ -293,7 +293,7 @@ test('words and names that only look the same are no echo', () => {
 });
 
 test('a word that TAHOT gives the form of another has its own', () => {
-  const words = [1419, 5145, 8042, WORK];
+  const words = [1247, 1419, 5145, 5400, 8042, WORK];
   const there = byVerse(
     old,
     oldInput({'Gen.2.2': words, 'Exod.39.43': words}),
@@ -303,7 +303,7 @@ test('a word that TAHOT gives the form of another has its own', () => {
       .split(' ')
       .map(form => form.replace(/[\u0591-\u05c7]/g, ''))
       .sort(),
-    ['גדול', 'נזר', 'שמאלי', `${FORM}${WORK}`].sort(),
+    ['בר', 'גדול', 'נזר', 'נשק', 'שמאלי', `${FORM}${WORK}`].sort(),
   );
 });
 

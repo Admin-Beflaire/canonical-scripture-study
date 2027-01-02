@@ -17,7 +17,7 @@ The file belongs to the reader. It records the study so that it can go on later,
 **Translation:** <with its footnotes>
 **Words:** <each word studied, with what was found>
 **Found:** <each finding with its verses>
-**The reader:** <their answers from the text>
+**The reader:** <what they said or objected, only when they did>
 **Interpretation:** <yours, with its reasons>
 **Decides:** … **Leaves open:** … **Fell away:** …
 **Sources:** <the credits, unchanged>

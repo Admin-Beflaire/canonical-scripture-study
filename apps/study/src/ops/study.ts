@@ -1428,6 +1428,80 @@ class Echoes {
 const takenUp = (call: Call, ev: Evidence) =>
   quotationGroups(call, ev).filter(({field}) => field !== 'quoted');
 
+/** The cross references of a step: the chapters given, and the links a chapter needs. */
+const [CHAPTERS, LINKS] = [10, 2];
+
+const chapterOf = (verse: string) => verse.split('.').slice(0, 2).join('.');
+
+/**
+ * Cross references by the chapter they lead to, the chapter with the most
+ * first. One link alone says little; several to one chapter seldom meet by
+ * chance. Chapters of the passage itself stay out.
+ */
+export function crossChapters(
+  pairs: readonly [here: string, there: string][],
+  own: ReadonlySet<string>,
+): {to: string; at: [string, string][]}[] {
+  const chapters = new Map<string, Map<string, [string, string]>>();
+  for (const pair of pairs) {
+    const to = chapterOf(pair[1]);
+    if (own.has(to)) continue;
+    if (!chapters.has(to)) chapters.set(to, new Map());
+    chapters.get(to)!.set(pair.join('~'), pair);
+  }
+  return [...chapters]
+    .map(([to, at]) => ({to, at: [...at.values()]}))
+    .filter(({at}) => at.length >= LINKS)
+    .sort((a, b) => b.at.length - a.at.length)
+    .slice(0, CHAPTERS);
+}
+
+/**
+ * The cross references that start from the passage. Those that only lead to it
+ * stand in the files of many other books, and are left to `links`.
+ */
+function crossGroup(call: Call, ev: Evidence): Group {
+  const id = 'openbible-xrefs';
+  return {
+    field: 'crossrefs',
+    open: async (_, k) => {
+      const {all, verses} = ev.passage;
+      const parts = [...new Set([...verses].map(bookOf))];
+      const found = await collect((w, at) =>
+        linksOf(unbounded(call), {refs: all, sources: [id], parts}, w, at),
+      );
+      const reader = new Reader(unbounded(call));
+      const {scheme} = found.src?.[id] ?? {};
+      /** A side in reader numbering, as one reference with its verses. */
+      const side = async ({n}: {n: string | [string, string]}) => {
+        const own = await versesOf(reader, parseRef(`${scheme}:${refOf(n)}`));
+        return {ref: toRanges(own).join(', ') || refOf(n), own};
+      };
+      const pairs = await Promise.all(
+        (found.links as Json[])
+          .filter(({rec}) => typeof rec === 'object')
+          .map(async ({rec}) => {
+            const [a, b] = await Promise.all([side(rec.a), side(rec.b)]);
+            const starts = a.own.some(verse => verses.has(verse));
+            return starts ? [[a.ref, b.ref] as [string, string]] : [];
+          }),
+      );
+      const own = new Set([...verses].map(chapterOf));
+      const chapters = crossChapters(pairs.flat(), own);
+      return ready(
+        k,
+        chapters.map((chapter, i) =>
+          valueItem(i, 'crossrefs', chapter, [sourceIn(found, id)], true),
+        ),
+        draft => {
+          list(draft, 'crossrefs');
+          lacks(draft, 'none', (found.none ?? []) as string[]);
+        },
+      );
+    },
+  };
+}
+
 /** The leads to other passages. An explanation opens those that help; a guided study has the strongest in wording. */
 function scriptureGroups(call: Call, ev: Evidence, kind: Kind): Group[] {
   const lesson = kind === 'explanation';
@@ -1436,7 +1510,10 @@ function scriptureGroups(call: Call, ev: Evidence, kind: Kind): Group[] {
     ...(lesson ? [wordingGroup(call, ev)] : []),
     ...takenUp(call, ev),
   ];
-  const echoes = [heard.group(), ...(lesson ? [] : [heard.beside()])];
+  const echoes = [
+    heard.group(),
+    lesson ? crossGroup(call, ev) : heard.beside(),
+  ];
   if (!ev.passage.hebrew.length) return [...quotations, ...echoes];
   const parallels = ev.relations(['step-ot-parallels']);
   return [

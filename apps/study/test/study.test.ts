@@ -21,7 +21,7 @@ import {
   type Hit,
 } from '../src/ops/study-words.ts';
 import {GUIDANCE, beforeFor, collection, type Json} from './harness.ts';
-import {echoesOf, inWording} from '../src/ops/study.ts';
+import {crossChapters, echoesOf, inWording} from '../src/ops/study.ts';
 
 const c = await collection();
 const ask = async (
@@ -641,7 +641,13 @@ test('the step reading gives parallels as references and echoes by chapter; conc
   ]);
   assert.ok(later.src['echoes-nt'].credit);
   assert.equal(later.parallels, undefined);
-  assert.deepEqual(later.contents, ['text', 'quotes', 'allusions', 'echoes']);
+  assert.deepEqual(later.contents, [
+    'text',
+    'quotes',
+    'allusions',
+    'echoes',
+    'crossrefs',
+  ]);
   assert.deepEqual(
     [later.quotes, later.allusions],
     [quotes, allusions],
@@ -655,6 +661,65 @@ test('the step reading gives parallels as references and echoes by chapter; conc
   const last = await ask('explanation', 'conclude', {refs: ['John.1.1']});
   assert.deepEqual(Object.keys(last), ['then']);
   assert.equal(c.logs.at(before)!.d1, 0);
+});
+
+test('the step reading gives the chapters to which several cross references from the passage lead', async () => {
+  const crossrefs = async (...refs: string[]) =>
+    (await ask('explanation', 'reading', {refs})).crossrefs;
+  assert.deepEqual(await crossrefs('John.1.1', 'John.1.34'), [
+    {
+      to: 'John.10',
+      at: [
+        ['John.1.1', 'John.10.30-10.33'],
+        ['John.1.34', 'John.10.30'],
+        ['John.1.34', 'John.10.36'],
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    await crossrefs('John.5.23', 'John.14.26'),
+    [
+      {
+        to: '2Cor.13',
+        at: [
+          ['John.5.23', '2Cor.13.13'],
+          ['John.14.26', '2Cor.13.13'],
+        ],
+      },
+    ],
+    'in reader numbering',
+  );
+  assert.deepEqual(await crossrefs('John.1.1'), [], 'one link is not enough');
+  assert.deepEqual(
+    await crossrefs('John.10.30-36'),
+    [],
+    'links that only lead to the passage are left to `links`',
+  );
+  const pairs = (to: string, count: number) =>
+    Array.from({length: count}, (_, i): [string, string] => [
+      'Gen.1.1',
+      `${to}.${i + 1}`,
+    ]);
+  const ranked = crossChapters(
+    [
+      ...pairs('Gen.1', 9),
+      ...pairs('Ps.33', 2),
+      ...pairs('Ps.104', 3),
+      ...pairs('Ps.104', 3),
+      ...Array.from({length: 12}, (_, i) => pairs(`Job.${i + 1}`, 2)).flat(),
+    ],
+    new Set(['Gen.1']),
+  );
+  assert.equal(ranked.length, 10);
+  assert.deepEqual(
+    ranked.slice(0, 3).map(({to, at}) => [to, at.length]),
+    [
+      ['Ps.104', 3],
+      ['Ps.33', 2],
+      ['Job.1', 2],
+    ],
+    'the most links first, each once, without the own chapter',
+  );
 });
 
 test('in a guided study scripture brings the units of the strongest echoes, each once', async () => {
@@ -1090,7 +1155,7 @@ const HOLDERS: ((body: Json) => [string, Json][])[] = [
   ...['text', 'quoted', 'sections', 'beside', 'wording'].map(inText),
   ...['clauses', 'aligned', 'things'].map(inLinks),
   ...['quotes', 'allusions', 'words', 'names'].map(inList),
-  ...['entries', 'family', 'parallels', 'echoes'].map(inList),
+  ...['entries', 'family', 'parallels', 'echoes', 'crossrefs'].map(inList),
   body => Object.entries(body.forms ?? {}),
   body =>
     (body.uses ?? []).flatMap((use: Json) =>

@@ -54,6 +54,8 @@ export interface LinkSet {
   refs: readonly string[];
   kinds?: readonly Kind[];
   sources?: readonly string[];
+  /** Only records stored in these parts: the books of a relation's first side. */
+  parts?: readonly string[];
   /** The form in which a record is given, when not as stored. */
   show?: Addressed['show'];
 }
@@ -250,7 +252,7 @@ async function linkWindow(
     win = windowPages(pages, start, call.bounds.MAX_DIR_PAGES);
   }
   const further = await furtherPages(call, ids, win.result);
-  const entries = entriesOf(win.result, further, keys, refs, args.show);
+  const entries = entriesOf(win.result, further, keys, refs, args);
   addHolding(holding, pages, win.result, further, keys);
   const window: Window = {
     start(draft, first) {
@@ -338,7 +340,7 @@ function entriesOf(
   further: Map<string, Row>,
   keys: [string, VerseSpan[]][],
   refs: readonly Ref[],
-  show: Addressed['show'],
+  {show, parts}: Pick<LinkSet, 'show' | 'parts'>,
 ): Addressed[] {
   // Only the tool `links` asks for one native reference and reports its match.
   const ref = refs.length === 1 && !show && refs[0].scheme ? refs[0] : null;
@@ -351,6 +353,7 @@ function entriesOf(
     if (!row) continue;
     const entries = JSON.parse(String(row.v)) as IndexEntry[];
     entries.forEach(([low, high, part, offset, length], i) => {
+      if (parts && !parts.includes(part)) return;
       if (!keys[p.position][1].some(span => overlaps(span, low, high))) return;
       const intro = !introduced.has(p.source.no);
       introduced.add(p.source.no);

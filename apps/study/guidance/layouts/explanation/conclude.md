@@ -4,8 +4,6 @@
 ### What we bring to it
 ### In the one story
 ### What it says to us
-<the closing question>
-
 ---
 > **Sources:** <one line>
 >

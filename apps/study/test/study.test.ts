@@ -21,6 +21,7 @@ import {
   type Hit,
 } from '../src/ops/study-words.ts';
 import {GUIDANCE, beforeFor, collection, type Json} from './harness.ts';
+import {longestRun} from '../src/ops/links.ts';
 import {crossChapters, echoesOf, inWording} from '../src/ops/study.ts';
 
 const c = await collection();
@@ -720,6 +721,29 @@ test('the step reading gives the chapters to which several cross references from
     ],
     'the most links first, each once, without the own chapter',
   );
+});
+
+test('the relations that start from a chapter are found by their place in the file of its book', () => {
+  const entry = (
+    low: string,
+    part: string,
+    offset: number,
+  ): [string, string, string, number, number] => [low, low, part, offset, 10];
+  const entries = [
+    entry('1', 'John', 500),
+    entry('1', 'John', 20),
+    entry('1', 'Gen', 530),
+    entry('2', 'John', 510),
+    // It leads to a verse of its own chapter: one entry for each side.
+    entry('2', 'John', 520),
+    entry('9', 'John', 520),
+    entry('3', 'John', 530),
+    entry('3', 'John', 900),
+    entry('3', 'John', 910),
+  ];
+  assert.deepEqual([...longestRun(entries, 'John')], [0, 3, 4, 5, 6]);
+  assert.deepEqual([...longestRun(entries, 'Gen')], [2]);
+  assert.deepEqual([...longestRun(entries, 'Mark')], []);
 });
 
 test('in a guided study scripture brings the units of the strongest echoes, each once', async () => {

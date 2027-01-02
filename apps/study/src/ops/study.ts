@@ -1466,28 +1466,41 @@ function crossGroup(call: Call, ev: Evidence): Group {
     field: 'crossrefs',
     open: async (_, k) => {
       const {all, verses} = ev.passage;
-      const parts = [...new Set([...verses].map(bookOf))];
       const found = await collect((w, at) =>
-        linksOf(unbounded(call), {refs: all, sources: [id], parts}, w, at),
+        linksOf(
+          unbounded(call),
+          {refs: all, sources: [id], starting: true},
+          w,
+          at,
+        ),
       );
       const reader = new Reader(unbounded(call));
       const {scheme} = found.src?.[id] ?? {};
-      /** A side in reader numbering, as one reference with its verses. */
-      const side = async ({n}: {n: string | [string, string]}) => {
-        const own = await versesOf(reader, parseRef(`${scheme}:${refOf(n)}`));
-        return {ref: toRanges(own).join(', ') || refOf(n), own};
-      };
-      const pairs = await Promise.all(
+      const inReader = (ref: string) =>
+        versesOf(reader, parseRef(`${scheme}:${ref}`));
+      const starting = await Promise.all(
         (found.links as Json[])
           .filter(({rec}) => typeof rec === 'object')
-          .map(async ({rec}) => {
-            const [a, b] = await Promise.all([side(rec.a), side(rec.b)]);
-            const starts = a.own.some(verse => verses.has(verse));
-            return starts ? [[a.ref, b.ref] as [string, string]] : [];
+          .map(async ({rec}): Promise<[string, string][]> => {
+            const here = await inReader(refOf(rec.a.n));
+            return here.some(verse => verses.has(verse))
+              ? [[toRanges(here).join(', '), refOf(rec.b.n)]]
+              : [];
           }),
       );
       const own = new Set([...verses].map(chapterOf));
-      const chapters = crossChapters(pairs.flat(), own);
+      // Each book there costs a read: only of the chapters that are given.
+      const chapters = await Promise.all(
+        crossChapters(starting.flat(), own).map(async ({at}) => {
+          const places = await Promise.all(
+            at.map(async ([here, there]): Promise<[string, string]> => {
+              const ranges = toRanges(await inReader(there));
+              return [here, ranges.join(', ') || there];
+            }),
+          );
+          return {to: chapterOf(places[0][1]), at: places};
+        }),
+      );
       return ready(
         k,
         chapters.map((chapter, i) =>

@@ -54,6 +54,12 @@ export interface LinkSet {
   refs: readonly string[];
   kinds?: readonly Kind[];
   sources?: readonly string[];
+  /**
+   * Only relations that start from the references, of a source whose records
+   * are stored by their first side. Found by their place in the file, which
+   * spares a read for each of the others.
+   */
+  starting?: true;
   /** The form in which a record is given, when not as stored. */
   show?: Addressed['show'];
 }
@@ -62,6 +68,8 @@ export interface LinkSet {
 type VerseSpan = [from?: string, to?: string];
 
 const verseOf = (label: string) => label.split('.')[2];
+const bookOf = (chapter: string) =>
+  chapter.slice(chapter.indexOf(':') + 1).split('.')[0];
 const chapterOf = (label: string) => label.split('.').slice(0, 2).join('.');
 
 function spanIn(ref: Ref, chapter: string): VerseSpan {
@@ -250,7 +258,7 @@ async function linkWindow(
     win = windowPages(pages, start, call.bounds.MAX_DIR_PAGES);
   }
   const further = await furtherPages(call, ids, win.result);
-  const entries = entriesOf(win.result, further, keys, refs, args.show);
+  const entries = entriesOf(win.result, further, keys, refs, args);
   addHolding(holding, pages, win.result, further, keys);
   const window: Window = {
     start(draft, first) {
@@ -333,12 +341,38 @@ async function furtherPages(call: Call, ids: string | null, pages: Page[]) {
   return result;
 }
 
+/**
+ * The entries of a page whose records start from its chapter. These stand side
+ * by side in the file of their book, while those that only lead to the chapter
+ * are scattered: so the longest unbroken run.
+ */
+export function longestRun(
+  entries: readonly IndexEntry[],
+  book: string,
+): Set<number> {
+  const stored = entries
+    .map(([, , part, offset, length], i) => ({i, part, offset, length}))
+    .filter(({part}) => part === book)
+    .sort((a, b) => a.offset - b.offset);
+  let longest: number[] = [];
+  let run: number[] = [];
+  stored.forEach(({i, offset}, at) => {
+    const before = stored[at - 1];
+    // A record that leads to its own chapter has an entry for each side.
+    const next = before && before.offset + before.length === offset;
+    if (before && !next && before.offset !== offset) run = [];
+    run.push(i);
+    if (run.length > longest.length) longest = run;
+  });
+  return new Set(longest);
+}
+
 function entriesOf(
   pages: Page[],
   further: Map<string, Row>,
   keys: [string, VerseSpan[]][],
   refs: readonly Ref[],
-  show: Addressed['show'],
+  {show, starting}: Pick<LinkSet, 'show' | 'starting'>,
 ): Addressed[] {
   // Only the tool `links` asks for one native reference and reports its match.
   const ref = refs.length === 1 && !show && refs[0].scheme ? refs[0] : null;
@@ -350,7 +384,9 @@ function entriesOf(
       : p.row;
     if (!row) continue;
     const entries = JSON.parse(String(row.v)) as IndexEntry[];
+    const own = starting && longestRun(entries, bookOf(p.chapter));
     entries.forEach(([low, high, part, offset, length], i) => {
+      if (own && !own.has(i)) return;
       if (!keys[p.position][1].some(span => overlaps(span, low, high))) return;
       const intro = !introduced.has(p.source.no);
       introduced.add(p.source.no);

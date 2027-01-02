@@ -78,6 +78,7 @@ export const GUIDANCE: Guidance = {
   layouts: texts(LAYOUTS, kind => `layouts/${kind}.md`),
   lessons: texts(LESSONS, step => `layouts/explanation/${step}.md`),
   lessonCheck: read('layouts/explanation/check.md'),
+  translationCheck: read('layouts/translation/check.md'),
   sources: texts(SOURCE_RULES, id => `sources/${id}.md`),
   dictionaries: read('types/dictionaries.md'),
 };

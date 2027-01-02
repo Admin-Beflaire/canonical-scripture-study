@@ -39,6 +39,7 @@ import wisdomHeart from '../guidance/wisdom/heart.md';
 import wisdomCases from '../guidance/wisdom/cases.md';
 import wisdomTest from '../guidance/wisdom/test.md';
 import translationLayout from '../guidance/layouts/translation.md';
+import translationCheck from '../guidance/layouts/translation/check.md';
 import comparisonLayout from '../guidance/layouts/comparison.md';
 import wordLayout from '../guidance/layouts/word.md';
 import explanationLayout from '../guidance/layouts/explanation.md';
@@ -126,6 +127,7 @@ export const GUIDANCE: Guidance = {
     conclude: concludeLesson,
   },
   lessonCheck,
+  translationCheck,
   sources: {
     bdb,
     catss,

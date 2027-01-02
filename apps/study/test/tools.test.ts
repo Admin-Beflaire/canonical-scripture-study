@@ -391,7 +391,11 @@ test('links find a relation from both ends, by native reference through the map,
   const native = await ok('links', {ref: 'eng-openbible:2Cor.13.14'});
   assert.deepEqual(
     native.links.map((l: Json) => [l.at, l.exact, l.rec.id]),
-    [[['2Cor.13.13', '2Cor.13.13'], true, '2Cor.13.14~2Cor.8.9']],
+    [
+      '2Cor.13.14~2Cor.8.9',
+      'John.5.23~2Cor.13.14',
+      'John.14.26~2Cor.13.14',
+    ].map(id => [['2Cor.13.13', '2Cor.13.13'], true, id]),
   );
   const notes = await ok('links', {ref: 'Gen.1.1', kinds: ['support']});
   assert.ok(

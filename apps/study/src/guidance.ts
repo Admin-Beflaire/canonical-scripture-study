@@ -164,6 +164,8 @@ export type Guidance = Readonly<Record<File, string>> & {
   readonly lessons: Readonly<Record<Lesson, string>>;
   /** What every lesson is checked on; it comes last, just before the lesson is written. */
   readonly lessonCheck: string;
+  /** What a translation is checked on; it comes last, just before the answer is written. */
+  readonly translationCheck: string;
   readonly sources: Readonly<Record<RuledSource, string>>;
   readonly dictionaries: string;
 };
@@ -722,6 +724,9 @@ export function guideTools(guidance: Guidance, version = ''): GuideTool[] {
               ),
               guidance.lessonCheck,
             ]
+          : []),
+        ...(kind === 'translation' || TRANSLATES.includes(kind)
+          ? [guidance.translationCheck]
           : []),
         creditsEnd(version),
       ],

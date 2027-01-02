@@ -183,6 +183,19 @@ const APART: Readonly<Record<string, string>> = {
   '8615': 'B',
 };
 
+/**
+ * Numbers whose dictionary form in TAHOT is that of another word, with the right
+ * one: `great` stands there as `heap`, `crown` as `to test`, `left` as `right`,
+ * the Aramaic `son` mostly in its Hebrew form, and `to kindle` as `to go up`.
+ */
+const FORMS: Readonly<Record<string, string>> = {
+  '1247': 'בַּר',
+  '1419': 'גָּדוֹל',
+  '5145': 'נֵ֫זֶר',
+  '5400': 'נָשַׂק',
+  '8042': 'שְׂמָאלִי',
+};
+
 const HEBREW_CONTENT = /^(?:N|V|A[a-z]|D$)/;
 const DIVINE = '3068';
 
@@ -215,7 +228,10 @@ function hebrewWords(rows: readonly WordRow[]): Map<Word, string> {
       if (!number || number >= '9000' || number === DIVINE) return;
       if (!HEBREW_CONTENT.test(grammar[i] ?? '')) return;
       const {form = '', mark = ''} = forms.get(number) ?? {};
-      words.set(number + apart(number, letter) + bearer(mark), form);
+      words.set(
+        number + apart(number, letter) + bearer(mark),
+        FORMS[number] ?? form,
+      );
     });
   }
   return words;

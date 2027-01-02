@@ -319,7 +319,7 @@ function nextLesson(guidance: Guidance, step: Lesson, mark: string) {
   return (
     RULES +
     `Answer the ${count} questions of this step from the evidence, each in few words with the verse, word or source it rests on; follow a lead with the other tools where an answer needs it. ` +
-    `Then ${layout(` and \`lesson\` "${step}"`)}, also when you have the layout of another lesson, and without \`lesson\` when the general rules of \`guide_presentation\` are not in this conversation; and give the reader ${following ? 'the' : 'the last'} lesson "${LESSON[step]}" as a reply of its own that ends with its closing; then wait for the reader. ` +
+    `Then ${layout(` and \`lesson\` "${step}"`)}, also when you have the layout of another lesson, and without \`lesson\` when the general rules of \`guide_presentation\` are not in this conversation; and give the reader ${following ? 'the' : 'the last'} lesson "${LESSON[step]}" as a reply of its own${following ? ' that ends with its closing' : ''}; then wait for the reader. ` +
     (following
       ? 'Go straight on, without writing it and without waiting, when the reader already has this lesson, asked a limited question, asked for everything at once or for you to go on by yourself, or when you study this passage only to compare it with another. ' +
         `For the next lesson call \`study\` with \`kind\` "explanation", \`step\` "${following}", the same \`refs\`, \`mark\` "${mark}" and your answers to the ${count} questions of this step in \`answers\`.`

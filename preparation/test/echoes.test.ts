@@ -292,6 +292,21 @@ test('words and names that only look the same are no echo', () => {
   assert.deepEqual(places(greekEchoes, 'John.3.5'), ['Acts.10.47']);
 });
 
+test('a word that TAHOT gives the form of another has its own', () => {
+  const words = [1247, 1419, 5145, 5400, 8042, WORK];
+  const there = byVerse(
+    old,
+    oldInput({'Gen.2.2': words, 'Exod.39.43': words}),
+  ).get('Gen.2.2')!.to as Echo[];
+  assert.deepEqual(
+    there[0][2][0][2]
+      .split(' ')
+      .map(form => form.replace(/[\u0591-\u05c7]/g, ''))
+      .sort(),
+    ['בר', 'גדול', 'נזר', 'נשק', 'שמאלי', `${FORM}${WORK}`].sort(),
+  );
+});
+
 test('two rare words weigh more than three that stand in many verses', () => {
   const usual = [2001, 2002, 2003];
   const words: Record<string, Tag[]> = {
